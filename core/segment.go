@@ -178,7 +178,7 @@ func controlParamRepr(value any) string {
 	case string:
 		return color.ColorPyRepr(typed)
 	case nil:
-		return "None"
+		return pyNone
 	case bool:
 		if typed {
 			return "True"
@@ -268,7 +268,7 @@ func (s Segment) Repr() string {
 	} else {
 		builder.WriteString(", ")
 		if s.Style == nil {
-			builder.WriteString("None")
+			builder.WriteString(pyNone)
 		} else {
 			builder.WriteString(s.Style.Repr())
 		}
@@ -496,7 +496,7 @@ func ApplyStyle(segments []Segment, style *stylepkg.Style, postStyle *stylepkg.S
 // When isControl is true only control segments are returned; otherwise only
 // non-control segments are returned. It mirrors Segment.filter_control.
 func FilterControl(segments []Segment, isControl ...bool) []Segment {
-	wantControl := segmentBoolArg(isControl, false)
+	wantControl := segmentBoolArg(isControl)
 	result := make([]Segment, 0, len(segments))
 	for _, segment := range segments {
 		if (len(segment.Control) > 0) == wantControl {
@@ -742,12 +742,12 @@ func segmentMaxInt(a, b int) int {
 }
 
 // segmentBoolArg returns the first value of an optional boolean argument, or
-// the default when it is omitted.
-func segmentBoolArg(values []bool, defaultValue bool) bool {
+// false when it is omitted.
+func segmentBoolArg(values []bool) bool {
 	if len(values) > 0 {
 		return values[0]
 	}
-	return defaultValue
+	return false
 }
 
 // segmentIntArg returns the first value of an optional int argument, or the
@@ -776,7 +776,7 @@ func AlignTop(lines [][]Segment, width, height int, style *stylepkg.Style, newLi
 		return segmentCloneLines(lines)
 	}
 	base := segmentCloneLines(lines[:cells.PySliceStop(len(lines), height)])
-	blank := segmentAlignBlank(width, style, segmentBoolArg(newLines, false))
+	blank := segmentAlignBlank(width, style, segmentBoolArg(newLines))
 	for index := 0; index < extraLines; index++ {
 		base = append(base, segmentCloneSegments(blank))
 	}
@@ -791,7 +791,7 @@ func AlignBottom(lines [][]Segment, width, height int, style *stylepkg.Style, ne
 		return segmentCloneLines(lines)
 	}
 	base := segmentCloneLines(lines[:cells.PySliceStop(len(lines), height)])
-	blank := segmentAlignBlank(width, style, segmentBoolArg(newLines, false))
+	blank := segmentAlignBlank(width, style, segmentBoolArg(newLines))
 	result := make([][]Segment, 0, len(base)+segmentMaxInt(extraLines, 0))
 	for index := 0; index < extraLines; index++ {
 		result = append(result, segmentCloneSegments(blank))
@@ -808,7 +808,7 @@ func AlignMiddle(lines [][]Segment, width, height int, style *stylepkg.Style, ne
 		return segmentCloneLines(lines)
 	}
 	base := segmentCloneLines(lines[:cells.PySliceStop(len(lines), height)])
-	blank := segmentAlignBlank(width, style, segmentBoolArg(newLines, false))
+	blank := segmentAlignBlank(width, style, segmentBoolArg(newLines))
 	topLines := py.FloorDivInt(extraLines, 2)
 	bottomLines := extraLines - topLines
 	result := make([][]Segment, 0, len(base)+segmentMaxInt(extraLines, 0))
@@ -991,12 +991,12 @@ type Segments struct {
 func NewSegments(segments []Segment, newLines ...bool) *Segments {
 	return &Segments{
 		Segments: segmentCloneSegments(segments),
-		NewLines: segmentBoolArg(newLines, false),
+		NewLines: segmentBoolArg(newLines),
 	}
 }
 
 // Render renders the segments, optionally inserting a newline after each.
-func (s Segments) Render(console Console, options geometry.ConsoleOptions) []Segment {
+func (s Segments) Render(_ Console, _ geometry.ConsoleOptions) []Segment {
 	if s.NewLines {
 		line := SegmentLine()
 		result := make([]Segment, 0, len(s.Segments)*2)
@@ -1022,12 +1022,12 @@ type SegmentLines struct {
 func NewSegmentLines(lines [][]Segment, newLines ...bool) *SegmentLines {
 	return &SegmentLines{
 		Lines:    segmentCloneLines(lines),
-		NewLines: segmentBoolArg(newLines, false),
+		NewLines: segmentBoolArg(newLines),
 	}
 }
 
 // Render renders the lines, optionally inserting a newline after each line.
-func (s SegmentLines) Render(console Console, options geometry.ConsoleOptions) []Segment {
+func (s SegmentLines) Render(_ Console, _ geometry.ConsoleOptions) []Segment {
 	result := make([]Segment, 0)
 	newLine := SegmentLine()
 	for _, line := range s.Lines {

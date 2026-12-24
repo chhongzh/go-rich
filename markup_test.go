@@ -20,9 +20,9 @@ func markupTestTagToken(position int, name string) core.MarkupToken {
 	return core.MarkupToken{Position: position, Tag: &tag}
 }
 
-func markupTestTagParamsToken(position int, name, parameters string) core.MarkupToken {
+func markupTestTagParamsToken(name, parameters string) core.MarkupToken {
 	tag := core.NewTag(name, parameters)
-	return core.MarkupToken{Position: position, Tag: &tag}
+	return core.MarkupToken{Tag: &tag}
 }
 
 func markupTestFormatSpans(spans []core.Span) []string {
@@ -255,12 +255,12 @@ func TestMarkupParse(t *testing.T) {
 			markupTestTagToken(11, "/bold red"),
 		}},
 		{"[link=https://example.org]text[/link]", []core.MarkupToken{
-			markupTestTagParamsToken(0, "link", "https://example.org"),
+			markupTestTagParamsToken("link", "https://example.org"),
 			markupTestTextToken(30, "text"),
 			markupTestTagToken(30, "/link"),
 		}},
 		{"[@click='alert(1)']Click[/]", []core.MarkupToken{
-			markupTestTagParamsToken(0, "@click", "'alert(1)'"),
+			markupTestTagParamsToken("@click", "'alert(1)'"),
 			markupTestTextToken(24, "Click"),
 			markupTestTagToken(24, "/"),
 		}},
@@ -270,7 +270,7 @@ func TestMarkupParse(t *testing.T) {
 			markupTestTagToken(13, "/"),
 		}},
 		{"[@click=]Click[/]", []core.MarkupToken{
-			markupTestTagParamsToken(0, "@click", ""),
+			markupTestTagParamsToken("@click", ""),
 			markupTestTextToken(14, "Click"),
 			markupTestTagToken(14, "/"),
 		}},
@@ -317,12 +317,12 @@ func TestMarkupParse(t *testing.T) {
 			markupTestTextToken(7, "]"),
 		}},
 		{"[bold=red]x[/]", []core.MarkupToken{
-			markupTestTagParamsToken(0, "bold", "red"),
+			markupTestTagParamsToken("bold", "red"),
 			markupTestTextToken(11, "x"),
 			markupTestTagToken(11, "/"),
 		}},
 		{"[bold=]x[/]", []core.MarkupToken{
-			markupTestTagParamsToken(0, "bold", ""),
+			markupTestTagParamsToken("bold", ""),
 			markupTestTextToken(8, "x"),
 			markupTestTagToken(8, "/"),
 		}},

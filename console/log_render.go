@@ -198,9 +198,9 @@ func (l *LogRender) Render(console *Console, renderables []geometry.RenderableTy
 			value := format(logTime)
 			display = &value
 		case string:
-			display = core.NewText(ConsoleStrftime(logTime, format))
+			display = core.NewText(Strftime(logTime, format))
 		default:
-			display = core.NewText(ConsoleStrftime(logTime, "[%x %X]"))
+			display = core.NewText(Strftime(logTime, "[%x %X]"))
 		}
 		if display == nil {
 			display = core.NewText("")

@@ -37,8 +37,13 @@ type Spinner struct {
 }
 
 // SpinnerOption configures a [Spinner] created with [NewSpinner].
+//
+//nolint:revive // Exported name is part of the public API.
 type SpinnerOption func(*SpinnerOptions)
 
+// SpinnerOptions holds the options of a [Spinner].
+//
+//nolint:revive // Exported name is part of the public API.
 type SpinnerOptions struct {
 	text  geometry.RenderableType
 	style geometry.StyleType
@@ -184,8 +189,13 @@ func (s *Spinner) RenderAt(time float64) geometry.RenderableType {
 }
 
 // SpinnerUpdateOption configures [Spinner.Update].
+//
+//nolint:revive // Exported name is part of the public API.
 type SpinnerUpdateOption func(*SpinnerUpdateOptions)
 
+// SpinnerUpdateOptions holds the options of [Spinner.Update].
+//
+//nolint:revive // Exported name is part of the public API.
 type SpinnerUpdateOptions struct {
 	text  geometry.RenderableType
 	style geometry.StyleType

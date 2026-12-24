@@ -610,7 +610,8 @@ func TestStyleHashDeterministic(t *testing.T) {
 	if a.Hash() != b.Hash() {
 		t.Fatalf("equivalent styles hash differently: %d != %d", a.Hash(), b.Hash())
 	}
-	if a.Hash() != a.Hash() {
+	firstHash, secondHash := a.Hash(), a.Hash()
+	if firstHash != secondHash {
 		t.Fatal("hash is not deterministic")
 	}
 }
@@ -837,8 +838,9 @@ func TestStyleUpdateLink(t *testing.T) {
 	styleTestEqual(t, removed, stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithMeta(map[string]any{"x": 1})))
 	// Meta data still results in a deterministic link id (like Python, which
 	// derives the id from meta data as well as the link).
-	if removed.LinkID() == "" || removed.LinkID() != removed.LinkID() {
-		t.Errorf("LinkID after removing link while keeping meta = %q", removed.LinkID())
+	removedLinkID, secondRemovedLinkID := removed.LinkID(), removed.LinkID()
+	if removedLinkID == "" || removedLinkID != secondRemovedLinkID {
+		t.Errorf("LinkID after removing link while keeping meta = %q", removedLinkID)
 	}
 
 	noMeta := stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithLink("http://a"))
@@ -968,7 +970,8 @@ func TestStyleLinkID(t *testing.T) {
 	if literal.LinkID() == "" || !digits.MatchString(literal.LinkID()) {
 		t.Errorf("literal LinkID() = %q, want non-empty digits", literal.LinkID())
 	}
-	if literal.LinkID() != literal.LinkID() {
+	literalLinkID, secondLiteralLinkID := literal.LinkID(), literal.LinkID()
+	if literalLinkID != secondLiteralLinkID {
 		t.Error("literal LinkID is not deterministic")
 	}
 }
@@ -1640,8 +1643,8 @@ func TestThemeFromFile(t *testing.T) {
 
 		dir := t.TempDir()
 		path := filepath.Join(dir, "theme.cfg")
-		if err := os.WriteFile(path, []byte(config), 0o644); err != nil {
-			t.Fatalf("WriteFile error: %v", err)
+		if writeErr := os.WriteFile(path, []byte(config), 0o644); writeErr != nil {
+			t.Fatalf("WriteFile error: %v", writeErr)
 		}
 		fromPath, err := stylepkg.ThemeRead(path)
 		if err != nil {
@@ -2012,7 +2015,8 @@ func TestStyleHashBranches(t *testing.T) {
 		stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithBgcolor("red"), stylepkg.WithMeta(map[string]any{"a": 1}), stylepkg.WithLink("http://x")),
 	}
 	for _, style := range styles {
-		if style.Hash() != style.Hash() {
+		firstHash, secondHash := style.Hash(), style.Hash()
+		if firstHash != secondHash {
 			t.Errorf("%s: hash not deterministic", style.Repr())
 		}
 	}

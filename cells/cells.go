@@ -61,13 +61,15 @@ func unicodeVersionOrDefault(unicodeVersion []string) string {
 // an error.
 func ParseUnicodeVersion(version string) ([3]int, error) {
 	parts := strings.Split(version, ".")
-	numbers := make([]int, len(parts))
+	numbers := make([]int, 0, 3)
 	for index, part := range parts {
 		number, ok := parsePythonInt(part)
 		if !ok {
 			return [3]int{}, fmt.Errorf("unicode version string '%s' is badly formatted", version)
 		}
-		numbers[index] = number
+		if index < 3 {
+			numbers = append(numbers, number)
+		}
 	}
 	for len(numbers) < 3 {
 		numbers = append(numbers, 0)
@@ -138,7 +140,9 @@ func ResolveUnicodeVersion(unicodeVersion string) string {
 		cacheKey = "auto\x00" + os.Getenv("UNICODE_VERSION")
 	}
 	if cached, ok := resolvedVersionCache.Load(cacheKey); ok {
-		return cached.(string)
+		if resolved, isString := cached.(string); isString {
+			return resolved
+		}
 	}
 	resolved := resolveUnicodeVersionUncached(unicodeVersion)
 	resolvedVersionCache.Store(cacheKey, resolved)
@@ -216,11 +220,12 @@ func getCharacterCellSizeUncached(codepoint rune, version string) int {
 	for lowerBound <= upperBound {
 		index := (lowerBound + upperBound) >> 1
 		entry := table[index]
-		if cp < entry.Start {
+		switch {
+		case cp < entry.Start:
 			upperBound = index - 1
-		} else if cp > entry.End {
+		case cp > entry.End:
 			lowerBound = index + 1
-		} else {
+		default:
 			return entry.Width
 		}
 	}
@@ -363,68 +368,94 @@ func SplitGraphemes(text string, unicodeVersion ...string) ([]unicodedata.CellSp
 	version := unicodeVersionOrDefault(unicodeVersion)
 	cellTable := LoadCellTable(version)
 	runes := []rune(text)
-	codepointCount := len(runes)
-	index := 0
-	lastMeasured := rune(-1)
-
-	totalWidth := 0
-	spans := make([]unicodedata.CellSpan, 0, codepointCount)
-	for index < codepointCount {
-		character := runes[index]
+	scanner := graphemeScanner{
+		cellTable:      cellTable,
+		spans:          make([]unicodedata.CellSpan, 0, len(runes)),
+		codepointCount: len(runes),
+		lastMeasured:   -1,
+	}
+	for scanner.index < scanner.codepointCount {
+		character := runes[scanner.index]
 		if character == '\u200d' || character == '\ufe0f' {
-			if len(spans) == 0 {
-				// ZWJ or variation selector at the beginning of the string.
-				spans = append(spans, unicodedata.CellSpan{Start: index, End: index + 1, Width: 0})
-				index++
-				continue
-			}
-			if character == '\u200d' {
-				// Zero width joiner. The condition handles a ZWJ at the end of
-				// the string with nothing to join.
-				if index < codepointCount-1 {
-					index += 2
-				} else {
-					index++
-				}
-				spans[len(spans)-1].End = index
-			} else {
-				// Variation selector 16.
-				index++
-				last := &spans[len(spans)-1]
-				if lastMeasured >= 0 {
-					if _, ok := cellTable.NarrowToWide[lastMeasured]; ok {
-						lastMeasured = -1
-						last.Width++
-						totalWidth++
-					}
-					last.End = index
-				} else {
-					// No previous character to change the size of.
-					last.End = index
-				}
-			}
+			scanner.handleJoinerOrSelector(character)
 			continue
 		}
-
 		if characterWidth := GetCharacterCellSize(character, version); characterWidth != 0 {
-			lastMeasured = character
-			spans = append(spans, unicodedata.CellSpan{Start: index, End: index + 1, Width: characterWidth})
-			index++
-			totalWidth += characterWidth
+			scanner.lastMeasured = character
+			scanner.spans = append(scanner.spans,
+				unicodedata.CellSpan{Start: scanner.index, End: scanner.index + 1, Width: characterWidth})
+			scanner.index++
+			scanner.totalWidth += characterWidth
 		} else {
 			// Character has zero width.
-			if len(spans) > 0 {
-				// Zero width characters are associated with the previous character.
-				index++
-				spans[len(spans)-1].End = index
-			} else {
-				// A zero width character with no prior spans.
-				spans = append(spans, unicodedata.CellSpan{Start: index, End: index + 1, Width: 0})
-				index++
-			}
+			scanner.handleZeroWidthCharacter()
 		}
 	}
-	return spans, totalWidth
+	return scanner.spans, scanner.totalWidth
+}
+
+// graphemeScanner holds the state used while splitting text into graphemes.
+type graphemeScanner struct {
+	cellTable      *unicodedata.CellTable
+	spans          []unicodedata.CellSpan
+	codepointCount int
+	index          int
+	lastMeasured   rune
+	totalWidth     int
+}
+
+// handleJoinerOrSelector handles a zero width joiner or variation selector 16
+// at the current rune index.
+func (g *graphemeScanner) handleJoinerOrSelector(character rune) {
+	if len(g.spans) == 0 {
+		// ZWJ or variation selector at the beginning of the string.
+		g.spans = append(g.spans, unicodedata.CellSpan{Start: g.index, End: g.index + 1, Width: 0})
+		g.index++
+		return
+	}
+	if character == '\u200d' {
+		g.handleZeroWidthJoiner()
+		return
+	}
+	g.handleVariationSelector()
+}
+
+// handleZeroWidthJoiner handles a zero width joiner at the current rune index.
+func (g *graphemeScanner) handleZeroWidthJoiner() {
+	if g.index < g.codepointCount-1 {
+		g.index += 2
+	} else {
+		// ZWJ at the end of the string with nothing to join.
+		g.index++
+	}
+	g.spans[len(g.spans)-1].End = g.index
+}
+
+// handleVariationSelector handles variation selector 16 at the current rune
+// index.
+func (g *graphemeScanner) handleVariationSelector() {
+	g.index++
+	last := &g.spans[len(g.spans)-1]
+	if _, ok := g.cellTable.NarrowToWide[g.lastMeasured]; g.lastMeasured >= 0 && ok {
+		g.lastMeasured = -1
+		last.Width++
+		g.totalWidth++
+	}
+	last.End = g.index
+}
+
+// handleZeroWidthCharacter associates a zero width character with the previous
+// span, or starts a new zero width span when there is no previous character.
+func (g *graphemeScanner) handleZeroWidthCharacter() {
+	if len(g.spans) > 0 {
+		// Zero width characters are associated with the previous character.
+		g.index++
+		g.spans[len(g.spans)-1].End = g.index
+		return
+	}
+	// A zero width character with no prior spans.
+	g.spans = append(g.spans, unicodedata.CellSpan{Start: g.index, End: g.index + 1, Width: 0})
+	g.index++
 }
 
 // pySliceStop normalises the stop/start index of Python's text[:k] / text[k:]

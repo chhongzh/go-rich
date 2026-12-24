@@ -25,13 +25,19 @@ var (
 	win32ProcRtlGetVersion               = win32Ntdll.NewProc("RtlGetVersion")
 )
 
+// win32HandleBits returns the 32-bit bit pattern of a Win32 handle constant
+// such as STDOUT (-11), which is passed to the API as a DWORD.
+func win32HandleBits(handle int) uint32 {
+	return uint32(int32(handle)) //nolint:gosec // Win32 pseudo handles are 32-bit two's complement values
+}
+
 // win32GetStdHandle calls GetStdHandle; the optional handle defaults to STDOUT.
 func win32GetStdHandle(handles ...int) uintptr {
 	handle := STDOUT
 	if len(handles) > 0 {
 		handle = handles[0]
 	}
-	result, _, _ := win32ProcGetStdHandle.Call(uintptr(uint32(int32(handle))))
+	result, _, _ := win32ProcGetStdHandle.Call(uintptr(win32HandleBits(handle)))
 	return result
 }
 
@@ -56,7 +62,7 @@ func win32FillConsoleOutputCharacter(stdHandle uintptr, char string, length int,
 	_, _, _ = win32ProcFillConsoleOutputCharacterW.Call(
 		stdHandle,
 		character,
-		uintptr(uint32(length)),
+		uintptr(clampUint32(length)),
 		start.CoordPacked(),
 		uintptr(unsafe.Pointer(&written)),
 	)
@@ -68,8 +74,8 @@ func win32FillConsoleOutputAttribute(stdHandle uintptr, attributes int, length i
 	var written uint32
 	_, _, _ = win32ProcFillConsoleOutputAttribute.Call(
 		stdHandle,
-		uintptr(uint16(attributes)),
-		uintptr(uint32(length)),
+		uintptr(clampUint16(attributes)),
+		uintptr(clampUint32(length)),
 		start.CoordPacked(),
 		uintptr(unsafe.Pointer(&written)),
 	)
@@ -78,7 +84,7 @@ func win32FillConsoleOutputAttribute(stdHandle uintptr, attributes int, length i
 
 // win32SetConsoleTextAttribute calls SetConsoleTextAttribute.
 func win32SetConsoleTextAttribute(stdHandle uintptr, attributes int) bool {
-	success, _, _ := win32ProcSetConsoleTextAttribute.Call(stdHandle, uintptr(uint16(attributes)))
+	success, _, _ := win32ProcSetConsoleTextAttribute.Call(stdHandle, uintptr(clampUint16(attributes)))
 	return success != 0
 }
 

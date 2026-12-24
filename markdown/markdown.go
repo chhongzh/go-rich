@@ -20,6 +20,8 @@ import (
 
 // MarkdownToken is a token produced by the Markdown parser. It mirrors the
 // markdown_it.token.Token class used by rich.markdown.
+//
+//nolint:revive // MarkdownToken is the established exported API name.
 type MarkdownToken struct {
 	// Type is the token type, e.g. "paragraph_open" or "text".
 	Type string
@@ -261,18 +263,20 @@ func (s *mdBlockState) getLines(begin, end, indent int, keepLastLF bool) string 
 		if line+1 < end || keepLastLF {
 			last = s.eMarks[line] + 1
 		}
+	indentLoop:
 		for first < last && lineIndent < indent {
 			ch := s.src[first]
-			if mdIsStrSpace(ch) {
+			switch {
+			case mdIsStrSpace(ch):
 				if ch == '\t' {
 					lineIndent += 4 - (lineIndent+s.bsCount[line])%4
 				} else {
 					lineIndent++
 				}
-			} else if first-lineStart < s.tShift[line] {
+			case first-lineStart < s.tShift[line]:
 				lineIndent++
-			} else {
-				break
+			default:
+				break indentLoop
 			}
 			first++
 		}
@@ -289,8 +293,6 @@ func (s *mdBlockState) getLines(begin, end, indent int, keepLastLF bool) string 
 func (s *mdBlockState) isCodeBlock(line int) bool {
 	return s.sCount[line]-s.blkIndent >= 4
 }
-
-const mdTrimChars = "\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
 
 func mdIsTrimRune(r rune) bool {
 	switch r {
@@ -330,7 +332,7 @@ func mdIsWhiteSpaceRune(r rune) bool {
 	return r >= 0x2000 && r <= 0x200A
 }
 
-func mdIsMdAsciiPunct(r rune) bool {
+func mdIsMdASCIIPunct(r rune) bool {
 	switch r {
 	case '!', '"', '#', '$', '%', '&', '\'', '(', ')', '*', '+', ',', '-', '.', '/',
 		':', ';', '<', '=', '>', '?', '@', '[', '\\', ']', '^', '_', '`', '{', '|', '}', '~':
@@ -412,7 +414,7 @@ func mdReplaceEntityAt(value string, index int) (int, string, bool) {
 	if rest[0] == '#' {
 		if match := mdEntityHexRe.FindString(rest); match != "" && len(rest) > len(match) && rest[len(match)] == ';' {
 			code, err := strconv.ParseInt(match[2:], 16, 64)
-			if err == nil && mdIsValidEntityCode(int(code)) {
+			if err == nil && code >= 0 && code <= unicode.MaxRune && mdIsValidEntityCode(int(code)) {
 				return index + 2 + len(match), string(rune(code)), true
 			}
 			// markdown-it's replaceEntityPattern leaves invalid numeric
@@ -421,7 +423,7 @@ func mdReplaceEntityAt(value string, index int) (int, string, bool) {
 		}
 		if match := mdEntityDecimalRe.FindString(rest); match != "" && len(rest) > len(match) && rest[len(match)] == ';' {
 			code, err := strconv.ParseInt(match[1:], 10, 64)
-			if err == nil && mdIsValidEntityCode(int(code)) {
+			if err == nil && code >= 0 && code <= unicode.MaxRune && mdIsValidEntityCode(int(code)) {
 				return index + 2 + len(match), string(rune(code)), true
 			}
 			return 0, "", false
@@ -482,7 +484,7 @@ func mdEncodeURL(value string, exclude string) string {
 			index++
 			continue
 		}
-		builder.WriteString(fmt.Sprintf("%%%02X", ch))
+		fmt.Fprintf(&builder, "%%%02X", ch)
 		index++
 	}
 	return builder.String()
@@ -714,14 +716,15 @@ func mdParseLinkTitleRunes(src []rune, start, maximum int, prev *mdLinkTitleStat
 	}
 	for pos < maximum {
 		code := src[pos]
-		if code == state.Marker {
+		switch {
+		case code == state.Marker:
 			state.Pos = pos + 1
 			state.Str += mdUnescapeAll(string(src[start:pos]))
 			state.OK = true
 			return state
-		} else if code == '(' && state.Marker == ')' {
+		case code == '(' && state.Marker == ')':
 			return state
-		} else if code == '\\' && pos+1 < maximum {
+		case code == '\\' && pos+1 < maximum:
 			pos++
 		}
 		pos++
@@ -745,19 +748,29 @@ type mdBlockRule struct {
 
 var mdBlockRules []mdBlockRule
 
+// Rule names and token type names shared by the rule table and parser state.
+const (
+	mdParagraph     = "paragraph"
+	mdBlockquote    = "blockquote"
+	mdList          = "list"
+	mdReferenceName = "reference"
+	mdFence         = "fence"
+	mdText          = "text"
+)
+
 func init() {
 	mdBlockRules = []mdBlockRule{
-		{"table", mdRuleTable, map[string]bool{"paragraph": true, "reference": true}},
+		{"table", mdRuleTable, map[string]bool{mdParagraph: true, mdReferenceName: true}},
 		{"code", mdRuleCode, map[string]bool{}},
-		{"fence", mdRuleFence, map[string]bool{"paragraph": true, "reference": true, "blockquote": true, "list": true}},
-		{"blockquote", mdRuleBlockquote, map[string]bool{"paragraph": true, "reference": true, "blockquote": true, "list": true}},
-		{"hr", mdRuleHr, map[string]bool{"paragraph": true, "reference": true, "blockquote": true, "list": true}},
-		{"list", mdRuleList, map[string]bool{"paragraph": true, "reference": true, "blockquote": true}},
-		{"reference", mdRuleReference, map[string]bool{}},
-		{"html_block", mdRuleHTMLBlock, map[string]bool{"paragraph": true, "reference": true, "blockquote": true}},
-		{"heading", mdRuleHeading, map[string]bool{"paragraph": true, "reference": true, "blockquote": true}},
+		{mdFence, mdRuleFence, map[string]bool{mdParagraph: true, mdReferenceName: true, mdBlockquote: true, mdList: true}},
+		{mdBlockquote, mdRuleBlockquote, map[string]bool{mdParagraph: true, mdReferenceName: true, mdBlockquote: true, mdList: true}},
+		{"hr", mdRuleHr, map[string]bool{mdParagraph: true, mdReferenceName: true, mdBlockquote: true, mdList: true}},
+		{mdList, mdRuleList, map[string]bool{mdParagraph: true, mdReferenceName: true, mdBlockquote: true}},
+		{mdReferenceName, mdRuleReference, map[string]bool{}},
+		{"html_block", mdRuleHTMLBlock, map[string]bool{mdParagraph: true, mdReferenceName: true, mdBlockquote: true}},
+		{"heading", mdRuleHeading, map[string]bool{mdParagraph: true, mdReferenceName: true, mdBlockquote: true}},
 		{"lheading", mdRuleLHeading, map[string]bool{}},
-		{"paragraph", mdRuleParagraph, map[string]bool{}},
+		{mdParagraph, mdRuleParagraph, map[string]bool{}},
 	}
 }
 
@@ -815,7 +828,7 @@ func mdBlockTokenize(state *mdBlockState, startLine, endLine int) {
 	}
 }
 
-func mdRuleCode(state *mdBlockState, startLine, endLine int, silent bool) bool {
+func mdRuleCode(state *mdBlockState, startLine, endLine int, _ bool) bool {
 	if !state.isCodeBlock(startLine) {
 		return false
 	}
@@ -903,7 +916,7 @@ func mdRuleFence(state *mdBlockState, startLine, endLine int, silent bool) bool 
 	} else {
 		state.line = nextLine
 	}
-	token := state.push("fence", "code", 0)
+	token := state.push(mdFence, "code", 0)
 	token.Info = params
 	token.Content = state.getLines(startLine+1, nextLine, length, true)
 	token.Markup = markup
@@ -925,66 +938,21 @@ func mdRuleBlockquote(state *mdBlockState, startLine, endLine int, silent bool) 
 	if silent {
 		return true
 	}
-	initial := state.sCount[startLine] + 1
-	offset := initial
-	var secondChar byte
-	hasSecond := pos < len(state.src)
-	if hasSecond {
-		secondChar = state.src[pos]
-	}
-	adjustTab := false
-	spaceAfterMarker := false
-	if hasSecond && secondChar == ' ' {
-		pos++
-		initial++
-		offset++
-		adjustTab = false
-		spaceAfterMarker = true
-	} else if hasSecond && secondChar == '\t' {
-		spaceAfterMarker = true
-		if (state.bsCount[startLine]+offset)%4 == 3 {
-			pos++
-			initial++
-			offset++
-			adjustTab = false
-		} else {
-			adjustTab = true
-		}
-	}
+	pos, initial, offset, adjustTab, spaceAfterMarker := mdBlockquoteMarker(state, startLine, pos)
 	oldBMarks := []int{state.bMarks[startLine]}
 	state.bMarks[startLine] = pos
-	for pos < maximum {
-		ch := state.src[pos]
-		if mdIsStrSpace(ch) {
-			if ch == '\t' {
-				adjust := 0
-				if adjustTab {
-					adjust = 1
-				}
-				offset += 4 - (offset+state.bsCount[startLine]+adjust)%4
-			} else {
-				offset++
-			}
-		} else {
-			break
-		}
-		pos++
-	}
+	pos, offset = mdBlockquoteIndent(state, startLine, pos, maximum, offset, adjustTab)
 	oldBSCount := []int{state.bsCount[startLine]}
-	spaceAfter := 0
-	if spaceAfterMarker {
-		spaceAfter = 1
-	}
-	state.bsCount[startLine] = state.sCount[startLine] + 1 + spaceAfter
+	mdBlockquoteSetBSCount(state, startLine, spaceAfterMarker)
 	lastLineEmpty := pos >= maximum
 	oldSCount := []int{state.sCount[startLine]}
 	state.sCount[startLine] = offset - initial
 	oldTShift := []int{state.tShift[startLine]}
 	state.tShift[startLine] = pos - state.bMarks[startLine]
 
-	terminatorRules := mdBlockGetRules("blockquote")
+	terminatorRules := mdBlockGetRules(mdBlockquote)
 	oldParentType := state.parentType
-	state.parentType = "blockquote"
+	state.parentType = mdBlockquote
 
 	nextLine := startLine + 1
 	for nextLine < endLine {
@@ -997,58 +965,13 @@ func mdRuleBlockquote(state *mdBlockState, startLine, endLine int, silent bool) 
 		evaluatesTrue := state.src[pos] == '>' && !isOutdented
 		pos++
 		if evaluatesTrue {
-			initial = state.sCount[nextLine] + 1
-			offset = initial
-			var nextChar byte
-			hasNext := pos < len(state.src)
-			if hasNext {
-				nextChar = state.src[pos]
-			}
-			adjustTab = false
-			spaceAfterMarker = false
-			if hasNext && nextChar == ' ' {
-				pos++
-				initial++
-				offset++
-				adjustTab = false
-				spaceAfterMarker = true
-			} else if hasNext && nextChar == '\t' {
-				spaceAfterMarker = true
-				if (state.bsCount[nextLine]+offset)%4 == 3 {
-					pos++
-					initial++
-					offset++
-					adjustTab = false
-				} else {
-					adjustTab = true
-				}
-			}
+			pos, initial, offset, adjustTab, spaceAfterMarker = mdBlockquoteMarker(state, nextLine, pos)
 			oldBMarks = append(oldBMarks, state.bMarks[nextLine])
 			state.bMarks[nextLine] = pos
-			for pos < maximum {
-				ch := state.src[pos]
-				if mdIsStrSpace(ch) {
-					if ch == '\t' {
-						adjust := 0
-						if adjustTab {
-							adjust = 1
-						}
-						offset += 4 - (offset+state.bsCount[nextLine]+adjust)%4
-					} else {
-						offset++
-					}
-				} else {
-					break
-				}
-				pos++
-			}
+			pos, offset = mdBlockquoteIndent(state, nextLine, pos, maximum, offset, adjustTab)
 			lastLineEmpty = pos >= maximum
 			oldBSCount = append(oldBSCount, state.bsCount[nextLine])
-			spaceAfter := 0
-			if spaceAfterMarker {
-				spaceAfter = 1
-			}
-			state.bsCount[nextLine] = state.sCount[nextLine] + 1 + spaceAfter
+			mdBlockquoteSetBSCount(state, nextLine, spaceAfterMarker)
 			oldSCount = append(oldSCount, state.sCount[nextLine])
 			state.sCount[nextLine] = offset - initial
 			oldTShift = append(oldTShift, state.tShift[nextLine])
@@ -1059,14 +982,7 @@ func mdRuleBlockquote(state *mdBlockState, startLine, endLine int, silent bool) 
 		if lastLineEmpty {
 			break
 		}
-		terminate := false
-		for _, rule := range terminatorRules {
-			if rule(state, nextLine, endLine, true) {
-				terminate = true
-				break
-			}
-		}
-		if terminate {
+		if mdBlockTerminated(state, terminatorRules, nextLine, endLine) {
 			state.lineMax = nextLine
 			if state.blkIndent != 0 {
 				oldBMarks = append(oldBMarks, state.bMarks[nextLine])
@@ -1088,14 +1004,14 @@ func mdRuleBlockquote(state *mdBlockState, startLine, endLine int, silent bool) 
 	oldIndent := state.blkIndent
 	state.blkIndent = 0
 
-	token := state.push("blockquote_open", "blockquote", 1)
+	token := state.push("blockquote_open", mdBlockquote, 1)
 	token.Markup = ">"
 	lines := []int{startLine, 0}
 	token.Map = lines
 
 	mdBlockTokenize(state, startLine, nextLine)
 
-	closeToken := state.push("blockquote_close", "blockquote", -1)
+	closeToken := state.push("blockquote_close", mdBlockquote, -1)
 	closeToken.Markup = ">"
 
 	state.lineMax = oldLineMax
@@ -1112,7 +1028,78 @@ func mdRuleBlockquote(state *mdBlockState, startLine, endLine int, silent bool) 
 	return true
 }
 
-func mdRuleHr(state *mdBlockState, startLine, endLine int, silent bool) bool {
+// mdBlockquoteMarker computes the indentation after the ">" marker on line at
+// pos, advancing pos past any marker whitespace (" " or a tab). It returns the
+// updated pos, the initial indent, the offset, whether tab expansion is
+// adjusted and whether there was a space after the marker.
+func mdBlockquoteMarker(state *mdBlockState, line, pos int) (int, int, int, bool, bool) {
+	initial := state.sCount[line] + 1
+	offset := initial
+	hasNext := pos < len(state.src)
+	var nextChar byte
+	if hasNext {
+		nextChar = state.src[pos]
+	}
+	adjustTab := false
+	spaceAfterMarker := false
+	if hasNext && nextChar == ' ' {
+		pos++
+		initial++
+		offset++
+		spaceAfterMarker = true
+	} else if hasNext && nextChar == '\t' {
+		spaceAfterMarker = true
+		if (state.bsCount[line]+offset)%4 == 3 {
+			pos++
+			initial++
+			offset++
+		} else {
+			adjustTab = true
+		}
+	}
+	return pos, initial, offset, adjustTab, spaceAfterMarker
+}
+
+// mdBlockquoteIndent advances pos over whitespace following a blockquote
+// marker, updating offset for tab stops.
+func mdBlockquoteIndent(state *mdBlockState, line, pos, maximum, offset int, adjustTab bool) (int, int) {
+	adjust := 0
+	if adjustTab {
+		adjust = 1
+	}
+	for pos < maximum && mdIsStrSpace(state.src[pos]) {
+		if state.src[pos] == '\t' {
+			offset += 4 - (offset+state.bsCount[line]+adjust)%4
+		} else {
+			offset++
+		}
+		pos++
+	}
+	return pos, offset
+}
+
+// mdBlockquoteSetBSCount updates bsCount for a blockquote line after its
+// marker.
+func mdBlockquoteSetBSCount(state *mdBlockState, line int, spaceAfterMarker bool) {
+	spaceAfter := 0
+	if spaceAfterMarker {
+		spaceAfter = 1
+	}
+	state.bsCount[line] = state.sCount[line] + 1 + spaceAfter
+}
+
+// mdBlockTerminated reports whether any of the terminator rules matches the
+// given line.
+func mdBlockTerminated(state *mdBlockState, rules []mdBlockRuleFunc, nextLine, endLine int) bool {
+	for _, rule := range rules {
+		if rule(state, nextLine, endLine, true) {
+			return true
+		}
+	}
+	return false
+}
+
+func mdRuleHr(state *mdBlockState, startLine, _ int, silent bool) bool {
 	pos := state.bMarks[startLine] + state.tShift[startLine]
 	maximum := state.eMarks[startLine]
 	if state.isCodeBlock(startLine) {
@@ -1150,7 +1137,7 @@ func mdRuleHr(state *mdBlockState, startLine, endLine int, silent bool) bool {
 	return true
 }
 
-func mdRuleHeading(state *mdBlockState, startLine, endLine int, silent bool) bool {
+func mdRuleHeading(state *mdBlockState, startLine, _ int, silent bool) bool {
 	pos := state.bMarks[startLine] + state.tShift[startLine]
 	maximum := state.eMarks[startLine]
 	if state.isCodeBlock(startLine) {
@@ -1205,15 +1192,15 @@ func mdRuleHeading(state *mdBlockState, startLine, endLine int, silent bool) boo
 	return true
 }
 
-func mdRuleLHeading(state *mdBlockState, startLine, endLine int, silent bool) bool {
+func mdRuleLHeading(state *mdBlockState, startLine, endLine int, _ bool) bool {
 	level := 0
 	nextLine := startLine + 1
-	terminatorRules := mdBlockGetRules("paragraph")
+	terminatorRules := mdBlockGetRules(mdParagraph)
 	if state.isCodeBlock(startLine) {
 		return false
 	}
 	oldParentType := state.parentType
-	state.parentType = "paragraph"
+	state.parentType = mdParagraph
 	var marker byte
 	for nextLine < endLine && !state.isEmpty(nextLine) {
 		if state.sCount[nextLine]-state.blkIndent > 3 {
@@ -1221,37 +1208,21 @@ func mdRuleLHeading(state *mdBlockState, startLine, endLine int, silent bool) bo
 			continue
 		}
 		if state.sCount[nextLine] >= state.blkIndent {
-			pos := state.bMarks[nextLine] + state.tShift[nextLine]
-			maximum := state.eMarks[nextLine]
-			if pos < maximum {
-				candidate := state.src[pos]
-				if candidate == '-' || candidate == '=' {
-					pos = state.skipCharsStr(pos, candidate)
-					pos = state.skipSpaces(pos)
-					if pos >= maximum {
-						if candidate == '=' {
-							level = 1
-						} else {
-							level = 2
-						}
-						marker = candidate
-						break
-					}
+			if candidate, ok := mdSetextUnderline(state, nextLine); ok {
+				if candidate == '=' {
+					level = 1
+				} else {
+					level = 2
 				}
+				marker = candidate
+				break
 			}
 		}
 		if state.sCount[nextLine] < 0 {
 			nextLine++
 			continue
 		}
-		terminate := false
-		for _, rule := range terminatorRules {
-			if rule(state, nextLine, endLine, true) {
-				terminate = true
-				break
-			}
-		}
-		if terminate {
+		if mdBlockTerminated(state, terminatorRules, nextLine, endLine) {
 			break
 		}
 		nextLine++
@@ -1277,12 +1248,32 @@ func mdRuleLHeading(state *mdBlockState, startLine, endLine int, silent bool) bo
 	return true
 }
 
-func mdRuleParagraph(state *mdBlockState, startLine, endLine int, silent bool) bool {
+// mdSetextUnderline reports whether the line is a setext heading underline
+// ("===" or "---") and returns its underline character.
+func mdSetextUnderline(state *mdBlockState, line int) (byte, bool) {
+	pos := state.bMarks[line] + state.tShift[line]
+	maximum := state.eMarks[line]
+	if pos >= maximum {
+		return 0, false
+	}
+	candidate := state.src[pos]
+	if candidate != '-' && candidate != '=' {
+		return 0, false
+	}
+	pos = state.skipCharsStr(pos, candidate)
+	pos = state.skipSpaces(pos)
+	if pos < maximum {
+		return 0, false
+	}
+	return candidate, true
+}
+
+func mdRuleParagraph(state *mdBlockState, startLine, _ int, _ bool) bool {
 	nextLine := startLine + 1
-	terminatorRules := mdBlockGetRules("paragraph")
-	endLine = state.lineMax
+	terminatorRules := mdBlockGetRules(mdParagraph)
+	endLine := state.lineMax
 	oldParentType := state.parentType
-	state.parentType = "paragraph"
+	state.parentType = mdParagraph
 	for nextLine < endLine {
 		if state.isEmpty(nextLine) {
 			break
@@ -1344,7 +1335,7 @@ var mdHTMLBlockSequences = []struct {
 }
 
 var mdHTMLBlockNames = []string{
-	"address", "article", "aside", "base", "basefont", "blockquote", "body",
+	"address", "article", "aside", "base", "basefont", mdBlockquote, "body",
 	"caption", "center", "col", "colgroup", "dd", "details", "dialog", "dir",
 	"div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form",
 	"frame", "frameset", "h1", "h2", "h3", "h4", "h5", "h6", "head", "header",
@@ -1378,10 +1369,7 @@ const mdHTMLDeclaration = `<![A-Za-z][^>]*>`
 
 const mdHTMLCdata = `<!\[CDATA\[[\s\S]*?\]\]>`
 
-var (
-	mdHTMLTagRe          = regexp.MustCompile(`(?:` + mdHTMLOpenTag + `|` + mdHTMLCloseTag + `|` + mdHTMLComment + `|` + mdHTMLProcessing + `|` + mdHTMLDeclaration + `|` + mdHTMLCdata + `)`)
-	mdHTMLOpenCloseTagRe = regexp.MustCompile(`^(?:` + mdHTMLOpenTag + `|` + mdHTMLCloseTag + `)[\t\n\f\r ]*$`)
-)
+var mdHTMLOpenCloseTagRe = regexp.MustCompile(`^(?:` + mdHTMLOpenTag + `|` + mdHTMLCloseTag + `)[\t\n\f\r ]*$`)
 
 func mdRuleHTMLBlock(state *mdBlockState, startLine, endLine int, silent bool) bool {
 	pos := state.bMarks[startLine] + state.tShift[startLine]
@@ -1514,26 +1502,23 @@ func mdRuleList(state *mdBlockState, startLine, endLine int, silent bool) bool {
 	if state.listIndent >= 0 && state.sCount[startLine]-state.listIndent >= 4 && state.sCount[startLine] < state.blkIndent {
 		return false
 	}
-	if silent && state.parentType == "paragraph" && state.sCount[startLine] >= state.blkIndent {
+	if silent && state.parentType == mdParagraph && state.sCount[startLine] >= state.blkIndent {
 		isTerminatingParagraph = true
 	}
 	isOrdered := false
 	markerValue := 0
-	var start int
 	posAfterMarker := mdSkipOrderedListMarker(state, startLine)
 	if posAfterMarker >= 0 {
 		isOrdered = true
-		start = state.bMarks[startLine] + state.tShift[startLine]
-		value, _ := strconv.Atoi(state.src[start : posAfterMarker-1])
+		numberStart := state.bMarks[startLine] + state.tShift[startLine]
+		value, _ := strconv.Atoi(state.src[numberStart : posAfterMarker-1])
 		markerValue = value
 		if isTerminatingParagraph && markerValue != 1 {
 			return false
 		}
 	} else {
 		posAfterMarker = mdSkipBulletListMarker(state, startLine)
-		if posAfterMarker >= 0 {
-			isOrdered = false
-		} else {
+		if posAfterMarker < 0 {
 			return false
 		}
 	}
@@ -1560,27 +1545,14 @@ func mdRuleList(state *mdBlockState, startLine, endLine int, silent bool) bool {
 
 	nextLine := startLine
 	prevEmptyEnd := false
-	terminatorRules := mdBlockGetRules("list")
+	terminatorRules := mdBlockGetRules(mdList)
 	oldParentType := state.parentType
-	state.parentType = "list"
+	state.parentType = mdList
 
 	for nextLine < endLine {
-		pos := posAfterMarker
 		maximum := state.eMarks[nextLine]
 		initial := state.sCount[nextLine] + posAfterMarker - (state.bMarks[startLine] + state.tShift[startLine])
-		offset := initial
-		for pos < maximum {
-			ch := state.src[pos]
-			if ch == '\t' {
-				offset += 4 - (offset+state.bsCount[nextLine])%4
-			} else if ch == ' ' {
-				offset++
-			} else {
-				break
-			}
-			pos++
-		}
-		contentStart := pos
+		contentStart, offset := mdListMarkerSpaces(state, nextLine, posAfterMarker, maximum, initial)
 		indentAfterMarker := 1
 		if contentStart < maximum {
 			indentAfterMarker = offset - initial
@@ -1590,79 +1562,22 @@ func mdRuleList(state *mdBlockState, startLine, endLine int, silent bool) bool {
 		}
 		indent := initial + indentAfterMarker
 
-		itemToken := state.push("list_item_open", "li", 1)
-		itemToken.Markup = string(markerChar)
-		itemLines := []int{startLine, 0}
-		itemToken.Map = itemLines
-		if isOrdered {
-			itemToken.Info = state.src[start : posAfterMarker-1]
-		}
-
-		oldTight := state.tight
-		oldTShift := state.tShift[startLine]
-		oldSCount := state.sCount[startLine]
-		oldListIndent := state.listIndent
-		state.listIndent = state.blkIndent
-		state.blkIndent = indent
-		state.tight = true
-		state.tShift[startLine] = contentStart - state.bMarks[startLine]
-		state.sCount[startLine] = offset
-
-		if contentStart >= maximum && state.isEmpty(startLine+1) {
-			state.line = min(state.line+2, endLine)
-		} else {
-			mdBlockTokenize(state, startLine, endLine)
-		}
-
-		if !state.tight || prevEmptyEnd {
+		newNextLine, itemLines, itemTight, itemPrevEmptyEnd := mdListRenderItem(state, startLine, endLine, contentStart, offset, indent, markerChar, isOrdered, posAfterMarker)
+		if !itemTight || prevEmptyEnd {
 			tight = false
 		}
-		prevEmptyEnd = (state.line-startLine) > 1 && state.isEmpty(state.line-1)
-
-		state.blkIndent = state.listIndent
-		state.listIndent = oldListIndent
-		state.tShift[startLine] = oldTShift
-		state.sCount[startLine] = oldSCount
-		state.tight = oldTight
-
-		closeToken := state.push("list_item_close", "li", -1)
-		closeToken.Markup = string(markerChar)
-
-		nextLine = state.line
+		prevEmptyEnd = itemPrevEmptyEnd
+		nextLine = newNextLine
 		startLine = nextLine
 		itemLines[1] = nextLine
-		if nextLine >= endLine {
+		if nextLine >= endLine || state.sCount[nextLine] < state.blkIndent || state.isCodeBlock(startLine) {
 			break
 		}
-		if state.sCount[nextLine] < state.blkIndent {
+		if mdBlockTerminated(state, terminatorRules, nextLine, endLine) {
 			break
 		}
-		if state.isCodeBlock(startLine) {
-			break
-		}
-		terminate := false
-		for _, rule := range terminatorRules {
-			if rule(state, nextLine, endLine, true) {
-				terminate = true
-				break
-			}
-		}
-		if terminate {
-			break
-		}
-		if isOrdered {
-			posAfterMarker = mdSkipOrderedListMarker(state, nextLine)
-			if posAfterMarker < 0 {
-				break
-			}
-			start = state.bMarks[nextLine] + state.tShift[nextLine]
-		} else {
-			posAfterMarker = mdSkipBulletListMarker(state, nextLine)
-			if posAfterMarker < 0 {
-				break
-			}
-		}
-		if markerChar != state.src[posAfterMarker-1] {
+		posAfterMarker = mdNextListMarker(state, nextLine, isOrdered)
+		if posAfterMarker < 0 || markerChar != state.src[posAfterMarker-1] {
 			break
 		}
 	}
@@ -1683,22 +1598,85 @@ func mdRuleList(state *mdBlockState, startLine, endLine int, silent bool) bool {
 	return true
 }
 
+// mdListMarkerSpaces advances over the whitespace following a list marker,
+// updating offset for tab stops. It returns the index of the first content
+// character and the updated offset.
+func mdListMarkerSpaces(state *mdBlockState, line, pos, maximum, offset int) (int, int) {
+	for pos < maximum && (state.src[pos] == '\t' || state.src[pos] == ' ') {
+		if state.src[pos] == '\t' {
+			offset += 4 - (offset+state.bsCount[line])%4
+		} else {
+			offset++
+		}
+		pos++
+	}
+	return pos, offset
+}
+
+// mdNextListMarker returns the position after the list marker on the given
+// line, or -1 when the line does not start an item of the same list kind.
+func mdNextListMarker(state *mdBlockState, line int, isOrdered bool) int {
+	if isOrdered {
+		return mdSkipOrderedListMarker(state, line)
+	}
+	return mdSkipBulletListMarker(state, line)
+}
+
+// mdListRenderItem pushes a list_item_open token, tokenizes the item's block
+// content and pushes list_item_close. It returns the state.line after the item,
+// the item's source line range, the item's tightness and whether the item
+// ended with an empty line.
+func mdListRenderItem(state *mdBlockState, startLine, endLine, contentStart, offset, indent int, markerChar byte, isOrdered bool, posAfterMarker int) (int, []int, bool, bool) {
+	maximum := state.eMarks[startLine]
+	itemToken := state.push("list_item_open", "li", 1)
+	itemToken.Markup = string(markerChar)
+	itemLines := []int{startLine, 0}
+	itemToken.Map = itemLines
+	if isOrdered {
+		itemStart := state.bMarks[startLine] + state.tShift[startLine]
+		itemToken.Info = state.src[itemStart : posAfterMarker-1]
+	}
+
+	oldTight := state.tight
+	oldTShift := state.tShift[startLine]
+	oldSCount := state.sCount[startLine]
+	oldListIndent := state.listIndent
+	state.listIndent = state.blkIndent
+	state.blkIndent = indent
+	state.tight = true
+	state.tShift[startLine] = contentStart - state.bMarks[startLine]
+	state.sCount[startLine] = offset
+
+	if contentStart >= maximum && state.isEmpty(startLine+1) {
+		state.line = min(state.line+2, endLine)
+	} else {
+		mdBlockTokenize(state, startLine, endLine)
+	}
+
+	itemTight := state.tight
+	prevEmptyEnd := (state.line-startLine) > 1 && state.isEmpty(state.line-1)
+
+	state.blkIndent = state.listIndent
+	state.listIndent = oldListIndent
+	state.tShift[startLine] = oldTShift
+	state.sCount[startLine] = oldSCount
+	state.tight = oldTight
+
+	closeToken := state.push("list_item_close", "li", -1)
+	closeToken.Markup = string(markerChar)
+	return state.line, itemLines, itemTight, prevEmptyEnd
+}
+
 func mdGetNextLine(state *mdBlockState, nextLine int) (string, bool) {
 	endLine := state.lineMax
 	if nextLine >= endLine || state.isEmpty(nextLine) {
 		return "", false
 	}
-	isContinuation := false
-	if state.isCodeBlock(nextLine) {
-		isContinuation = true
-	}
-	if state.sCount[nextLine] < 0 {
-		isContinuation = true
-	}
+	isContinuation := state.isCodeBlock(nextLine) || state.sCount[nextLine] < 0
 	if !isContinuation {
-		terminatorRules := mdBlockGetRules("reference")
+		terminatorRules := mdBlockGetRules(mdReferenceName)
 		oldParentType := state.parentType
-		state.parentType = "reference"
+		state.parentType = mdReferenceName
 		terminate := false
 		for _, rule := range terminatorRules {
 			if rule(state, nextLine, endLine, true) {
@@ -1719,7 +1697,7 @@ func mdGetNextLine(state *mdBlockState, nextLine int) (string, bool) {
 	return state.src[pos:maximum], true
 }
 
-func mdRuleReference(state *mdBlockState, startLine, endLine int, silent bool) bool {
+func mdRuleReference(state *mdBlockState, startLine, _ int, silent bool) bool {
 	pos := state.bMarks[startLine] + state.tShift[startLine]
 	maximum := state.eMarks[startLine]
 	nextLine := startLine + 1
@@ -1729,36 +1707,26 @@ func mdRuleReference(state *mdBlockState, startLine, endLine int, silent bool) b
 	if pos >= len(state.src) || state.src[pos] != '[' {
 		return false
 	}
-	rawEnd := maximum + 1
-	if rawEnd > len(state.src) {
-		rawEnd = len(state.src)
-	}
+	rawEnd := min(maximum+1, len(state.src))
 	raw := state.src[pos:rawEnd]
 	runes := []rune(raw)
 	maxRunes := len(runes)
 	runePos := 1
 	labelEnd := -1
+labelLoop:
 	for runePos < maxRunes {
-		ch := runes[runePos]
-		if ch == '[' {
+		switch runes[runePos] {
+		case '[':
 			return false
-		} else if ch == ']' {
+		case ']':
 			labelEnd = runePos
-			break
-		} else if ch == '\n' {
-			if lineContent, ok := mdGetNextLine(state, nextLine); ok {
-				runes = append(runes, []rune(lineContent)...)
-				maxRunes = len(runes)
-				nextLine++
-			}
-		} else if ch == '\\' {
+			break labelLoop
+		case '\n':
+			runes, maxRunes, nextLine = mdAppendNextLine(state, runes, maxRunes, nextLine)
+		case '\\':
 			runePos++
 			if runePos < maxRunes && runes[runePos] == '\n' {
-				if lineContent, ok := mdGetNextLine(state, nextLine); ok {
-					runes = append(runes, []rune(lineContent)...)
-					maxRunes = len(runes)
-					nextLine++
-				}
+				runes, maxRunes, nextLine = mdAppendNextLine(state, runes, maxRunes, nextLine)
 			}
 		}
 		runePos++
@@ -1766,22 +1734,7 @@ func mdRuleReference(state *mdBlockState, startLine, endLine int, silent bool) b
 	if labelEnd < 0 || labelEnd+1 >= maxRunes || runes[labelEnd+1] != ':' {
 		return false
 	}
-	runePos = labelEnd + 2
-	for runePos < maxRunes {
-		ch := runes[runePos]
-		if ch == '\n' {
-			if lineContent, ok := mdGetNextLine(state, nextLine); ok {
-				runes = append(runes, []rune(lineContent)...)
-				maxRunes = len(runes)
-				nextLine++
-			}
-		} else if ch == '\t' || ch == ' ' {
-			// skip
-		} else {
-			break
-		}
-		runePos++
-	}
+	runes, maxRunes, runePos, nextLine = mdSkipDefinitionSpace(state, runes, labelEnd+2, maxRunes, nextLine)
 	destRes := mdParseLinkDestinationRunes(runes, runePos, maxRunes)
 	if !destRes.OK {
 		return false
@@ -1795,21 +1748,7 @@ func mdRuleReference(state *mdBlockState, startLine, endLine int, silent bool) b
 	destEndLineNo := nextLine
 
 	start := runePos
-	for runePos < maxRunes {
-		ch := runes[runePos]
-		if ch == '\n' {
-			if lineContent, ok := mdGetNextLine(state, nextLine); ok {
-				runes = append(runes, []rune(lineContent)...)
-				maxRunes = len(runes)
-				nextLine++
-			}
-		} else if ch == '\t' || ch == ' ' {
-			// skip
-		} else {
-			break
-		}
-		runePos++
-	}
+	runes, maxRunes, runePos, nextLine = mdSkipDefinitionSpace(state, runes, runePos, maxRunes, nextLine)
 	titleRes := mdParseLinkTitleRunes(runes, runePos, maxRunes, nil)
 	for titleRes.CanContinue {
 		lineContent, ok := mdGetNextLine(state, nextLine)
@@ -1822,33 +1761,20 @@ func mdRuleReference(state *mdBlockState, startLine, endLine int, silent bool) b
 		nextLine++
 		titleRes = mdParseLinkTitleRunes(runes, runePos, maxRunes, &titleRes)
 	}
-	title := ""
+	var title string
 	if runePos < maxRunes && start != runePos && titleRes.OK {
 		title = titleRes.Str
 		runePos = titleRes.Pos
 	} else {
-		title = ""
 		runePos = destEndPos
 		nextLine = destEndLineNo
 	}
-	for runePos < maxRunes {
-		ch := runes[runePos]
-		if ch != '\t' && ch != ' ' {
-			break
-		}
-		runePos++
-	}
+	runePos = mdSkipSpacesRunes(runes, runePos, maxRunes)
 	if runePos < maxRunes && runes[runePos] != '\n' && title != "" {
 		title = ""
 		runePos = destEndPos
 		nextLine = destEndLineNo
-		for runePos < maxRunes {
-			ch := runes[runePos]
-			if ch != '\t' && ch != ' ' {
-				break
-			}
-			runePos++
-		}
+		runePos = mdSkipSpacesRunes(runes, runePos, maxRunes)
 	}
 	if runePos < maxRunes && runes[runePos] != '\n' {
 		return false
@@ -1870,10 +1796,43 @@ func mdRuleReference(state *mdBlockState, startLine, endLine int, silent bool) b
 	return true
 }
 
-var (
-	mdTableHeaderLineRe     = regexp.MustCompile(`^:?-+:?$`)
-	mdTableEnclosingPipesRe = regexp.MustCompile(`^\||\|$`)
-)
+// mdAppendNextLine appends the next continuation line to runes when one is
+// available and advances nextLine.
+func mdAppendNextLine(state *mdBlockState, runes []rune, maxRunes, nextLine int) ([]rune, int, int) {
+	lineContent, ok := mdGetNextLine(state, nextLine)
+	if !ok {
+		return runes, maxRunes, nextLine
+	}
+	runes = append(runes, []rune(lineContent)...)
+	return runes, len(runes), nextLine + 1
+}
+
+// mdSkipDefinitionSpace advances over whitespace, including continuation
+// lines, between the parts of a link reference definition.
+func mdSkipDefinitionSpace(state *mdBlockState, runes []rune, runePos, maxRunes, nextLine int) ([]rune, int, int, int) {
+	for runePos < maxRunes {
+		switch runes[runePos] {
+		case '\n':
+			runes, maxRunes, nextLine = mdAppendNextLine(state, runes, maxRunes, nextLine)
+		case '\t', ' ':
+			// skip
+		default:
+			return runes, maxRunes, runePos, nextLine
+		}
+		runePos++
+	}
+	return runes, maxRunes, runePos, nextLine
+}
+
+// mdSkipSpacesRunes advances over tabs and spaces in runes.
+func mdSkipSpacesRunes(runes []rune, runePos, maxRunes int) int {
+	for runePos < maxRunes && (runes[runePos] == '\t' || runes[runePos] == ' ') {
+		runePos++
+	}
+	return runePos
+}
+
+var mdTableHeaderLineRe = regexp.MustCompile(`^:?-+:?$`)
 
 const mdMaxAutocompletedCells = 0x10000
 
@@ -1890,7 +1849,7 @@ func mdEscapedSplit(value string) []string {
 	isEscaped := false
 	lastPos := 0
 	current := ""
-	var ch byte = 0
+	var ch byte
 	if pos < maximum {
 		ch = value[pos]
 	}
@@ -1929,75 +1888,18 @@ func mdRuleTable(state *mdBlockState, startLine, endLine int, silent bool) bool 
 	if state.isCodeBlock(nextLine) {
 		return false
 	}
-	pos := state.bMarks[nextLine] + state.tShift[nextLine]
-	if pos >= state.eMarks[nextLine] {
+	aligns, ok := mdTableDelimiterAligns(state, nextLine)
+	if !ok {
 		return false
 	}
-	firstCh := state.src[pos]
-	pos++
-	if firstCh != '|' && firstCh != '-' && firstCh != ':' {
-		return false
-	}
-	if pos >= state.eMarks[nextLine] {
-		return false
-	}
-	secondCh := state.src[pos]
-	pos++
-	if secondCh != '|' && secondCh != '-' && secondCh != ':' && !mdIsStrSpace(secondCh) {
-		return false
-	}
-	if firstCh == '-' && mdIsStrSpace(secondCh) {
-		return false
-	}
-	for pos < state.eMarks[nextLine] {
-		ch := state.src[pos]
-		if ch != '|' && ch != '-' && ch != ':' && !mdIsStrSpace(ch) {
-			return false
-		}
-		pos++
-	}
-	lineText := mdTableGetLine(state, startLine+1)
-	columns := strings.Split(lineText, "|")
-	aligns := make([]string, 0, len(columns))
-	for index, column := range columns {
-		trimmed := mdTrim(column)
-		if trimmed == "" {
-			if index == 0 || index == len(columns)-1 {
-				continue
-			}
-			return false
-		}
-		if !mdTableHeaderLineRe.MatchString(trimmed) {
-			return false
-		}
-		last := trimmed[len(trimmed)-1]
-		first := trimmed[0]
-		if last == ':' {
-			if first == ':' {
-				aligns = append(aligns, "center")
-			} else {
-				aligns = append(aligns, "right")
-			}
-		} else if first == ':' {
-			aligns = append(aligns, "left")
-		} else {
-			aligns = append(aligns, "")
-		}
-	}
-	lineText = mdTrim(mdTableGetLine(state, startLine))
+	lineText := mdTrim(mdTableGetLine(state, startLine))
 	if !strings.Contains(lineText, "|") {
 		return false
 	}
 	if state.isCodeBlock(startLine) {
 		return false
 	}
-	columns = mdEscapedSplit(lineText)
-	if len(columns) > 0 && columns[0] == "" {
-		columns = columns[1:]
-	}
-	if len(columns) > 0 && columns[len(columns)-1] == "" {
-		columns = columns[:len(columns)-1]
-	}
+	columns := mdTrimEmptyTableEdges(mdEscapedSplit(lineText))
 	columnCount := len(columns)
 	if columnCount == 0 || columnCount != len(aligns) {
 		return false
@@ -2007,31 +1909,13 @@ func mdRuleTable(state *mdBlockState, startLine, endLine int, silent bool) bool 
 	}
 	oldParentType := state.parentType
 	state.parentType = "table"
-	terminatorRules := mdBlockGetRules("blockquote")
+	terminatorRules := mdBlockGetRules(mdBlockquote)
 
 	tableToken := state.push("table_open", "table", 1)
 	tableLines := []int{startLine, 0}
 	tableToken.Map = tableLines
 
-	theadToken := state.push("thead_open", "thead", 1)
-	theadToken.Map = []int{startLine, startLine + 1}
-
-	trToken := state.push("tr_open", "tr", 1)
-	trToken.Map = []int{startLine, startLine + 1}
-
-	for index := range columns {
-		thToken := state.push("th_open", "th", 1)
-		if aligns[index] != "" {
-			thToken.Attrs = map[string]any{"style": "text-align:" + aligns[index]}
-		}
-		inline := state.push("inline", "", 0)
-		inline.Map = []int{startLine, startLine + 1}
-		inline.Content = mdTrim(columns[index])
-		inline.Children = []*MarkdownToken{}
-		state.push("th_close", "th", -1)
-	}
-	state.push("tr_close", "tr", -1)
-	state.push("thead_close", "thead", -1)
+	mdTableRenderHeader(state, startLine, columns, aligns)
 
 	autocompletedCells := 0
 	nextLine = startLine + 2
@@ -2039,30 +1923,14 @@ func mdRuleTable(state *mdBlockState, startLine, endLine int, silent bool) bool 
 		if state.sCount[nextLine] < state.blkIndent {
 			break
 		}
-		terminate := false
-		for _, rule := range terminatorRules {
-			if rule(state, nextLine, endLine, true) {
-				terminate = true
-				break
-			}
-		}
-		if terminate {
+		if mdBlockTerminated(state, terminatorRules, nextLine, endLine) {
 			break
 		}
 		lineText = mdTrim(mdTableGetLine(state, nextLine))
-		if lineText == "" {
+		if lineText == "" || state.isCodeBlock(nextLine) {
 			break
 		}
-		if state.isCodeBlock(nextLine) {
-			break
-		}
-		columns = mdEscapedSplit(lineText)
-		if len(columns) > 0 && columns[0] == "" {
-			columns = columns[1:]
-		}
-		if len(columns) > 0 && columns[len(columns)-1] == "" {
-			columns = columns[:len(columns)-1]
-		}
+		columns = mdTrimEmptyTableEdges(mdEscapedSplit(lineText))
 		autocompletedCells += columnCount - len(columns)
 		if autocompletedCells > mdMaxAutocompletedCells {
 			break
@@ -2072,24 +1940,7 @@ func mdRuleTable(state *mdBlockState, startLine, endLine int, silent bool) bool 
 			tbodyLines = []int{startLine + 2, 0}
 			tbodyToken.Map = tbodyLines
 		}
-		rowToken := state.push("tr_open", "tr", 1)
-		rowToken.Map = []int{nextLine, nextLine + 1}
-		for index := 0; index < columnCount; index++ {
-			tdToken := state.push("td_open", "td", 1)
-			if aligns[index] != "" {
-				tdToken.Attrs = map[string]any{"style": "text-align:" + aligns[index]}
-			}
-			inline := state.push("inline", "", 0)
-			inline.Map = []int{nextLine, nextLine + 1}
-			if index < len(columns) && columns[index] != "" {
-				inline.Content = mdTrim(columns[index])
-			} else {
-				inline.Content = ""
-			}
-			inline.Children = []*MarkdownToken{}
-			state.push("td_close", "td", -1)
-		}
-		state.push("tr_close", "tr", -1)
+		mdTableRenderRow(state, nextLine, columnCount, columns, aligns)
 		nextLine++
 	}
 	if tbodyLines != nil {
@@ -2103,16 +1954,143 @@ func mdRuleTable(state *mdBlockState, startLine, endLine int, silent bool) bool 
 	return true
 }
 
-func mdParseSource(src string) ([]*MarkdownToken, *mdEnv) {
+// mdTableDelimiterAligns validates the table delimiter line (the "|---|"
+// row) and returns the alignment of each column.
+func mdTableDelimiterAligns(state *mdBlockState, line int) ([]string, bool) {
+	pos := state.bMarks[line] + state.tShift[line]
+	maximum := state.eMarks[line]
+	if pos >= maximum {
+		return nil, false
+	}
+	firstCh := state.src[pos]
+	pos++
+	if firstCh != '|' && firstCh != '-' && firstCh != ':' {
+		return nil, false
+	}
+	if pos >= maximum {
+		return nil, false
+	}
+	secondCh := state.src[pos]
+	pos++
+	if secondCh != '|' && secondCh != '-' && secondCh != ':' && !mdIsStrSpace(secondCh) {
+		return nil, false
+	}
+	if firstCh == '-' && mdIsStrSpace(secondCh) {
+		return nil, false
+	}
+	for pos < maximum {
+		ch := state.src[pos]
+		if ch != '|' && ch != '-' && ch != ':' && !mdIsStrSpace(ch) {
+			return nil, false
+		}
+		pos++
+	}
+	columns := strings.Split(mdTableGetLine(state, line), "|")
+	aligns := make([]string, 0, len(columns))
+	for index, column := range columns {
+		trimmed := mdTrim(column)
+		if trimmed == "" {
+			if index == 0 || index == len(columns)-1 {
+				continue
+			}
+			return nil, false
+		}
+		align, ok := mdTableAlign(trimmed)
+		if !ok {
+			return nil, false
+		}
+		aligns = append(aligns, align)
+	}
+	return aligns, true
+}
+
+// mdTableAlign parses one table delimiter cell and returns its alignment ("",
+// "left", "center" or "right"), or false when the cell is not a valid
+// delimiter.
+func mdTableAlign(trimmed string) (string, bool) {
+	if !mdTableHeaderLineRe.MatchString(trimmed) {
+		return "", false
+	}
+	last := trimmed[len(trimmed)-1]
+	first := trimmed[0]
+	switch {
+	case last == ':' && first == ':':
+		return "center", true
+	case last == ':':
+		return "right", true
+	case first == ':':
+		return "left", true
+	}
+	return "", true
+}
+
+// mdTrimEmptyTableEdges removes empty leading and trailing cells produced by
+// enclosing pipe characters.
+func mdTrimEmptyTableEdges(columns []string) []string {
+	if len(columns) > 0 && columns[0] == "" {
+		columns = columns[1:]
+	}
+	if len(columns) > 0 && columns[len(columns)-1] == "" {
+		columns = columns[:len(columns)-1]
+	}
+	return columns
+}
+
+// mdSetAlignAttr sets the text-align style attribute of a table cell token.
+func mdSetAlignAttr(token *MarkdownToken, align string) {
+	if align != "" {
+		token.Attrs = map[string]any{"style": "text-align:" + align}
+	}
+}
+
+// mdTableRenderHeader pushes the thead tokens for the header row.
+func mdTableRenderHeader(state *mdBlockState, startLine int, columns, aligns []string) {
+	theadToken := state.push("thead_open", "thead", 1)
+	theadToken.Map = []int{startLine, startLine + 1}
+
+	trToken := state.push("tr_open", "tr", 1)
+	trToken.Map = []int{startLine, startLine + 1}
+
+	for index := range columns {
+		thToken := state.push("th_open", "th", 1)
+		mdSetAlignAttr(thToken, aligns[index])
+		inline := state.push("inline", "", 0)
+		inline.Map = []int{startLine, startLine + 1}
+		inline.Content = mdTrim(columns[index])
+		inline.Children = []*MarkdownToken{}
+		state.push("th_close", "th", -1)
+	}
+	state.push("tr_close", "tr", -1)
+	state.push("thead_close", "thead", -1)
+}
+
+// mdTableRenderRow pushes the tokens for one body row of a table.
+func mdTableRenderRow(state *mdBlockState, line, columnCount int, columns, aligns []string) {
+	rowToken := state.push("tr_open", "tr", 1)
+	rowToken.Map = []int{line, line + 1}
+	for index := 0; index < columnCount; index++ {
+		tdToken := state.push("td_open", "td", 1)
+		mdSetAlignAttr(tdToken, aligns[index])
+		inline := state.push("inline", "", 0)
+		inline.Map = []int{line, line + 1}
+		if index < len(columns) {
+			inline.Content = mdTrim(columns[index])
+		}
+		inline.Children = []*MarkdownToken{}
+		state.push("td_close", "td", -1)
+	}
+	state.push("tr_close", "tr", -1)
+}
+
+func mdParseSource(src string) []*MarkdownToken {
 	src = strings.ReplaceAll(src, "\r\n", "\n")
 	src = strings.ReplaceAll(src, "\r", "\n")
 	src = strings.ReplaceAll(src, "\x00", "\uFFFD")
-	env := &mdEnv{}
 	if src == "" {
-		return []*MarkdownToken{}, env
+		return []*MarkdownToken{}
 	}
 	tokens := make([]*MarkdownToken, 0, 16)
-	state := newMDBlockState(src, env, tokens)
+	state := newMDBlockState(src, &mdEnv{}, tokens)
 	mdBlockTokenize(state, state.line, state.lineMax)
 	tokens = state.tokens
 	for _, token := range tokens {
@@ -2120,11 +2098,11 @@ func mdParseSource(src string) ([]*MarkdownToken, *mdEnv) {
 			if token.Children == nil {
 				token.Children = []*MarkdownToken{}
 			}
-			token.Children = mdInlineParse(token.Content, env, token.Children)
+			token.Children = mdInlineParse(token.Content, state.env, token.Children)
 		}
 	}
 	mdTextJoin(tokens)
-	return tokens, env
+	return tokens
 }
 
 // mdTextJoin mirrors rules_core.text_join: converts text_special to text and
@@ -2149,17 +2127,17 @@ func mdJoinTextTokens(tokens []*MarkdownToken) []*MarkdownToken {
 	for index < len(tokens) {
 		token := tokens[index]
 		if token.Type == "text_special" {
-			token.Type = "text"
+			token.Type = mdText
 		}
-		if token.Type == "text" && len(newTokens) > 0 && newTokens[len(newTokens)-1].Type == "text" {
+		if token.Type == mdText && len(newTokens) > 0 && newTokens[len(newTokens)-1].Type == mdText {
 			parts := []string{newTokens[len(newTokens)-1].Content, token.Content}
 			index++
 			for index < len(tokens) {
 				next := tokens[index]
 				if next.Type == "text_special" {
-					next.Type = "text"
+					next.Type = mdText
 				}
-				if next.Type != "text" {
+				if next.Type != mdText {
 					break
 				}
 				parts = append(parts, next.Content)
@@ -2216,14 +2194,13 @@ func (s *mdInlineState) appendPending(runes ...rune) {
 	s.pending = append(s.pending, runes...)
 }
 
-func (s *mdInlineState) pushPending() *MarkdownToken {
-	token := mdNewToken("text", "", 0)
+func (s *mdInlineState) pushPending() {
+	token := mdNewToken(mdText, "", 0)
 	token.Content = string(s.pending)
 	token.Level = s.pendingLevel
 	s.tokens = append(s.tokens, token)
 	s.tokensMeta = append(s.tokensMeta, nil)
 	s.pending = s.pending[:0]
-	return token
 }
 
 func (s *mdInlineState) push(tokenType, tag string, nesting int) *MarkdownToken {
@@ -2268,13 +2245,13 @@ func (s *mdInlineState) scanDelims(start int, canSplitWord bool) (bool, bool, in
 	if pos < maximum {
 		nextChar = s.src[pos]
 	}
-	isLastPunct := mdIsMdAsciiPunct(lastChar) || mdIsPunctRune(lastChar)
-	isNextPunct := mdIsMdAsciiPunct(nextChar) || mdIsPunctRune(nextChar)
+	isLastPunct := mdIsMdASCIIPunct(lastChar) || mdIsPunctRune(lastChar)
+	isNextPunct := mdIsMdASCIIPunct(nextChar) || mdIsPunctRune(nextChar)
 	isLastWhite := mdIsWhiteSpaceRune(lastChar)
 	isNextWhite := mdIsWhiteSpaceRune(nextChar)
 
-	leftFlanking := !(isNextWhite || (isNextPunct && !(isLastWhite || isLastPunct)))
-	rightFlanking := !(isLastWhite || (isLastPunct && !(isNextWhite || isNextPunct)))
+	leftFlanking := !isNextWhite && (!isNextPunct || isLastWhite || isLastPunct)
+	rightFlanking := !isLastWhite && (!isLastPunct || isNextWhite || isNextPunct)
 	canOpen := leftFlanking && (canSplitWord || !rightFlanking || isLastPunct)
 	canClose := rightFlanking && (canSplitWord || !leftFlanking || isNextPunct)
 	return canOpen, canClose, count
@@ -2528,38 +2505,11 @@ func mdInlineRuleBackticks(state *mdInlineState, silent bool) bool {
 		state.backticksScanned = true
 	}
 	if last, ok := state.backticks[openerLength]; ok && last >= pos {
-		matchEnd := pos
-		for {
-			matchStart := -1
-			for index := matchEnd; index < len(state.src); index++ {
-				if state.src[index] == '`' {
-					matchStart = index
-					break
-				}
-			}
-			if matchStart < 0 || matchStart >= maximum {
-				break
-			}
-			matchEnd = matchStart + 1
-			for matchEnd < len(state.src) && state.src[matchEnd] == '`' {
-				matchEnd++
-			}
-			if matchEnd > maximum {
-				break
-			}
-			if matchEnd-matchStart == openerLength {
-				if !silent {
-					token := state.push("code_inline", "code", 0)
-					token.Markup = string(marker)
-					content := strings.ReplaceAll(string(state.src[pos:matchStart]), "\n", " ")
-					if strings.HasPrefix(content, " ") && strings.HasSuffix(content, " ") && strings.Trim(content, " ") != "" {
-						content = content[1 : len(content)-1]
-					}
-					token.Content = content
-				}
-				state.pos = matchEnd
-				return true
-			}
+		matchEnd, matchStart := mdFindBacktickClose(state.src, pos, maximum, openerLength)
+		if matchStart >= 0 {
+			mdPushCodeInline(state, marker, pos, matchStart, silent)
+			state.pos = matchEnd
+			return true
 		}
 	}
 	if !silent {
@@ -2567,6 +2517,49 @@ func mdInlineRuleBackticks(state *mdInlineState, silent bool) bool {
 	}
 	state.pos = pos
 	return true
+}
+
+// mdFindBacktickClose finds the closing backtick run for a code span opened by
+// openerLength backticks after pos. It returns the position after the closing
+// run and the index where it starts, or -1, -1 when no close is found.
+func mdFindBacktickClose(src []rune, pos, maximum, openerLength int) (int, int) {
+	matchEnd := pos
+	for {
+		matchStart := -1
+		for index := matchEnd; index < len(src); index++ {
+			if src[index] == '`' {
+				matchStart = index
+				break
+			}
+		}
+		if matchStart < 0 || matchStart >= maximum {
+			return -1, -1
+		}
+		matchEnd = matchStart + 1
+		for matchEnd < len(src) && src[matchEnd] == '`' {
+			matchEnd++
+		}
+		if matchEnd > maximum {
+			return -1, -1
+		}
+		if matchEnd-matchStart == openerLength {
+			return matchEnd, matchStart
+		}
+	}
+}
+
+// mdPushCodeInline pushes the code_inline token for a matched backtick span.
+func mdPushCodeInline(state *mdInlineState, marker []rune, pos, matchStart int, silent bool) {
+	if silent {
+		return
+	}
+	token := state.push("code_inline", "code", 0)
+	token.Markup = string(marker)
+	content := strings.ReplaceAll(string(state.src[pos:matchStart]), "\n", " ")
+	if strings.HasPrefix(content, " ") && strings.HasSuffix(content, " ") && strings.Trim(content, " ") != "" {
+		content = content[1 : len(content)-1]
+	}
+	token.Content = content
 }
 
 func mdInlineRuleStrikethrough(state *mdInlineState, silent bool) bool {
@@ -2584,12 +2577,12 @@ func mdInlineRuleStrikethrough(state *mdInlineState, silent bool) bool {
 		return false
 	}
 	if length%2 == 1 {
-		token := state.push("text", "", 0)
+		token := state.push(mdText, "", 0)
 		token.Content = string(ch)
 		length--
 	}
 	for i := 0; i < length; i += 2 {
-		token := state.push("text", "", 0)
+		token := state.push(mdText, "", 0)
 		token.Content = string(ch) + string(ch)
 		state.delimiters.items = append(state.delimiters.items, &mdDelimiter{
 			Marker: ch,
@@ -2615,7 +2608,7 @@ func mdInlineRuleEmphasis(state *mdInlineState, silent bool) bool {
 	}
 	canOpen, canClose, length := state.scanDelims(state.pos, marker == '*')
 	for i := 0; i < length; i++ {
-		token := state.push("text", "", 0)
+		token := state.push(mdText, "", 0)
 		token.Content = string(marker)
 		state.delimiters.items = append(state.delimiters.items, &mdDelimiter{
 			Marker: marker,
@@ -2678,10 +2671,8 @@ func mdInlineSkipLinkSpace(state *mdInlineState, pos int) int {
 func mdInlineRuleLink(state *mdInlineState, silent bool) bool {
 	href := ""
 	title := ""
-	label := ""
 	oldPos := state.pos
 	maximum := state.posMax
-	start := state.pos
 	parseReference := true
 
 	if state.src[state.pos] != '[' {
@@ -2694,61 +2685,28 @@ func mdInlineRuleLink(state *mdInlineState, silent bool) bool {
 	}
 	pos := labelEnd + 1
 	if pos < maximum && state.src[pos] == '(' {
-		parseReference = false
-		pos = mdInlineSkipLinkSpace(state, pos+1)
-		if pos >= maximum {
+		tail, ok := mdParseInlineLinkTail(state, pos+1, maximum)
+		if !ok {
 			return false
 		}
-		start = pos
-		res := mdParseLinkDestinationRunes(state.src, pos, state.posMax)
-		if res.OK {
-			href = mdNormalizeLink(res.Str)
-			if mdValidateLink(href) {
-				pos = res.Pos
-			} else {
-				href = ""
-			}
-			start = pos
-			pos = mdInlineSkipLinkSpace(state, pos)
-			titleRes := mdParseLinkTitleRunes(state.src, pos, state.posMax, nil)
-			if pos < maximum && start != pos && titleRes.OK {
-				title = titleRes.Str
-				pos = titleRes.Pos
-				pos = mdInlineSkipLinkSpace(state, pos)
-			}
-		}
+		parseReference = false
+		pos = tail.next
+		href = tail.href
+		title = tail.title
 		if pos >= maximum || state.src[pos] != ')' {
 			parseReference = true
 		}
 		pos++
 	}
 	if parseReference {
-		if state.env.references == nil {
-			return false
-		}
-		if pos < maximum && state.src[pos] == '[' {
-			start = pos + 1
-			pos = mdParseLinkLabel(state, pos, false)
-			if pos >= 0 {
-				label = string(state.src[start:pos])
-				pos++
-			} else {
-				pos = labelEnd + 1
-			}
-		} else {
-			pos = labelEnd + 1
-		}
-		if label == "" {
-			label = string(state.src[labelStart:labelEnd])
-		}
-		label = mdNormalizeReference(label)
-		ref, ok := state.env.references[label]
+		resolvedPos, refHref, refTitle, ok := mdResolveLinkReference(state, pos, maximum, labelEnd, labelStart)
 		if !ok {
 			state.pos = oldPos
 			return false
 		}
-		href = ref.Href
-		title = ref.Title
+		pos = resolvedPos
+		href = refHref
+		title = refTitle
 	}
 	if !silent {
 		state.pos = labelStart
@@ -2768,10 +2726,110 @@ func mdInlineRuleLink(state *mdInlineState, silent bool) bool {
 	return true
 }
 
-func mdInlineRuleImage(state *mdInlineState, silent bool) bool {
+// mdParsedLink is the destination and optional title parsed from the
+// parenthesized part of an inline link or image.
+type mdParsedLink struct {
+	next  int
+	href  string
+	title string
+}
+
+// mdParseInlineLinkTail parses the destination and optional title of an inline
+// link after the opening parenthesis. The ok result is false when the input
+// ends before the destination. The closing ')' is not consumed: next points at
+// it when present.
+func mdParseInlineLinkTail(state *mdInlineState, pos, maximum int) (mdParsedLink, bool) {
+	pos = mdInlineSkipLinkSpace(state, pos)
+	if pos >= maximum {
+		return mdParsedLink{}, false
+	}
+	result := mdParsedLink{}
+	res := mdParseLinkDestinationRunes(state.src, pos, state.posMax)
+	if res.OK {
+		href := mdNormalizeLink(res.Str)
+		if mdValidateLink(href) {
+			pos = res.Pos
+			result.href = href
+		}
+		start := pos
+		pos = mdInlineSkipLinkSpace(state, pos)
+		titleRes := mdParseLinkTitleRunes(state.src, pos, state.posMax, nil)
+		if pos < maximum && start != pos && titleRes.OK {
+			result.title = titleRes.Str
+			pos = titleRes.Pos
+			pos = mdInlineSkipLinkSpace(state, pos)
+		}
+	}
+	result.next = pos
+	return result, true
+}
+
+// mdParseInlineImageTail parses the destination and optional title of an inline
+// image after the opening parenthesis. The ok result is false when the input
+// ends before the destination or the closing ')' is missing.
+func mdParseInlineImageTail(state *mdInlineState, pos, maximum int) (mdParsedLink, bool) {
+	pos = mdInlineSkipLinkSpace(state, pos)
+	if pos >= maximum {
+		return mdParsedLink{}, false
+	}
+	result := mdParsedLink{}
+	res := mdParseLinkDestinationRunes(state.src, pos, state.posMax)
+	if res.OK {
+		href := mdNormalizeLink(res.Str)
+		if mdValidateLink(href) {
+			pos = res.Pos
+			result.href = href
+		}
+	}
+	start := pos
+	pos = mdInlineSkipLinkSpace(state, pos)
+	titleRes := mdParseLinkTitleRunes(state.src, pos, state.posMax, nil)
+	if pos < maximum && start != pos && titleRes.OK {
+		result.title = titleRes.Str
+		pos = titleRes.Pos
+		pos = mdInlineSkipLinkSpace(state, pos)
+	}
+	if pos >= maximum || state.src[pos] != ')' {
+		return mdParsedLink{}, false
+	}
+	result.next = pos + 1
+	return result, true
+}
+
+// mdResolveLinkReference resolves the reference part of a link or image (a
+// "[label]" or collapsed reference) against the document references. It
+// returns the position after the reference, the resolved href and title, and
+// whether the reference was found.
+func mdResolveLinkReference(state *mdInlineState, pos, maximum, labelEnd, labelStart int) (int, string, string, bool) {
+	if state.env.references == nil {
+		return pos, "", "", false
+	}
 	label := ""
-	href := ""
-	title := ""
+	if pos < maximum && state.src[pos] == '[' {
+		start := pos + 1
+		pos = mdParseLinkLabel(state, pos, false)
+		if pos >= 0 {
+			label = string(state.src[start:pos])
+			pos++
+		} else {
+			pos = labelEnd + 1
+		}
+	} else {
+		pos = labelEnd + 1
+	}
+	if label == "" {
+		label = string(state.src[labelStart:labelEnd])
+	}
+	label = mdNormalizeReference(label)
+	ref, ok := state.env.references[label]
+	if !ok {
+		return pos, "", "", false
+	}
+	return pos, ref.Href, ref.Title, true
+}
+
+func mdInlineRuleImage(state *mdInlineState, silent bool) bool {
+	var href, title string
 	oldPos := state.pos
 	maximum := state.posMax
 	if state.src[state.pos] != '!' {
@@ -2787,59 +2845,23 @@ func mdInlineRuleImage(state *mdInlineState, silent bool) bool {
 	}
 	pos := labelEnd + 1
 	if pos < maximum && state.src[pos] == '(' {
-		pos = mdInlineSkipLinkSpace(state, pos+1)
-		if pos >= maximum {
-			return false
-		}
-		res := mdParseLinkDestinationRunes(state.src, pos, state.posMax)
-		if res.OK {
-			href = mdNormalizeLink(res.Str)
-			if mdValidateLink(href) {
-				pos = res.Pos
-			} else {
-				href = ""
-			}
-		}
-		start := pos
-		pos = mdInlineSkipLinkSpace(state, pos)
-		titleRes := mdParseLinkTitleRunes(state.src, pos, state.posMax, nil)
-		if pos < maximum && start != pos && titleRes.OK {
-			title = titleRes.Str
-			pos = titleRes.Pos
-			pos = mdInlineSkipLinkSpace(state, pos)
-		}
-		if pos >= maximum || state.src[pos] != ')' {
-			state.pos = oldPos
-			return false
-		}
-		pos++
-	} else {
-		if state.env.references == nil {
-			return false
-		}
-		if pos < maximum && state.src[pos] == '[' {
-			start := pos + 1
-			pos = mdParseLinkLabel(state, pos, false)
-			if pos >= 0 {
-				label = string(state.src[start:pos])
-				pos++
-			} else {
-				pos = labelEnd + 1
-			}
-		} else {
-			pos = labelEnd + 1
-		}
-		if label == "" {
-			label = string(state.src[labelStart:labelEnd])
-		}
-		label = mdNormalizeReference(label)
-		ref, ok := state.env.references[label]
+		tail, ok := mdParseInlineImageTail(state, pos+1, maximum)
 		if !ok {
 			state.pos = oldPos
 			return false
 		}
-		href = ref.Href
-		title = ref.Title
+		pos = tail.next
+		href = tail.href
+		title = tail.title
+	} else {
+		resolvedPos, refHref, refTitle, ok := mdResolveLinkReference(state, pos, maximum, labelEnd, labelStart)
+		if !ok {
+			state.pos = oldPos
+			return false
+		}
+		pos = resolvedPos
+		href = refHref
+		title = refTitle
 	}
 	if !silent {
 		content := string(state.src[labelStart:labelEnd])
@@ -2896,7 +2918,7 @@ func mdInlineRuleAutolink(state *mdInlineState, silent bool) bool {
 			token.Attrs = map[string]any{"href": fullURL}
 			token.Markup = "autolink"
 			token.Info = "auto"
-			text := state.push("text", "", 0)
+			text := state.push(mdText, "", 0)
 			text.Content = mdNormalizeLinkText(url)
 			closeToken := state.push("link_close", "a", -1)
 			closeToken.Markup = "autolink"
@@ -2915,7 +2937,7 @@ func mdInlineRuleAutolink(state *mdInlineState, silent bool) bool {
 			token.Attrs = map[string]any{"href": fullURL}
 			token.Markup = "autolink"
 			token.Info = "auto"
-			text := state.push("text", "", 0)
+			text := state.push(mdText, "", 0)
 			text.Content = mdNormalizeLinkText(url)
 			closeToken := state.push("link_close", "a", -1)
 			closeToken.Markup = "autolink"
@@ -2990,51 +3012,63 @@ func mdInlineRuleEntity(state *mdInlineState, silent bool) bool {
 		return false
 	}
 	if state.src[pos+1] == '#' {
-		rest := string(state.src[pos:])
-		match := mdEntityDigitalRe.FindStringSubmatch(rest)
-		if match == nil {
-			return false
-		}
-		if !silent {
-			group := match[1]
-			var code int64
-			if group[0] == 'x' || group[0] == 'X' {
-				code, _ = strconv.ParseInt(group[1:], 16, 64)
-			} else {
-				code, _ = strconv.ParseInt(group, 10, 64)
-			}
-			token := state.push("text_special", "", 0)
-			if mdIsValidEntityCode(int(code)) {
-				token.Content = string(rune(code))
-			} else {
-				token.Content = "\uFFFD"
-			}
-			token.Markup = match[0]
-			token.Info = "entity"
-		}
-		state.pos += utf8RuneCount(match[0])
-		return true
+		return mdInlineEntityDigital(state, pos, silent)
 	}
-	rest := string(state.src[pos:])
-	match := mdEntityNamedRe.FindStringSubmatch(rest)
-	if match != nil {
-		name := match[1]
-		decoded := html.UnescapeString("&" + name + ";")
-		if decoded != "&"+name+";" {
-			if !silent {
-				token := state.push("text_special", "", 0)
-				token.Content = decoded
-				token.Markup = match[0]
-				token.Info = "entity"
-			}
-			state.pos += utf8RuneCount(match[0])
-			return true
-		}
-	}
-	return false
+	return mdInlineEntityNamed(state, pos, silent)
 }
 
-func mdProcessDelimiters(state *mdInlineState, delimiters []*mdDelimiter) {
+// mdInlineEntityDigital parses a numeric character reference such as "&#123;"
+// or "&#x1F600;".
+func mdInlineEntityDigital(state *mdInlineState, pos int, silent bool) bool {
+	rest := string(state.src[pos:])
+	match := mdEntityDigitalRe.FindStringSubmatch(rest)
+	if match == nil {
+		return false
+	}
+	if !silent {
+		group := match[1]
+		var code int64
+		if group[0] == 'x' || group[0] == 'X' {
+			code, _ = strconv.ParseInt(group[1:], 16, 64)
+		} else {
+			code, _ = strconv.ParseInt(group, 10, 64)
+		}
+		content := "\uFFFD"
+		if code >= 0 && code <= unicode.MaxRune && mdIsValidEntityCode(int(code)) {
+			content = string(rune(code))
+		}
+		token := state.push("text_special", "", 0)
+		token.Content = content
+		token.Markup = match[0]
+		token.Info = "entity"
+	}
+	state.pos += utf8RuneCount(match[0])
+	return true
+}
+
+// mdInlineEntityNamed parses a named character reference such as "&amp;".
+func mdInlineEntityNamed(state *mdInlineState, pos int, silent bool) bool {
+	rest := string(state.src[pos:])
+	match := mdEntityNamedRe.FindStringSubmatch(rest)
+	if match == nil {
+		return false
+	}
+	name := match[1]
+	decoded := html.UnescapeString("&" + name + ";")
+	if decoded == "&"+name+";" {
+		return false
+	}
+	if !silent {
+		token := state.push("text_special", "", 0)
+		token.Content = decoded
+		token.Markup = match[0]
+		token.Info = "entity"
+	}
+	state.pos += utf8RuneCount(match[0])
+	return true
+}
+
+func mdProcessDelimiters(_ *mdInlineState, delimiters []*mdDelimiter) {
 	if len(delimiters) == 0 {
 		return
 	}
@@ -3144,7 +3178,7 @@ func mdStrikethroughPostProcessDelimiters(state *mdInlineState, delimiters []*md
 		token.Nesting = -1
 		token.Markup = markup
 		token.Content = ""
-		if state.tokens[endDelim.Token-1].Type == "text" && state.tokens[endDelim.Token-1].Content == "~" {
+		if state.tokens[endDelim.Token-1].Type == mdText && state.tokens[endDelim.Token-1].Content == "~" {
 			loneMarkers = append(loneMarkers, endDelim.Token-1)
 		}
 	}
@@ -3252,10 +3286,10 @@ func mdFragmentsJoin(state *mdInlineState) {
 		if token.Nesting > 0 {
 			level++
 		}
-		if token.Type == "text" && curr+1 < maximum && state.tokens[curr+1].Type == "text" {
+		if token.Type == mdText && curr+1 < maximum && state.tokens[curr+1].Type == mdText {
 			parts := []string{token.Content}
 			curr++
-			for curr < maximum && state.tokens[curr].Type == "text" {
+			for curr < maximum && state.tokens[curr].Type == mdText {
 				parts = append(parts, state.tokens[curr].Content)
 				curr++
 			}
@@ -3279,6 +3313,8 @@ func mdFragmentsJoin(state *mdInlineState) {
 
 // MarkdownElement is the interface implemented by markdown elements. It
 // mirrors rich.markdown.MarkdownElement.
+//
+//nolint:revive // MarkdownElement is the established exported API name.
 type MarkdownElement interface {
 	Render(console core.Console, options geometry.ConsoleOptions) []core.Segment
 	NewLine() bool
@@ -3289,6 +3325,8 @@ type MarkdownElement interface {
 }
 
 // MarkdownElementFactory creates a markdown element for a token.
+//
+//nolint:revive // MarkdownElementFactory is the established exported API name.
 type MarkdownElementFactory func(markdown *Markdown, token *MarkdownToken) MarkdownElement
 
 // markdownElementBase provides the default methods of MarkdownElement.
@@ -3474,7 +3512,7 @@ func NewBlockQuote() *BlockQuote {
 }
 
 // OnChildClose collects the child element instead of rendering it.
-func (b *BlockQuote) OnChildClose(context *MarkdownContext, child MarkdownElement) bool {
+func (b *BlockQuote) OnChildClose(_ *MarkdownContext, child MarkdownElement) bool {
 	b.Elements.Append(child)
 	return false
 }
@@ -3535,7 +3573,7 @@ func NewTableElement() *TableElement {
 }
 
 // OnChildClose collects the header or body element.
-func (t *TableElement) OnChildClose(context *MarkdownContext, child MarkdownElement) bool {
+func (t *TableElement) OnChildClose(_ *MarkdownContext, child MarkdownElement) bool {
 	switch value := child.(type) {
 	case *TableHeaderElement:
 		t.Header = value
@@ -3589,7 +3627,7 @@ func NewTableHeaderElement() *TableHeaderElement {
 }
 
 // OnChildClose collects the header row.
-func (t *TableHeaderElement) OnChildClose(context *MarkdownContext, child MarkdownElement) bool {
+func (t *TableHeaderElement) OnChildClose(_ *MarkdownContext, child MarkdownElement) bool {
 	row, ok := child.(*TableRowElement)
 	if !ok {
 		panic(&core.ConsoleError{Message: "Couldn't process markdown table."})
@@ -3612,7 +3650,7 @@ func NewTableBodyElement() *TableBodyElement {
 }
 
 // OnChildClose collects a body row.
-func (t *TableBodyElement) OnChildClose(context *MarkdownContext, child MarkdownElement) bool {
+func (t *TableBodyElement) OnChildClose(_ *MarkdownContext, child MarkdownElement) bool {
 	row, ok := child.(*TableRowElement)
 	if !ok {
 		panic(&core.ConsoleError{Message: "Couldn't process markdown table."})
@@ -3635,7 +3673,7 @@ func NewTableRowElement() *TableRowElement {
 }
 
 // OnChildClose collects a table cell.
-func (t *TableRowElement) OnChildClose(context *MarkdownContext, child MarkdownElement) bool {
+func (t *TableRowElement) OnChildClose(_ *MarkdownContext, child MarkdownElement) bool {
 	cell, ok := child.(*TableDataElement)
 	if !ok {
 		panic(&core.ConsoleError{Message: "Couldn't process markdown table."})
@@ -3708,7 +3746,7 @@ func NewListElement(listType string, listStart *int) *ListElement {
 }
 
 // OnChildClose collects list items.
-func (l *ListElement) OnChildClose(context *MarkdownContext, child MarkdownElement) bool {
+func (l *ListElement) OnChildClose(_ *MarkdownContext, child MarkdownElement) bool {
 	item, ok := child.(*ListItem)
 	if !ok {
 		panic(&core.ConsoleError{Message: "Couldn't process markdown list."})
@@ -3752,7 +3790,7 @@ func NewListItem() *ListItem {
 }
 
 // OnChildClose collects the child elements of the item.
-func (l *ListItem) OnChildClose(context *MarkdownContext, child MarkdownElement) bool {
+func (l *ListItem) OnChildClose(_ *MarkdownContext, child MarkdownElement) bool {
 	l.Elements.Append(child)
 	return false
 }
@@ -3884,6 +3922,8 @@ func (i *ImageItem) Render(console core.Console, options geometry.ConsoleOptions
 
 // MarkdownContext manages the console render state. It mirrors
 // rich.markdown.MarkdownContext.
+//
+//nolint:revive // MarkdownContext is the established exported API name.
 type MarkdownContext struct {
 	// Console is the console rendering the markdown.
 	Console core.Console
@@ -3947,7 +3987,7 @@ func (c *MarkdownContext) Top() MarkdownElement {
 // OnText passes text to the element on top of the stack, highlighting it when
 // inline code highlighting is enabled. It mirrors MarkdownContext.on_text.
 func (c *MarkdownContext) OnText(text string, nodeType string) {
-	if (nodeType == "fence" || nodeType == "code_inline") && c.syntax != nil {
+	if (nodeType == mdFence || nodeType == "code_inline") && c.syntax != nil {
 		highlightText := c.syntax.Highlight(text)
 		highlightText.RStrip()
 		assembled := core.TextAssemble([]any{highlightText}, core.WithTextStyle(c.StyleStack.Current()))
@@ -3976,24 +4016,24 @@ func (c *MarkdownContext) LeaveStyle() stylepkg.Style {
 // MarkdownElements maps markdown-it token types to element factories. It
 // mirrors Markdown.elements.
 var MarkdownElements = map[string]MarkdownElementFactory{
-	"paragraph_open": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	"paragraph_open": func(markdown *Markdown, _ *MarkdownToken) MarkdownElement {
 		justify := geometry.JustifyLeft
 		if markdown.Justify != nil && *markdown.Justify != "" {
 			justify = *markdown.Justify
 		}
 		return NewParagraph(justify)
 	},
-	"heading_open": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	"heading_open": func(_ *Markdown, token *MarkdownToken) MarkdownElement {
 		return NewHeading(token.Tag)
 	},
-	"fence": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	mdFence: func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
 		info := token.Info
 		lexerName := info
 		if index := strings.Index(info, " "); index >= 0 {
 			lexerName = info[:index]
 		}
 		if lexerName == "" {
-			lexerName = "text"
+			lexerName = mdText
 		}
 		return NewCodeBlock(lexerName, markdown.CodeTheme)
 	},
@@ -4004,44 +4044,44 @@ var MarkdownElements = map[string]MarkdownElementFactory{
 			lexerName = info[:index]
 		}
 		if lexerName == "" {
-			lexerName = "text"
+			lexerName = mdText
 		}
 		return NewCodeBlock(lexerName, markdown.CodeTheme)
 	},
-	"blockquote_open": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	"blockquote_open": func(_ *Markdown, _ *MarkdownToken) MarkdownElement {
 		return NewBlockQuote()
 	},
-	"hr": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	"hr": func(_ *Markdown, _ *MarkdownToken) MarkdownElement {
 		return NewHorizontalRule()
 	},
-	"bullet_list_open": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	"bullet_list_open": func(_ *Markdown, token *MarkdownToken) MarkdownElement {
 		return NewListElement(token.Type, mdTokenListStart(token))
 	},
-	"ordered_list_open": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	"ordered_list_open": func(_ *Markdown, token *MarkdownToken) MarkdownElement {
 		return NewListElement(token.Type, mdTokenListStart(token))
 	},
-	"list_item_open": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	"list_item_open": func(_ *Markdown, _ *MarkdownToken) MarkdownElement {
 		return NewListItem()
 	},
 	"image": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
 		return NewImageItem(token.AttrString("src", ""), markdown.Hyperlinks)
 	},
-	"table_open": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	"table_open": func(_ *Markdown, _ *MarkdownToken) MarkdownElement {
 		return NewTableElement()
 	},
-	"tbody_open": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	"tbody_open": func(_ *Markdown, _ *MarkdownToken) MarkdownElement {
 		return NewTableBodyElement()
 	},
-	"thead_open": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	"thead_open": func(_ *Markdown, _ *MarkdownToken) MarkdownElement {
 		return NewTableHeaderElement()
 	},
-	"tr_open": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	"tr_open": func(_ *Markdown, _ *MarkdownToken) MarkdownElement {
 		return NewTableRowElement()
 	},
-	"td_open": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	"td_open": func(_ *Markdown, token *MarkdownToken) MarkdownElement {
 		return NewTableDataElement(mdTableDataJustify(token))
 	},
-	"th_open": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	"th_open": func(_ *Markdown, token *MarkdownToken) MarkdownElement {
 		return NewTableDataElement(mdTableDataJustify(token))
 	},
 }
@@ -4100,6 +4140,9 @@ type Markdown struct {
 	Inlines map[string]bool
 }
 
+// MarkdownOptions holds the options used to configure a [Markdown].
+//
+//nolint:revive // MarkdownOptions is the established exported API name.
 type MarkdownOptions struct {
 	codeTheme       string
 	justify         *geometry.JustifyMethod
@@ -4110,6 +4153,8 @@ type MarkdownOptions struct {
 }
 
 // MarkdownOption configures a [Markdown] created with [NewMarkdown].
+//
+//nolint:revive // MarkdownOption is the established exported API name.
 type MarkdownOption func(*MarkdownOptions)
 
 // WithMarkdownCodeTheme sets the Pygments theme of code blocks (default
@@ -4162,7 +4207,7 @@ func NewMarkdown(markup string, opts ...MarkdownOption) *Markdown {
 			opt(&options)
 		}
 	}
-	parsed, _ := mdParseSource(markup)
+	parsed := mdParseSource(markup)
 	inlineCodeTheme := options.inlineCodeTheme
 	if inlineCodeTheme == "" {
 		inlineCodeTheme = options.codeTheme
@@ -4182,7 +4227,7 @@ func NewMarkdown(markup string, opts ...MarkdownOption) *Markdown {
 // ParseMarkdown parses markup into markdown-it compatible tokens without
 // wrapping them in a Markdown renderable.
 func ParseMarkdown(markup string) []*MarkdownToken {
-	tokens, _ := mdParseSource(markup)
+	tokens := mdParseSource(markup)
 	return tokens
 }
 
@@ -4191,9 +4236,9 @@ func mdFlattenTokens(tokens []*MarkdownToken) []*MarkdownToken {
 	var walk func(tokens []*MarkdownToken)
 	walk = func(tokens []*MarkdownToken) {
 		for _, token := range tokens {
-			isFence := token.Type == "fence"
+			isFence := token.Type == mdFence
 			isImage := token.Tag == "img"
-			if len(token.Children) > 0 && !(isImage || isFence) {
+			if len(token.Children) > 0 && !isImage && !isFence {
 				walk(token.Children)
 			} else {
 				out = append(out, token)
@@ -4212,126 +4257,174 @@ func (m *Markdown) Render(console core.Console, options geometry.ConsoleOptions)
 	if m.InlineCodeLexer != nil {
 		inlineCodeLexer = *m.InlineCodeLexer
 	}
-	context := NewMarkdownContext(console, options, style, inlineCodeLexer, m.InlineCodeTheme)
-	elements := m.Elements
-	if elements == nil {
-		elements = MarkdownElements
+	renderer := &mdRenderState{
+		markdown:        m,
+		console:         console,
+		context:         NewMarkdownContext(console, options, style, inlineCodeLexer, m.InlineCodeTheme),
+		elements:        m.Elements,
+		inlineStyleTags: m.Inlines,
+		newLineSegment:  core.SegmentLine(),
+		segments:        make([]core.Segment, 0, 128),
 	}
-	inlineStyleTags := m.Inlines
-	if inlineStyleTags == nil {
-		inlineStyleTags = MarkdownInlines
+	if renderer.elements == nil {
+		renderer.elements = MarkdownElements
 	}
-	newLine := false
-	newLineSegment := core.SegmentLine()
-	segments := make([]core.Segment, 0, 128)
-
+	if renderer.inlineStyleTags == nil {
+		renderer.inlineStyleTags = MarkdownInlines
+	}
 	for _, token := range mdFlattenTokens(m.Parsed) {
-		nodeType := token.Type
-		tag := token.Tag
-		entering := token.Nesting == 1
-		exiting := token.Nesting == -1
-		selfClosing := token.Nesting == 0
-
-		switch {
-		case nodeType == "text":
-			context.OnText(token.Content, nodeType)
-		case nodeType == "hardbreak":
-			context.OnText("\n", nodeType)
-		case nodeType == "softbreak":
-			context.OnText(" ", nodeType)
-		case nodeType == "link_open":
-			href := token.AttrString("href", "")
-			if m.Hyperlinks {
-				linkStyle := console.GetStyle("markdown.link_url", stylepkg.NullStyle())
-				link := stylepkg.NewStyle(stylepkg.WithLink(href))
-				linkStyle = linkStyle.Add(&link)
-				context.EnterStyle(linkStyle)
-			} else {
-				text := token.Content
-				url := token.AttrString("href", "#")
-				context.Push(NewLink(text, url))
-			}
-		case nodeType == "html_inline":
-			if token.Content == "<kbd>" {
-				kbdStyle := console.GetStyle("markdown.kbd", stylepkg.MustParseStyle("bold"))
-				context.EnterStyle(kbdStyle)
-			} else if token.Content == "</kbd>" {
-				context.LeaveStyle()
-			} else {
-				continue
-			}
-		case nodeType == "link_close":
-			if m.Hyperlinks {
-				context.LeaveStyle()
-			} else {
-				element := context.Pop()
-				link, ok := element.(*Link)
-				if !ok {
-					panic(&core.ConsoleError{Message: "Couldn't process markdown link."})
-				}
-				linkStyle := console.GetStyle("markdown.link", stylepkg.NullStyle())
-				context.EnterStyle(linkStyle)
-				context.OnText(link.Text.Plain(), nodeType)
-				context.LeaveStyle()
-				context.OnText(" (", nodeType)
-				linkURLStyle := console.GetStyle("markdown.link_url", stylepkg.NullStyle())
-				context.EnterStyle(linkURLStyle)
-				context.OnText(link.Href, nodeType)
-				context.LeaveStyle()
-				context.OnText(")", nodeType)
-			}
-		case inlineStyleTags[tag] && nodeType != "fence" && nodeType != "code_block":
-			if entering {
-				context.EnterStyle("markdown." + tag)
-			} else if exiting {
-				context.LeaveStyle()
-			} else {
-				context.EnterStyle("markdown." + tag)
-				if token.Content != "" {
-					context.OnText(token.Content, nodeType)
-				}
-				context.LeaveStyle()
-			}
-		default:
-			var element MarkdownElement
-			if factory, ok := elements[nodeType]; ok && factory != nil {
-				element = factory(m, token)
-			} else {
-				element = &UnknownElement{}
-			}
-			if entering || selfClosing {
-				context.Push(element)
-				element.OnEnter(context)
-			}
-			if exiting {
-				element = context.Pop()
-				shouldRender := len(context.Stack) == 0 || context.Top().OnChildClose(context, element)
-				if shouldRender {
-					if newLine {
-						segments = append(segments, newLineSegment)
-					}
-					opts := context.Options
-					segments = append(segments, console.Render(element, &opts)...)
-				}
-			} else if selfClosing {
-				context.Pop()
-				element.OnText(context, token.Content)
-				shouldRender := len(context.Stack) == 0 || context.Top().OnChildClose(context, element)
-				if shouldRender {
-					if newLine && nodeType != "inline" {
-						segments = append(segments, newLineSegment)
-					}
-					opts := context.Options
-					segments = append(segments, console.Render(element, &opts)...)
-				}
-			}
-			if exiting || selfClosing {
-				element.OnLeave(context)
-				newLine = element.NewLine()
-			}
-		}
+		renderer.renderToken(token)
 	}
-	return segments
+	return renderer.segments
+}
+
+// mdRenderState holds the state of an in-progress Markdown render.
+type mdRenderState struct {
+	markdown        *Markdown
+	console         core.Console
+	context         *MarkdownContext
+	elements        map[string]MarkdownElementFactory
+	inlineStyleTags map[string]bool
+	segments        []core.Segment
+	newLine         bool
+	newLineSegment  core.Segment
+}
+
+// renderToken renders a single markdown token.
+func (r *mdRenderState) renderToken(token *MarkdownToken) {
+	nodeType := token.Type
+	tag := token.Tag
+	entering := token.Nesting == 1
+	exiting := token.Nesting == -1
+	selfClosing := token.Nesting == 0
+
+	switch {
+	case nodeType == mdText:
+		r.context.OnText(token.Content, nodeType)
+	case nodeType == "hardbreak":
+		r.context.OnText("\n", nodeType)
+	case nodeType == "softbreak":
+		r.context.OnText(" ", nodeType)
+	case nodeType == "link_open":
+		r.renderLinkOpen(token)
+	case nodeType == "html_inline":
+		r.renderHTMLInline(token)
+	case nodeType == "link_close":
+		r.renderLinkClose(nodeType)
+	case r.inlineStyleTags[tag] && nodeType != mdFence && nodeType != "code_block":
+		r.renderInlineStyle(token, nodeType, tag, entering, exiting)
+	default:
+		r.renderElement(token, nodeType, entering, exiting, selfClosing)
+	}
+}
+
+// renderLinkOpen handles a link_open token.
+func (r *mdRenderState) renderLinkOpen(token *MarkdownToken) {
+	href := token.AttrString("href", "")
+	if r.markdown.Hyperlinks {
+		linkStyle := r.console.GetStyle("markdown.link_url", stylepkg.NullStyle())
+		link := stylepkg.NewStyle(stylepkg.WithLink(href))
+		linkStyle = linkStyle.Add(&link)
+		r.context.EnterStyle(linkStyle)
+		return
+	}
+	text := token.Content
+	url := token.AttrString("href", "#")
+	r.context.Push(NewLink(text, url))
+}
+
+// renderHTMLInline handles the HTML tags that markdown understands directly
+// (keyboard shortcut tags); other inline HTML is ignored.
+func (r *mdRenderState) renderHTMLInline(token *MarkdownToken) {
+	if token.Content == "<kbd>" {
+		kbdStyle := r.console.GetStyle("markdown.kbd", stylepkg.MustParseStyle("bold"))
+		r.context.EnterStyle(kbdStyle)
+		return
+	}
+	if token.Content == "</kbd>" {
+		r.context.LeaveStyle()
+	}
+}
+
+// renderLinkClose handles a link_close token, rendering the URL as plain text
+// after the link text when hyperlinks are disabled.
+func (r *mdRenderState) renderLinkClose(nodeType string) {
+	if r.markdown.Hyperlinks {
+		r.context.LeaveStyle()
+		return
+	}
+	element := r.context.Pop()
+	link, ok := element.(*Link)
+	if !ok {
+		panic(&core.ConsoleError{Message: "Couldn't process markdown link."})
+	}
+	linkStyle := r.console.GetStyle("markdown.link", stylepkg.NullStyle())
+	r.context.EnterStyle(linkStyle)
+	r.context.OnText(link.Text.Plain(), nodeType)
+	r.context.LeaveStyle()
+	r.context.OnText(" (", nodeType)
+	linkURLStyle := r.console.GetStyle("markdown.link_url", stylepkg.NullStyle())
+	r.context.EnterStyle(linkURLStyle)
+	r.context.OnText(link.Href, nodeType)
+	r.context.LeaveStyle()
+	r.context.OnText(")", nodeType)
+}
+
+// renderInlineStyle applies the markdown.<tag> inline style around the token.
+func (r *mdRenderState) renderInlineStyle(token *MarkdownToken, nodeType, tag string, entering, exiting bool) {
+	switch {
+	case entering:
+		r.context.EnterStyle("markdown." + tag)
+	case exiting:
+		r.context.LeaveStyle()
+	default:
+		r.context.EnterStyle("markdown." + tag)
+		if token.Content != "" {
+			r.context.OnText(token.Content, nodeType)
+		}
+		r.context.LeaveStyle()
+	}
+}
+
+// renderElement handles block elements through their registered
+// [MarkdownElement] implementation.
+func (r *mdRenderState) renderElement(token *MarkdownToken, nodeType string, entering, exiting, selfClosing bool) {
+	var element MarkdownElement
+	if factory, ok := r.elements[nodeType]; ok && factory != nil {
+		element = factory(r.markdown, token)
+	} else {
+		element = &UnknownElement{}
+	}
+	if entering || selfClosing {
+		r.context.Push(element)
+		element.OnEnter(r.context)
+	}
+	if exiting {
+		element = r.context.Pop()
+		r.renderClosedElement(element, true)
+	} else if selfClosing {
+		r.context.Pop()
+		element.OnText(r.context, token.Content)
+		r.renderClosedElement(element, nodeType != "inline")
+	}
+	if exiting || selfClosing {
+		element.OnLeave(r.context)
+		r.newLine = element.NewLine()
+	}
+}
+
+// renderClosedElement renders an element that has just been closed, appending
+// a newline first when the previous element requested one.
+func (r *mdRenderState) renderClosedElement(element MarkdownElement, includeNewLine bool) {
+	shouldRender := len(r.context.Stack) == 0 || r.context.Top().OnChildClose(r.context, element)
+	if !shouldRender {
+		return
+	}
+	if r.newLine && includeNewLine {
+		r.segments = append(r.segments, r.newLineSegment)
+	}
+	opts := r.context.Options
+	r.segments = append(r.segments, r.console.Render(element, &opts)...)
 }
 
 // Compile-time interface checks.

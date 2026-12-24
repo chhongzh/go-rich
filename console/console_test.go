@@ -57,12 +57,13 @@ func (consoleTestErrorWriter) Write([]byte) (int, error) {
 // configuration: truecolor, no environment variables and no legacy Windows
 // quirks. Individual tests override the settings through opts.
 func consoleTestConsole(w io.Writer, opts ...ConsoleOption) *Console {
-	base := []ConsoleOption{
+	base := make([]ConsoleOption, 0, 4+len(opts))
+	base = append(base,
 		WithFile(w),
 		WithColorSystem("truecolor"),
 		WithEnviron(map[string]string{}),
 		WithLegacyWindows(false),
-	}
+	)
 	return NewConsole(append(base, opts...)...)
 }
 

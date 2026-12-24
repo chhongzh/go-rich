@@ -41,9 +41,9 @@ var slogDefaultKeywords = []string{
 }
 
 // SlogHandlerOption configures a [SlogHandler] created with [NewSlogHandler].
-type SlogHandlerOption func(*SlogHandlerOptions)
+type SlogHandlerOption func(*SlogHandlerOptions) //nolint:revive // exported name is part of the established public API
 
-type SlogHandlerOptions struct {
+type SlogHandlerOptions struct { //nolint:revive // exported name is part of the established public API
 	level             slog.Leveler
 	showTime          bool
 	showLevel         bool
@@ -134,7 +134,7 @@ type slogBoundAttr struct {
 //
 // A SlogHandler is immutable: WithAttrs and WithGroup clone it, so derived
 // loggers can be used concurrently with the logger they came from.
-type SlogHandler struct {
+type SlogHandler struct { //nolint:revive // exported name is part of the established public API
 	console     *consolepkg.Console
 	level       slog.Leveler
 	showSource  bool
@@ -440,6 +440,8 @@ func slogValueStyle(value slog.Value) geometry.StyleType {
 		return "repr.bool_false"
 	case slog.KindTime:
 		return "log.time"
+	case slog.KindGroup, slog.KindLogValuer:
+		return nil
 	case slog.KindAny:
 		switch value.Any().(type) {
 		case nil:

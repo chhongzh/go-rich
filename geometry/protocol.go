@@ -80,7 +80,7 @@ type ConsoleOptions struct {
 }
 
 // AsciiOnly reports whether the options encoding is not utf-*.
-func (o ConsoleOptions) AsciiOnly() bool {
+func (o ConsoleOptions) AsciiOnly() bool { //nolint:revive // exported name is part of the established public API
 	return len(o.Encoding) < 3 || o.Encoding[:3] != "utf"
 }
 

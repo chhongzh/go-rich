@@ -202,7 +202,7 @@ func TestEmojiReplaceDefaultVariant(t *testing.T) {
 		}
 		// The EmojiVariant constants are plain strings too.
 		if test.variant != nil {
-			if got := core.EmojiReplace(test.text, core.EmojiVariant(variant)); got != test.want {
+			if got := core.EmojiReplace(test.text, variant); got != test.want {
 				t.Errorf("EmojiReplace(%q, EmojiVariant(%q)) = %q, want %q", test.text, variant, got, test.want)
 			}
 		}
@@ -643,13 +643,13 @@ func TestEmojiRender(t *testing.T) {
 
 	// "none" and empty/nil styles yield the null style.
 	for _, style := range []geometry.StyleType{nil, "none", "", " "} {
-		emoji, err := core.NewEmoji("warning", style)
-		if err != nil {
-			t.Fatalf("NewEmoji(style=%#v): %v", style, err)
+		emoji, newErr := core.NewEmoji("warning", style)
+		if newErr != nil {
+			t.Fatalf("NewEmoji(style=%#v): %v", style, newErr)
 		}
-		segments := emoji.Render(nil, geometry.ConsoleOptions{})
-		if len(segments) != 1 || segments[0].Style == nil || !segments[0].Style.IsNull() {
-			t.Errorf("Render(style=%#v) = %#v, want null style", style, segments)
+		nullSegments := emoji.Render(nil, geometry.ConsoleOptions{})
+		if len(nullSegments) != 1 || nullSegments[0].Style == nil || !nullSegments[0].Style.IsNull() {
+			t.Errorf("Render(style=%#v) = %#v, want null style", style, nullSegments)
 		}
 	}
 

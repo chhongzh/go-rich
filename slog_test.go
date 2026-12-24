@@ -253,11 +253,12 @@ func TestSlogHandlerStyledAttrsAndTime(t *testing.T) {
 
 func TestSlogHandlerMarkupHighlightKeywords(t *testing.T) {
 	optsWith := func(extra ...slogpkg.SlogHandlerOption) []slogpkg.SlogHandlerOption {
-		base := []slogpkg.SlogHandlerOption{
+		base := make([]slogpkg.SlogHandlerOption, 0, 3+len(extra))
+		base = append(base,
 			slogpkg.WithSlogShowTime(false),
 			slogpkg.WithSlogShowLevel(false),
 			slogpkg.WithSlogShowSource(false),
-		}
+		)
 		return append(base, extra...)
 	}
 	tests := []struct {

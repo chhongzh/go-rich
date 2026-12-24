@@ -26,12 +26,15 @@ type Screen struct {
 // screenGroup renders a sequence of renderables, mirroring the Group that
 // Python's Screen stores. Group itself is expected to be provided by the
 // containers module; Screen only needs the sequential rendering behaviour.
-type ScreenGroup struct {
+type ScreenGroup struct { //nolint:revive // established public API name
 	Renderables []geometry.RenderableType
 }
 
 func (g ScreenGroup) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
-	var segments []core.Segment
+	if len(g.Renderables) == 0 {
+		return nil
+	}
+	segments := make([]core.Segment, 0, len(g.Renderables))
 	for _, renderable := range g.Renderables {
 		segments = append(segments, console.Render(renderable, &options)...)
 	}
@@ -43,7 +46,7 @@ func (g ScreenGroup) Measure(console core.Console, options geometry.ConsoleOptio
 }
 
 // ScreenOption configures a [Screen] created with [NewScreenWith].
-type ScreenOption func(*Screen)
+type ScreenOption func(*Screen) //nolint:revive // established public API name
 
 // WithScreenStyle sets the optional background style (Python's style
 // keyword argument).
@@ -88,7 +91,7 @@ func NewScreenWith(opts ...ScreenOption) *Screen {
 }
 
 // screenRenderables returns the renderables currently held by a Screen.
-func ScreenRenderables(screen *Screen) []geometry.RenderableType {
+func ScreenRenderables(screen *Screen) []geometry.RenderableType { //nolint:revive // established public API name
 	switch value := screen.Renderable.(type) {
 	case nil:
 		return nil
@@ -149,7 +152,7 @@ func (s *Screen) Render(console core.Console, options geometry.ConsoleOptions) [
 // Measure implements [Measurable]. Python's Screen has no __rich_measure__;
 // the default measurement (maximum width) is returned for compatibility with
 // the Console.Measure protocol.
-func (s *Screen) Measure(console core.Console, options geometry.ConsoleOptions) core.Measurement {
+func (s *Screen) Measure(_ core.Console, options geometry.ConsoleOptions) core.Measurement {
 	if options.MaxWidth < 1 {
 		return core.Measurement{Minimum: 0, Maximum: 0}
 	}
@@ -167,7 +170,7 @@ func (s *Screen) Measure(console core.Console, options geometry.ConsoleOptions) 
 //	ctx.Enter()
 //	defer ctx.Exit()
 //	ctx.Update([]rich.RenderableType{"hello"})
-type ScreenContext struct {
+type ScreenContext struct { //nolint:revive // established public API name
 	// Console is the console used to update the screen.
 	Console core.Console
 	// HideCursor hides the cursor while the alternate screen is active.
@@ -193,9 +196,9 @@ func NewScreenContext(console core.Console, hideCursor bool, style geometry.Styl
 }
 
 // ScreenUpdateOption configures [ScreenContext.Update].
-type ScreenUpdateOption func(*ScreenUpdateOptions)
+type ScreenUpdateOption func(*ScreenUpdateOptions) //nolint:revive // established public API name
 
-type ScreenUpdateOptions struct {
+type ScreenUpdateOptions struct { //nolint:revive // established public API name
 	style    geometry.StyleType
 	setStyle bool
 }

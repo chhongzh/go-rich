@@ -23,7 +23,7 @@ import (
 // mirror the Python ones, for example:
 //
 //	unable to parse 'nothing' as background color; 'nothing' is not a valid color
-type StyleSyntaxError struct {
+type StyleSyntaxError struct { //nolint:revive // exported name is part of the established public API
 	Message string
 }
 
@@ -40,7 +40,7 @@ func newStyleSyntaxError(message string) error {
 // empty.
 //
 // In Python this situation surfaces as an IndexError from the underlying list.
-type StyleStackError struct {
+type StyleStackError struct { //nolint:revive // exported name is part of the established public API
 	Message string
 }
 
@@ -49,45 +49,55 @@ func (e *StyleStackError) Error() string {
 	return e.Message
 }
 
+// Canonical style attribute names, shared by [StyleAttributes],
+// [StyleAttributeNames] and [DefaultStyles].
+const (
+	styleAttrBold      = "bold"
+	styleAttrItalic    = "italic"
+	styleAttrUnderline = "underline"
+	styleAttrReverse   = "reverse"
+	styleAttrStrike    = "strike"
+)
+
 // StyleAttributes maps style attribute names and their short aliases on to the
 // canonical attribute name. It mirrors Style.STYLE_ATTRIBUTES in rich.style.
 var StyleAttributes = map[string]string{
-	"dim":        "dim",
-	"d":          "dim",
-	"bold":       "bold",
-	"b":          "bold",
-	"italic":     "italic",
-	"i":          "italic",
-	"underline":  "underline",
-	"u":          "underline",
-	"blink":      "blink",
-	"blink2":     "blink2",
-	"reverse":    "reverse",
-	"r":          "reverse",
-	"conceal":    "conceal",
-	"c":          "conceal",
-	"strike":     "strike",
-	"s":          "strike",
-	"underline2": "underline2",
-	"uu":         "underline2",
-	"frame":      "frame",
-	"encircle":   "encircle",
-	"overline":   "overline",
-	"o":          "overline",
+	"dim":              "dim",
+	"d":                "dim",
+	styleAttrBold:      styleAttrBold,
+	"b":                styleAttrBold,
+	styleAttrItalic:    styleAttrItalic,
+	"i":                styleAttrItalic,
+	styleAttrUnderline: styleAttrUnderline,
+	"u":                styleAttrUnderline,
+	"blink":            "blink",
+	"blink2":           "blink2",
+	styleAttrReverse:   styleAttrReverse,
+	"r":                styleAttrReverse,
+	"conceal":          "conceal",
+	"c":                "conceal",
+	styleAttrStrike:    styleAttrStrike,
+	"s":                styleAttrStrike,
+	"underline2":       "underline2",
+	"uu":               "underline2",
+	"frame":            "frame",
+	"encircle":         "encircle",
+	"overline":         "overline",
+	"o":                "overline",
 }
 
 // styleAttributeNames lists style attributes in bit order (bold is bit 0,
 // overline is bit 12).
 var StyleAttributeNames = [13]string{
-	"bold",
+	styleAttrBold,
 	"dim",
-	"italic",
-	"underline",
+	styleAttrItalic,
+	styleAttrUnderline,
 	"blink",
 	"blink2",
-	"reverse",
+	styleAttrReverse,
 	"conceal",
-	"strike",
+	styleAttrStrike,
 	"underline2",
 	"frame",
 	"encircle",
@@ -167,12 +177,12 @@ type Style struct {
 }
 
 // StyleOption configures a [Style] constructed with [NewStyle].
-type StyleOption func(*Style)
+type StyleOption func(*Style) //nolint:revive // exported name is part of the established public API
 
 // styleCoerceOptionalColor converts a Go-side color value (nil, Color, *Color
 // or a color definition string) into an optional *Color. Invalid strings panic
 // with a *ColorParseError, mirroring the exception raised by rich.style.Style.
-func StyleCoerceOptionalColor(value any) *colorpkg.Color {
+func StyleCoerceOptionalColor(value any) *colorpkg.Color { //nolint:revive // exported name is part of the established public API
 	switch v := value.(type) {
 	case nil:
 		return nil
@@ -314,7 +324,7 @@ func NullStyle() Style {
 // color and the optional bgcolor accept the same values as [WithColor] (nil,
 // Color, *Color or a color definition string). It mirrors Python's
 // Style.from_color(color=None, bgcolor=None).
-func StyleFromColor(color any, bgcolor ...any) Style {
+func StyleFromColor(color any, bgcolor ...any) Style { //nolint:revive // exported name is part of the established public API
 	var background any
 	if len(bgcolor) > 0 {
 		background = bgcolor[0]
@@ -329,7 +339,7 @@ func StyleFromColor(color any, bgcolor ...any) Style {
 //
 // It mirrors Python's Style.from_meta(meta). Like Python, the result carries a
 // link id even though it has no link, as long as meta data is present.
-func StyleFromMeta(meta map[string]any) Style {
+func StyleFromMeta(meta map[string]any) Style { //nolint:revive // exported name is part of the established public API
 	return Style{Meta: styleCloneMeta(meta)}
 }
 
@@ -340,7 +350,7 @@ func StyleFromMeta(meta map[string]any) Style {
 //	StyleOn(nil, map[string]any{"click": handler}) // Meta: {"@click": handler}
 //
 // Unlike Python, the caller's meta map is not modified; a new map is built.
-func StyleOn(meta map[string]any, handlers map[string]any) Style {
+func StyleOn(meta map[string]any, handlers map[string]any) Style { //nolint:revive // exported name is part of the established public API
 	merged := make(map[string]any, len(meta)+len(handlers))
 	for key, value := range meta {
 		merged[key] = value
@@ -375,11 +385,11 @@ func styleCloneMeta(meta map[string]any) map[string]any {
 	return cloned
 }
 
-func StyleBoolTrue(value *bool) bool {
+func StyleBoolTrue(value *bool) bool { //nolint:revive // exported name is part of the established public API
 	return value != nil && *value
 }
 
-func StyleLinkTruthy(link *string) bool {
+func StyleLinkTruthy(link *string) bool { //nolint:revive // exported name is part of the established public API
 	return link != nil && *link != ""
 }
 
@@ -792,7 +802,7 @@ func styleWriteMetaValue(b *strings.Builder, value any) {
 }
 
 // stylePyValueRepr produces a Python-like repr for common meta data values.
-func StylePyValueRepr(value any) string {
+func StylePyValueRepr(value any) string { //nolint:revive // exported name is part of the established public API
 	if value == nil {
 		return "None"
 	}
@@ -869,7 +879,7 @@ func stylePyMapRepr(meta map[string]any) string {
 	return "{" + strings.Join(parts, ", ") + "}"
 }
 
-func StylePyFloatRepr(value float64) string {
+func StylePyFloatRepr(value float64) string { //nolint:revive // exported name is part of the established public API
 	switch {
 	case math.IsNaN(value):
 		return "nan"
@@ -1212,7 +1222,8 @@ func (s Style) Add(other *Style) Style {
 	} else {
 		result.Link = s.Link
 	}
-	if s.Meta != nil && other.Meta != nil {
+	switch {
+	case s.Meta != nil && other.Meta != nil:
 		merged := make(map[string]any, len(s.Meta)+len(other.Meta))
 		for key, value := range s.Meta {
 			merged[key] = value
@@ -1221,9 +1232,9 @@ func (s Style) Add(other *Style) Style {
 			merged[key] = value
 		}
 		result.Meta = merged
-	} else if s.Meta != nil {
+	case s.Meta != nil:
 		result.Meta = styleCloneMeta(s.Meta)
-	} else {
+	default:
 		result.Meta = styleCloneMeta(other.Meta)
 	}
 	return result.styleClone()
@@ -1267,7 +1278,7 @@ func Chain(styles ...Style) Style {
 //
 // Each push stores the current style combined with the pushed style, so the
 // stack entries are cumulative. It mirrors rich.style.StyleStack.
-type StyleStack struct {
+type StyleStack struct { //nolint:revive // exported name is part of the established public API
 	stack []Style
 }
 

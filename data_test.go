@@ -1071,10 +1071,12 @@ func TestRepr(t *testing.T) {
 }
 
 type dataTestPoint struct {
-	X      int    `rich:"x"`
-	Y      int    `rich:"y"`
-	Label  string `rich:"label"`
-	hidden int
+	X     int    `rich:"x"`
+	Y     int    `rich:"y"`
+	Label string `rich:"label"`
+	// hidden is read via reflection by pretty.Repr to verify unexported fields
+	// are omitted, so the unused linter cannot see its use.
+	hidden int //nolint:unused // read reflectively by pretty.Repr to verify unexported fields are omitted.
 }
 
 type dataTestCycle struct {
@@ -1298,12 +1300,14 @@ func TestPrettyRenderOptions(t *testing.T) {
 	if got != "[\n1,\n[\n2\n]\n]\n" {
 		t.Errorf("indent size 0 output = %q", got)
 	}
-	if got := pretty.PrettyRepr([]any{1, []any{2}}, pretty.WithPrettyExpandAll(true), pretty.WithPrettyIndentSize(0)); got != "[\n1,\n[\n2\n]\n]" {
+	got = pretty.PrettyRepr([]any{1, []any{2}}, pretty.WithPrettyExpandAll(true), pretty.WithPrettyIndentSize(0))
+	if got != "[\n1,\n[\n2\n]\n]" {
 		t.Errorf("PrettyRepr indent size 0 = %q", got)
 	}
 	// A directly constructed Pretty uses the Python default indent size.
 	direct := &pretty.Pretty{Object: []any{1, []any{2}}, ExpandAll: true}
-	if got := dataTestRender(c, direct); got != "[\n    1,\n    [\n        2\n    ]\n]\n" {
+	got = dataTestRender(c, direct)
+	if got != "[\n    1,\n    [\n        2\n    ]\n]\n" {
 		t.Errorf("direct Pretty output = %q", got)
 	}
 	// Measure.

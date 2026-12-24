@@ -15,9 +15,9 @@ import (
 var DecimalSuffixes = []string{"kB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"}
 
 // FilesizeOption configures [Decimal].
-type FilesizeOption func(*FilesizeOptions)
+type FilesizeOption func(*FilesizeOptions) //nolint:revive // exported name is part of the established public API
 
-type FilesizeOptions struct {
+type FilesizeOptions struct { //nolint:revive // exported name is part of the established public API
 	precision int
 	separator string
 }
@@ -99,7 +99,7 @@ func (n filesizeNumber) lessThan(limit int64) bool {
 	case 0:
 		return n.i < limit
 	case 1:
-		return n.u < uint64(limit)
+		return limit > 0 && n.u < uint64(limit) //nolint:gosec // limit is positive after the check above
 	default:
 		return n.f < float64(limit)
 	}
@@ -194,7 +194,7 @@ func filesizeToStr(size filesizeNumber, suffixes []string, base int, precision i
 	if precision < 0 {
 		// Python's format() raises ValueError("Format specifier missing precision")
 		// for a negative precision.
-		panic(fmt.Errorf("Format specifier missing precision"))
+		panic(fmt.Errorf("Format specifier missing precision")) //nolint:staticcheck // mirrors Python's ValueError message
 	}
 
 	unit := new(big.Int).SetInt64(1)

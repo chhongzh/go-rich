@@ -290,6 +290,8 @@ type Table struct {
 
 // TableOption configures a [Table] created with [NewTable] or
 // [NewTableGrid]. Options may be passed alongside headers in the constructor.
+//
+//nolint:revive // Exported name is part of the public API.
 type TableOption func(*Table)
 
 // WithTableTitle sets the table title.
@@ -768,52 +770,7 @@ func (t *Table) calculateColumnWidths(console core.Console, options geometry.Con
 
 	extraWidth := t.ExtraWidth()
 	if t.ExpandEnabled() {
-		ratios := make([]int, 0, len(columns))
-		for _, column := range columns {
-			if column.Flexible() {
-				ratio := 0
-				if column.Ratio != nil {
-					ratio = *column.Ratio
-				}
-				ratios = append(ratios, ratio)
-			}
-		}
-		anyRatio := false
-		for _, ratio := range ratios {
-			if ratio != 0 {
-				anyRatio = true
-				break
-			}
-		}
-		if anyRatio {
-			fixedWidths := make([]int, len(columns))
-			for index, column := range columns {
-				if column.Flexible() {
-					fixedWidths[index] = 0
-				} else {
-					fixedWidths[index] = widthRanges[index].Maximum
-				}
-			}
-			flexMinimum := make([]int, 0, len(ratios))
-			for _, column := range columns {
-				if column.Flexible() {
-					minimum := 1
-					if column.Width != nil && *column.Width != 0 {
-						minimum = *column.Width
-					}
-					flexMinimum = append(flexMinimum, minimum+t.getPaddingWidth(column.Index))
-				}
-			}
-			flexibleWidth := maxWidth - sumInts(fixedWidths)
-			flexWidths := ratiopkg.RatioDistribute(flexibleWidth, ratios, flexMinimum)
-			flexIndex := 0
-			for index, column := range columns {
-				if column.Flexible() {
-					widths[index] = fixedWidths[index] + flexWidths[flexIndex]
-					flexIndex++
-				}
-			}
-		}
+		t.expandColumnWidths(widths, widthRanges, maxWidth)
 	}
 	tableWidth := sumInts(widths)
 
@@ -826,12 +783,7 @@ func (t *Table) calculateColumnWidths(console core.Console, options geometry.Con
 		tableWidth = sumInts(widths)
 		// last resort, reduce columns evenly
 		if tableWidth > maxWidth {
-			excessWidth := tableWidth - maxWidth
-			ones := make([]int, len(widths))
-			for index := range ones {
-				ones[index] = 1
-			}
-			widths = ratiopkg.RatioReduce(excessWidth, ones, widths, widths)
+			widths = tableReduceColumns(widths, maxWidth)
 			tableWidth = sumInts(widths)
 		}
 		for index, column := range columns {
@@ -861,6 +813,69 @@ func (t *Table) calculateColumnWidths(console core.Console, options geometry.Con
 		}
 	}
 	return widths
+}
+
+// expandColumnWidths distributes extra width to flexible columns.
+func (t *Table) expandColumnWidths(widths []int, widthRanges []core.Measurement, maxWidth int) {
+	columns := t.Columns
+	ratios := make([]int, 0, len(columns))
+	for _, column := range columns {
+		if column.Flexible() {
+			ratio := 0
+			if column.Ratio != nil {
+				ratio = *column.Ratio
+			}
+			ratios = append(ratios, ratio)
+		}
+	}
+	if !tableAnyNonZero(ratios) {
+		return
+	}
+	fixedWidths := make([]int, len(columns))
+	for index, column := range columns {
+		if !column.Flexible() {
+			fixedWidths[index] = widthRanges[index].Maximum
+		}
+	}
+	flexMinimum := make([]int, 0, len(ratios))
+	for _, column := range columns {
+		if column.Flexible() {
+			minimum := 1
+			if column.Width != nil && *column.Width != 0 {
+				minimum = *column.Width
+			}
+			flexMinimum = append(flexMinimum, minimum+t.getPaddingWidth(column.Index))
+		}
+	}
+	flexibleWidth := maxWidth - sumInts(fixedWidths)
+	flexWidths := ratiopkg.RatioDistribute(flexibleWidth, ratios, flexMinimum)
+	flexIndex := 0
+	for index, column := range columns {
+		if column.Flexible() {
+			widths[index] = fixedWidths[index] + flexWidths[flexIndex]
+			flexIndex++
+		}
+	}
+}
+
+// tableAnyNonZero reports whether values contains a non-zero element.
+func tableAnyNonZero(values []int) bool {
+	for _, value := range values {
+		if value != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// tableReduceColumns reduces column widths evenly so that they fit maxWidth.
+func tableReduceColumns(widths []int, maxWidth int) []int {
+	excessWidth := sumInts(widths) - maxWidth
+	ones := make([]int, len(widths))
+	for index := range ones {
+		ones[index] = 1
+	}
+	return ratiopkg.RatioReduce(excessWidth, ones, widths, widths)
 }
 
 // tableCollapseWidths reduces widths so that the total is under maxWidth. It
@@ -1118,18 +1133,34 @@ func tableCellVertical(renderable any) geometry.VerticalAlignMethod {
 	return ""
 }
 
-// renderTable renders the rows and borders of the table. It mirrors
-// Table._render.
-func (t *Table) renderTable(console core.Console, options geometry.ConsoleOptions, widths []int) []core.Segment {
-	segments := make([]core.Segment, 0)
+// tableBoxSegments holds the left, right and divider segments of a box row.
+type tableBoxSegments struct {
+	left    core.Segment
+	right   core.Segment
+	divider core.Segment
+}
 
-	tableStyle := console.GetStyle(t.Style)
-	borderStyleValue := console.GetStyle(t.BorderStyle)
-	borderStyle := tableStyle.Add(&borderStyleValue)
+// tableRenderContext holds the shared state used while rendering table rows.
+type tableRenderContext struct {
+	console     core.Console
+	options     geometry.ConsoleOptions
+	widths      []int
+	columns     []*Column
+	box         *boxpkg.Box
+	boxSegments [3]tableBoxSegments
+	borderStyle stylepkg.Style
+	newLine     core.Segment
+	showHeader  bool
+	showFooter  bool
+	showEdge    bool
+	showLines   bool
+	leading     int
+}
 
-	columns := t.Columns
-	columnCells := make([][]tableCell, len(columns))
-	for index, column := range columns {
+// tableRowCells collects the cells of every column and groups them by row.
+func (t *Table) tableRowCells(console core.Console) [][]tableCell {
+	columnCells := make([][]tableCell, len(t.Columns))
+	for index, column := range t.Columns {
 		columnCells[index] = t.getCells(console, index, column)
 	}
 	// row_cells = list(zip(*_column_cells))
@@ -1144,215 +1175,290 @@ func (t *Table) renderTable(console core.Console, options geometry.ConsoleOption
 	}
 	rowCells := make([][]tableCell, rowCount)
 	for rowIndex := 0; rowIndex < rowCount; rowIndex++ {
-		row := make([]tableCell, len(columns))
-		for columnIndex := range columns {
+		row := make([]tableCell, len(t.Columns))
+		for columnIndex := range t.Columns {
 			row[columnIndex] = columnCells[columnIndex][rowIndex]
 		}
 		rowCells[rowIndex] = row
 	}
+	return rowCells
+}
 
-	var box *boxpkg.Box
-	if t.Box != nil {
-		safeBox := console.SafeBoxEnabled()
-		if t.SafeBox != nil {
-			safeBox = *t.SafeBox
-		}
-		substituted := t.Box.Substitute(options, safeBox)
-		if !t.ShowHeader {
-			substituted = substituted.GetPlainHeadedBox()
-		}
-		box = &substituted
+// tableBox resolves the table border box for the current options.
+func (t *Table) tableBox(console core.Console, options geometry.ConsoleOptions) *boxpkg.Box {
+	if t.Box == nil {
+		return nil
 	}
+	safeBox := console.SafeBoxEnabled()
+	if t.SafeBox != nil {
+		safeBox = *t.SafeBox
+	}
+	substituted := t.Box.Substitute(options, safeBox)
+	if !t.ShowHeader {
+		substituted = substituted.GetPlainHeadedBox()
+	}
+	return &substituted
+}
 
+// tableBoxRowSegments returns the styled box edges for head, mid and foot rows.
+func tableBoxRowSegments(box *boxpkg.Box, borderStyle stylepkg.Style) [3]tableBoxSegments {
+	if box == nil {
+		return [3]tableBoxSegments{}
+	}
+	return [3]tableBoxSegments{
+		{
+			left:    core.Segment{Text: box.HeadLeft, Style: &borderStyle},
+			right:   core.Segment{Text: box.HeadRight, Style: &borderStyle},
+			divider: core.Segment{Text: box.HeadVertical, Style: &borderStyle},
+		},
+		{
+			left:    core.Segment{Text: box.MidLeft, Style: &borderStyle},
+			right:   core.Segment{Text: box.MidRight, Style: &borderStyle},
+			divider: core.Segment{Text: box.MidVertical, Style: &borderStyle},
+		},
+		{
+			left:    core.Segment{Text: box.FootLeft, Style: &borderStyle},
+			right:   core.Segment{Text: box.FootRight, Style: &borderStyle},
+			divider: core.Segment{Text: box.FootVertical, Style: &borderStyle},
+		},
+	}
+}
+
+// renderTable renders the rows and borders of the table. It mirrors
+// Table._render.
+func (t *Table) renderTable(console core.Console, options geometry.ConsoleOptions, widths []int) []core.Segment {
+	segments := make([]core.Segment, 0)
+
+	tableStyle := console.GetStyle(t.Style)
+	borderStyleValue := console.GetStyle(t.BorderStyle)
+	borderStyle := tableStyle.Add(&borderStyleValue)
+
+	rowCells := t.tableRowCells(console)
+	box := t.tableBox(console, options)
 	newLine := core.Line()
-
-	type boxSegmentsTriple struct {
-		left    core.Segment
-		right   core.Segment
-		divider core.Segment
-	}
-	var boxSegments [3]boxSegmentsTriple
-	showHeader := t.ShowHeader
-	showFooter := t.ShowFooter
-	showEdge := t.ShowEdge
-	showLines := t.ShowLines
-	leading := t.Leading
-
-	if box != nil {
-		boxSegments = [3]boxSegmentsTriple{
-			{
-				left:    core.Segment{Text: box.HeadLeft, Style: &borderStyle},
-				right:   core.Segment{Text: box.HeadRight, Style: &borderStyle},
-				divider: core.Segment{Text: box.HeadVertical, Style: &borderStyle},
-			},
-			{
-				left:    core.Segment{Text: box.MidLeft, Style: &borderStyle},
-				right:   core.Segment{Text: box.MidRight, Style: &borderStyle},
-				divider: core.Segment{Text: box.MidVertical, Style: &borderStyle},
-			},
-			{
-				left:    core.Segment{Text: box.FootLeft, Style: &borderStyle},
-				right:   core.Segment{Text: box.FootRight, Style: &borderStyle},
-				divider: core.Segment{Text: box.FootVertical, Style: &borderStyle},
-			},
-		}
-		if showEdge {
-			segments = append(segments, core.Segment{Text: box.GetTop(widths), Style: &borderStyle})
-			segments = append(segments, newLine)
-		}
+	ctx := &tableRenderContext{
+		console:     console,
+		options:     options,
+		widths:      widths,
+		columns:     t.Columns,
+		box:         box,
+		boxSegments: tableBoxRowSegments(box, borderStyle),
+		borderStyle: borderStyle,
+		newLine:     newLine,
+		showHeader:  t.ShowHeader,
+		showFooter:  t.ShowFooter,
+		showEdge:    t.ShowEdge,
+		showLines:   t.ShowLines,
+		leading:     t.Leading,
 	}
 
+	if box != nil && ctx.showEdge {
+		segments = append(segments, core.Segment{Text: box.GetTop(widths), Style: &borderStyle})
+		segments = append(segments, newLine)
+	}
 	for index, rowCell := range rowCells {
-		first := index == 0
-		last := index == len(rowCells)-1
-		headerRow := first && showHeader
-		footerRow := last && showFooter
-		var row *Row
-		if !headerRow && !footerRow {
-			rowIndex := index
-			if showHeader {
-				rowIndex--
-			}
-			if rowIndex >= 0 && rowIndex < len(t.Rows) {
-				row = &t.Rows[rowIndex]
-			}
-		}
-
-		maxHeight := 1
-		cells := make([][][]core.Segment, len(widths))
-		var rowStyle stylepkg.Style
-		if headerRow || footerRow {
-			rowStyle = stylepkg.NullStyle()
-		} else {
-			rowIndex := index
-			if showHeader {
-				rowIndex--
-			}
-			rowStyle = t.GetRowStyle(console, rowIndex)
-		}
-		for cellIndex, width := range widths {
-			cell := rowCell[cellIndex]
-			column := columns[cellIndex]
-			justify := columnJustify(column)
-			noWrap := column.NoWrap
-			overflow := columnOverflow(column)
-			highlight := column.Highlight
-			renderOptions := options.Update(
-				geometry.WithOptionsWidth(width),
-				geometry.WithOptionsJustify(&justify),
-				geometry.WithOptionsNoWrap(&noWrap),
-				geometry.WithOptionsOverflow(&overflow),
-				geometry.WithOptionsHeight(nil),
-				geometry.WithOptionsHighlight(&highlight),
-			)
-			lineStyle := cell.style.Add(&rowStyle)
-			lines := console.RenderLines(cell.renderable, &renderOptions, core.WithRenderLinesStyle(lineStyle))
-			if len(lines) > maxHeight {
-				maxHeight = len(lines)
-			}
-			cells[cellIndex] = lines
-		}
-
-		rowHeight := 0
-		for _, cellLines := range cells {
-			if len(cellLines) > rowHeight {
-				rowHeight = len(cellLines)
-			}
-		}
-
-		for cellIndex, width := range widths {
-			cell := rowCell[cellIndex]
-			vertical := cell.vertical
-			if headerRow {
-				vertical = geometry.VerticalAlignBottom
-			} else if footerRow {
-				vertical = geometry.VerticalAlignTop
-			}
-			cellStyle := cell.style.Add(&rowStyle)
-			var aligned [][]core.Segment
-			switch vertical {
-			case geometry.VerticalAlignMiddle:
-				aligned = core.AlignMiddle(cells[cellIndex], width, rowHeight, &cellStyle)
-			case geometry.VerticalAlignBottom:
-				aligned = core.AlignBottom(cells[cellIndex], width, rowHeight, &cellStyle)
-			default:
-				aligned = core.AlignTop(cells[cellIndex], width, rowHeight, &cellStyle)
-			}
-			cells[cellIndex] = core.SetShape(aligned, width, core.WithSegmentHeight(maxHeight))
-		}
-
-		if box != nil {
-			if last && showFooter {
-				segments = append(segments, core.Segment{Text: box.GetRow(widths, boxpkg.BoxRowFoot, showEdge), Style: &borderStyle})
-				segments = append(segments, newLine)
-			}
-			tripleIndex := 1
-			if first {
-				tripleIndex = 0
-			} else if last {
-				tripleIndex = 2
-			}
-			triple := boxSegments[tripleIndex]
-			left, right, divider := triple.left, triple.right, triple.divider
-			// If the column divider is whitespace also style it with the row background.
-			if strings.TrimSpace(divider.Text) == "" {
-				background := rowStyle.BackgroundStyle()
-				dividerStyle := background.Add(divider.Style)
-				divider = core.Segment{Text: divider.Text, Style: &dividerStyle}
-			}
-			for lineNo := 0; lineNo < maxHeight; lineNo++ {
-				if showEdge {
-					segments = append(segments, left)
-				}
-				for cellIndex, renderedCell := range cells {
-					segments = append(segments, renderedCell[lineNo]...)
-					if cellIndex != len(cells)-1 {
-						segments = append(segments, divider)
-					}
-				}
-				if showEdge {
-					segments = append(segments, right)
-				}
-				segments = append(segments, newLine)
-			}
-		} else {
-			for lineNo := 0; lineNo < maxHeight; lineNo++ {
-				for _, renderedCell := range cells {
-					segments = append(segments, renderedCell[lineNo]...)
-				}
-				segments = append(segments, newLine)
-			}
-		}
-
-		if box != nil && first && showHeader {
-			segments = append(segments, core.Segment{Text: box.GetRow(widths, boxpkg.BoxRowHead, showEdge), Style: &borderStyle})
-			segments = append(segments, newLine)
-		}
-		endSection := row != nil && row.EndSection
-		if box != nil && (showLines || leading != 0 || endSection) {
-			if !last &&
-				(!showFooter || index < len(rowCells)-2) &&
-				(!showHeader || !headerRow) {
-				if leading != 0 {
-					segments = append(segments, core.Segment{
-						Text:  strings.Repeat(box.GetRow(widths, boxpkg.BoxRowMid, showEdge), leading),
-						Style: &borderStyle,
-					})
-				} else {
-					segments = append(segments, core.Segment{
-						Text:  box.GetRow(widths, boxpkg.BoxRowRow, showEdge),
-						Style: &borderStyle,
-					})
-				}
-				segments = append(segments, newLine)
-			}
-		}
+		segments = append(segments, t.renderTableRow(ctx, index, len(rowCells), rowCell)...)
 	}
-
-	if box != nil && showEdge {
+	if box != nil && ctx.showEdge {
 		segments = append(segments, core.Segment{Text: box.GetBottom(widths), Style: &borderStyle})
 		segments = append(segments, newLine)
 	}
+	return segments
+}
+
+// renderTableRow renders one row of the table, including its box elements.
+func (t *Table) renderTableRow(ctx *tableRenderContext, index, rowCount int, rowCell []tableCell) []core.Segment {
+	first := index == 0
+	last := index == rowCount-1
+	headerRow := first && ctx.showHeader
+	footerRow := last && ctx.showFooter
+	row := t.tableRowAt(ctx, index, headerRow, footerRow)
+	rowStyle := t.tableRowStyle(ctx, index, headerRow, footerRow)
+	cells, maxHeight := renderTableCells(ctx, rowCell, rowStyle)
+	rowHeight := tableRowHeight(cells)
+	alignTableCells(ctx, rowCell, cells, rowStyle, headerRow, footerRow, rowHeight, maxHeight)
+
+	segments := make([]core.Segment, 0)
+	if ctx.box == nil {
+		return appendTableCells(segments, cells, ctx.newLine, maxHeight)
+	}
+	if last && ctx.showFooter {
+		segments = append(segments, core.Segment{Text: ctx.box.GetRow(ctx.widths, boxpkg.BoxRowFoot, ctx.showEdge), Style: &ctx.borderStyle})
+		segments = append(segments, ctx.newLine)
+	}
+	segments = appendBoxedTableCells(segments, ctx, cells, rowStyle, first, last, maxHeight)
+	if first && ctx.showHeader {
+		segments = append(segments, core.Segment{Text: ctx.box.GetRow(ctx.widths, boxpkg.BoxRowHead, ctx.showEdge), Style: &ctx.borderStyle})
+		segments = append(segments, ctx.newLine)
+	}
+	return appendTableSectionDivider(segments, ctx, index, rowCount, row, headerRow)
+}
+
+// tableRowAt returns the data row for a rendered row, or nil for header and
+// footer rows.
+func (t *Table) tableRowAt(ctx *tableRenderContext, index int, headerRow, footerRow bool) *Row {
+	if headerRow || footerRow {
+		return nil
+	}
+	rowIndex := index
+	if ctx.showHeader {
+		rowIndex--
+	}
+	if rowIndex < 0 || rowIndex >= len(t.Rows) {
+		return nil
+	}
+	return &t.Rows[rowIndex]
+}
+
+// tableRowStyle returns the style applied to the background of a row.
+func (t *Table) tableRowStyle(ctx *tableRenderContext, index int, headerRow, footerRow bool) stylepkg.Style {
+	if headerRow || footerRow {
+		return stylepkg.NullStyle()
+	}
+	rowIndex := index
+	if ctx.showHeader {
+		rowIndex--
+	}
+	return t.GetRowStyle(ctx.console, rowIndex)
+}
+
+// renderTableCells renders the cells of one row and returns their lines and
+// the maximum height.
+func renderTableCells(ctx *tableRenderContext, rowCell []tableCell, rowStyle stylepkg.Style) ([][][]core.Segment, int) {
+	maxHeight := 1
+	cells := make([][][]core.Segment, len(ctx.widths))
+	for cellIndex, width := range ctx.widths {
+		cell := rowCell[cellIndex]
+		column := ctx.columns[cellIndex]
+		justify := columnJustify(column)
+		noWrap := column.NoWrap
+		overflow := columnOverflow(column)
+		highlight := column.Highlight
+		renderOptions := ctx.options.Update(
+			geometry.WithOptionsWidth(width),
+			geometry.WithOptionsJustify(&justify),
+			geometry.WithOptionsNoWrap(&noWrap),
+			geometry.WithOptionsOverflow(&overflow),
+			geometry.WithOptionsHeight(nil),
+			geometry.WithOptionsHighlight(&highlight),
+		)
+		lineStyle := cell.style.Add(&rowStyle)
+		lines := ctx.console.RenderLines(cell.renderable, &renderOptions, core.WithRenderLinesStyle(lineStyle))
+		if len(lines) > maxHeight {
+			maxHeight = len(lines)
+		}
+		cells[cellIndex] = lines
+	}
+	return cells, maxHeight
+}
+
+// tableRowHeight returns the tallest rendered cell of a row.
+func tableRowHeight(cells [][][]core.Segment) int {
+	rowHeight := 0
+	for _, cellLines := range cells {
+		if len(cellLines) > rowHeight {
+			rowHeight = len(cellLines)
+		}
+	}
+	return rowHeight
+}
+
+// alignTableCells aligns each rendered cell vertically within the row.
+func alignTableCells(ctx *tableRenderContext, rowCell []tableCell, cells [][][]core.Segment, rowStyle stylepkg.Style, headerRow, footerRow bool, rowHeight, maxHeight int) {
+	for cellIndex, width := range ctx.widths {
+		cell := rowCell[cellIndex]
+		vertical := cell.vertical
+		if headerRow {
+			vertical = geometry.VerticalAlignBottom
+		} else if footerRow {
+			vertical = geometry.VerticalAlignTop
+		}
+		cellStyle := cell.style.Add(&rowStyle)
+		var aligned [][]core.Segment
+		switch vertical {
+		case geometry.VerticalAlignMiddle:
+			aligned = core.AlignMiddle(cells[cellIndex], width, rowHeight, &cellStyle)
+		case geometry.VerticalAlignBottom:
+			aligned = core.AlignBottom(cells[cellIndex], width, rowHeight, &cellStyle)
+		default:
+			aligned = core.AlignTop(cells[cellIndex], width, rowHeight, &cellStyle)
+		}
+		cells[cellIndex] = core.SetShape(aligned, width, core.WithSegmentHeight(maxHeight))
+	}
+}
+
+// appendTableCells appends rows of rendered cells without box edges.
+func appendTableCells(segments []core.Segment, cells [][][]core.Segment, newLine core.Segment, maxHeight int) []core.Segment {
+	for lineNo := 0; lineNo < maxHeight; lineNo++ {
+		for _, renderedCell := range cells {
+			segments = append(segments, renderedCell[lineNo]...)
+		}
+		segments = append(segments, newLine)
+	}
+	return segments
+}
+
+// appendBoxedTableCells appends rows of rendered cells framed by box edges.
+func appendBoxedTableCells(segments []core.Segment, ctx *tableRenderContext, cells [][][]core.Segment, rowStyle stylepkg.Style, first, last bool, maxHeight int) []core.Segment {
+	left, right, divider := ctx.boxRowEdge(first, last)
+	// If the column divider is whitespace also style it with the row background.
+	if strings.TrimSpace(divider.Text) == "" {
+		background := rowStyle.BackgroundStyle()
+		dividerStyle := background.Add(divider.Style)
+		divider = core.Segment{Text: divider.Text, Style: &dividerStyle}
+	}
+	for lineNo := 0; lineNo < maxHeight; lineNo++ {
+		if ctx.showEdge {
+			segments = append(segments, left)
+		}
+		for cellIndex, renderedCell := range cells {
+			segments = append(segments, renderedCell[lineNo]...)
+			if cellIndex != len(cells)-1 {
+				segments = append(segments, divider)
+			}
+		}
+		if ctx.showEdge {
+			segments = append(segments, right)
+		}
+		segments = append(segments, ctx.newLine)
+	}
+	return segments
+}
+
+// boxRowEdge returns the left, right and divider segments of a box row.
+func (ctx *tableRenderContext) boxRowEdge(first, last bool) (left, right, divider core.Segment) {
+	tripleIndex := 1
+	if first {
+		tripleIndex = 0
+	} else if last {
+		tripleIndex = 2
+	}
+	triple := ctx.boxSegments[tripleIndex]
+	return triple.left, triple.right, triple.divider
+}
+
+// appendTableSectionDivider appends the divider that follows a row section.
+func appendTableSectionDivider(segments []core.Segment, ctx *tableRenderContext, index, rowCount int, row *Row, headerRow bool) []core.Segment {
+	endSection := row != nil && row.EndSection
+	if !ctx.showLines && ctx.leading == 0 && !endSection {
+		return segments
+	}
+	last := index == rowCount-1
+	if last || (ctx.showFooter && index >= rowCount-2) || (ctx.showHeader && headerRow) {
+		return segments
+	}
+	if ctx.leading != 0 {
+		segments = append(segments, core.Segment{
+			Text:  strings.Repeat(ctx.box.GetRow(ctx.widths, boxpkg.BoxRowMid, ctx.showEdge), ctx.leading),
+			Style: &ctx.borderStyle,
+		})
+	} else {
+		segments = append(segments, core.Segment{
+			Text:  ctx.box.GetRow(ctx.widths, boxpkg.BoxRowRow, ctx.showEdge),
+			Style: &ctx.borderStyle,
+		})
+	}
+	segments = append(segments, ctx.newLine)
 	return segments
 }
 

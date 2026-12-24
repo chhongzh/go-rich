@@ -101,7 +101,6 @@ type Live struct {
 	redirectStderr bool
 	restoreStdout  any
 	restoreStderr  any
-	ipyWidget      any
 	started        bool
 	refreshThread  *liveRefreshThread
 	getRenderable  func() geometry.RenderableType
@@ -110,9 +109,13 @@ type Live struct {
 }
 
 // LiveOption configures a [Live] created with [NewLive].
+//
+//nolint:revive // Exported name is part of the public API.
 type LiveOption func(*LiveOptions)
 
-// liveOptions carries the arguments of the Live constructor.
+// LiveOptions carries the arguments of the Live constructor.
+//
+//nolint:revive // Exported name is part of the public API.
 type LiveOptions struct {
 	console          core.Console
 	screen           bool
@@ -505,15 +508,16 @@ func (l *Live) Refresh() {
 	liveRenderable := l.liveRender.Renderable
 	l.mu.Unlock()
 
-	if isJupyter {
+	switch {
+	case isJupyter:
 		// The ipywidgets Output integration is not available in Go; print the
 		// renderable through the console instead.
 		l.Console.Print(liveRenderable)
-	} else if isTerminal && !isDumbTerminal {
+	case isTerminal && !isDumbTerminal:
 		l.Console.BeginBuffer()
 		l.Console.Print(core.NewControl())
 		l.Console.EndBuffer()
-	} else if !started && !transient {
+	case !started && !transient:
 		// If it is finished allow files or dumb-terminals to see final result
 		l.Console.BeginBuffer()
 		l.Console.Print(core.NewControl())

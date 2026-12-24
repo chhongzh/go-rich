@@ -281,7 +281,7 @@ func WithPrintNewLineStart(newLineStart bool) PrintOption {
 func ToString(value any) string {
 	switch typed := value.(type) {
 	case nil:
-		return "None"
+		return pyNone
 	case string:
 		return typed
 	case bool:
@@ -295,12 +295,12 @@ func ToString(value any) string {
 		return stylepkg.StylePyFloatRepr(float64(typed))
 	case error:
 		if consoleIsNilInterfaceValue(typed) {
-			return "None"
+			return pyNone
 		}
 		return typed.Error()
 	case fmt.Stringer:
 		if consoleIsNilInterfaceValue(typed) {
-			return "None"
+			return pyNone
 		}
 		return typed.String()
 	}
@@ -314,7 +314,7 @@ func ToString(value any) string {
 		return stylepkg.StylePyFloatRepr(valueOf.Float())
 	case reflect.Pointer, reflect.Interface, reflect.Map, reflect.Slice, reflect.Func, reflect.Chan:
 		if valueOf.IsNil() {
-			return "None"
+			return pyNone
 		}
 	}
 	return fmt.Sprint(value)
@@ -357,7 +357,7 @@ func NewGroupWithFit(fit bool, renderables ...geometry.RenderableType) *Group {
 
 // Render implements [Renderable], mirroring Group.__rich_console__.
 func (g *Group) Render(console Console, options geometry.ConsoleOptions) []Segment {
-	segments := make([]Segment, 0)
+	segments := make([]Segment, 0, len(g.Renderables))
 	for _, renderable := range g.Renderables {
 		segments = append(segments, console.Render(renderable, &options)...)
 	}

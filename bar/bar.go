@@ -45,7 +45,7 @@ type Bar struct {
 }
 
 // BarOption configures a [Bar] created with [NewBar].
-type BarOption func(*Bar)
+type BarOption func(*Bar) //nolint:revive // exported name is part of the established public API
 
 // WithBarWidth sets the width of the bar (Python's width keyword argument).
 func WithBarWidth(width int) BarOption {
@@ -109,7 +109,7 @@ func barFormatFloat(value float64) string {
 }
 
 // Render implements [Renderable]. It mirrors Bar.__rich_console__.
-func (b *Bar) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
+func (b *Bar) Render(_ core.Console, options geometry.ConsoleOptions) []core.Segment {
 	width := options.MaxWidth
 	if b.Width != nil {
 		width = *b.Width
@@ -174,7 +174,7 @@ func (b *Bar) Render(console core.Console, options geometry.ConsoleOptions) []co
 }
 
 // Measure implements [Measurable]. It mirrors Bar.__rich_measure__.
-func (b *Bar) Measure(console core.Console, options geometry.ConsoleOptions) core.Measurement {
+func (b *Bar) Measure(_ core.Console, options geometry.ConsoleOptions) core.Measurement {
 	if b.Width != nil {
 		return core.Measurement{Minimum: *b.Width, Maximum: *b.Width}
 	}

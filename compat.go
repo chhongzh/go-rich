@@ -22,6 +22,8 @@ type Measurable interface {
 }
 
 // RichRenderable is the legacy alias for [Renderable].
+//
+//nolint:revive // legacy exported alias kept for API compatibility with go-textualize.
 type RichRenderable = Renderable
 
 // consoleArg converts a legacy concrete console argument to the interface used

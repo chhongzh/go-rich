@@ -51,7 +51,7 @@ type Panel struct {
 }
 
 // PanelOption configures a [Panel] created with [NewPanel] or [NewPanelFit].
-type PanelOption func(*Panel)
+type PanelOption func(*Panel) //nolint:revive // established public API name
 
 // WithPanelBox sets the box used to draw the border.
 func WithPanelBox(box boxpkg.Box) PanelOption {
@@ -155,7 +155,7 @@ func NewPanelFit(renderable geometry.RenderableType, opts ...PanelOption) *Panel
 // are parsed as markup, Text values are copied, newlines become spaces, text is
 // not wrapped, tabs are expanded and the text is padded by one space on each
 // side. It returns nil for a falsy title.
-func PanelTitleText(title geometry.RenderableType) *core.Text {
+func PanelTitleText(title geometry.RenderableType) *core.Text { //nolint:revive // established public API name
 	if !core.Truthy(title) {
 		return nil
 	}
@@ -186,7 +186,7 @@ func PanelTitleText(title geometry.RenderableType) *core.Text {
 // panelAlignText aligns a title or subtitle within width, filling the excess
 // space with the given border character. It mirrors the align_text helper
 // inside Panel.__rich_console__.
-func PanelAlignText(console core.Console, text *core.Text, width int, align geometry.AlignMethod, character string, style stylepkg.Style) *core.Text {
+func PanelAlignText(console core.Console, text *core.Text, width int, align geometry.AlignMethod, character string, style stylepkg.Style) *core.Text { //nolint:revive // established public API name
 	aligned := text.Copy()
 	aligned.Truncate(width)
 	excessSpace := width - cells.CellLen(aligned.Plain())
@@ -244,7 +244,7 @@ func (p Panel) Render(console core.Console, options geometry.ConsoleOptions) []c
 		titleText.StylizeBefore(borderStyle)
 	}
 
-	childWidth := 0
+	var childWidth int
 	if p.Expand {
 		childWidth = width - 2
 	} else {

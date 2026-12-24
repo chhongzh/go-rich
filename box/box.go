@@ -16,7 +16,7 @@ import (
 // constants), the integer encodings 0..3 (head, row, mid, foot, see the
 // BoxLevel* constants), or any named string/integer type with those values.
 // A nil level defaults to "row", matching Python's default.
-type BoxRowLevel = any
+type BoxRowLevel = any //nolint:revive // exported name is part of the established public API
 
 // The Python-style string levels accepted by [Box.GetRow].
 const (
@@ -107,7 +107,7 @@ type Box struct {
 }
 
 // BoxOption configures a Box constructed with [NewBox] or [ParseBox].
-type BoxOption func(*Box)
+type BoxOption func(*Box) //nolint:revive // exported name is part of the established public API
 
 // WithBoxASCII marks a box as using only ASCII characters (Python's
 // keyword-only “ascii“ argument of Box.__init__).
@@ -332,7 +332,7 @@ func (b Box) GetBottom(widths []int) string {
 
 // boxRepeat mirrors Python's “text * width“: a non-positive repeat count
 // yields the empty string instead of panicking.
-func BoxRepeat(text string, width int) string {
+func BoxRepeat(text string, width int) string { //nolint:revive // exported name is part of the established public API
 	if width <= 0 || text == "" {
 		return ""
 	}
@@ -353,7 +353,11 @@ func boxLevelName(level any) string {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		return boxLevelFromInt(int(value.Int()))
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
-		return boxLevelFromInt(int(value.Uint()))
+		levelValue := value.Uint()
+		if levelValue > BoxLevelFoot {
+			return ""
+		}
+		return boxLevelFromInt(int(levelValue)) //nolint:gosec // levelValue is bounded to 0..3 above
 	default:
 		return ""
 	}
@@ -377,7 +381,7 @@ func boxLevelFromInt(level int) string {
 // boxSplitLines mirrors Python's str.splitlines for the line boundaries that
 // can appear in box definitions (\n, \r\n, \r and the other Unicode line
 // separators). A trailing line break does not produce a final empty line.
-func BoxSplitLines(text string) []string {
+func BoxSplitLines(text string) []string { //nolint:revive // exported name is part of the established public API
 	if text == "" {
 		return nil
 	}
@@ -436,7 +440,7 @@ var (
 		WithBoxASCII(true),
 	)
 
-	ASCII_DOUBLE_HEAD = NewBox(
+	ASCII_DOUBLE_HEAD = NewBox( //nolint:revive // Python-compatible constant name
 		"+-++\n"+
 			"| ||\n"+
 			"+=++\n"+
@@ -459,7 +463,7 @@ var (
 			"└─┴┘\n",
 	)
 
-	SQUARE_DOUBLE_HEAD = NewBox(
+	SQUARE_DOUBLE_HEAD = NewBox( //nolint:revive // Python-compatible constant name
 		"┌─┬┐\n" +
 			"│ ││\n" +
 			"╞═╪╡\n" +
@@ -481,7 +485,7 @@ var (
 			"  ╵ \n",
 	)
 
-	MINIMAL_HEAVY_HEAD = NewBox(
+	MINIMAL_HEAVY_HEAD = NewBox( //nolint:revive // Python-compatible constant name
 		"  ╷ \n" +
 			"  │ \n" +
 			"╺━┿╸\n" +
@@ -492,7 +496,7 @@ var (
 			"  ╵ \n",
 	)
 
-	MINIMAL_DOUBLE_HEAD = NewBox(
+	MINIMAL_DOUBLE_HEAD = NewBox( //nolint:revive // Python-compatible constant name
 		"  ╷ \n" +
 			"  │ \n" +
 			" ═╪ \n" +
@@ -514,7 +518,7 @@ var (
 			"    \n",
 	)
 
-	SIMPLE_HEAD = NewBox(
+	SIMPLE_HEAD = NewBox( //nolint:revive // Python-compatible constant name
 		"    \n" +
 			"    \n" +
 			" ── \n" +
@@ -525,7 +529,7 @@ var (
 			"    \n",
 	)
 
-	SIMPLE_HEAVY = NewBox(
+	SIMPLE_HEAVY = NewBox( //nolint:revive // Python-compatible constant name
 		"    \n" +
 			"    \n" +
 			" ━━ \n" +
@@ -569,7 +573,7 @@ var (
 			"┗━┻┛\n",
 	)
 
-	HEAVY_EDGE = NewBox(
+	HEAVY_EDGE = NewBox( //nolint:revive // Python-compatible constant name
 		"┏━┯┓\n" +
 			"┃ │┃\n" +
 			"┠─┼┨\n" +
@@ -580,7 +584,7 @@ var (
 			"┗━┷┛\n",
 	)
 
-	HEAVY_HEAD = NewBox(
+	HEAVY_HEAD = NewBox( //nolint:revive // Python-compatible constant name
 		"┏━┳┓\n" +
 			"┃ ┃┃\n" +
 			"┡━╇┩\n" +
@@ -602,7 +606,7 @@ var (
 			"╚═╩╝\n",
 	)
 
-	DOUBLE_EDGE = NewBox(
+	DOUBLE_EDGE = NewBox( //nolint:revive // Python-compatible constant name
 		"╔═╤╗\n" +
 			"║ │║\n" +
 			"╟─┼╢\n" +
@@ -648,6 +652,6 @@ var PlainHeadedSubstitutions = map[Box]Box{
 
 // Python-style aliases for the substitution maps, matching rich.box names.
 var (
-	LEGACY_WINDOWS_SUBSTITUTIONS = LegacyWindowsSubstitutions
-	PLAIN_HEADED_SUBSTITUTIONS   = PlainHeadedSubstitutions
+	LEGACY_WINDOWS_SUBSTITUTIONS = LegacyWindowsSubstitutions //nolint:revive // Python-compatible constant name
+	PLAIN_HEADED_SUBSTITUTIONS   = PlainHeadedSubstitutions   //nolint:revive // Python-compatible constant name
 )

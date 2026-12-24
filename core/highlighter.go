@@ -83,7 +83,7 @@ type NullHighlighter struct{}
 func NewNullHighlighter() *NullHighlighter { return &NullHighlighter{} }
 
 // Highlight implements Highlighter. Nothing to do.
-func (NullHighlighter) Highlight(text *Text) {}
+func (NullHighlighter) Highlight(_ *Text) {}
 
 // RegexHighlighter applies highlighting from a list of regular expressions.
 // It mirrors rich.highlighter.RegexHighlighter.
@@ -273,67 +273,93 @@ func (p *lookaroundPattern) nextMatch(plain string, cursor int) (int, int, []int
 		}
 		if loc[0] == loc[1] {
 			// Empty overall match: skip one character to make progress.
-			if cursor+loc[0] >= len(plain) {
+			next := advanceRune(plain, cursor+loc[0])
+			if next < 0 {
 				return -1, -1, nil
 			}
-			_, size := utf8.DecodeRuneInString(plain[cursor+loc[0]:])
-			cursor += loc[0] + size
+			cursor = next
 			continue
 		}
 		position := cursor + loc[0]
-		var prev rune
-		hasPrev := position > 0
-		if hasPrev {
-			prev, _ = utf8.DecodeLastRuneInString(plain[:position])
-		}
-		for index := range p.branches {
-			branch := &p.branches[index]
-			if branch.check != nil && !branch.check(prev, hasPrev) {
-				continue
-			}
-			if branch.custom != nil {
-				if end, ok := branch.custom(plain, position); ok && end > position {
-					return position, index, []int{0, end - position}
-				}
-				continue
-			}
-			match := branch.re.FindStringSubmatchIndex(plain[position:])
-			if match == nil {
-				continue
-			}
-			if branch.checkEnd != nil {
-				endPos := position + match[1]
-				if endPos >= len(plain) {
-					if !branch.checkEnd(0, false) {
-						continue
-					}
-				} else {
-					next, _ := utf8.DecodeRuneInString(plain[endPos:])
-					if !branch.checkEnd(next, true) {
-						continue
-					}
-				}
-			}
+		if index, match := p.branchesMatchAt(plain, position); index >= 0 {
 			return position, index, match
 		}
-		if position >= len(plain) {
+		next := advanceRune(plain, position)
+		if next < 0 {
 			return -1, -1, nil
 		}
-		_, size := utf8.DecodeRuneInString(plain[position:])
-		cursor = position + size
+		cursor = next
 	}
 	return -1, -1, nil
 }
 
+// advanceRune returns the byte offset just past the rune at position, or -1
+// when position is at or beyond the end of plain.
+func advanceRune(plain string, position int) int {
+	if position >= len(plain) {
+		return -1
+	}
+	_, size := utf8.DecodeRuneInString(plain[position:])
+	return position + size
+}
+
+// branchesMatchAt tries each branch at byte offset position and returns the
+// index of the first matching branch together with its anchored sub-match
+// indexes, or -1 when no branch matches.
+func (p *lookaroundPattern) branchesMatchAt(plain string, position int) (int, []int) {
+	var prev rune
+	hasPrev := position > 0
+	if hasPrev {
+		prev, _ = utf8.DecodeLastRuneInString(plain[:position])
+	}
+	for index := range p.branches {
+		if match := p.branches[index].matchAt(plain, position, prev, hasPrev); match != nil {
+			return index, match
+		}
+	}
+	return -1, nil
+}
+
+// matchAt tries the branch at byte offset position, applying its lookbehind
+// check, custom matcher and trailing assertion. It returns the anchored
+// sub-match indexes, or nil when the branch does not match.
+func (b *highlightBranch) matchAt(plain string, position int, prev rune, hasPrev bool) []int {
+	if b.check != nil && !b.check(prev, hasPrev) {
+		return nil
+	}
+	if b.custom != nil {
+		if end, ok := b.custom(plain, position); ok && end > position {
+			return []int{0, end - position}
+		}
+		return nil
+	}
+	match := b.re.FindStringSubmatchIndex(plain[position:])
+	if match == nil {
+		return nil
+	}
+	if b.checkEnd != nil && !b.checkEndAt(plain, position+match[1]) {
+		return nil
+	}
+	return match
+}
+
+// checkEndAt reports whether the branch's trailing assertion allows a match
+// ending at byte offset endPos.
+func (b *highlightBranch) checkEndAt(plain string, endPos int) bool {
+	if endPos >= len(plain) {
+		return b.checkEnd(0, false)
+	}
+	next, _ := utf8.DecodeRuneInString(plain[endPos:])
+	return b.checkEnd(next, true)
+}
+
 // highlight applies the pattern to text, appending a span for every non-empty
 // named group, prefixed with prefix. Spans are appended in match order and
-// group definition order, like Text.HighlightRegex. It returns the number of
-// matches.
-func (p *lookaroundPattern) highlight(text *Text, prefix string) int {
+// group definition order, like Text.HighlightRegex.
+func (p *lookaroundPattern) highlight(text *Text, prefix string) {
 	plain := text.Plain()
 	byteToRune := textByteRuneOffsets(plain)
 	cursor := 0
-	count := 0
 	for cursor <= len(plain) {
 		position, branchIndex, match := p.nextMatch(plain, cursor)
 		if position < 0 {
@@ -365,7 +391,6 @@ func (p *lookaroundPattern) highlight(text *Text, prefix string) int {
 				}
 			}
 		}
-		count++
 		matchEnd := position + match[1]
 		if matchEnd > position {
 			cursor = matchEnd
@@ -377,7 +402,6 @@ func (p *lookaroundPattern) highlight(text *Text, prefix string) int {
 			cursor = position + size
 		}
 	}
-	return count
 }
 
 // findAllRanges returns the character (rune) offsets of every match of the

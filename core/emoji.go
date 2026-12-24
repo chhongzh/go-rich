@@ -131,7 +131,7 @@ func (Emoji) Replace(text string) string {
 // If console is nil the style is resolved without a console: a [Style] value
 // is used as-is, a style definition string is parsed with [ParseStyle], and
 // anything that cannot be resolved (including "none") yields the null style.
-func (e Emoji) Render(console Console, options geometry.ConsoleOptions) []Segment {
+func (e Emoji) Render(console Console, _ geometry.ConsoleOptions) []Segment {
 	style := e.Style
 	if style == nil {
 		style = "none"

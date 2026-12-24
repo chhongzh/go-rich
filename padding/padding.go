@@ -2,6 +2,7 @@ package padding
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 
 	"github.com/chhongzh/go-rich/align"
@@ -20,7 +21,7 @@ import (
 //
 // For example 1, [2]int{1, 2} or []int{0, 1, 0, 2}. A nil value means no
 // padding.
-type PaddingDimensions = any
+type PaddingDimensions = any //nolint:revive // exported name is part of the established public API
 
 // Padding draws space around content. It mirrors rich.padding.Padding.
 type Padding struct {
@@ -38,7 +39,7 @@ type Padding struct {
 }
 
 // PaddingOption configures a [Padding] created with [NewPadding].
-type PaddingOption func(*Padding)
+type PaddingOption func(*Padding) //nolint:revive // exported name is part of the established public API
 
 // WithPaddingStyle sets the style applied to the padding characters.
 func WithPaddingStyle(style geometry.StyleType) PaddingOption {
@@ -89,7 +90,11 @@ func paddingIntAt(value reflect.Value, index int) int {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		return int(element.Int())
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
-		return int(element.Uint())
+		size := element.Uint()
+		if size > uint64(math.MaxInt) {
+			return math.MaxInt
+		}
+		return int(size) //nolint:gosec // size is bounded to math.MaxInt above
 	default:
 		panic(fmt.Sprintf("rich: padding values must be integers, got %s", element.Kind()))
 	}

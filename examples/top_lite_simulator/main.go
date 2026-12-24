@@ -77,19 +77,19 @@ func formatTimedelta(d time.Duration) string {
 }
 
 func generateProcess(pid int, now time.Time) process {
-	memory := rand.Intn(200-10+1) + 10
+	memory := rand.Intn(200-10+1) + 10 //nolint:gosec // simulation data, not security sensitive
 	state := "sleeping"
-	if rand.Intn(11) < 8 {
+	if rand.Intn(11) < 8 { //nolint:gosec // simulation data, not security sensitive
 		state = "running"
 	}
-	seconds := rand.Intn(501)
+	seconds := rand.Intn(501) //nolint:gosec // simulation data, not security sensitive
 	return process{
 		pid:         pid,
 		command:     fmt.Sprintf("Process %d", pid),
-		cpuPercent:  rand.Float64() * 20,
+		cpuPercent:  rand.Float64() * 20, //nolint:gosec // simulation data, not security sensitive
 		memory:      memory * memory * memory,
 		startTime:   now.Add(-time.Duration(seconds*seconds) * time.Second),
-		threadCount: rand.Intn(32) + 1,
+		threadCount: rand.Intn(32) + 1, //nolint:gosec // simulation data, not security sensitive
 		state:       state,
 	}
 }

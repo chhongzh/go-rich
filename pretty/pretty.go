@@ -20,13 +20,16 @@ import (
 	"github.com/chhongzh/go-rich/jupyter"
 )
 
+// prettyNone is Python's repr of None, used throughout the generated reprs.
+const prettyNone = "None"
+
 // PrettyOption configures [Pretty], [PrettyRepr], [Traverse], [Pprint],
 // [Install] and [PrettyNode.Render]. It stands in for the keyword arguments
 // of rich.pretty's constructors and functions; options which do not apply to
 // a function are ignored.
-type PrettyOption func(*PrettyOptions)
+type PrettyOption func(*PrettyOptions) //nolint:revive // established public API name
 
-type PrettyOptions struct {
+type PrettyOptions struct { //nolint:revive // established public API name
 	highlighter     core.Highlighter
 	indentSize      int
 	indentSizeSet   bool
@@ -308,7 +311,7 @@ func (p *Pretty) Render(console core.Console, options geometry.ConsoleOptions) [
 }
 
 // Measure implements [Measurable] and mirrors Pretty.__rich_measure__.
-func (p *Pretty) Measure(console core.Console, options geometry.ConsoleOptions) core.Measurement {
+func (p *Pretty) Measure(_ core.Console, options geometry.ConsoleOptions) core.Measurement {
 	prettyStr := prettyRender(
 		p.Object,
 		options.MaxWidth,
@@ -341,7 +344,7 @@ func (p *Pretty) ReprMimeBundle(include, exclude []string) map[string]string {
 // As in Python, an empty KeySeparator or Separator is treated as the Python
 // dataclass default (": " and ", " respectively) so that the Go zero value
 // behaves like Node().
-type PrettyNode struct {
+type PrettyNode struct { //nolint:revive // established public API name
 	// KeyRepr is the repr of the key (for dict items and named fields).
 	KeyRepr string
 	// ValueRepr is the repr of an atomic value.
@@ -414,25 +417,31 @@ func (n *PrettyNode) IterTokens(write func(string)) {
 		write(n.ValueRepr)
 		return
 	}
-	if n.Children != nil {
-		if len(n.Children) > 0 {
-			write(n.OpenBrace)
-			if n.IsTuple && !n.IsNamedTuple && len(n.Children) == 1 {
-				n.Children[0].IterTokens(write)
-				write(",")
-			} else {
-				for _, child := range n.Children {
-					child.IterTokens(write)
-					if !child.Last {
-						write(prettyNodeSeparator(n))
-					}
-				}
+	n.iterChildrenTokens(write)
+}
+
+// iterChildrenTokens generates the tokens of a container node's children.
+func (n *PrettyNode) iterChildrenTokens(write func(string)) {
+	if n.Children == nil {
+		return
+	}
+	if len(n.Children) == 0 {
+		write(n.Empty)
+		return
+	}
+	write(n.OpenBrace)
+	if n.IsTuple && !n.IsNamedTuple && len(n.Children) == 1 {
+		n.Children[0].IterTokens(write)
+		write(",")
+	} else {
+		for _, child := range n.Children {
+			child.IterTokens(write)
+			if !child.Last {
+				write(prettyNodeSeparator(n))
 			}
-			write(n.CloseBrace)
-		} else {
-			write(n.Empty)
 		}
 	}
+	write(n.CloseBrace)
 }
 
 // Tokens returns the tokens of the node as a slice. It is a Go convenience
@@ -476,7 +485,7 @@ func (n *PrettyNode) Render(opts ...PrettyOption) string {
 }
 
 // prettyOutputLine is a line in repr output. It mirrors rich.pretty._Line.
-type PrettyOutputLine struct {
+type PrettyOutputLine struct { //nolint:revive // established public API name
 	Node       *PrettyNode
 	Text       string
 	Suffix     string
@@ -610,7 +619,7 @@ func prettyUnwrapInterface(value any) any {
 
 // prettyTypeName returns the Python-like class name of a value: the Go type
 // name with any pointer indirection removed.
-func PrettyTypeName(value any) string {
+func PrettyTypeName(value any) string { //nolint:revive // established public API name
 	t := reflect.TypeOf(value)
 	for t != nil && t.Kind() == reflect.Pointer {
 		t = t.Elem()
@@ -628,14 +637,12 @@ func PrettyTypeName(value any) string {
 // to strings and bytes.
 func prettyToRepr(value any, maxString *int) string {
 	if value == nil {
-		return "None"
+		return prettyNone
 	}
 	if typed, ok := value.(reflect.Type); ok {
 		return "<class '" + typed.String() + "'>"
 	}
 	switch typed := value.(type) {
-	case nil:
-		return "None"
 	case bool:
 		if typed {
 			return "True"
@@ -654,12 +661,12 @@ func prettyToRepr(value any, maxString *int) string {
 	}
 	rv := reflect.ValueOf(value)
 	if !rv.IsValid() {
-		return "None"
+		return prettyNone
 	}
 	switch rv.Kind() {
 	case reflect.Pointer, reflect.Interface, reflect.Func, reflect.Chan:
 		if rv.IsNil() {
-			return "None"
+			return prettyNone
 		}
 	case reflect.Map:
 		if rv.IsNil() {
@@ -709,13 +716,13 @@ func prettyToRepr(value any, maxString *int) string {
 // TypeName('message').
 func prettyErrorRepr(err error) string {
 	if err == nil {
-		return "None"
+		return prettyNone
 	}
 	rv := reflect.ValueOf(err)
 	switch rv.Kind() {
 	case reflect.Pointer, reflect.Interface, reflect.Map, reflect.Slice, reflect.Func, reflect.Chan:
 		if rv.IsNil() {
-			return "None"
+			return prettyNone
 		}
 	}
 	return PrettyTypeName(err) + "(" + color.ColorPyRepr(err.Error()) + ")"
@@ -790,7 +797,7 @@ func prettyBytesLiteral(value string) string {
 // prettyPyFloatRepr formats a float the way Python's repr() does: the shortest
 // representation that round-trips, using fixed notation when the decimal
 // exponent is in [-4, 16) and scientific notation otherwise.
-func PrettyPyFloatRepr(value float64) string {
+func PrettyPyFloatRepr(value float64) string { //nolint:revive // established public API name
 	switch {
 	case math.IsNaN(value):
 		return "nan"
@@ -814,40 +821,51 @@ func PrettyPyFloatRepr(value float64) string {
 
 	var result string
 	if exponent >= -4 && exponent < 16 {
-		var integerPart, fractionPart string
-		if exponent >= 0 {
-			if len(digits) <= exponent+1 {
-				integerPart = digits + strings.Repeat("0", exponent+1-len(digits))
-				fractionPart = "0"
-			} else {
-				integerPart = digits[:exponent+1]
-				fractionPart = digits[exponent+1:]
-			}
-		} else {
-			integerPart = "0"
-			fractionPart = strings.Repeat("0", -exponent-1) + digits
-		}
-		result = integerPart + "." + fractionPart
+		result = prettyFixedFloatRepr(digits, exponent)
 	} else {
-		mantissaOut := digits[:1]
-		if len(digits) > 1 {
-			mantissaOut += "." + digits[1:]
-		}
-		sign := "+"
-		if exponent < 0 {
-			sign = "-"
-			exponent = -exponent
-		}
-		exponentText := strconv.Itoa(exponent)
-		if len(exponentText) < 2 {
-			exponentText = "0" + exponentText
-		}
-		result = mantissaOut + "e" + sign + exponentText
+		result = prettyScientificFloatRepr(digits, exponent)
 	}
 	if negative {
 		result = "-" + result
 	}
 	return result
+}
+
+// prettyFixedFloatRepr formats the digits of a float in fixed-point notation.
+func prettyFixedFloatRepr(digits string, exponent int) string {
+	var integerPart, fractionPart string
+	if exponent >= 0 {
+		if len(digits) <= exponent+1 {
+			integerPart = digits + strings.Repeat("0", exponent+1-len(digits))
+			fractionPart = "0"
+		} else {
+			integerPart = digits[:exponent+1]
+			fractionPart = digits[exponent+1:]
+		}
+	} else {
+		integerPart = "0"
+		fractionPart = strings.Repeat("0", -exponent-1) + digits
+	}
+	return integerPart + "." + fractionPart
+}
+
+// prettyScientificFloatRepr formats the digits of a float in scientific
+// notation with a Python-style two digit exponent.
+func prettyScientificFloatRepr(digits string, exponent int) string {
+	mantissaOut := digits[:1]
+	if len(digits) > 1 {
+		mantissaOut += "." + digits[1:]
+	}
+	sign := "+"
+	if exponent < 0 {
+		sign = "-"
+		exponent = -exponent
+	}
+	exponentText := strconv.Itoa(exponent)
+	if len(exponentText) < 2 {
+		exponentText = "0" + exponentText
+	}
+	return mantissaOut + "e" + sign + exponentText
 }
 
 // prettyCallRichRepr calls provider.RichRepr(), returning false if it panics.
@@ -1136,11 +1154,11 @@ func (t *prettyTraverser) traverse(value any, depth int, root bool) *PrettyNode 
 	}
 	value = prettyUnwrapInterface(value)
 	if value == nil {
-		return newPrettyNodeWith(PrettyNode{ValueRepr: "None", Last: root})
+		return newPrettyNodeWith(PrettyNode{ValueRepr: prettyNone, Last: root})
 	}
 	rv := reflect.ValueOf(value)
 	if rv.Kind() == reflect.Pointer && rv.IsNil() {
-		return newPrettyNodeWith(PrettyNode{ValueRepr: "None", Last: root})
+		return newPrettyNodeWith(PrettyNode{ValueRepr: prettyNone, Last: root})
 	}
 	if ordered, ok := value.(OrderedMapLike); ok {
 		return t.traverseOrderedMap(ordered, depth, root)
@@ -1150,7 +1168,7 @@ func (t *prettyTraverser) traverse(value any, depth int, root bool) *PrettyNode 
 	switch rv.Kind() {
 	case reflect.Pointer:
 		if rv.IsNil() {
-			return newPrettyNodeWith(PrettyNode{ValueRepr: "None", Last: root})
+			return newPrettyNodeWith(PrettyNode{ValueRepr: prettyNone, Last: root})
 		}
 		key := prettyVisitKey{ptr: rv.Pointer(), kind: rv.Kind()}
 		if t.visited[key] {
@@ -1285,7 +1303,7 @@ func prettyRender(obj any, maxWidth, indentSize int, maxLength, maxString, maxDe
 // 4), [WithPrettyMaxLength], [WithPrettyMaxString], [WithPrettyMaxDepth] and
 // [WithPrettyExpandAll] are honored. obj may also be a *PrettyNode (or
 // PrettyNode), in which case it is rendered directly.
-func PrettyRepr(obj any, opts ...PrettyOption) string {
+func PrettyRepr(obj any, opts ...PrettyOption) string { //nolint:revive // established public API name
 	options := resolvePrettyOptions(opts)
 	var node *PrettyNode
 	switch value := obj.(type) {

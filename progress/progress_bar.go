@@ -30,6 +30,8 @@ const PulseSize = 20
 //	finished_style (StyleType, optional): Style for a finished bar. Defaults to "bar.finished".
 //	pulse_style (StyleType, optional): Style for pulsing bars. Defaults to "bar.pulse".
 //	animation_time (float | nil, optional): Time in seconds to use for animation, or nil to use system time.
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressBar struct {
 	// Total is the number of steps in the bar, or nil to render a pulsing
 	// animation.
@@ -68,6 +70,8 @@ type progressBarPulseKey struct {
 
 // ProgressBarOption configures a [ProgressBar] created with
 // [NewProgressBar].
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressBarOption func(*ProgressBar)
 
 // WithProgressBarTotal sets the total number of steps (Python's total
@@ -319,14 +323,15 @@ func (b *ProgressBar) renderPulse(console *consolepkg.Console, width int, ascii 
 
 	pulseSegments := b.getPulseSegments(foreStyle, backStyle, console.ColorSystem(), console.NoColor, ascii)
 	segmentCount := len(pulseSegments)
-	currentTime := 0.0
-	if b.AnimationTime != nil {
+	var currentTime float64
+	switch {
+	case b.AnimationTime != nil:
 		currentTime = *b.AnimationTime
-	} else if console != nil && console.GetTime != nil {
+	case console != nil && console.GetTime != nil:
 		// Python uses time.monotonic(); the console clock defaults to
 		// monotonic seconds since the process started.
 		currentTime = console.GetTime()
-	} else {
+	default:
 		currentTime = time.Since(core.ConsoleProcessStart).Seconds()
 	}
 	if segmentCount == 0 {
@@ -415,7 +420,7 @@ func (b *ProgressBar) Render(console *consolepkg.Console, options geometry.Conso
 }
 
 // Measure implements [Measurable]. It mirrors ProgressBar.__rich_measure__.
-func (b *ProgressBar) Measure(console *consolepkg.Console, options geometry.ConsoleOptions) core.Measurement {
+func (b *ProgressBar) Measure(_ *consolepkg.Console, options geometry.ConsoleOptions) core.Measurement {
 	if b.Width != nil {
 		return core.Measurement{Minimum: *b.Width, Maximum: *b.Width}
 	}

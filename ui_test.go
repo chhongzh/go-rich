@@ -28,12 +28,13 @@ import (
 // matching Python's Console(file=StringIO()).
 func uiTestConsole(opts ...consolepkg.ConsoleOption) (*consolepkg.Console, *bytes.Buffer) {
 	buffer := &bytes.Buffer{}
-	base := []consolepkg.ConsoleOption{
+	base := make([]consolepkg.ConsoleOption, 0, 4+len(opts))
+	base = append(base,
 		consolepkg.WithFile(buffer),
 		consolepkg.WithColorSystem(nil),
 		consolepkg.WithEnviron(map[string]string{}),
 		consolepkg.WithLegacyWindows(false),
-	}
+	)
 	return consolepkg.NewConsole(append(base, opts...)...), buffer
 }
 

@@ -21,6 +21,12 @@ import (
 const url = "https://www.textualize.io"
 
 func main() {
+	if code := run(); code != 0 {
+		os.Exit(code)
+	}
+}
+
+func run() int {
 	durationFlag := flag.Duration("duration", 0, "maximum run time (0 = run until done or interrupted)")
 	flag.Parse()
 
@@ -44,12 +50,12 @@ func main() {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return 1
 	}
 	response, err := client.Do(request)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return 1
 	}
 	defer response.Body.Close()
 
@@ -64,14 +70,14 @@ func main() {
 	}
 	if size < 0 {
 		fmt.Fprintln(os.Stderr, "unable to get Content-Length from response headers")
-		os.Exit(1)
+		return 1
 	}
 
 	// Wrap the response so that it updates progress.
 	readContext, err := rich.WrapFile(response.Body, size)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return 1
 	}
 	reader := readContext.Enter()
 	defer readContext.Close()
@@ -94,6 +100,7 @@ func main() {
 			break
 		}
 	}
+	return 0
 }
 
 func isTerminal() bool {

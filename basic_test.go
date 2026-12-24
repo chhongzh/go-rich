@@ -1,3 +1,4 @@
+//nolint:misspell // "americanus" is the Latin species name used by the upstream Python Columns test data.
 package rich
 
 import (
@@ -67,22 +68,21 @@ func layoutPrintWithHeight(width int, objects []any, height int) string {
 // layoutPlainConsole builds a console with colors disabled, mirroring the
 // Python oracle Console(file=io.StringIO(), width=..., legacy_windows=False,
 // _environ={}, highlight=False) whose auto color system resolves to None.
-func layoutPlainConsole(width int, opts ...consolepkg.ConsoleOption) (*consolepkg.Console, *bytes.Buffer) {
+func layoutPlainConsole(width int) (*consolepkg.Console, *bytes.Buffer) {
 	buffer := &bytes.Buffer{}
-	base := []consolepkg.ConsoleOption{
+	return consolepkg.NewConsole(
 		consolepkg.WithFile(buffer),
 		consolepkg.WithColorSystem(nil),
 		consolepkg.WithWidth(width),
 		consolepkg.WithLegacyWindows(false),
 		consolepkg.WithEnviron(map[string]string{}),
 		consolepkg.WithHighlight(false),
-	}
-	return consolepkg.NewConsole(append(base, opts...)...), buffer
+	), buffer
 }
 
 // layoutPlainPrint prints objects on a plain (no color) console.
-func layoutPlainPrint(width int, objects []any, opts ...consolepkg.ConsoleOption) string {
-	console, buffer := layoutPlainConsole(width, opts...)
+func layoutPlainPrint(width int, objects []any) string {
+	console, buffer := layoutPlainConsole(width)
 	console.Print(objects...)
 	return buffer.String()
 }
@@ -755,7 +755,7 @@ func TestLayoutConstrainConstruction(t *testing.T) {
 		t.Errorf("Width = %v, want 12", custom.Width)
 	}
 	// A literal with a nil width is Python's width=None.
-	unbounded := &constrainpkg.Constrain{Renderable: "foo"}
+	unbounded := &constrainpkg.Constrain{}
 	if unbounded.Width != nil {
 		t.Errorf("Width = %v, want nil", unbounded.Width)
 	}
@@ -2537,7 +2537,7 @@ func TestLayoutPanelTitleMarkupError(t *testing.T) {
 // layoutColumnsData is the data used by the Columns tests (COLUMN_DATA in
 // ref/rich/tests/test_columns.py).
 var layoutColumnsData = []geometry.RenderableType{
-	"Ursus americans",
+	"Ursus americanus",
 	"American buffalo",
 	"Bison bison",
 	"American crow",
@@ -2664,31 +2664,31 @@ func TestLayoutColumnsRender(t *testing.T) {
 	console.Print()
 	want := `────────────────────────────────────────────── empty ───────────────────────────────────────────────
 ───────────────────────────────────────────── optimal ──────────────────────────────────────────────
-Ursus americans           American buffalo       Bison bison            American crow          
+Ursus americanus           American buffalo       Bison bison            American crow          
 Corvus brachyrhynchos      American marten        Martes americana       American racer         
 Coluber constrictor        American woodcock      Scolopax minor         Anaconda (unidentified)
 Eunectes sp.               Andean goose           Chloephaga melanoptera Ant                    
 Anteater, australian spiny Tachyglossus aculeatus Anteater, giant        Myrmecophaga tridactyla
 ───────────────────────────────────────── optimal, expand ──────────────────────────────────────────
-Ursus americans             American buffalo        Bison bison             American crow          
+Ursus americanus             American buffalo        Bison bison             American crow          
 Corvus brachyrhynchos        American marten         Martes americana        American racer         
 Coluber constrictor          American woodcock       Scolopax minor          Anaconda (unidentified)
 Eunectes sp.                 Andean goose            Chloephaga melanoptera  Ant                    
 Anteater, australian spiny   Tachyglossus aculeatus  Anteater, giant         Myrmecophaga tridactyla
 ────────────────────────────────────── column first, optimal ───────────────────────────────────────
-Ursus americans      American marten     Scolopax minor          Ant                       
+Ursus americanus      American marten     Scolopax minor          Ant                       
 American buffalo      Martes americana    Anaconda (unidentified) Anteater, australian spiny
 Bison bison           American racer      Eunectes sp.            Tachyglossus aculeatus    
 American crow         Coluber constrictor Andean goose            Anteater, giant           
 Corvus brachyrhynchos American woodcock   Chloephaga melanoptera  Myrmecophaga tridactyla   
 ─────────────────────────────────── column first, right to left ────────────────────────────────────
-Ant                        Scolopax minor          American marten     Ursus americans     
+Ant                        Scolopax minor          American marten     Ursus americanus     
 Anteater, australian spiny Anaconda (unidentified) Martes americana    American buffalo     
 Tachyglossus aculeatus     Eunectes sp.            American racer      Bison bison          
 Anteater, giant            Andean goose            Coluber constrictor American crow        
 Myrmecophaga tridactyla    Chloephaga melanoptera  American woodcock   Corvus brachyrhynchos
 ────────────────────────────────────── equal columns, expand ───────────────────────────────────────
-Chloephaga melanoptera                American racer                    Ursus americans            
+Chloephaga melanoptera                American racer                    Ursus americanus            
 Ant                                   Coluber constrictor               American buffalo            
 Anteater, australian spiny            American woodcock                 Bison bison                 
 Tachyglossus aculeatus                Scolopax minor                    American crow               
@@ -2696,7 +2696,7 @@ Anteater, giant                       Anaconda (unidentified)           Corvus b
 Myrmecophaga tridactyla               Eunectes sp.                      American marten             
                                       Andean goose                      Martes americana            
 ─────────────────────────────────────────── fixed width ────────────────────────────────────────────
-Anteater,        Eunectes sp.     Coluber          Corvus           Ursus americans
+Anteater,        Eunectes sp.     Coluber          Corvus           Ursus americanus
 australian spiny                  constrictor      brachyrhynchos                   
 Tachyglossus     Andean goose     American         American marten  American buffalo
 aculeatus                         woodcock                                          

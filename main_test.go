@@ -16,8 +16,6 @@ import (
 )
 
 func TestGetFileno(t *testing.T) {
-	type withFileno struct{ fd int }
-
 	if got := GetFileno(nil); got != nil {
 		t.Fatalf("GetFileno(nil) = %v, want nil", *got)
 	}

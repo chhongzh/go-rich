@@ -24,7 +24,7 @@ import (
 type ColorBox struct{}
 
 // Render implements Renderable.
-func (ColorBox) Render(console *consolepkg.Console, options geometry.ConsoleOptions) []core.Segment {
+func (ColorBox) Render(_ *consolepkg.Console, options geometry.ConsoleOptions) []core.Segment {
 	segments := make([]core.Segment, 0, options.MaxWidth*5+5)
 	for y := 0; y < 5; y++ {
 		for x := 0; x < options.MaxWidth; x++ {
@@ -43,7 +43,7 @@ func (ColorBox) Render(console *consolepkg.Console, options geometry.ConsoleOpti
 }
 
 // Measure implements Measurable.
-func (ColorBox) Measure(console *consolepkg.Console, options geometry.ConsoleOptions) core.Measurement {
+func (ColorBox) Measure(_ *consolepkg.Console, options geometry.ConsoleOptions) core.Measurement {
 	return core.Measurement{Minimum: 1, Maximum: options.MaxWidth}
 }
 

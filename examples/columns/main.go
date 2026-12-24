@@ -66,24 +66,30 @@ func normalizeJSON(value any) any {
 }
 
 func main() {
+	if code := run(); code != 0 {
+		os.Exit(code)
+	}
+}
+
+func run() int {
 	client := &http.Client{Timeout: 30 * time.Second}
 	response, err := client.Get("https://randomuser.me/api/?results=30")
 	if err != nil {
 		// As in Python, the network error propagates.
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return 1
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		fmt.Fprintf(os.Stderr, "HTTP error %s\n", response.Status)
-		os.Exit(1)
+		return 1
 	}
 	decoder := json.NewDecoder(response.Body)
 	decoder.UseNumber()
 	var payload map[string]any
 	if err := decoder.Decode(&payload); err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return 1
 	}
 	normalizeJSON(payload)
 	users, _ := payload["results"].([]any)
@@ -97,4 +103,5 @@ func main() {
 		userRenderables = append(userRenderables, rich.NewPanel(getContent(user)))
 	}
 	console.Print(rich.NewColumns(userRenderables))
+	return 0
 }

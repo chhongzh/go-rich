@@ -30,7 +30,7 @@ type Rule struct {
 }
 
 // RuleOption configures a [Rule] created with [NewRule].
-type RuleOption func(*Rule)
+type RuleOption func(*Rule) //nolint:revive // exported name is part of the established public API
 
 // WithRuleCharacters sets the character(s) used to draw the line.
 func WithRuleCharacters(characters string) RuleOption {
@@ -163,7 +163,7 @@ func (r Rule) Render(console core.Console, options geometry.ConsoleOptions) []co
 }
 
 // Measure implements [Measurable] and mirrors Rule.__rich_measure__.
-func (r Rule) Measure(console core.Console, options geometry.ConsoleOptions) core.Measurement {
+func (r Rule) Measure(_ core.Console, _ geometry.ConsoleOptions) core.Measurement {
 	return core.Measurement{Minimum: 1, Maximum: 1}
 }
 

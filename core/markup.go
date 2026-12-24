@@ -247,22 +247,7 @@ func RenderMarkup(markup string, style geometry.StyleType, emoji bool, emojiVari
 
 	text := NewText("", WithTextStyle(style))
 	spans := make([]Span, 0)
-	type styleStackEntry struct {
-		start int
-		tag   Tag
-	}
 	var styleStack []styleStackEntry
-
-	popStyle := func(styleName string) (styleStackEntry, bool) {
-		for index := len(styleStack) - 1; index >= 0; index-- {
-			if styleStack[index].tag.Name == styleName {
-				entry := styleStack[index]
-				styleStack = append(styleStack[:index], styleStack[index+1:]...)
-				return entry, true
-			}
-		}
-		return styleStackEntry{}, false
-	}
 
 	for _, token := range ParseMarkup(markup) {
 		if token.Tag == nil {
@@ -278,45 +263,16 @@ func RenderMarkup(markup string, style geometry.StyleType, emoji bool, emojiVari
 		tag := token.Tag
 		if strings.HasPrefix(tag.Name, "/") {
 			// Closing tag.
-			styleName := strings.TrimFunc(tag.Name[1:], unicode.IsSpace)
-			var start int
-			var openTag Tag
-			if styleName != "" {
-				// Explicit close.
-				styleName = stylepkg.NormalizeStyle(styleName)
-				entry, ok := popStyle(styleName)
-				if !ok {
-					return nil, newMarkupError(
-						"closing tag '%s' at position %d doesn't match any open tag",
-						tag.Markup(), token.Position,
-					)
-				}
-				start, openTag = entry.start, entry.tag
-			} else {
-				// Implicit close.
-				if len(styleStack) == 0 {
-					return nil, newMarkupError(
-						"closing tag '[/]' at position %d has nothing to close",
-						token.Position,
-					)
-				}
-				entry := styleStack[len(styleStack)-1]
-				styleStack = styleStack[:len(styleStack)-1]
-				start, openTag = entry.start, entry.tag
+			entry, err := popStyleEntry(&styleStack, tag, token.Position)
+			if err != nil {
+				return nil, err
 			}
-
-			if strings.HasPrefix(openTag.Name, "@") {
-				metaParams, err := markupMetaParams(openTag)
-				if err != nil {
-					return nil, err
-				}
-				metaStyle := stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{openTag.Name: metaParams}))
-				spans = append(spans, Span{Start: start, End: text.Len(), Style: metaStyle})
-			} else {
-				spanStyle := openTag.String()
-				if spanStyle != "" {
-					spans = append(spans, Span{Start: start, End: text.Len(), Style: spanStyle})
-				}
+			span, ok, err := closingTagSpan(entry, text.Len())
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				spans = append(spans, span)
 			}
 			continue
 		}
@@ -349,6 +305,61 @@ func RenderMarkup(markup string, style geometry.StyleType, emoji bool, emojiVari
 	})
 	text.SetSpans(spans)
 	return text, nil
+}
+
+// styleStackEntry records an open markup tag and the text offset where it
+// started.
+type styleStackEntry struct {
+	start int
+	tag   Tag
+}
+
+// popStyleEntry removes and returns the open tag matched by a closing tag. An
+// empty explicit style name closes the most recently opened tag.
+func popStyleEntry(styleStack *[]styleStackEntry, tag *Tag, position int) (styleStackEntry, error) {
+	styleName := strings.TrimFunc(tag.Name[1:], unicode.IsSpace)
+	if styleName == "" {
+		// Implicit close.
+		if len(*styleStack) == 0 {
+			return styleStackEntry{}, newMarkupError(
+				"closing tag '[/]' at position %d has nothing to close", position)
+		}
+		last := len(*styleStack) - 1
+		entry := (*styleStack)[last]
+		*styleStack = (*styleStack)[:last]
+		return entry, nil
+	}
+	// Explicit close.
+	styleName = stylepkg.NormalizeStyle(styleName)
+	for index := len(*styleStack) - 1; index >= 0; index-- {
+		if (*styleStack)[index].tag.Name == styleName {
+			entry := (*styleStack)[index]
+			*styleStack = append((*styleStack)[:index], (*styleStack)[index+1:]...)
+			return entry, nil
+		}
+	}
+	return styleStackEntry{}, newMarkupError(
+		"closing tag '%s' at position %d doesn't match any open tag",
+		tag.Markup(), position)
+}
+
+// closingTagSpan creates the span for a closing tag. ok is false when the tag
+// produces no span.
+func closingTagSpan(entry styleStackEntry, end int) (Span, bool, error) {
+	openTag := entry.tag
+	if strings.HasPrefix(openTag.Name, "@") {
+		metaParams, err := markupMetaParams(openTag)
+		if err != nil {
+			return Span{}, false, err
+		}
+		metaStyle := stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{openTag.Name: metaParams}))
+		return Span{Start: entry.start, End: end, Style: metaStyle}, true, nil
+	}
+	spanStyle := openTag.String()
+	if spanStyle == "" {
+		return Span{}, false, nil
+	}
+	return Span{Start: entry.start, End: end, Style: spanStyle}, true, nil
 }
 
 // markupMetaParams evaluates the parameters of an event tag (a tag whose name
@@ -499,7 +510,7 @@ type literalNode struct {
 }
 
 func constantNode(value any, kind int) literalNode {
-	return literalNode{nodeType: "Constant", constValue: value, constKind: kind}
+	return literalNode{nodeType: astConstant, constValue: value, constKind: kind}
 }
 
 func tupleNode(elements []literalNode) literalNode {
@@ -510,6 +521,25 @@ func tupleNode(elements []literalNode) literalNode {
 // abbreviates nested nodes as "Type(...)".
 const astReprDepthLimit = 3
 
+// Python AST node type and operator names stored in literalNode fields.
+const (
+	astConstant = "Constant"
+	astName     = "Name"
+	astUnaryOp  = "UnaryOp"
+	astDict     = "Dict"
+
+	astUSub = "USub"
+)
+
+// Error messages shared by the markup literal parser.
+const (
+	markupErrInvalidSyntax  = "invalid syntax"
+	markupErrInvalidDecimal = "invalid decimal literal"
+	markupErrParenUnclosed  = "'(' was never closed"
+	markupErrBraceUnclosed  = "'{' was never closed"
+	markupErrMixBytes       = "cannot mix bytes and nonbytes literals"
+)
+
 // astDesc returns Python's repr() of the equivalent ast node. It is used in
 // the error message raised for expressions that are not literals. Python's
 // ast AST.__repr__ abbreviates nodes nested three levels deep and abbreviates
@@ -518,7 +548,7 @@ func (n *literalNode) astDesc() string { return n.astDescAt(0) }
 
 func (n *literalNode) astDescAt(depth int) string {
 	if n == nil {
-		return "None"
+		return pyNone
 	}
 	if depth >= astReprDepthLimit {
 		return n.nodeType + "(...)"
@@ -535,9 +565,9 @@ func (n *literalNode) astDescAt(depth int) string {
 	}
 	ctxDesc := operator("Load")
 	switch n.nodeType {
-	case "Constant":
+	case astConstant:
 		return "Constant(value=" + markupPyRepr(n.constValue) + ", kind=None)"
-	case "Name":
+	case astName:
 		return "Name(id=" + color.ColorPyRepr(n.name) + ", ctx=" + ctxDesc + ")"
 	case "Attribute":
 		return "Attribute(value=" + n.valueNode.astDescAt(child) + ", attr=" + color.ColorPyRepr(n.name) + ", ctx=" + ctxDesc + ")"
@@ -551,7 +581,7 @@ func (n *literalNode) astDescAt(depth int) string {
 		return "Call(func=" + n.funcNode.astDescAt(child) + ", args=[" + sequence(n.elts) + "], keywords=[" + strings.Join(keywords, ", ") + "])"
 	case "keyword":
 		return "keyword(arg=" + color.ColorPyRepr(n.name) + ", value=" + n.valueNode.astDescAt(child) + ")"
-	case "UnaryOp":
+	case astUnaryOp:
 		return "UnaryOp(op=" + operator(n.op) + ", operand=" + n.operand.astDescAt(child) + ")"
 	case "BinOp":
 		return "BinOp(left=" + n.left.astDescAt(child) + ", op=" + operator(n.op) + ", right=" + n.right.astDescAt(child) + ")"
@@ -575,14 +605,14 @@ func (n *literalNode) astDescAt(depth int) string {
 		return "List(elts=[" + sequence(n.elts) + "], ctx=" + ctxDesc + ")"
 	case "Set":
 		return "Set(elts=[" + sequence(n.elts) + "])"
-	case "Dict":
+	case astDict:
 		return "Dict(keys=[" + sequence(n.keys) + "], values=[" + sequence(n.values) + "])"
 	case "JoinedStr":
 		return "JoinedStr(values=[" + sequence(n.elts) + "])"
 	case "Starred":
 		return "Starred(value=" + n.valueNode.astDescAt(child) + ", ctx=" + ctxDesc + ")"
 	case "FormattedValue":
-		spec := "None"
+		spec := pyNone
 		if n.formatSpec != nil {
 			spec = n.formatSpec.astDescAt(child)
 		}
@@ -609,7 +639,7 @@ func markupNodeListDescAt(nodes []literalNode, depth int) string {
 func markupPyRepr(value any) string {
 	switch v := value.(type) {
 	case nil:
-		return "None"
+		return pyNone
 	case bool:
 		if v {
 			return "True"
@@ -657,148 +687,175 @@ func newMalformedError(node *literalNode) error {
 // raises for a non-literal expression.
 func convertLiteralNode(node *literalNode) (any, error) {
 	switch node.nodeType {
-	case "Constant":
+	case astConstant:
 		return node.constValue, nil
 	case "Tuple":
-		values := make(Tuple, len(node.elts))
-		for index := range node.elts {
-			value, err := convertLiteralNode(&node.elts[index])
-			if err != nil {
-				return nil, err
-			}
-			values[index] = value
-		}
-		return values, nil
+		return convertLiteralSequence(node.elts, func(values []any) any { return Tuple(values) })
 	case "List":
-		values := make([]any, len(node.elts))
-		for index := range node.elts {
-			value, err := convertLiteralNode(&node.elts[index])
-			if err != nil {
-				return nil, err
-			}
-			values[index] = value
-		}
-		return values, nil
+		return convertLiteralSequence(node.elts, func(values []any) any { return values })
 	case "Set":
-		values := make(Set, 0, len(node.elts))
-		for index := range node.elts {
-			value, err := convertLiteralNode(&node.elts[index])
-			if err != nil {
-				return nil, err
-			}
-			if err := markupCheckHashable(value, "set element"); err != nil {
-				return nil, err
-			}
-			duplicate := false
-			for _, existing := range values {
-				if reflect.DeepEqual(existing, value) {
-					duplicate = true
-					break
-				}
-			}
-			if !duplicate {
-				values = append(values, value)
-			}
-		}
-		return values, nil
-	case "Dict":
-		convertedKeys := make([]any, len(node.keys))
-		convertedValues := make([]any, len(node.values))
-		allStrings := true
-		for index := range node.keys {
-			key, err := convertLiteralNode(&node.keys[index])
-			if err != nil {
-				return nil, err
-			}
-			value, err := convertLiteralNode(&node.values[index])
-			if err != nil {
-				return nil, err
-			}
-			if err := markupCheckHashable(key, "dict key"); err != nil {
-				return nil, err
-			}
-			if _, ok := key.(string); !ok {
-				allStrings = false
-			}
-			convertedKeys[index] = key
-			convertedValues[index] = value
-		}
-		if allStrings {
-			result := make(map[string]any, len(convertedKeys))
-			for index, key := range convertedKeys {
-				result[key.(string)] = convertedValues[index]
-			}
-			return result, nil
-		}
-		result := make(map[any]any, len(convertedKeys))
-		for index, key := range convertedKeys {
-			mapKey, err := markupDictKey(key)
-			if err != nil {
-				return nil, err
-			}
-			result[mapKey] = convertedValues[index]
-		}
-		return result, nil
-	case "UnaryOp":
-		if (node.op == "UAdd" || node.op == "USub") && node.operand.nodeType == "Constant" {
-			switch value := node.operand.constValue.(type) {
-			case int:
-				if node.op == "USub" {
-					value = -value
-				}
-				return value, nil
-			case float64:
-				if node.op == "USub" {
-					value = -value
-				}
-				return value, nil
-			case complex128:
-				if node.op == "USub" {
-					value = -value
-				}
-				return value, nil
-			}
-		}
-		return nil, newMalformedError(node)
+		return convertLiteralSet(node.elts)
+	case astDict:
+		return convertLiteralDict(node.keys, node.values)
+	case astUnaryOp:
+		return convertLiteralUnary(node)
 	case "BinOp":
-		if node.op != "Add" && node.op != "Sub" {
-			return nil, newMalformedError(node)
-		}
-		if node.left.nodeType != "Constant" && node.left.nodeType != "UnaryOp" {
-			return nil, newMalformedError(node)
-		}
-		if node.right.nodeType != "Constant" || node.right.constKind != literalKindComplex {
-			return nil, newMalformedError(node)
-		}
-		leftValue, err := convertLiteralNode(node.left)
-		if err != nil {
-			return nil, err
-		}
-		var leftComplex complex128
-		switch value := leftValue.(type) {
-		case int:
-			leftComplex = complex(float64(value), 0)
-		case float64:
-			leftComplex = complex(value, 0)
-		default:
-			return nil, newMalformedError(node)
-		}
-		rightComplex, ok := node.right.constValue.(complex128)
-		if !ok {
-			return nil, newMalformedError(node)
-		}
-		if node.op == "Add" {
-			return leftComplex + rightComplex, nil
-		}
-		return leftComplex - rightComplex, nil
+		return convertLiteralBinOp(node)
 	case "Call":
-		if node.funcNode != nil && node.funcNode.nodeType == "Name" &&
+		if node.funcNode != nil && node.funcNode.nodeType == astName &&
 			node.funcNode.name == "set" && len(node.elts) == 0 {
 			return Set{}, nil
 		}
 		return nil, newMalformedError(node)
 	}
 	return nil, newMalformedError(node)
+}
+
+// convertLiteralSequence converts the element nodes of a tuple or list and
+// builds the resulting value with build.
+func convertLiteralSequence(elts []literalNode, build func([]any) any) (any, error) {
+	values := make([]any, len(elts))
+	for index := range elts {
+		value, err := convertLiteralNode(&elts[index])
+		if err != nil {
+			return nil, err
+		}
+		values[index] = value
+	}
+	return build(values), nil
+}
+
+// convertLiteralSet converts the element nodes of a set literal, validating
+// that each element is hashable and dropping duplicates as Python does.
+func convertLiteralSet(elts []literalNode) (any, error) {
+	values := make(Set, 0, len(elts))
+	for index := range elts {
+		value, err := convertLiteralNode(&elts[index])
+		if err != nil {
+			return nil, err
+		}
+		if err := markupCheckHashable(value, "set element"); err != nil {
+			return nil, err
+		}
+		if !markupContainsDeep(values, value) {
+			values = append(values, value)
+		}
+	}
+	return values, nil
+}
+
+// markupContainsDeep reports whether values contains element, using Python
+// equality semantics (reflect.DeepEqual).
+func markupContainsDeep(values []any, element any) bool {
+	for _, existing := range values {
+		if reflect.DeepEqual(existing, element) {
+			return true
+		}
+	}
+	return false
+}
+
+// convertLiteralDict converts the key and value nodes of a dict literal. A
+// dict whose keys are all strings becomes a map[string]any, matching Python.
+func convertLiteralDict(keys, values []literalNode) (any, error) {
+	convertedKeys := make([]any, len(keys))
+	convertedValues := make([]any, len(values))
+	convertedStrings := make([]string, len(keys))
+	allStrings := true
+	for index := range keys {
+		key, err := convertLiteralNode(&keys[index])
+		if err != nil {
+			return nil, err
+		}
+		value, err := convertLiteralNode(&values[index])
+		if err != nil {
+			return nil, err
+		}
+		if err := markupCheckHashable(key, "dict key"); err != nil {
+			return nil, err
+		}
+		keyString, isString := key.(string)
+		if !isString {
+			allStrings = false
+		}
+		convertedStrings[index] = keyString
+		convertedKeys[index] = key
+		convertedValues[index] = value
+	}
+	if allStrings {
+		result := make(map[string]any, len(convertedStrings))
+		for index, key := range convertedStrings {
+			result[key] = convertedValues[index]
+		}
+		return result, nil
+	}
+	result := make(map[any]any, len(convertedKeys))
+	for index, key := range convertedKeys {
+		result[markupDictKey(key)] = convertedValues[index]
+	}
+	return result, nil
+}
+
+// convertLiteralUnary converts a unary "+" or "-" node applied to a numeric
+// constant.
+func convertLiteralUnary(node *literalNode) (any, error) {
+	if (node.op == "UAdd" || node.op == astUSub) && node.operand.nodeType == astConstant {
+		negate := node.op == astUSub
+		switch value := node.operand.constValue.(type) {
+		case int:
+			if negate {
+				value = -value
+			}
+			return value, nil
+		case float64:
+			if negate {
+				value = -value
+			}
+			return value, nil
+		case complex128:
+			if negate {
+				value = -value
+			}
+			return value, nil
+		}
+	}
+	return nil, newMalformedError(node)
+}
+
+// convertLiteralBinOp converts a binary "+" or "-" node of the form
+// "number +/- complex", which is how Python represents literals such as
+// "1+2j".
+func convertLiteralBinOp(node *literalNode) (any, error) {
+	if node.op != "Add" && node.op != "Sub" {
+		return nil, newMalformedError(node)
+	}
+	if node.left.nodeType != astConstant && node.left.nodeType != astUnaryOp {
+		return nil, newMalformedError(node)
+	}
+	if node.right.nodeType != astConstant || node.right.constKind != literalKindComplex {
+		return nil, newMalformedError(node)
+	}
+	leftValue, err := convertLiteralNode(node.left)
+	if err != nil {
+		return nil, err
+	}
+	var leftComplex complex128
+	switch value := leftValue.(type) {
+	case int:
+		leftComplex = complex(float64(value), 0)
+	case float64:
+		leftComplex = complex(value, 0)
+	default:
+		return nil, newMalformedError(node)
+	}
+	rightComplex, ok := node.right.constValue.(complex128)
+	if !ok {
+		return nil, newMalformedError(node)
+	}
+	if node.op == "Add" {
+		return leftComplex + rightComplex, nil
+	}
+	return leftComplex - rightComplex, nil
 }
 
 // markupUnhashableKind returns the type name of the first unhashable value
@@ -830,11 +887,11 @@ func markupCheckHashable(value any, context string) error {
 
 // markupDictKey converts a hashable Python literal in to a comparable Go map
 // key. Tuples are encoded as TupleKey values (their Python-like repr).
-func markupDictKey(value any) (any, error) {
+func markupDictKey(value any) any {
 	if tuple, ok := value.(Tuple); ok {
-		return TupleKey(markupValueRepr(tuple)), nil
+		return TupleKey(markupValueRepr(tuple))
 	}
-	return value, nil
+	return value
 }
 
 // markupValueRepr formats nested Tuple values (Python repr) for TupleKey.
@@ -867,7 +924,7 @@ func (p *markupLiteralParser) unclosedDelimiterError() error {
 		last := p.openDelims[len(p.openDelims)-1]
 		return &markupSyntaxError{msg: "'" + string(last) + "' was never closed"}
 	}
-	return &markupSyntaxError{msg: "invalid syntax"}
+	return &markupSyntaxError{msg: markupErrInvalidSyntax}
 }
 
 // unmatchedDelimiterError reports a stray closing bracket at the top level.
@@ -881,7 +938,7 @@ func MarkupLiteralEval(source string) (any, error) {
 	parser := &markupLiteralParser{src: source}
 	parser.skipSpace()
 	if parser.eof() {
-		return nil, &markupSyntaxError{msg: "invalid syntax"}
+		return nil, &markupSyntaxError{msg: markupErrInvalidSyntax}
 	}
 	node, err := parser.parseTopExpression()
 	if err != nil {
@@ -893,7 +950,7 @@ func MarkupLiteralEval(source string) (any, error) {
 		case ')', ']', '}':
 			return nil, unmatchedDelimiterError(parser.peek())
 		}
-		return nil, &markupSyntaxError{msg: "invalid syntax"}
+		return nil, &markupSyntaxError{msg: markupErrInvalidSyntax}
 	}
 	return convertLiteralNode(&node)
 }
@@ -981,7 +1038,7 @@ func (p *markupLiteralParser) unexpectedTokenError() error {
 	if p.startsExpression() {
 		return &markupSyntaxError{msg: "invalid syntax. Perhaps you forgot a comma?"}
 	}
-	return &markupSyntaxError{msg: "invalid syntax"}
+	return &markupSyntaxError{msg: markupErrInvalidSyntax}
 }
 
 // parseTopExpression parses an expression, including a bare tuple such as
@@ -1097,7 +1154,7 @@ func (p *markupLiteralParser) parseNot() (literalNode, error) {
 			return literalNode{}, err
 		}
 		operandNode := operand
-		return literalNode{nodeType: "UnaryOp", op: "Not", operand: &operandNode}, nil
+		return literalNode{nodeType: astUnaryOp, op: "Not", operand: &operandNode}, nil
 	}
 	p.pos = save
 	return p.parseComparison()
@@ -1258,12 +1315,12 @@ func (p *markupLiteralParser) parseUnary() (literalNode, error) {
 		case '+':
 			op = "UAdd"
 		case '-':
-			op = "USub"
+			op = astUSub
 		case '~':
 			op = "Invert"
 		}
 		operandNode := operand
-		return literalNode{nodeType: "UnaryOp", op: op, operand: &operandNode}, nil
+		return literalNode{nodeType: astUnaryOp, op: op, operand: &operandNode}, nil
 	}
 	return p.parsePower()
 }
@@ -1307,76 +1364,87 @@ func (p *markupLiteralParser) parsePostfix() (literalNode, error) {
 			}
 			funcNode := node
 			node = literalNode{nodeType: "Call", funcNode: &funcNode, elts: args, keywords: keywords}
-			continue
 		case '[':
-			p.pos++
-			p.openDelims = append(p.openDelims, '[')
-			p.skipSpace()
-			if p.eof() {
-				p.openDelims = p.openDelims[:len(p.openDelims)-1]
-				return literalNode{}, &markupSyntaxError{msg: "'[' was never closed"}
-			}
-			if p.peek() == ']' {
-				p.openDelims = p.openDelims[:len(p.openDelims)-1]
-				return literalNode{}, &markupSyntaxError{msg: "invalid syntax"}
-			}
-			sliceNode, err := p.parseExpression()
+			sub, err := p.parseSubscript(node)
 			if err != nil {
-				p.openDelims = p.openDelims[:len(p.openDelims)-1]
 				return literalNode{}, err
 			}
-			p.skipSpace()
-			if p.peek() == ',' {
-				elements := []literalNode{sliceNode}
-				for p.peek() == ',' {
-					p.pos++
-					p.skipSpace()
-					if p.eof() || p.peek() == ']' {
-						break
-					}
-					element, err := p.parseExpression()
-					if err != nil {
-						p.openDelims = p.openDelims[:len(p.openDelims)-1]
-						return literalNode{}, err
-					}
-					elements = append(elements, element)
-					p.skipSpace()
-				}
-				sliceNode = tupleNode(elements)
-			}
-			if p.eof() {
-				p.openDelims = p.openDelims[:len(p.openDelims)-1]
-				return literalNode{}, &markupSyntaxError{msg: "'[' was never closed"}
-			}
-			if p.peek() != ']' {
-				p.openDelims = p.openDelims[:len(p.openDelims)-1]
-				return literalNode{}, p.unexpectedTokenError()
-			}
-			p.pos++
-			p.openDelims = p.openDelims[:len(p.openDelims)-1]
-			valueNode := node
-			sliceCopy := sliceNode
-			node = literalNode{nodeType: "Subscript", valueNode: &valueNode, sliceNode: &sliceCopy}
-			continue
+			node = sub
 		case '.':
+			attr, err := p.parseAttribute(node)
+			if err != nil {
+				return literalNode{}, err
+			}
+			node = attr
+		default:
+			p.pos = save
+			return node, nil
+		}
+	}
+}
+
+// parseSubscript parses the "[...]" subscript suffix of node, starting at the
+// '['.
+func (p *markupLiteralParser) parseSubscript(node literalNode) (literalNode, error) {
+	p.pos++ // consume '['
+	p.openDelims = append(p.openDelims, '[')
+	defer func() { p.openDelims = p.openDelims[:len(p.openDelims)-1] }()
+	p.skipSpace()
+	if p.eof() {
+		return literalNode{}, &markupSyntaxError{msg: "'[' was never closed"}
+	}
+	if p.peek() == ']' {
+		return literalNode{}, &markupSyntaxError{msg: markupErrInvalidSyntax}
+	}
+	sliceNode, err := p.parseExpression()
+	if err != nil {
+		return literalNode{}, err
+	}
+	p.skipSpace()
+	if p.peek() == ',' {
+		elements := []literalNode{sliceNode}
+		for p.peek() == ',' {
 			p.pos++
 			p.skipSpace()
-			if p.eof() {
-				return literalNode{}, &markupSyntaxError{msg: "invalid syntax"}
+			if p.eof() || p.peek() == ']' {
+				break
 			}
-			r, _ := utf8.DecodeRuneInString(p.src[p.pos:])
-			if !isIdentifierStart(r) {
-				return literalNode{}, &markupSyntaxError{msg: "invalid syntax"}
+			element, err := p.parseExpression()
+			if err != nil {
+				return literalNode{}, err
 			}
-			name := p.readIdentifier()
-			valueNode := node
-			node = literalNode{nodeType: "Attribute", valueNode: &valueNode, name: name}
-			continue
+			elements = append(elements, element)
+			p.skipSpace()
 		}
-		p.pos = save
-		break
+		sliceNode = tupleNode(elements)
 	}
-	return node, nil
+	if p.eof() {
+		return literalNode{}, &markupSyntaxError{msg: "'[' was never closed"}
+	}
+	if p.peek() != ']' {
+		return literalNode{}, p.unexpectedTokenError()
+	}
+	p.pos++
+	valueNode := node
+	sliceCopy := sliceNode
+	return literalNode{nodeType: "Subscript", valueNode: &valueNode, sliceNode: &sliceCopy}, nil
+}
+
+// parseAttribute parses the ".name" attribute suffix of node, starting at the
+// '.'.
+func (p *markupLiteralParser) parseAttribute(node literalNode) (literalNode, error) {
+	p.pos++ // consume '.'
+	p.skipSpace()
+	if p.eof() {
+		return literalNode{}, &markupSyntaxError{msg: markupErrInvalidSyntax}
+	}
+	r, _ := utf8.DecodeRuneInString(p.src[p.pos:])
+	if !isIdentifierStart(r) {
+		return literalNode{}, &markupSyntaxError{msg: markupErrInvalidSyntax}
+	}
+	name := p.readIdentifier()
+	valueNode := node
+	return literalNode{nodeType: "Attribute", valueNode: &valueNode, name: name}, nil
 }
 
 func (p *markupLiteralParser) parseCallArgs() ([]literalNode, []literalNode, error) {
@@ -1392,49 +1460,16 @@ func (p *markupLiteralParser) parseCallArgs() ([]literalNode, []literalNode, err
 	for {
 		p.skipSpace()
 		if p.eof() {
-			return nil, nil, &markupSyntaxError{msg: "'(' was never closed"}
+			return nil, nil, &markupSyntaxError{msg: markupErrParenUnclosed}
 		}
 		if p.peek() == ')' {
 			p.pos++
 			return args, keywords, nil
 		}
-		if p.peek() == '*' {
-			// Starred arguments are valid syntax but never literals; parse
-			// them so the error message can describe the Call.
-			star := "*"
-			p.pos++
-			if p.peek() == '*' {
-				star = "**"
-				p.pos++
-			}
-			p.skipSpace()
-			value, err := p.parseExpression()
-			if err != nil {
-				return nil, nil, err
-			}
-			valueNode := value
-			args = append(args, literalNode{nodeType: "Starred", op: star, valueNode: &valueNode})
-		} else {
-			arg, err := p.parseExpression()
-			if err != nil {
-				return nil, nil, err
-			}
-			p.skipSpace()
-			if p.peek() == '=' && !strings.HasPrefix(p.src[p.pos:], "==") {
-				if arg.nodeType != "Name" {
-					return nil, nil, &markupSyntaxError{msg: "expression cannot contain assignment, perhaps you meant '=='?"}
-				}
-				p.pos++
-				p.skipSpace()
-				value, err := p.parseExpression()
-				if err != nil {
-					return nil, nil, err
-				}
-				valueNode := value
-				keywords = append(keywords, literalNode{nodeType: "keyword", name: arg.name, valueNode: &valueNode})
-			} else {
-				args = append(args, arg)
-			}
+		var err error
+		args, keywords, err = p.parseCallArgument(args, keywords)
+		if err != nil {
+			return nil, nil, err
 		}
 		p.skipSpace()
 		switch p.peek() {
@@ -1445,11 +1480,52 @@ func (p *markupLiteralParser) parseCallArgs() ([]literalNode, []literalNode, err
 			return args, keywords, nil
 		default:
 			if p.eof() {
-				return nil, nil, &markupSyntaxError{msg: "'(' was never closed"}
+				return nil, nil, &markupSyntaxError{msg: markupErrParenUnclosed}
 			}
 			return nil, nil, p.unexpectedTokenError()
 		}
 	}
+}
+
+// parseCallArgument parses one argument in a call. Positional (including
+// starred) arguments are appended to args and keyword arguments to keywords.
+func (p *markupLiteralParser) parseCallArgument(args, keywords []literalNode) ([]literalNode, []literalNode, error) {
+	if p.peek() == '*' {
+		// Starred arguments are valid syntax but never literals; parse them so
+		// the error message can describe the Call.
+		star := "*"
+		p.pos++
+		if p.peek() == '*' {
+			star = "**"
+			p.pos++
+		}
+		p.skipSpace()
+		value, err := p.parseExpression()
+		if err != nil {
+			return nil, nil, err
+		}
+		valueNode := value
+		return append(args, literalNode{nodeType: "Starred", op: star, valueNode: &valueNode}), keywords, nil
+	}
+	arg, err := p.parseExpression()
+	if err != nil {
+		return nil, nil, err
+	}
+	p.skipSpace()
+	if p.peek() == '=' && !strings.HasPrefix(p.src[p.pos:], "==") {
+		if arg.nodeType != astName {
+			return nil, nil, &markupSyntaxError{msg: "expression cannot contain assignment, perhaps you meant '=='?"}
+		}
+		p.pos++
+		p.skipSpace()
+		value, err := p.parseExpression()
+		if err != nil {
+			return nil, nil, err
+		}
+		valueNode := value
+		return args, append(keywords, literalNode{nodeType: "keyword", name: arg.name, valueNode: &valueNode}), nil
+	}
+	return append(args, arg), keywords, nil
 }
 
 func (p *markupLiteralParser) parseAtom() (literalNode, error) {
@@ -1476,7 +1552,7 @@ func (p *markupLiteralParser) parseAtom() (literalNode, error) {
 		if p.pos+1 < len(p.src) && isASCIIDigit(p.src[p.pos+1]) {
 			return p.parseNumber()
 		}
-		return literalNode{}, &markupSyntaxError{msg: "invalid syntax"}
+		return literalNode{}, &markupSyntaxError{msg: markupErrInvalidSyntax}
 	case c >= '0' && c <= '9':
 		return p.parseNumber()
 	case c == '\'' || c == '"':
@@ -1490,7 +1566,7 @@ func (p *markupLiteralParser) parseAtom() (literalNode, error) {
 	if isIdentifierStart(r) {
 		return p.parseNameOrKeyword()
 	}
-	return literalNode{}, &markupSyntaxError{msg: "invalid syntax"}
+	return literalNode{}, &markupSyntaxError{msg: markupErrInvalidSyntax}
 }
 
 // parseParen parses "()", "(expr)" or "(a, b, ...)".
@@ -1516,7 +1592,7 @@ func (p *markupLiteralParser) parseParen() (literalNode, error) {
 	p.skipSpace()
 	if p.peek() != ',' {
 		if p.eof() {
-			return literalNode{}, &markupSyntaxError{msg: "'(' was never closed"}
+			return literalNode{}, &markupSyntaxError{msg: markupErrParenUnclosed}
 		}
 		if p.peek() != ')' {
 			return literalNode{}, p.unexpectedTokenError()
@@ -1529,7 +1605,7 @@ func (p *markupLiteralParser) parseParen() (literalNode, error) {
 		p.pos++
 		p.skipSpace()
 		if p.eof() {
-			return literalNode{}, &markupSyntaxError{msg: "'(' was never closed"}
+			return literalNode{}, &markupSyntaxError{msg: markupErrParenUnclosed}
 		}
 		if p.peek() == ')' {
 			break
@@ -1542,13 +1618,13 @@ func (p *markupLiteralParser) parseParen() (literalNode, error) {
 		p.skipSpace()
 		if p.peek() != ',' && p.peek() != ')' {
 			if p.eof() {
-				return literalNode{}, &markupSyntaxError{msg: "'(' was never closed"}
+				return literalNode{}, &markupSyntaxError{msg: markupErrParenUnclosed}
 			}
 			return literalNode{}, p.unexpectedTokenError()
 		}
 	}
 	if p.peek() != ')' {
-		return literalNode{}, &markupSyntaxError{msg: "'(' was never closed"}
+		return literalNode{}, &markupSyntaxError{msg: markupErrParenUnclosed}
 	}
 	p.pos++
 	return tupleNode(elements), nil
@@ -1598,11 +1674,11 @@ func (p *markupLiteralParser) parseBrace() (literalNode, error) {
 	defer func() { p.openDelims = p.openDelims[:len(p.openDelims)-1] }()
 	p.skipSpace()
 	if p.eof() {
-		return literalNode{}, &markupSyntaxError{msg: "'{' was never closed"}
+		return literalNode{}, &markupSyntaxError{msg: markupErrBraceUnclosed}
 	}
 	if p.peek() == '}' {
 		p.pos++
-		return literalNode{nodeType: "Dict"}, nil
+		return literalNode{nodeType: astDict}, nil
 	}
 	first, err := p.parseExpression()
 	if err != nil {
@@ -1610,76 +1686,95 @@ func (p *markupLiteralParser) parseBrace() (literalNode, error) {
 	}
 	p.skipSpace()
 	if p.peek() == ':' {
-		// Dict literal.
-		p.pos++
+		return p.parseDictLiteral(first)
+	}
+	return p.parseSetLiteral(first)
+}
+
+// parseDictLiteral parses the remainder of a dict literal after its first key
+// and the ':' separator.
+func (p *markupLiteralParser) parseDictLiteral(first literalNode) (literalNode, error) {
+	p.pos++ // consume ':'
+	p.skipSpace()
+	if p.eof() {
+		return literalNode{}, &markupSyntaxError{msg: markupErrBraceUnclosed}
+	}
+	if p.peek() == '}' || p.peek() == ',' {
+		return literalNode{}, &markupSyntaxError{msg: "expression expected after dictionary key and ':'"}
+	}
+	firstValue, err := p.parseExpression()
+	if err != nil {
+		return literalNode{}, err
+	}
+	keys := []literalNode{first}
+	values := []literalNode{firstValue}
+	for {
 		p.skipSpace()
 		if p.eof() {
-			return literalNode{}, &markupSyntaxError{msg: "'{' was never closed"}
+			return literalNode{}, &markupSyntaxError{msg: markupErrBraceUnclosed}
 		}
-		if p.peek() == '}' || p.peek() == ',' {
-			return literalNode{}, &markupSyntaxError{msg: "expression expected after dictionary key and ':'"}
-		}
-		firstValue, err := p.parseExpression()
-		if err != nil {
-			return literalNode{}, err
-		}
-		keys := []literalNode{first}
-		values := []literalNode{firstValue}
-		for {
+		switch p.peek() {
+		case '}':
+			p.pos++
+			return literalNode{nodeType: astDict, keys: keys, values: values}, nil
+		case ',':
+			p.pos++
 			p.skipSpace()
-			if p.eof() {
-				return literalNode{}, &markupSyntaxError{msg: "'{' was never closed"}
+			if p.peek() == '}' {
+				p.pos++
+				return literalNode{nodeType: astDict, keys: keys, values: values}, nil
 			}
-			switch p.peek() {
-			case '}':
-				p.pos++
-				return literalNode{nodeType: "Dict", keys: keys, values: values}, nil
-			case ',':
-				p.pos++
-				p.skipSpace()
-				if p.peek() == '}' {
-					p.pos++
-					return literalNode{nodeType: "Dict", keys: keys, values: values}, nil
-				}
-				key, err := p.parseExpression()
-				if err != nil {
-					return literalNode{}, err
-				}
-				p.skipSpace()
-				if p.peek() != ':' {
-					if p.peek() == '=' {
-						return literalNode{}, &markupSyntaxError{msg: "invalid syntax. Maybe you meant '==' or ':=' instead of '='?"}
-					}
-					if p.peek() == '}' || p.peek() == ',' || p.eof() {
-						return literalNode{}, &markupSyntaxError{msg: "':' expected after dictionary key"}
-					}
-					return literalNode{}, p.unexpectedTokenError()
-				}
-				p.pos++
-				p.skipSpace()
-				if p.eof() {
-					return literalNode{}, &markupSyntaxError{msg: "'{' was never closed"}
-				}
-				if p.peek() == '}' || p.peek() == ',' {
-					return literalNode{}, &markupSyntaxError{msg: "expression expected after dictionary key and ':'"}
-				}
-				value, err := p.parseExpression()
-				if err != nil {
-					return literalNode{}, err
-				}
-				keys = append(keys, key)
-				values = append(values, value)
-			default:
-				return literalNode{}, p.unexpectedTokenError()
+			key, value, err := p.parseDictEntry()
+			if err != nil {
+				return literalNode{}, err
 			}
+			keys = append(keys, key)
+			values = append(values, value)
+		default:
+			return literalNode{}, p.unexpectedTokenError()
 		}
 	}
-	// Set literal.
+}
+
+// parseDictEntry parses one "key: value" pair after a comma in a dict literal.
+func (p *markupLiteralParser) parseDictEntry() (literalNode, literalNode, error) {
+	key, err := p.parseExpression()
+	if err != nil {
+		return literalNode{}, literalNode{}, err
+	}
+	p.skipSpace()
+	if p.peek() != ':' {
+		if p.peek() == '=' {
+			return literalNode{}, literalNode{}, &markupSyntaxError{msg: "invalid syntax. Maybe you meant '==' or ':=' instead of '='?"}
+		}
+		if p.peek() == '}' || p.peek() == ',' || p.eof() {
+			return literalNode{}, literalNode{}, &markupSyntaxError{msg: "':' expected after dictionary key"}
+		}
+		return literalNode{}, literalNode{}, p.unexpectedTokenError()
+	}
+	p.pos++ // consume ':'
+	p.skipSpace()
+	if p.eof() {
+		return literalNode{}, literalNode{}, &markupSyntaxError{msg: markupErrBraceUnclosed}
+	}
+	if p.peek() == '}' || p.peek() == ',' {
+		return literalNode{}, literalNode{}, &markupSyntaxError{msg: "expression expected after dictionary key and ':'"}
+	}
+	value, err := p.parseExpression()
+	if err != nil {
+		return literalNode{}, literalNode{}, err
+	}
+	return key, value, nil
+}
+
+// parseSetLiteral parses the remainder of a set literal after its first
+// element.
+func (p *markupLiteralParser) parseSetLiteral(first literalNode) (literalNode, error) {
 	elements := []literalNode{first}
 	for {
 		p.skipSpace()
 		if p.eof() {
-			return literalNode{}, &markupSyntaxError{msg: "'{' was never closed"}
+			return literalNode{}, &markupSyntaxError{msg: markupErrBraceUnclosed}
 		}
 		switch p.peek() {
 		case '}':
@@ -1759,7 +1854,7 @@ func (p *markupLiteralParser) readIdentifier() string {
 func (p *markupLiteralParser) parseNameOrKeyword() (literalNode, error) {
 	name := p.readIdentifier()
 	switch name {
-	case "None":
+	case pyNone:
 		return constantNode(nil, literalKindOther), nil
 	case "True":
 		return constantNode(true, literalKindBool), nil
@@ -1771,9 +1866,9 @@ func (p *markupLiteralParser) parseNameOrKeyword() (literalNode, error) {
 		"class", "return", "yield", "import", "from", "as", "pass", "break",
 		"continue", "try", "except", "finally", "with", "raise", "global",
 		"nonlocal", "assert", "del", "async", "await":
-		return literalNode{}, &markupSyntaxError{msg: "invalid syntax"}
+		return literalNode{}, &markupSyntaxError{msg: markupErrInvalidSyntax}
 	}
-	return literalNode{nodeType: "Name", name: name}, nil
+	return literalNode{nodeType: astName, name: name}, nil
 }
 
 // parseLambda parses a lambda expression (only to describe it in error
@@ -1815,7 +1910,7 @@ func (p *markupLiteralParser) parseLambda() (literalNode, error) {
 		p.pos++
 	}
 	if colonPos < 0 {
-		return literalNode{}, &markupSyntaxError{msg: "invalid syntax"}
+		return literalNode{}, &markupSyntaxError{msg: markupErrInvalidSyntax}
 	}
 	params := p.src[paramStart:colonPos]
 	p.skipSpace()
@@ -1894,8 +1989,7 @@ func markupLambdaArguments(params string) (argsDesc, defaultsDesc string) {
 		if param == "" {
 			continue
 		}
-		name := param
-		annotation := "None"
+		annotation := pyNone
 		// Find top-level ':' and '='.
 		depth := 0
 		quote := byte(0)
@@ -1936,7 +2030,7 @@ func markupLambdaArguments(params string) (argsDesc, defaultsDesc string) {
 		if equalIndex >= 0 && equalIndex < nameEnd {
 			nameEnd = equalIndex
 		}
-		name = strings.TrimSpace(param[:nameEnd])
+		name := strings.TrimSpace(param[:nameEnd])
 		if colonIndex >= 0 {
 			end := len(param)
 			if equalIndex > colonIndex {
@@ -1957,7 +2051,7 @@ func markupLambdaArguments(params string) (argsDesc, defaultsDesc string) {
 func (p *markupLiteralParser) parseString() (literalNode, error) {
 	prefix, ok := p.stringPrefixAt(p.pos)
 	if !ok {
-		return literalNode{}, &markupSyntaxError{msg: "invalid syntax"}
+		return literalNode{}, &markupSyntaxError{msg: markupErrInvalidSyntax}
 	}
 	p.pos += len(prefix)
 	return p.parseStringWithPrefix(prefix)
@@ -1976,7 +2070,7 @@ func (p *markupLiteralParser) parseStringWithPrefix(prefix string) (literalNode,
 	bytesMode := kind == literalKindBytes
 	content := ""
 	if isFString {
-		content = value.(string)
+		content, _ = value.(string)
 	}
 	for {
 		save := p.pos
@@ -1994,11 +2088,15 @@ func (p *markupLiteralParser) parseStringWithPrefix(prefix string) (literalNode,
 		if isFString || strings.Contains(nextPrefix, "f") {
 			// Adjacent f-strings form a JoinedStr; only describe it roughly.
 			if !isFString {
-				content = value.(string)
+				text, ok := value.(string)
+				if !ok {
+					return literalNode{}, &markupSyntaxError{msg: markupErrMixBytes}
+				}
+				content = text
 				isFString = true
 			}
 			if next.constKind == literalKindBytes {
-				return literalNode{}, &markupSyntaxError{msg: "cannot mix bytes and nonbytes literals"}
+				return literalNode{}, &markupSyntaxError{msg: markupErrMixBytes}
 			}
 			nextContent, _ := next.constValue.(string)
 			content += nextContent
@@ -2006,12 +2104,22 @@ func (p *markupLiteralParser) parseStringWithPrefix(prefix string) (literalNode,
 		}
 		nextBytes := next.constKind == literalKindBytes
 		if bytesMode != nextBytes {
-			return literalNode{}, &markupSyntaxError{msg: "cannot mix bytes and nonbytes literals"}
+			return literalNode{}, &markupSyntaxError{msg: markupErrMixBytes}
 		}
 		if bytesMode {
-			value = value.(Bytes) + next.constValue.(Bytes)
+			left, leftOK := value.(Bytes)
+			right, rightOK := next.constValue.(Bytes)
+			if !leftOK || !rightOK {
+				return literalNode{}, &markupSyntaxError{msg: markupErrMixBytes}
+			}
+			value = left + right
 		} else {
-			value = value.(string) + next.constValue.(string)
+			left, leftOK := value.(string)
+			right, rightOK := next.constValue.(string)
+			if !leftOK || !rightOK {
+				return literalNode{}, &markupSyntaxError{msg: markupErrMixBytes}
+			}
+			value = left + right
 		}
 	}
 	if isFString {
@@ -2045,41 +2153,9 @@ func markupFStringNode(content string) literalNode {
 			continue
 		}
 		if c == '{' {
-			depth := 1
-			cursor := index + 1
-			quote := byte(0)
-			for cursor < len(content) && depth > 0 {
-				ch := content[cursor]
-				if quote != 0 {
-					if ch == '\\' {
-						cursor += 2
-						continue
-					}
-					if ch == quote {
-						quote = 0
-					}
-					cursor++
-					continue
-				}
-				switch ch {
-				case '\'', '"':
-					quote = ch
-				case '{':
-					depth++
-				case '}':
-					depth--
-					if depth == 0 {
-						continue
-					}
-				}
-				if depth == 0 {
-					break
-				}
-				cursor++
-			}
-			field := content[index+1 : cursor]
+			cursor := markupFStringFieldEnd(content, index)
 			flush()
-			values = append(values, markupFormattedValueNode(field))
+			values = append(values, markupFormattedValueNode(content[index+1:cursor]))
 			if cursor < len(content) {
 				index = cursor + 1
 			} else {
@@ -2095,6 +2171,42 @@ func markupFStringNode(content string) literalNode {
 	return literalNode{nodeType: "JoinedStr", elts: values}
 }
 
+// markupFStringFieldEnd returns the index of the closing '}' of the
+// replacement field whose '{' is at start, or len(content) when the field is
+// unterminated.
+func markupFStringFieldEnd(content string, start int) int {
+	depth := 1
+	cursor := start + 1
+	quote := byte(0)
+	for cursor < len(content) && depth > 0 {
+		ch := content[cursor]
+		if quote != 0 {
+			if ch == '\\' {
+				cursor += 2
+				continue
+			}
+			if ch == quote {
+				quote = 0
+			}
+			cursor++
+			continue
+		}
+		switch ch {
+		case '\'', '"':
+			quote = ch
+		case '{':
+			depth++
+		case '}':
+			depth--
+		}
+		if depth == 0 {
+			break
+		}
+		cursor++
+	}
+	return cursor
+}
+
 // markupFormattedValueNode builds a FormattedValue node for a replacement
 // field in an f-string (for example "x", "x!r" or "x:>10").
 func markupFormattedValueNode(field string) literalNode {
@@ -2103,9 +2215,9 @@ func markupFormattedValueNode(field string) literalNode {
 	parser.skipSpace()
 	var exprNode literalNode
 	if parser.eof() {
-		exprNode = literalNode{nodeType: "Name", name: ""}
+		exprNode = literalNode{nodeType: astName, name: ""}
 	} else if node, err := parser.parseExpression(); err != nil {
-		exprNode = literalNode{nodeType: "Name", name: trimmed}
+		exprNode = literalNode{nodeType: astName, name: trimmed}
 	} else {
 		exprNode = node
 	}
@@ -2156,36 +2268,19 @@ func (p *markupLiteralParser) parseOneString(prefix string) (literalNode, error)
 		if p.pos >= len(src) {
 			return literalNode{}, &markupSyntaxError{msg: unterminatedMessage}
 		}
-		c := src[p.pos]
-		if triple {
-			if c == quote && p.pos+2 < len(src) && src[p.pos+1] == quote && src[p.pos+2] == quote {
-				p.pos += 3
-				break
-			}
-		} else {
-			if c == quote {
-				p.pos++
-				break
-			}
-			if c == '\n' {
-				return literalNode{}, &markupSyntaxError{msg: unterminatedMessage}
-			}
+		ended, err := p.stringTerminator(quote, triple, unterminatedMessage)
+		if err != nil {
+			return literalNode{}, err
 		}
+		if ended {
+			break
+		}
+		c := src[p.pos]
 		if c == '\\' {
 			if raw {
-				if p.pos+1 >= len(src) {
-					return literalNode{}, &markupSyntaxError{msg: unterminatedMessage}
+				if err := p.parseRawStringEscape(&builder, &bytesBuilder, bytesMode, unterminatedMessage); err != nil {
+					return literalNode{}, err
 				}
-				// In raw strings a backslash escapes the following quote (for
-				// tokenizing purposes) but is retained verbatim.
-				_, size := utf8.DecodeRuneInString(src[p.pos+1:])
-				if bytesMode {
-					bytesBuilder = append(bytesBuilder, '\\')
-					bytesBuilder = append(bytesBuilder, src[p.pos+1:p.pos+1+size]...)
-				} else {
-					builder.WriteString(src[p.pos : p.pos+1+size])
-				}
-				p.pos += 1 + size
 				continue
 			}
 			decoded, nextPos, err := decodePythonEscape(src, p.pos)
@@ -2201,12 +2296,9 @@ func (p *markupLiteralParser) parseOneString(prefix string) (literalNode, error)
 			continue
 		}
 		if bytesMode {
-			r, size := utf8.DecodeRuneInString(src[p.pos:])
-			if r > 0x7f {
-				return literalNode{}, &markupSyntaxError{msg: "bytes can only contain ASCII literal characters"}
+			if err := p.parseBytesChar(&bytesBuilder); err != nil {
+				return literalNode{}, err
 			}
-			bytesBuilder = append(bytesBuilder, byte(r))
-			p.pos += size
 			continue
 		}
 		_, size := utf8.DecodeRuneInString(src[p.pos:])
@@ -2217,6 +2309,58 @@ func (p *markupLiteralParser) parseOneString(prefix string) (literalNode, error)
 		return constantNode(Bytes(bytesBuilder), literalKindBytes), nil
 	}
 	return constantNode(builder.String(), literalKindString), nil
+}
+
+// stringTerminator reports whether the string literal being scanned ends at
+// the current position. It advances past the terminator when found.
+func (p *markupLiteralParser) stringTerminator(quote byte, triple bool, unterminatedMessage string) (bool, error) {
+	src := p.src
+	c := src[p.pos]
+	if triple {
+		if c == quote && p.pos+2 < len(src) && src[p.pos+1] == quote && src[p.pos+2] == quote {
+			p.pos += 3
+			return true, nil
+		}
+		return false, nil
+	}
+	if c == quote {
+		p.pos++
+		return true, nil
+	}
+	if c == '\n' {
+		return false, &markupSyntaxError{msg: unterminatedMessage}
+	}
+	return false, nil
+}
+
+// parseRawStringEscape handles a backslash in a raw string literal: the
+// backslash and the following character are retained verbatim (the backslash
+// still escapes the following quote for tokenizing purposes).
+func (p *markupLiteralParser) parseRawStringEscape(builder *strings.Builder, bytesBuilder *[]byte, bytesMode bool, unterminatedMessage string) error {
+	if p.pos+1 >= len(p.src) {
+		return &markupSyntaxError{msg: unterminatedMessage}
+	}
+	_, size := utf8.DecodeRuneInString(p.src[p.pos+1:])
+	if bytesMode {
+		*bytesBuilder = append(*bytesBuilder, '\\')
+		*bytesBuilder = append(*bytesBuilder, p.src[p.pos+1:p.pos+1+size]...)
+	} else {
+		builder.WriteString(p.src[p.pos : p.pos+1+size])
+	}
+	p.pos += 1 + size
+	return nil
+}
+
+// parseBytesChar consumes one non-escape character of a bytes literal, which
+// may only contain ASCII characters.
+func (p *markupLiteralParser) parseBytesChar(bytesBuilder *[]byte) error {
+	b := p.src[p.pos]
+	if b >= utf8.RuneSelf {
+		return &markupSyntaxError{msg: "bytes can only contain ASCII literal characters"}
+	}
+	*bytesBuilder = append(*bytesBuilder, b)
+	p.pos++
+	return nil
 }
 
 // decodePythonEscape decodes a backslash escape sequence in a non-raw Python
@@ -2279,7 +2423,7 @@ func decodePythonEscape(src string, pos int) ([]byte, int, error) {
 			return nil, pos, &markupSyntaxError{msg: "truncated \\uXXXX escape"}
 		}
 		value, err := strconv.ParseUint(src[pos+2:pos+6], 16, 32)
-		if err != nil {
+		if err != nil || value > unicode.MaxRune {
 			return nil, pos, &markupSyntaxError{msg: "truncated \\uXXXX escape"}
 		}
 		return []byte(string(rune(value))), pos + 6, nil
@@ -2335,97 +2479,125 @@ const leadingZerosMessage = "leading zeros in decimal integer literals are not p
 
 // parseNumber parses integer, floating point, imaginary and based literals.
 func (p *markupLiteralParser) parseNumber() (literalNode, error) {
-	src := p.src
-	start := p.pos
-	if src[p.pos] == '0' && p.pos+1 < len(src) {
-		switch src[p.pos+1] {
-		case 'x', 'X':
-			p.pos += 2
-			digitsStart := p.pos
-			for p.pos < len(src) && (isHexDigit(src[p.pos]) || src[p.pos] == '_') {
-				p.pos++
-			}
-			raw := src[digitsStart:p.pos]
-			clean := strings.ReplaceAll(raw, "_", "")
-			if !validDigitRun(raw, true) || len(clean) == 0 {
-				return literalNode{}, &markupSyntaxError{msg: "invalid hexadecimal literal"}
-			}
-			value, err := strconv.ParseInt(clean, 16, 64)
-			if err != nil || p.atNumberSuffix() {
-				return literalNode{}, &markupSyntaxError{msg: "invalid hexadecimal literal"}
-			}
-			return constantNode(int(value), literalKindInt), nil
-		case 'o', 'O':
-			p.pos += 2
-			digitsStart := p.pos
-			for p.pos < len(src) && ((src[p.pos] >= '0' && src[p.pos] <= '7') || src[p.pos] == '_') {
-				p.pos++
-			}
-			if p.pos < len(src) && (src[p.pos] == '8' || src[p.pos] == '9') {
-				return literalNode{}, &markupSyntaxError{msg: "invalid digit '" + string(src[p.pos]) + "' in octal literal"}
-			}
-			raw := src[digitsStart:p.pos]
-			clean := strings.ReplaceAll(raw, "_", "")
-			if !validDigitRun(raw, true) || len(clean) == 0 {
-				return literalNode{}, &markupSyntaxError{msg: "invalid octal literal"}
-			}
-			value, err := strconv.ParseInt(clean, 8, 64)
-			if err != nil {
-				return literalNode{}, &markupSyntaxError{msg: "invalid octal literal"}
-			}
-			if p.atNumberSuffix() {
-				r, _ := utf8.DecodeRuneInString(p.src[p.pos:])
-				if r >= '0' && r <= '9' {
-					return literalNode{}, &markupSyntaxError{msg: "invalid digit '" + string(r) + "' in octal literal"}
-				}
-				return literalNode{}, &markupSyntaxError{msg: "invalid octal literal"}
-			}
-			return constantNode(int(value), literalKindInt), nil
-		case 'b', 'B':
-			p.pos += 2
-			digitsStart := p.pos
-			for p.pos < len(src) && (src[p.pos] == '0' || src[p.pos] == '1' || src[p.pos] == '_') {
-				p.pos++
-			}
-			if p.pos < len(src) && src[p.pos] >= '2' && src[p.pos] <= '9' {
-				return literalNode{}, &markupSyntaxError{msg: "invalid digit '" + string(src[p.pos]) + "' in binary literal"}
-			}
-			raw := src[digitsStart:p.pos]
-			clean := strings.ReplaceAll(raw, "_", "")
-			if !validDigitRun(raw, true) || len(clean) == 0 {
-				return literalNode{}, &markupSyntaxError{msg: "invalid binary literal"}
-			}
-			value, err := strconv.ParseInt(clean, 2, 64)
-			if err != nil {
-				return literalNode{}, &markupSyntaxError{msg: "invalid binary literal"}
-			}
-			if p.atNumberSuffix() {
-				r, _ := utf8.DecodeRuneInString(p.src[p.pos:])
-				if r >= '0' && r <= '9' {
-					return literalNode{}, &markupSyntaxError{msg: "invalid digit '" + string(r) + "' in binary literal"}
-				}
-				return literalNode{}, &markupSyntaxError{msg: "invalid binary literal"}
-			}
-			return constantNode(int(value), literalKindInt), nil
-		}
+	if node, handled, err := p.parseBasedNumber(); handled {
+		return node, err
 	}
+	return p.parseDecimalNumber()
+}
 
-	isFloat := false
-	// Integer part (may be empty for literals such as ".5").
-	intStart := p.pos
-	for p.pos < len(src) && (isASCIIDigit(src[p.pos]) || src[p.pos] == '_') {
+// parseBasedNumber parses a "0x", "0o" or "0b" integer literal. The handled
+// result reports whether the source starts with a base prefix.
+func (p *markupLiteralParser) parseBasedNumber() (node literalNode, handled bool, err error) {
+	src := p.src
+	if src[p.pos] != '0' || p.pos+1 >= len(src) {
+		return literalNode{}, false, nil
+	}
+	switch src[p.pos+1] {
+	case 'x', 'X':
+		node, err = p.parseHexNumber()
+	case 'o', 'O':
+		node, err = p.parseOctalNumber()
+	case 'b', 'B':
+		node, err = p.parseBinaryNumber()
+	default:
+		return literalNode{}, false, nil
+	}
+	return node, true, err
+}
+
+// parseHexNumber parses a "0x" hexadecimal integer literal.
+func (p *markupLiteralParser) parseHexNumber() (literalNode, error) {
+	src := p.src
+	p.pos += 2
+	digitsStart := p.pos
+	for p.pos < len(src) && (isHexDigit(src[p.pos]) || src[p.pos] == '_') {
 		p.pos++
 	}
-	intRun := src[intStart:p.pos]
+	raw := src[digitsStart:p.pos]
+	clean := strings.ReplaceAll(raw, "_", "")
+	if !validDigitRun(raw, true) || len(clean) == 0 {
+		return literalNode{}, &markupSyntaxError{msg: "invalid hexadecimal literal"}
+	}
+	value, err := strconv.ParseInt(clean, 16, 64)
+	if err != nil || p.atNumberSuffix() {
+		return literalNode{}, &markupSyntaxError{msg: "invalid hexadecimal literal"}
+	}
+	return constantNode(int(value), literalKindInt), nil
+}
+
+// parseOctalNumber parses a "0o" octal integer literal.
+func (p *markupLiteralParser) parseOctalNumber() (literalNode, error) {
+	src := p.src
+	p.pos += 2
+	digitsStart := p.pos
+	for p.pos < len(src) && ((src[p.pos] >= '0' && src[p.pos] <= '7') || src[p.pos] == '_') {
+		p.pos++
+	}
+	if p.pos < len(src) && (src[p.pos] == '8' || src[p.pos] == '9') {
+		return literalNode{}, &markupSyntaxError{msg: "invalid digit '" + string(src[p.pos]) + "' in octal literal"}
+	}
+	raw := src[digitsStart:p.pos]
+	clean := strings.ReplaceAll(raw, "_", "")
+	if !validDigitRun(raw, true) || len(clean) == 0 {
+		return literalNode{}, &markupSyntaxError{msg: "invalid octal literal"}
+	}
+	value, err := strconv.ParseInt(clean, 8, 64)
+	if err != nil {
+		return literalNode{}, &markupSyntaxError{msg: "invalid octal literal"}
+	}
+	if p.atNumberSuffix() {
+		r, _ := utf8.DecodeRuneInString(p.src[p.pos:])
+		if r >= '0' && r <= '9' {
+			return literalNode{}, &markupSyntaxError{msg: "invalid digit '" + string(r) + "' in octal literal"}
+		}
+		return literalNode{}, &markupSyntaxError{msg: "invalid octal literal"}
+	}
+	return constantNode(int(value), literalKindInt), nil
+}
+
+// parseBinaryNumber parses a "0b" binary integer literal.
+func (p *markupLiteralParser) parseBinaryNumber() (literalNode, error) {
+	src := p.src
+	p.pos += 2
+	digitsStart := p.pos
+	for p.pos < len(src) && (src[p.pos] == '0' || src[p.pos] == '1' || src[p.pos] == '_') {
+		p.pos++
+	}
+	if p.pos < len(src) && src[p.pos] >= '2' && src[p.pos] <= '9' {
+		return literalNode{}, &markupSyntaxError{msg: "invalid digit '" + string(src[p.pos]) + "' in binary literal"}
+	}
+	raw := src[digitsStart:p.pos]
+	clean := strings.ReplaceAll(raw, "_", "")
+	if !validDigitRun(raw, true) || len(clean) == 0 {
+		return literalNode{}, &markupSyntaxError{msg: "invalid binary literal"}
+	}
+	value, err := strconv.ParseInt(clean, 2, 64)
+	if err != nil {
+		return literalNode{}, &markupSyntaxError{msg: "invalid binary literal"}
+	}
+	if p.atNumberSuffix() {
+		r, _ := utf8.DecodeRuneInString(p.src[p.pos:])
+		if r >= '0' && r <= '9' {
+			return literalNode{}, &markupSyntaxError{msg: "invalid digit '" + string(r) + "' in binary literal"}
+		}
+		return literalNode{}, &markupSyntaxError{msg: "invalid binary literal"}
+	}
+	return constantNode(int(value), literalKindInt), nil
+}
+
+// parseDecimalNumber parses a decimal integer, floating point or imaginary
+// literal (with an optional leading '.' for literals such as ".5").
+func (p *markupLiteralParser) parseDecimalNumber() (literalNode, error) {
+	src := p.src
+	start := p.pos
+	isFloat := false
+	// Integer part (may be empty for literals such as ".5").
+	intRun := p.scanNumberDigits()
 	fracRun := ""
 	if p.pos < len(src) && src[p.pos] == '.' && !strings.HasPrefix(src[p.pos:], "...") {
 		isFloat = true
 		p.pos++
-		fracStart := p.pos
-		for p.pos < len(src) && (isASCIIDigit(src[p.pos]) || src[p.pos] == '_') {
-			p.pos++
-		}
-		fracRun = src[fracStart:p.pos]
+		fracRun = p.scanNumberDigits()
 	}
 	expRun := ""
 	if p.pos < len(src) && (src[p.pos] == 'e' || src[p.pos] == 'E') {
@@ -2434,99 +2606,111 @@ func (p *markupLiteralParser) parseNumber() (literalNode, error) {
 		if p.pos < len(src) && (src[p.pos] == '+' || src[p.pos] == '-') {
 			p.pos++
 		}
-		expStart := p.pos
-		for p.pos < len(src) && (isASCIIDigit(src[p.pos]) || src[p.pos] == '_') {
-			p.pos++
-		}
-		expRun = src[expStart:p.pos]
+		expRun = p.scanNumberDigits()
 		if expRun == "" {
-			for p.pos < len(src) {
-				r, size := utf8.DecodeRuneInString(src[p.pos:])
-				if !isIdentifierContinue(r) {
-					break
-				}
-				p.pos += size
-			}
-			return literalNode{}, &markupSyntaxError{msg: "invalid decimal literal"}
+			p.skipIdentifierRun()
+			return literalNode{}, &markupSyntaxError{msg: markupErrInvalidDecimal}
 		}
 	}
-	if intRun != "" && !validDigitRun(intRun, false) {
-		return literalNode{}, &markupSyntaxError{msg: "invalid decimal literal"}
-	}
-	if fracRun != "" && !validDigitRun(fracRun, false) {
-		return literalNode{}, &markupSyntaxError{msg: "invalid decimal literal"}
-	}
-	if expRun != "" && !validDigitRun(expRun, false) {
-		return literalNode{}, &markupSyntaxError{msg: "invalid decimal literal"}
+	if (intRun != "" && !validDigitRun(intRun, false)) ||
+		(fracRun != "" && !validDigitRun(fracRun, false)) ||
+		(expRun != "" && !validDigitRun(expRun, false)) {
+		return literalNode{}, &markupSyntaxError{msg: markupErrInvalidDecimal}
 	}
 	nextIsImaginary := p.pos < len(src) && (src[p.pos] == 'j' || src[p.pos] == 'J')
 	cleanInt := strings.ReplaceAll(intRun, "_", "")
 	if !isFloat && !nextIsImaginary && len(cleanInt) > 1 && cleanInt[0] == '0' && strings.Trim(cleanInt, "0") != "" {
 		return literalNode{}, &markupSyntaxError{msg: leadingZerosMessage}
 	}
-	imaginary := false
-	if nextIsImaginary {
-		imaginary = true
-		p.pos++
-		if p.pos < len(src) {
-			r, _ := utf8.DecodeRuneInString(src[p.pos:])
-			if isIdentifierContinue(r) {
-				for p.pos < len(src) {
-					r2, size := utf8.DecodeRuneInString(src[p.pos:])
-					if !isIdentifierContinue(r2) {
-						break
-					}
-					p.pos += size
-				}
-				return literalNode{}, &markupSyntaxError{msg: "invalid imaginary literal"}
-			}
-		}
-	} else if p.pos < len(src) {
-		r, _ := utf8.DecodeRuneInString(src[p.pos:])
-		if isIdentifierContinue(r) {
-			// Something like "123abc": not a valid literal.
-			for p.pos < len(src) {
-				r2, size := utf8.DecodeRuneInString(src[p.pos:])
-				if !isIdentifierContinue(r2) {
-					break
-				}
-				p.pos += size
-			}
-			return literalNode{}, &markupSyntaxError{msg: "invalid decimal literal"}
-		}
+	imaginary, err := p.consumeNumberSuffix(nextIsImaginary)
+	if err != nil {
+		return literalNode{}, err
 	}
 	text := strings.ReplaceAll(src[start:p.pos], "_", "")
 	if imaginary {
 		text = text[:len(text)-1]
 	}
 	if imaginary || isFloat {
-		value, err := strconv.ParseFloat(text, 64)
-		if err != nil {
-			// Out of range values become +/-Inf, as in Python's float().
-			if numErr, ok := errors.AsType[*strconv.NumError](err); ok && errors.Is(numErr.Err, strconv.ErrRange) {
-				if strings.HasPrefix(text, "-") {
-					value = math.Inf(-1)
-				} else {
-					value = math.Inf(1)
-				}
-			} else {
-				return literalNode{}, &markupSyntaxError{msg: "invalid decimal literal"}
-			}
-		}
-		if imaginary {
-			return constantNode(complex(0, value), literalKindComplex), nil
-		}
-		return constantNode(value, literalKindFloat), nil
+		return parseFloatLiteral(text, imaginary)
 	}
+	return parseDecimalInteger(text)
+}
+
+// scanNumberDigits advances past a run of ASCII digits and underscores and
+// returns the run.
+func (p *markupLiteralParser) scanNumberDigits() string {
+	start := p.pos
+	for p.pos < len(p.src) && (isASCIIDigit(p.src[p.pos]) || p.src[p.pos] == '_') {
+		p.pos++
+	}
+	return p.src[start:p.pos]
+}
+
+// skipIdentifierRun advances past a run of identifier continuation characters.
+func (p *markupLiteralParser) skipIdentifierRun() {
+	for p.pos < len(p.src) {
+		r, size := utf8.DecodeRuneInString(p.src[p.pos:])
+		if !isIdentifierContinue(r) {
+			return
+		}
+		p.pos += size
+	}
+}
+
+// consumeNumberSuffix consumes an optional imaginary "j" suffix and reports
+// whether one was consumed. It rejects literals immediately followed by
+// identifier characters (such as "123abc").
+func (p *markupLiteralParser) consumeNumberSuffix(nextIsImaginary bool) (bool, error) {
+	if nextIsImaginary {
+		p.pos++
+		if p.atNumberSuffix() {
+			p.skipIdentifierRun()
+			return false, &markupSyntaxError{msg: "invalid imaginary literal"}
+		}
+		return true, nil
+	}
+	if p.atNumberSuffix() {
+		// Something like "123abc": not a valid literal.
+		p.skipIdentifierRun()
+		return false, &markupSyntaxError{msg: markupErrInvalidDecimal}
+	}
+	return false, nil
+}
+
+// parseFloatLiteral converts the text of a float or imaginary literal,
+// mirroring Python's float() semantics for out-of-range values.
+func parseFloatLiteral(text string, imaginary bool) (literalNode, error) {
+	value, err := strconv.ParseFloat(text, 64)
+	if err != nil {
+		// Out of range values become +/-Inf, as in Python's float().
+		numErr, ok := errors.AsType[*strconv.NumError](err)
+		if !ok || !errors.Is(numErr.Err, strconv.ErrRange) {
+			return literalNode{}, &markupSyntaxError{msg: markupErrInvalidDecimal}
+		}
+		if strings.HasPrefix(text, "-") {
+			value = math.Inf(-1)
+		} else {
+			value = math.Inf(1)
+		}
+	}
+	if imaginary {
+		return constantNode(complex(0, value), literalKindComplex), nil
+	}
+	return constantNode(value, literalKindFloat), nil
+}
+
+// parseDecimalInteger converts the text of an integer literal, falling back to
+// a float for values outside the int64 range as Python does.
+func parseDecimalInteger(text string) (literalNode, error) {
 	value, err := strconv.ParseInt(text, 10, 64)
 	if err != nil {
-		if numErr, ok := errors.AsType[*strconv.NumError](err); ok && errors.Is(numErr.Err, strconv.ErrRange) {
-			floatValue, floatErr := strconv.ParseFloat(text, 64)
-			if floatErr == nil {
+		numErr, ok := errors.AsType[*strconv.NumError](err)
+		if ok && errors.Is(numErr.Err, strconv.ErrRange) {
+			if floatValue, floatErr := strconv.ParseFloat(text, 64); floatErr == nil {
 				return constantNode(floatValue, literalKindFloat), nil
 			}
 		}
-		return literalNode{}, &markupSyntaxError{msg: "invalid decimal literal"}
+		return literalNode{}, &markupSyntaxError{msg: markupErrInvalidDecimal}
 	}
 	return constantNode(int(value), literalKindInt), nil
 }

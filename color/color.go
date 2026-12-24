@@ -12,7 +12,7 @@ import (
 // ColorSystem is one of the color systems supported by terminals.
 //
 // It mirrors rich.color.ColorSystem (a Python IntEnum).
-type ColorSystem int
+type ColorSystem int //nolint:revive // exported name is part of the established public API
 
 const (
 	// ColorSystemStandard is the standard 16 color ANSI system.
@@ -39,6 +39,8 @@ func (s ColorSystem) Name() string {
 		return "TRUECOLOR"
 	case ColorSystemWindows:
 		return "WINDOWS"
+	case ColorSystemNone, ColorSystemAuto:
+		return ""
 	}
 	return ""
 }
@@ -60,7 +62,7 @@ func (s ColorSystem) String() string {
 // ColorType is the type of color stored in a Color.
 //
 // It mirrors rich.color.ColorType (a Python IntEnum).
-type ColorType int
+type ColorType int //nolint:revive // exported name is part of the established public API
 
 const (
 	// ColorTypeDefault is the terminal's default color.
@@ -354,7 +356,7 @@ var ANSIColorNames = map[string]int{
 var AnsiColorNames = ANSIColorNames
 
 // ColorParseError is returned when a color definition could not be parsed.
-type ColorParseError struct {
+type ColorParseError struct { //nolint:revive // exported name is part of the established public API
 	Message string
 }
 
@@ -589,10 +591,23 @@ func (c Color) String() string {
 	return b.String()
 }
 
+// colorByteFromInt converts a value to an 8-bit color component, clamping
+// values outside the 0 to 255 range.
+func colorByteFromInt(value int) uint8 {
+	switch {
+	case value < 0:
+		return 0
+	case value > 255:
+		return 255
+	default:
+		return uint8(value) //nolint:gosec // value is explicitly clamped to 0..255 above
+	}
+}
+
 // ColorFromAnsi creates a Color from its 8-bit ANSI number.
 //
 // number should be between 0 and 255 inclusive.
-func ColorFromAnsi(number int) Color {
+func ColorFromAnsi(number int) Color { //nolint:revive // exported name is part of the established public API
 	colorType := ColorTypeEightBit
 	if number < 16 {
 		colorType = ColorTypeStandard
@@ -605,12 +620,12 @@ func ColorFromAnsi(number int) Color {
 }
 
 // ColorFromANSI is an alias for ColorFromAnsi.
-func ColorFromANSI(number int) Color {
+func ColorFromANSI(number int) Color { //nolint:revive // exported name is part of the established public API
 	return ColorFromAnsi(number)
 }
 
 // ColorFromTriplet creates a truecolor RGB color from a triplet of values.
-func ColorFromTriplet(triplet ColorTriplet) Color {
+func ColorFromTriplet(triplet ColorTriplet) Color { //nolint:revive // exported name is part of the established public API
 	return Color{
 		Name:       triplet.Hex(),
 		Type:       ColorTypeTruecolor,
@@ -622,16 +637,16 @@ func ColorFromTriplet(triplet ColorTriplet) Color {
 
 // ColorFromRGB creates a truecolor from three color components in the range
 // 0 to 255. Float components are truncated toward zero, as Python int() does.
-func ColorFromRGB(red, green, blue float64) Color {
+func ColorFromRGB(red, green, blue float64) Color { //nolint:revive // exported name is part of the established public API
 	return ColorFromTriplet(ColorTriplet{
-		Red:   uint8(int(red)),
-		Green: uint8(int(green)),
-		Blue:  uint8(int(blue)),
+		Red:   colorByteFromInt(int(red)),
+		Green: colorByteFromInt(int(green)),
+		Blue:  colorByteFromInt(int(blue)),
 	})
 }
 
 // ColorFromRgb is an alias for ColorFromRGB.
-func ColorFromRgb(red, green, blue float64) Color {
+func ColorFromRgb(red, green, blue float64) Color { //nolint:revive // exported name is part of the established public API
 	return ColorFromRGB(red, green, blue)
 }
 
@@ -724,7 +739,7 @@ func ParseColor(color string) (Color, error) {
 			}
 		}
 	}
-	triplet := ColorTriplet{Red: uint8(values[0]), Green: uint8(values[1]), Blue: uint8(values[2])}
+	triplet := ColorTriplet{Red: colorByteFromInt(values[0]), Green: colorByteFromInt(values[1]), Blue: colorByteFromInt(values[2])}
 	return Color{
 		Name:       color,
 		Type:       ColorTypeTruecolor,
@@ -771,9 +786,9 @@ func BlendRGB(color1, color2 ColorTriplet, crossFade ...float64) ColorTriplet {
 	r1, g1, b1 := float64(color1.Red), float64(color1.Green), float64(color1.Blue)
 	r2, g2, b2 := float64(color2.Red), float64(color2.Green), float64(color2.Blue)
 	return ColorTriplet{
-		Red:   uint8(int(r1 + (r2-r1)*fade)),
-		Green: uint8(int(g1 + (g2-g1)*fade)),
-		Blue:  uint8(int(b1 + (b2-b1)*fade)),
+		Red:   colorByteFromInt(int(r1 + (r2-r1)*fade)),
+		Green: colorByteFromInt(int(g1 + (g2-g1)*fade)),
+		Blue:  colorByteFromInt(int(b1 + (b2-b1)*fade)),
 	}
 }
 
@@ -801,11 +816,12 @@ func colorRGBToHLS(r, g, b float64) (h, l, s float64) {
 	rc := (maxc - r) / rangec
 	gc := (maxc - g) / rangec
 	bc := (maxc - b) / rangec
-	if r == maxc {
+	switch {
+	case r == maxc:
 		h = bc - gc
-	} else if g == maxc {
+	case g == maxc:
 		h = 2.0 + rc - bc
-	} else {
+	default:
 		h = 4.0 + gc - rc
 	}
 	h = math.Mod(h/6.0, 1.0)
@@ -819,7 +835,7 @@ func colorRGBToHLS(r, g, b float64) (h, l, s float64) {
 // strings admitted by the rgb() color pattern: decimal digits with optional
 // surrounding whitespace and single underscores between digits. It reports
 // overflow (rather than failing) for values that do not fit in an int.
-func ColorParseDecimalInt(s string) (value int, overflow bool, ok bool) {
+func ColorParseDecimalInt(s string) (value int, overflow bool, ok bool) { //nolint:revive // exported name is part of the established public API
 	s = strings.TrimSpace(s)
 	if s == "" {
 		return 0, false, false
@@ -872,7 +888,7 @@ func isColorHexDigit(b byte) bool {
 
 // colorPyRepr formats a string the way Python's repr() does. It is used to
 // build error messages that match Python rich exactly.
-func ColorPyRepr(s string) string {
+func ColorPyRepr(s string) string { //nolint:revive // exported name is part of the established public API
 	quote := '\''
 	if strings.ContainsRune(s, '\'') && !strings.ContainsRune(s, '"') {
 		quote = '"'
@@ -897,11 +913,12 @@ func ColorPyRepr(s string) string {
 			case r < 0x20 || r == 0x7f:
 				fmt.Fprintf(&b, `\x%02x`, r)
 			case r >= 0x80 && !unicode.IsPrint(r):
-				if r <= 0xff {
+				switch {
+				case r <= 0xff:
 					fmt.Fprintf(&b, `\x%02x`, r)
-				} else if r <= 0xffff {
+				case r <= 0xffff:
 					fmt.Fprintf(&b, `\u%04x`, r)
-				} else {
+				default:
 					fmt.Fprintf(&b, `\U%08x`, r)
 				}
 			default:

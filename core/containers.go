@@ -38,7 +38,7 @@ func (r *Renderables) Len() int {
 // which yields the contained renderables so that the console renders each one
 // with the same options.
 func (r *Renderables) Render(console Console, options geometry.ConsoleOptions) []Segment {
-	segments := make([]Segment, 0)
+	segments := make([]Segment, 0, len(r.renderables))
 	for _, renderable := range r.renderables {
 		segments = append(segments, renderContainerItem(console, options, renderable)...)
 	}
@@ -200,7 +200,7 @@ func (l *Lines) Pop(index ...int) *Text {
 // Render renders each line to the console. It mirrors Lines.__rich_console__,
 // which yields the contained Text objects.
 func (l *Lines) Render(console Console, options geometry.ConsoleOptions) []Segment {
-	segments := make([]Segment, 0)
+	segments := make([]Segment, 0, len(l.lines))
 	for _, line := range l.lines {
 		segments = append(segments, renderContainerItem(console, options, line)...)
 	}
@@ -233,6 +233,8 @@ func (l *Lines) Justify(console Console, width int, options ...JustifyOptions) {
 	}
 
 	switch justify {
+	case geometry.JustifyDefault:
+		// No justification is applied, matching the Python implementation.
 	case geometry.JustifyLeft:
 		for _, line := range l.lines {
 			line.Truncate(width, TruncateOptions{Overflow: overflow, Pad: true})

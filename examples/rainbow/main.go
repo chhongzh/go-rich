@@ -14,7 +14,7 @@ func main() {
 	// RainbowHighlighter applies a random 256-color style to every character.
 	rainbow := rich.HighlighterFunc(func(text *rich.Text) {
 		for index := 0; index < text.Len(); index++ {
-			text.Stylize(fmt.Sprintf("color(%d)", rand.IntN(255-16+1)+16), index, index+1)
+			text.Stylize(fmt.Sprintf("color(%d)", rand.IntN(255-16+1)+16), index, index+1) //nolint:gosec // non-cryptographic randomness for display colors
 		}
 	})
 

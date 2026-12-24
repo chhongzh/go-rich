@@ -173,7 +173,7 @@ func ThemeFromFile(configFile io.Reader, source string, inherit ...bool) (*Theme
 	}
 	data, err := io.ReadAll(configFile)
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // error is surfaced verbatim to callers
 	}
 	definitions, err := themeParseConfig(string(data), source)
 	if err != nil {
@@ -194,7 +194,7 @@ func ThemeFromFile(configFile io.Reader, source string, inherit ...bool) (*Theme
 func ThemeRead(path string, inherit ...bool) (*Theme, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("rich: read theme file %q: %w", path, err)
 	}
 	return ThemeFromFile(strings.NewReader(string(data)), path, inherit...)
 }

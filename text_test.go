@@ -671,8 +671,8 @@ func TestTextHighlightRegex(t *testing.T) {
 	// Compiled regexp.
 	compiled := regexp.MustCompile(`[a|e|o]+`)
 	text = core.NewText("peek-a-boo")
-	if count := text.HighlightRegex(compiled, "red"); count != 3 {
-		t.Fatalf("compiled count = %d", count)
+	if compiledCount := text.HighlightRegex(compiled, "red"); compiledCount != 3 {
+		t.Fatalf("compiled count = %d", compiledCount)
 	}
 	textTestAssertSpans(t, "compiled", text.Spans(), []core.Span{
 		{Start: 1, End: 3, Style: "red"},
@@ -1564,35 +1564,35 @@ func TestTextExpandTabsSpans(t *testing.T) {
 	}{
 		{
 			name:  "bold foo tab bar",
-			text:  styleTextForTabsTest("bold", "foo\tbar"),
+			text:  styleTextForTabsTest("foo\tbar"),
 			size:  4,
 			want:  "foo bar",
 			spans: []core.Span{{Start: 0, End: 4, Style: "bold"}, {Start: 4, End: 7, Style: "bold"}},
 		},
 		{
 			name:  "bold tab bar",
-			text:  styleTextForTabsTest("bold", "\tbar"),
+			text:  styleTextForTabsTest("\tbar"),
 			size:  4,
 			want:  "    bar",
 			spans: []core.Span{{Start: 0, End: 4, Style: "bold"}, {Start: 4, End: 7, Style: "bold"}},
 		},
 		{
 			name:  "bold x tab y",
-			text:  styleTextForTabsTest("bold", "X\tY"),
+			text:  styleTextForTabsTest("X\tY"),
 			size:  8,
 			want:  "X       Y",
 			spans: []core.Span{{Start: 0, End: 8, Style: "bold"}, {Start: 8, End: 9, Style: "bold"}},
 		},
 		{
 			name:  "emoji tab",
-			text:  styleTextForTabsTest("bold", "💩\t💩"),
+			text:  styleTextForTabsTest("💩\t💩"),
 			size:  8,
 			want:  "💩      💩",
 			spans: []core.Span{{Start: 0, End: 7, Style: "bold"}, {Start: 7, End: 8, Style: "bold"}},
 		},
 		{
 			name:  "emoji x4 tab",
-			text:  styleTextForTabsTest("bold", "💩💩💩💩\t💩"),
+			text:  styleTextForTabsTest("💩💩💩💩\t💩"),
 			size:  8,
 			want:  "💩💩💩💩        💩",
 			spans: []core.Span{{Start: 0, End: 12, Style: "bold"}, {Start: 12, End: 13, Style: "bold"}},
@@ -1633,9 +1633,9 @@ func TestTextExpandTabsSpans(t *testing.T) {
 	textTestAssertSpans(t, "span after tab", after.Spans(), []core.Span{{Start: 4, End: 7, Style: "bold"}})
 }
 
-func styleTextForTabsTest(style, text string) *core.Text {
+func styleTextForTabsTest(text string) *core.Text {
 	result := core.NewText(text)
-	result.Stylize(style)
+	result.Stylize("bold")
 	return result
 }
 
@@ -2342,8 +2342,8 @@ func TestTextRenderables(t *testing.T) {
 	if measurement.Minimum != 1 || measurement.Maximum != 1 {
 		t.Fatalf("empty measurement = %+v, want 1,1", measurement)
 	}
-	if segments := empty.Render(nil, textTestConsoleOptions(80)); len(segments) != 0 {
-		t.Fatalf("empty render = %v", segments)
+	if emptySegments := empty.Render(nil, textTestConsoleOptions(80)); len(emptySegments) != 0 {
+		t.Fatalf("empty render = %v", emptySegments)
 	}
 	// Strings and segments are accepted by the nil-console fallback.
 	mixed := core.NewRenderables("plain", core.Segment{Text: "seg"})

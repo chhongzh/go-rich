@@ -4,7 +4,6 @@ import (
 	"bytes"
 
 	"github.com/chhongzh/go-rich/console"
-	"github.com/chhongzh/go-rich/core"
 )
 
 func consoleTestPanic(fn func()) (recovered any) {
@@ -17,7 +16,8 @@ func consoleTestPanic(fn func()) (recovered any) {
 
 func liveProgressTestConsole(opts ...console.ConsoleOption) (*console.Console, *bytes.Buffer) {
 	buffer := &bytes.Buffer{}
-	base := []console.ConsoleOption{
+	base := make([]console.ConsoleOption, 0, 7+len(opts))
+	base = append(base,
 		console.WithForceTerminal(true),
 		console.WithWidth(80),
 		console.WithHeight(25),
@@ -25,15 +25,8 @@ func liveProgressTestConsole(opts ...console.ConsoleOption) (*console.Console, *
 		console.WithLegacyWindows(false),
 		console.WithEnviron(map[string]string{}),
 		console.WithFile(buffer),
-	}
+	)
 	return console.NewConsole(append(base, opts...)...), buffer
-}
-
-func liveProgressRenderConsole(c *console.Console, renderable any) string {
-	buffer := &bytes.Buffer{}
-	c.File = buffer
-	c.PrintWith([]any{renderable}, core.WithPrintEnd(""))
-	return buffer.String()
 }
 
 func ptrFloat(value float64) *float64 { return &value }

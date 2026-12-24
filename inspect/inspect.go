@@ -63,12 +63,12 @@ type Inspector struct {
 }
 
 // InspectRenderable is an alias for [Inspector].
-type InspectRenderable = Inspector
+type InspectRenderable = Inspector //nolint:revive // established public API name
 
 // InspectOption configures [NewInspector] and [Inspect].
-type InspectOption func(*InspectConfig)
+type InspectOption func(*InspectConfig) //nolint:revive // established public API name
 
-type InspectConfig struct {
+type InspectConfig struct { //nolint:revive // established public API name
 	title       any
 	help        bool
 	methods     bool
@@ -159,7 +159,7 @@ func NewInspector(obj any, opts ...InspectOption) *Inspector {
 
 // inspectTitleTruthy reports whether a title value is truthy in Python's
 // sense (nil, an empty string or an empty Text are falsy).
-func InspectTitleTruthy(title any) bool {
+func InspectTitleTruthy(title any) bool { //nolint:revive // established public API name
 	switch value := title.(type) {
 	case nil:
 		return false
@@ -239,7 +239,7 @@ func Inspect(obj any, opts ...InspectOption) {
 
 // inspectIsInspectFunction reports whether obj is the package-level Inspect
 // function itself (Python's `obj is inspect`).
-func InspectIsInspectFunction(obj any) bool {
+func InspectIsInspectFunction(obj any) bool { //nolint:revive // established public API name
 	if obj == nil {
 		return false
 	}
@@ -341,7 +341,7 @@ func InspectorMakeTitle(obj any, highlighter core.Highlighter) *core.Text {
 // inspectSignature returns the signature string for a callable or class,
 // including the trailing ":" used by Python's _get_signature. The second
 // result is false when obj has no signature (Python's TypeError case).
-func InspectSignature(obj any) (string, bool) {
+func InspectSignature(obj any) (string, bool) { //nolint:revive // established public API name
 	if obj == nil {
 		return "", false
 	}
@@ -405,7 +405,7 @@ func (i *Inspector) formattedDoc(obj any) (string, bool) {
 }
 
 // inspectFirstParagraph returns the first paragraph of a docstring.
-func InspectFirstParagraph(doc string) string {
+func InspectFirstParagraph(doc string) string { //nolint:revive // established public API name
 	paragraph, _, _ := strings.Cut(doc, "\n\n")
 	return paragraph
 }
@@ -413,7 +413,7 @@ func InspectFirstParagraph(doc string) string {
 // inspectCleanDoc cleans up indentation in a docstring like
 // inspect.cleandoc: tabs are expanded, the common leading whitespace of lines
 // after the first is removed and leading/trailing blank lines are stripped.
-func InspectCleanDoc(doc string) string {
+func InspectCleanDoc(doc string) string { //nolint:revive // established public API name
 	doc = strings.ReplaceAll(doc, "\t", "        ")
 	lines := strings.Split(doc, "\n")
 	// Find minimum indent of non-blank lines after the first.
@@ -450,7 +450,7 @@ func InspectCleanDoc(doc string) string {
 }
 
 // inspectTypeName returns a Python-like fully qualified name for a Go type.
-func InspectTypeName(t reflect.Type) string {
+func InspectTypeName(t reflect.Type) string { //nolint:revive // established public API name
 	if t == nil {
 		return "builtins.NoneType"
 	}
@@ -488,7 +488,7 @@ type inspectAttr struct {
 
 // inspectSafeCall runs fn and converts a panic into an error, mirroring the
 // exception capture of Inspect._render's safe_getattr.
-func InspectSafeCall(fn func() (any, error)) (value any, err error) {
+func InspectSafeCall(fn func() (any, error)) (value any, err error) { //nolint:revive // established public API name
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			if recoveredErr, ok := recovered.(error); ok {
@@ -516,47 +516,14 @@ func inspectCollectAttributes(obj any, sortAttributes bool) []inspectAttr {
 				add(name, value, nil)
 			}
 		}
-		var target reflect.Type
 		if typeValue, ok := obj.(reflect.Type); ok {
-			target = typeValue
+			target := typeValue
 			if target.Kind() == reflect.Pointer {
 				target = target.Elem()
 			}
 			InspectCollectTypeAttributes(target, reflect.Value{}, add)
-		} else {
-			rv := reflect.ValueOf(obj)
-			if rv.IsValid() {
-				target = rv.Type()
-				switch rv.Kind() {
-				case reflect.Struct:
-					inspectCollectStructFields(rv, add)
-					InspectCollectMethods(rv, add)
-				case reflect.Pointer:
-					if rv.Type().Elem().Kind() == reflect.Struct {
-						if rv.IsNil() {
-							for index := 0; index < rv.Type().Elem().NumField(); index++ {
-								field := rv.Type().Elem().Field(index)
-								if field.PkgPath == "" {
-									add(field.Name, nil, fmt.Errorf("invalid memory address or nil pointer dereference"))
-								}
-							}
-						} else {
-							inspectCollectStructFields(rv.Elem(), add)
-						}
-					}
-					InspectCollectMethods(rv, add)
-				case reflect.Map:
-					if rv.Type().Key().Kind() == reflect.String {
-						iter := rv.MapRange()
-						for iter.Next() {
-							add(iter.Key().String(), iter.Value().Interface(), nil)
-						}
-					}
-					InspectCollectMethods(rv, add)
-				default:
-					InspectCollectMethods(rv, add)
-				}
-			}
+		} else if rv := reflect.ValueOf(obj); rv.IsValid() {
+			inspectCollectReflectedAttributes(rv, add)
 		}
 	}
 
@@ -564,22 +531,70 @@ func inspectCollectAttributes(obj any, sortAttributes bool) []inspectAttr {
 	for _, attr := range attrs {
 		result = append(result, attr)
 	}
-	if sortAttributes {
-		sortpkg.SliceStable(result, func(a, b int) bool {
-			left, right := result[a], result[b]
-			if left.callable != right.callable {
-				return !left.callable
-			}
-			return strings.ToLower(strings.Trim(left.name, "_")) < strings.ToLower(strings.Trim(right.name, "_"))
-		})
-	} else {
-		sortpkg.SliceStable(result, func(a, b int) bool { return result[a].name < result[b].name })
-	}
+	inspectSortAttributes(result, sortAttributes)
 	return result
 }
 
+// inspectCollectReflectedAttributes adds the attributes discovered from a
+// reflection value.
+func inspectCollectReflectedAttributes(rv reflect.Value, add func(string, any, error)) {
+	switch rv.Kind() {
+	case reflect.Struct:
+		inspectCollectStructFields(rv, add)
+	case reflect.Pointer:
+		if rv.Type().Elem().Kind() == reflect.Struct {
+			if rv.IsNil() {
+				inspectCollectNilPointerFields(rv.Type().Elem(), add)
+			} else {
+				inspectCollectStructFields(rv.Elem(), add)
+			}
+		}
+	case reflect.Map:
+		if rv.Type().Key().Kind() == reflect.String {
+			iter := rv.MapRange()
+			for iter.Next() {
+				add(iter.Key().String(), iter.Value().Interface(), nil)
+			}
+		}
+	}
+	InspectCollectMethods(rv, add)
+}
+
+// inspectCollectNilPointerFields adds the exported fields of a struct as
+// failed attributes, as reading them from a nil pointer would panic.
+func inspectCollectNilPointerFields(t reflect.Type, add func(string, any, error)) {
+	for index := 0; index < t.NumField(); index++ {
+		field := t.Field(index)
+		if field.PkgPath == "" {
+			add(field.Name, nil, fmt.Errorf("invalid memory address or nil pointer dereference"))
+		}
+	}
+}
+
+// inspectSortAttributes sorts attributes by name, or with callables first when
+// sortAttributes is true.
+func inspectSortAttributes(attrs []inspectAttr, sortAttributes bool) {
+	if sortAttributes {
+		inspectSortCallableFirst(attrs)
+		return
+	}
+	sortpkg.SliceStable(attrs, func(a, b int) bool { return attrs[a].name < attrs[b].name })
+}
+
+// inspectSortCallableFirst sorts callables first, comparing lowercased names
+// with leading and trailing underscores ignored.
+func inspectSortCallableFirst(attrs []inspectAttr) {
+	sortpkg.SliceStable(attrs, func(a, b int) bool {
+		left, right := attrs[a], attrs[b]
+		if left.callable != right.callable {
+			return !left.callable
+		}
+		return strings.ToLower(strings.Trim(left.name, "_")) < strings.ToLower(strings.Trim(right.name, "_"))
+	})
+}
+
 // inspectCollectTypeAttributes adds the fields and methods of a type.
-func InspectCollectTypeAttributes(t reflect.Type, receiver reflect.Value, add func(string, any, error)) {
+func InspectCollectTypeAttributes(t reflect.Type, receiver reflect.Value, add func(string, any, error)) { //nolint:revive // established public API name
 	if t.Kind() == reflect.Struct {
 		for index := 0; index < t.NumField(); index++ {
 			field := t.Field(index)
@@ -647,16 +662,17 @@ func inspectCollectStructFields(rv reflect.Value, add func(string, any, error)) 
 
 // inspectCollectMethods adds the exported methods of a value (including
 // pointer-receiver methods when a copy can be made).
-func InspectCollectMethods(rv reflect.Value, add func(string, any, error)) {
+func InspectCollectMethods(rv reflect.Value, add func(string, any, error)) { //nolint:revive // established public API name
 	t := rv.Type()
 	var methodReceiver reflect.Value
-	if rv.Kind() == reflect.Pointer {
+	switch {
+	case rv.Kind() == reflect.Pointer:
 		methodReceiver = rv
-	} else if rv.CanInterface() {
+	case rv.CanInterface():
 		ptr := reflect.New(t)
 		ptr.Elem().Set(rv)
 		methodReceiver = ptr
-	} else {
+	default:
 		return
 	}
 	for index := 0; index < methodReceiver.NumMethod(); index++ {
@@ -672,10 +688,32 @@ func InspectCollectMethods(rv reflect.Value, add func(string, any, error)) {
 // Inspect._render.
 func (i *Inspector) render() []geometry.RenderableType {
 	obj := i.Obj
-	renderables := make([]geometry.RenderableType, 0)
-
 	attrs := inspectCollectAttributes(obj, false)
-	totalItems := len(attrs)
+	filtered := i.filterAttributes(attrs)
+	notShownCount := len(attrs) - len(filtered)
+	if i.Sort {
+		inspectSortCallableFirst(filtered)
+	}
+
+	grid := table.NewTableGrid(table.WithTablePadding([2]int{0, 1}))
+	grid.AddColumn("", table.WithColumnJustify(geometry.JustifyRight))
+
+	renderables := make([]geometry.RenderableType, 0)
+	renderables = append(renderables, i.renderSignature(obj)...)
+	renderables = append(renderables, i.renderDocs(obj)...)
+	renderables = append(renderables, i.renderValue(obj)...)
+	i.renderAttributeRows(grid, filtered)
+
+	if grid.RowCount() > 0 {
+		renderables = append(renderables, grid)
+	} else if notShownCount > 0 {
+		renderables = append(renderables, inspectNotShownMessage(notShownCount))
+	}
+	return renderables
+}
+
+// filterAttributes applies the Dunder and Private visibility filters.
+func (i *Inspector) filterAttributes(attrs []inspectAttr) []inspectAttr {
 	filtered := make([]inspectAttr, 0, len(attrs))
 	for _, attr := range attrs {
 		if !i.Dunder && strings.HasPrefix(attr.name, "__") {
@@ -686,46 +724,53 @@ func (i *Inspector) render() []geometry.RenderableType {
 		}
 		filtered = append(filtered, attr)
 	}
-	notShownCount := totalItems - len(filtered)
-	if i.Sort {
-		sortpkg.SliceStable(filtered, func(a, b int) bool {
-			left, right := filtered[a], filtered[b]
-			if left.callable != right.callable {
-				return !left.callable
-			}
-			return strings.ToLower(strings.Trim(left.name, "_")) < strings.ToLower(strings.Trim(right.name, "_"))
-		})
+	return filtered
+}
+
+// renderSignature returns the formatted signature of a callable object.
+func (i *Inspector) renderSignature(obj any) []geometry.RenderableType {
+	if !inspectIsCallable(obj) {
+		return nil
 	}
-
-	grid := table.NewTableGrid(table.WithTablePadding([2]int{0, 1}))
-	grid.AddColumn("", table.WithColumnJustify(geometry.JustifyRight))
-
-	if inspectIsCallable(obj) {
-		if signature := i.GetSignature("", obj); signature != nil {
-			renderables = append(renderables, signature, "")
-		}
+	signature := i.GetSignature("", obj)
+	if signature == nil {
+		return nil
 	}
+	return []geometry.RenderableType{signature, ""}
+}
 
-	if i.Docs {
-		if doc, ok := i.formattedDoc(obj); ok {
-			docText := core.NewText(doc, core.WithTextStyle("inspect.help"))
-			renderables = append(renderables, i.highlightText(docText), "")
-		}
+// renderDocs returns the formatted documentation of obj.
+func (i *Inspector) renderDocs(obj any) []geometry.RenderableType {
+	if !i.Docs {
+		return nil
 	}
-
-	if i.Value && !inspectIsClass(obj) && !inspectIsCallable(obj) {
-		valuePanel := panel.NewPanel(
-			pretty.NewPretty(obj,
-				pretty.WithPrettyIndentGuides(true),
-				pretty.WithPrettyMaxLength(10),
-				pretty.WithPrettyMaxString(60),
-			),
-			panel.WithPanelBorderStyle("inspect.value.border"),
-		)
-		renderables = append(renderables, valuePanel, "")
+	doc, ok := i.formattedDoc(obj)
+	if !ok {
+		return nil
 	}
+	docText := core.NewText(doc, core.WithTextStyle("inspect.help"))
+	return []geometry.RenderableType{i.highlightText(docText), ""}
+}
 
-	for _, attr := range filtered {
+// renderValue pretty prints the value of a non-callable object.
+func (i *Inspector) renderValue(obj any) []geometry.RenderableType {
+	if !i.Value || inspectIsClass(obj) || inspectIsCallable(obj) {
+		return nil
+	}
+	valuePanel := panel.NewPanel(
+		pretty.NewPretty(obj,
+			pretty.WithPrettyIndentGuides(true),
+			pretty.WithPrettyMaxLength(10),
+			pretty.WithPrettyMaxString(60),
+		),
+		panel.WithPanelBorderStyle("inspect.value.border"),
+	)
+	return []geometry.RenderableType{valuePanel, ""}
+}
+
+// renderAttributeRows adds one row per visible attribute to grid.
+func (i *Inspector) renderAttributeRows(grid *table.Table, attrs []inspectAttr) {
+	for _, attr := range attrs {
 		keyStyle := "inspect.attr"
 		if strings.HasPrefix(attr.name, "__") {
 			keyStyle = "inspect.attr.dunder"
@@ -740,52 +785,69 @@ func (i *Inspector) render() []geometry.RenderableType {
 			grid.AddRow(warning, i.highlightString(InspectErrorRepr(attr.err)))
 			continue
 		}
-		if attr.callable {
-			if !i.Methods {
-				continue
-			}
-			signatureText := i.GetSignature(attr.name, attr.value)
-			if signatureText == nil {
-				grid.AddRow(keyText, pretty.NewPretty(attr.value, pretty.WithPrettyHighlighter(i.inspectorHighlighter())))
-			} else {
-				if i.Docs {
-					if docs, ok := i.formattedDoc(attr.value); ok {
-						if strings.Contains(docs, "\n") {
-							signatureText.Append("\n")
-						} else {
-							signatureText.Append(" ")
-						}
-						doc := i.highlightString(docs)
-						doc.Stylize("inspect.doc")
-						signatureText.Append(doc)
-					}
-				}
-				grid.AddRow(keyText, signatureText)
-			}
-		} else {
-			grid.AddRow(keyText, pretty.NewPretty(attr.value, pretty.WithPrettyHighlighter(i.inspectorHighlighter())))
-		}
+		i.renderAttributeValue(grid, keyText, attr)
 	}
+}
 
-	if grid.RowCount() > 0 {
-		renderables = append(renderables, grid)
-	} else if notShownCount > 0 {
-		message := fmt.Sprintf(
-			"[b cyan]%d[/][i] attribute(s) not shown.[/i] Run [b][magenta]inspect[/]([not b]inspect[/])[/b] for options.",
-			notShownCount,
-		)
-		text, err := core.TextFromMarkup(message)
-		if err != nil {
-			text = core.NewText(message)
-		}
-		renderables = append(renderables, text)
+// renderAttributeValue adds the value cell of a single attribute row.
+func (i *Inspector) renderAttributeValue(grid *table.Table, keyText *core.Text, attr inspectAttr) {
+	if !attr.callable {
+		grid.AddRow(keyText, i.prettyValue(attr.value))
+		return
 	}
-	return renderables
+	if !i.Methods {
+		return
+	}
+	signatureText := i.GetSignature(attr.name, attr.value)
+	if signatureText == nil {
+		grid.AddRow(keyText, i.prettyValue(attr.value))
+		return
+	}
+	if i.Docs {
+		i.appendSignatureDocs(signatureText, attr.value)
+	}
+	grid.AddRow(keyText, signatureText)
+}
+
+// prettyValue creates a Pretty renderable for value using the inspector's
+// highlighter.
+func (i *Inspector) prettyValue(value any) *pretty.Pretty {
+	return pretty.NewPretty(value, pretty.WithPrettyHighlighter(i.inspectorHighlighter()))
+}
+
+// appendSignatureDocs appends the documentation of a callable to its
+// signature.
+func (i *Inspector) appendSignatureDocs(signatureText *core.Text, value any) {
+	docs, ok := i.formattedDoc(value)
+	if !ok {
+		return
+	}
+	if strings.Contains(docs, "\n") {
+		signatureText.Append("\n")
+	} else {
+		signatureText.Append(" ")
+	}
+	doc := i.highlightString(docs)
+	doc.Stylize("inspect.doc")
+	signatureText.Append(doc)
+}
+
+// inspectNotShownMessage returns the message shown when attributes were hidden.
+func inspectNotShownMessage(notShownCount int) *core.Text {
+	message := fmt.Sprintf(
+		"[b cyan]%d[/][i] attribute(s) not shown.[/i] Run [b][magenta]inspect[/]([not b]inspect[/])[/b] for options.",
+		notShownCount,
+	)
+	text, err := core.TextFromMarkup(message)
+	if err != nil {
+		text = core.NewText(message)
+	}
+	return text
 }
 
 // inspectErrorRepr formats an error for display, approximating Python's
 // repr(exception).
-func InspectErrorRepr(err error) string {
+func InspectErrorRepr(err error) string { //nolint:revive // established public API name
 	if repr, ok := err.(interface{ Repr() string }); ok {
 		return repr.Repr()
 	}

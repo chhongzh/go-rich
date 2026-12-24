@@ -11,7 +11,7 @@ import (
 // In Python, Edge has defaults size=None, ratio=1, minimum_size=1. Go's zero
 // values are used for those defaults: a nil Size means "yet to be determined",
 // Ratio 0 means 1 and MinimumSize 0 means 1.
-type RatioEdge struct {
+type RatioEdge struct { //nolint:revive // established public API name
 	// Size is the fixed size of the edge, or nil for yet to be determined.
 	Size *int
 	// Ratio is the fraction of remaining space to allocate (default 1).
@@ -42,7 +42,7 @@ func (e RatioEdge) minimumSize() int {
 // edges with a minimum size of 20 each and total is 30 then the returned list
 // will be greater than total. In practice, this would mean that a Layout object
 // would clip the rows that would overflow the screen height.
-func RatioResolve(total int, edges []RatioEdge) []int {
+func RatioResolve(total int, edges []RatioEdge) []int { //nolint:revive // established public API name
 	// Size of edge or nil for yet to be determined.
 	sizes := make([]*int, len(edges))
 	for index, edge := range edges {
@@ -155,7 +155,7 @@ func floorDivMod(num, den *big.Int) (quotient, mod *big.Int) {
 // ratios is a list of integer ratios, maximums a list of maximum values for
 // each slot and values a list of values. Every element of result is
 // value - distributed, where distributed is the share of total.
-func RatioReduce(total int, ratios []int, maximums []int, values []int) []int {
+func RatioReduce(total int, ratios []int, maximums []int, values []int) []int { //nolint:revive // established public API name
 	count := len(ratios)
 	if len(maximums) < count {
 		count = len(maximums)
@@ -204,7 +204,7 @@ func RatioReduce(total int, ratios []int, maximums []int, values []int) []int {
 // ratios is a list of integer ratios and minimums an optional list of minimum
 // values for each slot (either omitted, nil, or passed as a slice). The result
 // is guaranteed to sum to total.
-func RatioDistribute(total int, ratios []int, minimums ...[]int) []int {
+func RatioDistribute(total int, ratios []int, minimums ...[]int) []int { //nolint:revive // established public API name
 	hasMinimums := len(minimums) > 0 && minimums[0] != nil
 	var mins []int
 	if hasMinimums {

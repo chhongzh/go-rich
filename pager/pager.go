@@ -1,6 +1,7 @@
 package pager
 
 import (
+	"context"
 	"io"
 	"os"
 	"os/exec"
@@ -17,7 +18,7 @@ type Pager interface {
 }
 
 // PagerFunc adapts a function to the [Pager] interface.
-type PagerFunc func(content string)
+type PagerFunc func(content string) //nolint:revive // established public API name
 
 // Show calls f(content).
 func (f PagerFunc) Show(content string) {
@@ -83,7 +84,7 @@ func (p *SystemPager) Show(content string) {
 		_, _ = io.WriteString(output, content)
 		return
 	}
-	cmd := exec.Command(command[0], command[1:]...)
+	cmd := exec.CommandContext(context.Background(), command[0], command[1:]...)
 	cmd.Stdin = strings.NewReader(content)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
@@ -110,7 +111,7 @@ func (p *SystemPager) Show(content string) {
 //	ctx.Enter()
 //	defer ctx.Exit()
 //	console.Print("lots of output")
-type PagerContext struct {
+type PagerContext struct { //nolint:revive // established public API name
 	// Console is the console whose buffered output is paged.
 	Console core.Console
 	// Pager is the pager used to display content. When nil, a SystemPager is

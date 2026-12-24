@@ -94,13 +94,6 @@ const ConsoleSVGFormat = `<svg class="rich-terminal" viewBox="0 0 {width} {heigh
 </svg>
 `
 
-// Names used by the SVG exporter. They mirror the private module constants of
-// rich._export_format (_SVG_FONT_FAMILY and _SVG_CLASSES_PREFIX).
-const (
-	svgFontFamily    = "Rich Fira Code"
-	svgClassesPrefix = "rich-svg"
-)
-
 // FormatExportTemplate renders a Python str.format template with named
 // fields, mirroring the subset of str.format used by the export formats.
 //
@@ -291,7 +284,7 @@ func applyExportFormatSpec(text string, value any, spec string) string {
 		padding := width - len([]rune(text))
 		switch align {
 		case '<':
-			text = text + strings.Repeat(string(fill), padding)
+			text += strings.Repeat(string(fill), padding)
 		case '>':
 			text = strings.Repeat(string(fill), padding) + text
 		case '^':
@@ -300,7 +293,7 @@ func applyExportFormatSpec(text string, value any, spec string) string {
 			text = strings.Repeat(string(fill), left) + text + strings.Repeat(string(fill), right)
 		default:
 			if isString {
-				text = text + strings.Repeat(string(fill), padding)
+				text += strings.Repeat(string(fill), padding)
 			}
 		}
 	}

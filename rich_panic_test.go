@@ -57,7 +57,7 @@ func richPanicDivideByZero() {
 //go:noinline
 func richPanicNilDeref() int {
 	var pointer *int
-	return *pointer
+	return *pointer //nolint:govet // intentionally dereferences nil to trigger the runtime panic under test.
 }
 
 //go:noinline

@@ -63,75 +63,6 @@ const syntaxTestCode = `def loop_first_last(values: Iterable[T]) -> Iterable[Tup
         previous_value = value
     yield first, True, previous_value`
 
-const markdownTestDocument = `Heading
-=======
-
-Sub-heading
------------
-
-### Heading
-
-#### H4 Heading
-
-##### H5 Heading
-
-###### H6 Heading
-
-
-Paragraphs are separated
-by a blank line.
-
-Two spaces at the end of a line
-produces a line break.
-
-Text attributes _italic_,
-**bold**, ` + "`monospace`" + `.
-
-Horizontal rule:
-
----
-
-Bullet list:
-
-  * apples
-  * oranges
-  * pears
-
-Numbered list:
-
-  1. lather
-  2. rinse
-  3. repeat
-
-An [example](http://example.com).
-
-> Markdown uses email-style > characters for blockquoting.
->
-> Lorem ipsum
-
-![progress](https://github.com/textualize/rich/raw/master/imgs/progress.gif)
-
-
-` + "```" + `
-a=1
-` + "```" + `
-
-` + "```python" + `
-import this
-` + "```" + `
-
-` + "```somelang" + `
-foobar
-` + "```" + `
-
-    import this
-
-
-1. List item
-
-       Code block
-`
-
 func syntaxTestIntPtr(value int) *int { return &value }
 
 func syntaxTestStrPtr(value string) *string { return &value }
@@ -452,12 +383,13 @@ func markdownTestDumpToken(builder *strings.Builder, token *MarkdownToken, depth
 	}
 	mapText := "none"
 	if token.Map != nil {
-		if len(token.Map) >= 2 {
-			mapText = fmt.Sprintf("%d-%d", token.Map[0], token.Map[1])
-		} else if len(token.Map) == 1 {
-			mapText = fmt.Sprintf("%d", token.Map[0])
-		} else {
+		switch len(token.Map) {
+		case 0:
 			mapText = ""
+		case 1:
+			mapText = fmt.Sprintf("%d", token.Map[0])
+		default:
+			mapText = fmt.Sprintf("%d-%d", token.Map[0], token.Map[1])
 		}
 	}
 	hidden := "false"
@@ -1818,8 +1750,8 @@ var syntaxLexerCases = []syntaxLexerCase{
 			"\x00Token.Name\x00flag\x00Token.Text.Whitespace\x00 \x00Token.Operator\x00=\x00Token.Text.Whitespace\x00 \x00Token.Keyword.Constant\x00true\x00Token.Text.Whitespace\x00\n" +
 			"\x00Token.Name\x00inline\x00Token.Text.Whitespace\x00 \x00Token.Operator\x00=\x00Token.Text.Whitespace\x00 \x00Token.Punctuation\x00{\x00Token.Text.Whitespace\x00 \x00Token.Name\x00a" +
 			"\x00Token.Text.Whitespace\x00 \x00Token.Punctuation\x00=\x00Token.Text.Whitespace\x00 \x00Token.Literal.Number.Integer\x001\x00Token.Punctuation\x00,\x00Token.Text.Whitespac" +
-			"e\x00 \x00Token.Name\x00b\x00Token.Text.Whitespace\x00 \x00Token.Punctuation\x00=\x00Token.Text.Whitespace\x00 \x00Token.Literal.String.Double\x00\"\x00Token.Literal.String.Doubt" +
-			"le\x00x\x00Token.Literal.String.Double\x00\"\x00Token.Text.Whitespace\x00 \x00Token.Punctuation\x00}\x00Token.Text.Whitespace\x00\n" +
+			"e\x00 \x00Token.Name\x00b\x00Token.Text.Whitespace\x00 \x00Token.Punctuation\x00=\x00Token.Text.Whitespace\x00 \x00Token.Literal.String.Double\x00\"\x00Token.Literal.String.Double" +
+			"\x00x\x00Token.Literal.String.Double\x00\"\x00Token.Text.Whitespace\x00 \x00Token.Punctuation\x00}\x00Token.Text.Whitespace\x00\n" +
 			"\x00Token.Keyword\x00[[\x00Token.Keyword\x00products\x00Token.Keyword\x00]]\x00Token.Text.Whitespace\x00\n",
 	},
 	{
@@ -6265,7 +6197,7 @@ func TestMarkdownUtilityHelpers(t *testing.T) {
 			t.Errorf("mdIsWhiteSpaceRune(%q) = %v, want %v", r, got, want)
 		}
 	}
-	if !mdIsMdAsciiPunct('*') || mdIsMdAsciiPunct('a') || mdIsMdAsciiPunct('\u00e9') {
+	if !mdIsMdASCIIPunct('*') || mdIsMdASCIIPunct('a') || mdIsMdASCIIPunct('\u00e9') {
 		t.Errorf("mdIsMdAsciiPunct results are wrong")
 	}
 	if !mdIsPunctRune('!') || !mdIsPunctRune('$') || mdIsPunctRune('a') {
@@ -6536,11 +6468,12 @@ func TestSyntaxFromPathUTF16Surrogates(t *testing.T) {
 // deterministic configuration: truecolor, no environment variables and no
 // legacy Windows quirks.
 func syntaxMarkdownTestConsole(w io.Writer, opts ...consolepkg.ConsoleOption) core.Console {
-	base := []consolepkg.ConsoleOption{
+	base := make([]consolepkg.ConsoleOption, 0, 4+len(opts))
+	base = append(base,
 		consolepkg.WithFile(w),
 		consolepkg.WithColorSystem("truecolor"),
 		consolepkg.WithEnviron(map[string]string{}),
 		consolepkg.WithLegacyWindows(false),
-	}
+	)
 	return consolepkg.NewConsole(append(base, opts...)...)
 }

@@ -479,9 +479,7 @@ func TestHighlighterExportedPatterns(t *testing.T) {
 	if _, err := regexp.Compile(core.JSONCombinedPattern); err != nil {
 		t.Errorf("JSONCombinedPattern does not compile: %v", err)
 	}
-	if _, err := regexp.Compile(core.JSONStrPattern); err != nil {
-		t.Errorf("JSONStrPattern does not compile: %v", err)
-	}
+	_ = regexp.MustCompile(core.JSONStrPattern)
 	if len(core.ReprHighlights) != 4 {
 		t.Errorf("expected 4 ReprHighlights, got %d", len(core.ReprHighlights))
 	}

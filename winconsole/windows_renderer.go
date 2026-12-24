@@ -1,6 +1,8 @@
 package winconsole
 
 import (
+	"math"
+
 	"github.com/chhongzh/go-rich/core"
 	stylepkg "github.com/chhongzh/go-rich/style"
 )
@@ -72,6 +74,9 @@ func LegacyWindowsRender(buffer []core.Segment, term WindowsTerminal) {
 				}
 			case core.ControlTypeSetWindowTitle:
 				term.SetTitle(LegacyWindowsStringParam(controlCode, 0))
+			case core.ControlTypeBell, core.ControlTypeClear,
+				core.ControlTypeEnableAltScreen, core.ControlTypeDisableAltScreen:
+				// No legacy Windows console equivalent; Python ignores these too.
 			}
 		}
 	}
@@ -103,7 +108,10 @@ func LegacyWindowsIntParam(code core.ControlCode, index int) int {
 	case uint32:
 		return int(value)
 	case uint64:
-		return int(value)
+		if value > math.MaxInt {
+			return math.MaxInt
+		}
+		return int(value) //nolint:gosec // value is bounded by math.MaxInt above
 	case float64:
 		return int(value)
 	case float32:

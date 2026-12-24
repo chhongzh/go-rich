@@ -7,7 +7,7 @@ import (
 // ColorTriplet is the red, green, and blue components of a color.
 //
 // It is the Go equivalent of rich.color_triplet.ColorTriplet.
-type ColorTriplet struct {
+type ColorTriplet struct { //nolint:revive // exported name is part of the established public API
 	Red   uint8 // Red component in the 0 to 255 range.
 	Green uint8 // Green component in the 0 to 255 range.
 	Blue  uint8 // Blue component in the 0 to 255 range.

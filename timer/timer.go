@@ -113,7 +113,7 @@ func (t *Timer) StopAndPrint() time.Duration {
 
 // TimerRun runs fn and prints the elapsed time exactly like Python's
 // `with timer(subject): fn()` block. It returns the elapsed duration.
-func TimerRun(subject string, fn func()) time.Duration {
+func TimerRun(subject string, fn func()) time.Duration { //nolint:revive // exported name is part of the established public API
 	timer := NewTimer(subject)
 	defer func() {
 		// Print even if fn panics, mirroring the context manager's __exit__.
@@ -126,7 +126,7 @@ func TimerRun(subject string, fn func()) time.Duration {
 // TimerFunc returns a function which, when called, stops the timer started
 // now, prints the elapsed time and returns the elapsed duration. It is a
 // closure-based alternative to [NewTimer] / [Timer.StopAndPrint].
-func TimerFunc(subject ...string) func() time.Duration {
+func TimerFunc(subject ...string) func() time.Duration { //nolint:revive // exported name is part of the established public API
 	timer := NewTimer(subject...)
 	return func() time.Duration {
 		return timer.StopAndPrint()

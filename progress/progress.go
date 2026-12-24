@@ -30,6 +30,8 @@ type TaskID int
 
 // ProgressSample is a sample of progress for a given time. It mirrors
 // rich.progress.ProgressSample.
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressSample struct {
 	// Timestamp is the timestamp of the sample, in seconds.
 	Timestamp float64
@@ -589,139 +591,164 @@ func taskFieldRepr(value taskFieldValue) string {
 	return taskFieldString(value)
 }
 
-// formatTaskFieldValue formats a field value with a Python format spec.
-func formatTaskFieldValue(value taskFieldValue, spec string) string {
-	if spec == "" {
-		return taskFieldString(value)
-	}
-	// Parse the format spec: [[fill]align][sign][#][0][width][,][.precision][type]
+// taskFormatSpec holds a parsed Python format specification.
+type taskFormatSpec struct {
+	fill       byte
+	align      byte
+	sign       byte
+	zeroPad    bool
+	width      int
+	grouping   bool
+	precision  int
+	conversion byte
+}
+
+// parseTaskFormatSpec parses
+// [[fill]align][sign][#][0][width][,][.precision][type].
+func parseTaskFormatSpec(spec string) taskFormatSpec {
+	parsed := taskFormatSpec{fill: ' ', precision: -1}
 	rest := spec
-	fill := byte(' ')
-	align := byte(0)
-	if len(rest) >= 2 && (rest[1] == '<' || rest[1] == '>' || rest[1] == '^' || rest[1] == '=') {
-		fill = rest[0]
-		align = rest[1]
+	if len(rest) >= 2 && strings.IndexByte("<>^=", rest[1]) >= 0 {
+		parsed.fill = rest[0]
+		parsed.align = rest[1]
 		rest = rest[2:]
-	} else if len(rest) >= 1 && (rest[0] == '<' || rest[0] == '>' || rest[0] == '^' || rest[0] == '=') {
-		align = rest[0]
+	} else if len(rest) >= 1 && strings.IndexByte("<>^=", rest[0]) >= 0 {
+		parsed.align = rest[0]
 		rest = rest[1:]
 	}
-	sign := byte(0)
-	if len(rest) > 0 && (rest[0] == '+' || rest[0] == '-' || rest[0] == ' ') {
-		sign = rest[0]
+	if len(rest) > 0 && strings.IndexByte("+- ", rest[0]) >= 0 {
+		parsed.sign = rest[0]
 		rest = rest[1:]
 	}
 	if len(rest) > 0 && rest[0] == '#' {
 		rest = rest[1:]
 	}
-	zeroPad := false
 	if len(rest) > 0 && rest[0] == '0' {
-		zeroPad = true
+		parsed.zeroPad = true
 		rest = rest[1:]
 	}
-	width := 0
-	for len(rest) > 0 && rest[0] >= '0' && rest[0] <= '9' {
-		width = width*10 + int(rest[0]-'0')
-		rest = rest[1:]
-	}
-	grouping := false
+	parsed.width, rest = taskFormatReadInt(rest)
 	if len(rest) > 0 && rest[0] == ',' {
-		grouping = true
+		parsed.grouping = true
 		rest = rest[1:]
 	}
-	precision := -1
 	if len(rest) > 0 && rest[0] == '.' {
 		rest = rest[1:]
-		precision = 0
-		for len(rest) > 0 && rest[0] >= '0' && rest[0] <= '9' {
-			precision = precision*10 + int(rest[0]-'0')
-			rest = rest[1:]
-		}
+		parsed.precision, rest = taskFormatReadInt(rest)
 	}
-	conversion := byte(0)
 	if len(rest) > 0 {
-		conversion = rest[0]
+		parsed.conversion = rest[0]
 	}
+	return parsed
+}
 
-	numeric := value.kind == 3 || value.kind == 4 || (value.kind == 2 && conversion != 0)
-	var formatted string
-	switch conversion {
-	case 'f', 'F':
-		digits := 6
-		if precision >= 0 {
-			digits = precision
-		}
-		formatted = formatTaskFloat(taskFieldFloat(value), digits, grouping)
-		if conversion == 'F' {
-			formatted = strings.ToUpper(formatted)
-		}
-	case 'e', 'E':
-		digits := 6
-		if precision >= 0 {
-			digits = precision
-		}
-		formatted = strconv.FormatFloat(taskFieldFloat(value), 'e', digits, 64)
-		if conversion == 'E' {
-			formatted = strings.ToUpper(formatted)
-		}
-	case 'g', 'G':
-		digits := 6
-		if precision >= 0 {
-			digits = precision
-		}
-		formatted = strconv.FormatFloat(taskFieldFloat(value), 'g', digits, 64)
-		if conversion == 'G' {
-			formatted = strings.ToUpper(formatted)
-		}
-	case '%':
-		digits := 6
-		if precision >= 0 {
-			digits = precision
-		}
-		formatted = formatTaskFloat(taskFieldFloat(value)*100, digits, grouping) + "%"
-	case 'd':
-		formatted = taskFieldIntString(value, 10, grouping)
-	case 'b':
-		formatted = strconv.FormatInt(taskFieldInt(value), 2)
-	case 'o':
-		formatted = strconv.FormatInt(taskFieldInt(value), 8)
-	case 'x':
-		formatted = strconv.FormatInt(taskFieldInt(value), 16)
-	case 'X':
-		formatted = strings.ToUpper(strconv.FormatInt(taskFieldInt(value), 16))
-	case 's', 0:
-		if conversion == 0 && (value.kind == 3 || value.kind == 4) {
-			formatted = taskFieldString(value)
-			if grouping {
-				formatted = formatTaskGrouping(formatted)
-			}
-		} else {
-			formatted = taskFieldString(value)
-			if precision >= 0 {
-				runes := []rune(formatted)
-				if len(runes) > precision {
-					formatted = string(runes[:precision])
-				}
-			}
-		}
-	default:
-		formatted = taskFieldString(value)
+// taskFormatReadInt reads a decimal integer prefix from s.
+func taskFormatReadInt(s string) (int, string) {
+	value := 0
+	for len(s) > 0 && s[0] >= '0' && s[0] <= '9' {
+		value = value*10 + int(s[0]-'0')
+		s = s[1:]
 	}
+	return value, s
+}
 
-	if sign == '+' && numeric && !strings.HasPrefix(formatted, "-") {
+// taskFormatDigits returns the precision, or Python's default of 6.
+func taskFormatDigits(precision int) int {
+	if precision >= 0 {
+		return precision
+	}
+	return 6
+}
+
+// formatTaskFieldValue formats a field value with a Python format spec.
+func formatTaskFieldValue(value taskFieldValue, spec string) string {
+	if spec == "" {
+		return taskFieldString(value)
+	}
+	format := parseTaskFormatSpec(spec)
+	numeric := value.kind == 3 || value.kind == 4 || (value.kind == 2 && format.conversion != 0)
+	formatted := formatTaskConversion(value, format)
+	if format.sign == '+' && numeric && !strings.HasPrefix(formatted, "-") {
 		formatted = "+" + formatted
-	} else if sign == ' ' && numeric && !strings.HasPrefix(formatted, "-") {
+	} else if format.sign == ' ' && numeric && !strings.HasPrefix(formatted, "-") {
 		formatted = " " + formatted
 	}
+	return taskFormatPad(formatted, format, numeric)
+}
 
-	if width <= 0 {
+// formatTaskConversion formats value according to the conversion type.
+func formatTaskConversion(value taskFieldValue, spec taskFormatSpec) string {
+	switch spec.conversion {
+	case 'f', 'F':
+		formatted := formatTaskFloat(taskFieldFloat(value), taskFormatDigits(spec.precision), spec.grouping)
+		if spec.conversion == 'F' {
+			return strings.ToUpper(formatted)
+		}
+		return formatted
+	case 'e', 'E':
+		formatted := strconv.FormatFloat(taskFieldFloat(value), 'e', taskFormatDigits(spec.precision), 64)
+		if spec.conversion == 'E' {
+			return strings.ToUpper(formatted)
+		}
+		return formatted
+	case 'g', 'G':
+		formatted := strconv.FormatFloat(taskFieldFloat(value), 'g', taskFormatDigits(spec.precision), 64)
+		if spec.conversion == 'G' {
+			return strings.ToUpper(formatted)
+		}
+		return formatted
+	case '%':
+		return formatTaskFloat(taskFieldFloat(value)*100, taskFormatDigits(spec.precision), spec.grouping) + "%"
+	case 'd':
+		return taskFieldIntString(value, 10, spec.grouping)
+	case 'b':
+		return strconv.FormatInt(taskFieldInt(value), 2)
+	case 'o':
+		return strconv.FormatInt(taskFieldInt(value), 8)
+	case 'x':
+		return strconv.FormatInt(taskFieldInt(value), 16)
+	case 'X':
+		return strings.ToUpper(strconv.FormatInt(taskFieldInt(value), 16))
+	case 's':
+		return formatTaskStringConversion(value, spec.precision)
+	case 0:
+		if value.kind == 3 || value.kind == 4 {
+			formatted := taskFieldString(value)
+			if spec.grouping {
+				formatted = formatTaskGrouping(formatted)
+			}
+			return formatted
+		}
+		return formatTaskStringConversion(value, spec.precision)
+	default:
+		return taskFieldString(value)
+	}
+}
+
+// formatTaskStringConversion formats value as a string, truncating to
+// precision when given.
+func formatTaskStringConversion(value taskFieldValue, precision int) string {
+	formatted := taskFieldString(value)
+	if precision >= 0 {
+		runes := []rune(formatted)
+		if len(runes) > precision {
+			formatted = string(runes[:precision])
+		}
+	}
+	return formatted
+}
+
+// taskFormatPad pads a formatted value to the requested width.
+func taskFormatPad(formatted string, spec taskFormatSpec, numeric bool) string {
+	if spec.width <= 0 {
 		return formatted
 	}
 	length := len([]rune(formatted))
-	if length >= width {
+	if length >= spec.width {
 		return formatted
 	}
-	padCount := width - length
+	padCount := spec.width - length
+	align := spec.align
 	if align == 0 {
 		if numeric {
 			align = '>'
@@ -729,7 +756,8 @@ func formatTaskFieldValue(value taskFieldValue, spec string) string {
 			align = '<'
 		}
 	}
-	if zeroPad && numeric && (align == '>' || align == '=') {
+	fill := spec.fill
+	if spec.zeroPad && numeric && (align == '>' || align == '=') {
 		fill = '0'
 	}
 	switch align {
@@ -843,6 +871,8 @@ func (t *Task) Repr() string {
 
 // ProgressColumn is a widget used in a progress display. It mirrors
 // rich.progress.ProgressColumn.
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressColumn interface {
 	// Render returns a renderable for the given task.
 	Render(task *Task) geometry.RenderableType
@@ -893,6 +923,8 @@ type progressColumnCacheEntry struct {
 // ProgressColumnBase provides the shared behaviour of progress columns: the
 // table column and the renderable cache controlled by MaxRefresh. It mirrors
 // the concrete methods of rich.progress.ProgressColumn.
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressColumnBase struct {
 	// TableColumn is the table column used to build the tasks table, or nil
 	// for a default column.
@@ -939,6 +971,8 @@ func (b *ProgressColumnBase) Call(task *Task, render func(*Task) geometry.Render
 }
 
 // ProgressColumnFunc adapts a function to the ProgressColumn interface.
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressColumnFunc func(task *Task) geometry.RenderableType
 
 // Render calls the function.
@@ -1413,6 +1447,8 @@ func NewTimeElapsedColumn(opts ...ProgressColumnBaseOption) *TimeElapsedColumn {
 }
 
 // ProgressColumnBaseOption configures the base of a progress column.
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressColumnBaseOption func(*ProgressColumnBase)
 
 // WithProgressColumnTableColumn sets the table column of a progress column.
@@ -1681,7 +1717,7 @@ func (c *TimeRemainingColumn) Render(task *Task) geometry.RenderableType {
 		minutes := totalSeconds / 60
 		seconds := totalSeconds % 60
 		hours := minutes / 60
-		minutes = minutes % 60
+		minutes %= 60
 		var formatted string
 		if c.Compact && hours == 0 {
 			formatted = fmt.Sprintf("%02d:%02d", minutes, seconds)
@@ -1875,8 +1911,13 @@ func (c *TransferSpeedColumn) Render(task *Task) geometry.RenderableType {
 }
 
 // ProgressOption configures a [Progress] created with [NewProgress].
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressOption func(*ProgressOptions)
 
+// ProgressOptions holds the options of a [Progress].
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressOptions struct {
 	console             *consolepkg.Console
 	autoRefresh         bool
@@ -2030,11 +2071,12 @@ func NewProgress(columns []ProgressColumn, opts ...ProgressOption) *Progress {
 		live.WithLiveRedirectStderr(options.redirectStderr),
 		live.WithLiveGetRenderable(progress.getRenderable),
 	)
-	if options.getTime != nil {
+	switch {
+	case options.getTime != nil:
 		progress.GetTime = options.getTime
-	} else if console.GetTime != nil {
+	case console.GetTime != nil:
 		progress.GetTime = console.GetTime
-	} else {
+	default:
 		progress.GetTime = func() float64 {
 			return float64(time.Now().UnixNano()) / 1e9
 		}
@@ -2045,6 +2087,8 @@ func NewProgress(columns []ProgressColumn, opts ...ProgressOption) *Progress {
 // ProgressDefaultColumns returns the default columns used for a new Progress
 // instance: TextColumn, BarColumn, TaskProgressColumn and
 // TimeRemainingColumn. It mirrors Progress.get_default_columns.
+//
+//nolint:revive // Exported name is part of the public API.
 func ProgressDefaultColumns() []ProgressColumn {
 	return []ProgressColumn{
 		NewTextColumn("[progress.description]{task.description}"),
@@ -2396,6 +2440,8 @@ func (p *Progress) Track(sequence []any, opts ...TrackOption) iter.Seq[any] {
 
 // ProgressTrack tracks a typed sequence with a Progress. It is the generic
 // counterpart of Progress.Track.
+//
+//nolint:revive // Exported name is part of the public API.
 func ProgressTrack[T any](p *Progress, sequence []T, opts ...TrackOption) iter.Seq[T] {
 	options := resolveTrackOptions(opts)
 	return progressTrackSequence(p, sequence, options)
@@ -2589,6 +2635,8 @@ func resolveWrapFileOptions(opts []WrapFileOption) WrapFileOptions {
 
 // ProgressReader is a reader that tracks progress while it's being read from.
 // It mirrors rich.progress._Reader.
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressReader struct {
 	// Reader is the underlying reader.
 	Reader io.Reader
@@ -2613,7 +2661,7 @@ type ProgressReader struct {
 func (r *ProgressReader) Read(p []byte) (int, error) {
 	n, err := r.Reader.Read(p)
 	r.Progress.Advance(r.Task, float64(n))
-	return n, err
+	return n, err //nolint:wrapcheck // Preserves io.EOF for io.ReadAll and other callers.
 }
 
 // readString advances the task and returns the string read.
@@ -2632,7 +2680,7 @@ func (r *ProgressReader) ReadLine() (string, error) {
 	if err == io.EOF && line != "" {
 		return line, nil
 	}
-	return line, err
+	return line, err //nolint:wrapcheck // Preserves io.EOF from bufio.Reader.
 }
 
 // ReadString reads until the first occurrence of delim, advancing the task by
@@ -2643,7 +2691,7 @@ func (r *ProgressReader) ReadString(delim byte) (string, error) {
 	if err == io.EOF && text != "" {
 		return text, nil
 	}
-	return text, err
+	return text, err //nolint:wrapcheck // Preserves io.EOF from bufio.Reader.
 }
 
 // Closed reports whether the reader has been closed.
@@ -2661,7 +2709,7 @@ func (r *ProgressReader) Close() error {
 		}
 	}
 	r.closed = true
-	return err
+	return err //nolint:wrapcheck // Preserves the underlying Close error.
 }
 
 // Seek seeks the underlying reader and updates the task's completed count to
@@ -2675,7 +2723,7 @@ func (r *ProgressReader) Seek(offset int64, whence int) (int64, error) {
 	if err == nil {
 		r.Progress.Update(r.Task, WithUpdateCompleted(float64(pos)))
 	}
-	return pos, err
+	return pos, err //nolint:wrapcheck // Preserves the underlying Seek error.
 }
 
 // Tell returns the current offset of the underlying seeker. It mirrors
@@ -2685,7 +2733,7 @@ func (r *ProgressReader) Tell() (int64, error) {
 	if !ok {
 		return 0, fmt.Errorf("underlying reader is not seekable")
 	}
-	return seeker.Seek(0, io.SeekCurrent)
+	return seeker.Seek(0, io.SeekCurrent) //nolint:wrapcheck // Preserves the underlying Seek error.
 }
 
 // IsAtty reports whether the underlying reader is a terminal.
@@ -2784,7 +2832,7 @@ func (p *Progress) Open(path string, opts ...WrapFileOption) (*ProgressReader, e
 	} else {
 		info, err := os.Stat(path)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("stat %s: %w", path, err)
 		}
 		totalBytes = float64(info.Size())
 	}
@@ -2799,7 +2847,7 @@ func (p *Progress) Open(path string, opts ...WrapFileOption) (*ProgressReader, e
 
 	handle, err := os.Open(path)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("open %s: %w", path, err)
 	}
 	return &ProgressReader{
 		Reader:      handle,
@@ -2934,8 +2982,13 @@ func (p *Progress) StopTask(taskID TaskID) {
 }
 
 // ProgressUpdateOption configures [Progress.Update].
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressUpdateOption func(*ProgressUpdateOptions)
 
+// ProgressUpdateOptions holds the options of [Progress.Update].
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressUpdateOptions struct {
 	total       *float64
 	completed   *float64
@@ -3083,8 +3136,13 @@ func (p *Progress) UpdateOf[T any](taskID TaskID, fields T, opts ...ProgressUpda
 }
 
 // ProgressResetOption configures [Progress.Reset].
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressResetOption func(*ProgressResetOptions)
 
+// ProgressResetOptions holds the options of [Progress.Reset].
+//
+//nolint:revive // Exported name is part of the public API.
 type ProgressResetOptions struct {
 	start       bool
 	total       *float64

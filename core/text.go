@@ -1018,7 +1018,7 @@ func (t *Text) RenderSegments(console Console, end ...string) []Segment {
 // Measure implements [Measurable]. It returns the minimum (longest word) and
 // maximum (longest line) cell widths of the text. It mirrors
 // Text.__rich_measure__.
-func (t *Text) Measure(console Console, options geometry.ConsoleOptions) Measurement {
+func (t *Text) Measure(_ Console, _ geometry.ConsoleOptions) Measurement {
 	text := t.Plain()
 	lines := py.SplitLines(text)
 	maxTextWidth := 0
@@ -1438,15 +1438,17 @@ func (t *Text) Divide(offsets ...int) *Lines {
 		upperBound := lineCount
 		startLineNo := py.FloorDivInt(lowerBound+upperBound, 2)
 		var lineStart, lineEnd int
+	searchStart:
 		for {
 			lineRangeAt := ranges[startLineNo]
 			lineStart, lineEnd = lineRangeAt.start, lineRangeAt.end
-			if spanStart < lineStart {
+			switch {
+			case spanStart < lineStart:
 				upperBound = startLineNo - 1
-			} else if spanStart > lineEnd {
+			case spanStart > lineEnd:
 				lowerBound = startLineNo + 1
-			} else {
-				break
+			default:
+				break searchStart
 			}
 			startLineNo = py.FloorDivInt(lowerBound+upperBound, 2)
 		}
@@ -1458,15 +1460,17 @@ func (t *Text) Divide(offsets ...int) *Lines {
 			endLineNo = startLineNo
 			lowerBound = startLineNo
 			upperBound = lineCount
+		searchEnd:
 			for {
 				lineRangeAt := ranges[endLineNo]
 				lineStart, lineEnd = lineRangeAt.start, lineRangeAt.end
-				if spanEnd < lineStart {
+				switch {
+				case spanEnd < lineStart:
 					upperBound = endLineNo - 1
-				} else if spanEnd > lineEnd {
+				case spanEnd > lineEnd:
 					lowerBound = endLineNo + 1
-				} else {
-					break
+				default:
+					break searchEnd
 				}
 				endLineNo = py.FloorDivInt(lowerBound+upperBound, 2)
 			}
@@ -1646,10 +1650,8 @@ func (t *Text) WithIndentGuides(options ...IndentGuidesOptions) *Text {
 	if len(options) > 0 {
 		opts = options[0]
 	}
-	indentSize := 0
-	if opts.IndentSize == nil {
-		indentSize = t.DetectIndentation()
-	} else {
+	indentSize := t.DetectIndentation()
+	if opts.IndentSize != nil {
 		indentSize = *opts.IndentSize
 	}
 	character := opts.Character
@@ -1898,7 +1900,7 @@ func TextStyleString(style geometry.StyleType) string {
 		return value.String()
 	case *stylepkg.Style:
 		if value == nil {
-			return "None"
+			return pyNone
 		}
 		return value.String()
 	default:
@@ -1910,14 +1912,14 @@ func TextStyleString(style geometry.StyleType) string {
 func TextStyleRepr(style geometry.StyleType) string {
 	switch value := style.(type) {
 	case nil:
-		return "None"
+		return pyNone
 	case string:
 		return color.ColorPyRepr(value)
 	case stylepkg.Style:
 		return value.Repr()
 	case *stylepkg.Style:
 		if value == nil {
-			return "None"
+			return pyNone
 		}
 		return value.Repr()
 	default:

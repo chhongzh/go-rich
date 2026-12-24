@@ -26,6 +26,8 @@ const (
 //	renderable (RenderableType): Any renderable object.
 //	style (StyleType, optional): An optional style to apply to the renderable. Defaults to "".
 //	vertical_overflow (VerticalOverflowMethod, optional): How to handle a renderable taller than the console. Defaults to "ellipsis".
+//
+//nolint:revive // Exported name is part of the public API.
 type LiveRender struct {
 	// Renderable is the renderable to display.
 	Renderable geometry.RenderableType
@@ -38,6 +40,8 @@ type LiveRender struct {
 }
 
 // LiveRenderOption configures a [LiveRender] created with [NewLiveRender].
+//
+//nolint:revive // Exported name is part of the public API.
 type LiveRenderOption func(*LiveRender)
 
 // WithLiveRenderStyle sets the style applied to the renderable (Python's
@@ -171,6 +175,8 @@ func (l *LiveRender) Render(console core.Console, options geometry.ConsoleOption
 			)
 			lines = append(lines, console.Render(overflowText, &options))
 			shape = core.GetShape(lines)
+		case VerticalOverflowVisible:
+			// Visible overflow keeps all lines.
 		}
 	}
 	recorded := shape

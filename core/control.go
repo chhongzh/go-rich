@@ -2,11 +2,16 @@ package core
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
 	"github.com/chhongzh/go-rich/geometry"
 )
+
+// pyNone is the Python textual representation of None, used when formatting
+// Go nil values.
+const pyNone = "None"
 
 // StripControlCodePoints are the codepoints removed by [StripControlCodes].
 // It mirrors STRIP_CONTROL_CODES in rich.control: bell, backspace, vertical
@@ -90,28 +95,28 @@ func containsControlCodePoint(text string) bool {
 // CURSOR_MOVE_TO expects two integer parameters (x, y) and SET_WINDOW_TITLE
 // expects a title. Other control codes ignore their parameters.
 var ControlCodesFormat = map[ControlType]func(params ...any) string{
-	ControlTypeBell: func(params ...any) string {
+	ControlTypeBell: func(_ ...any) string {
 		return "\x07"
 	},
-	ControlTypeCarriageReturn: func(params ...any) string {
+	ControlTypeCarriageReturn: func(_ ...any) string {
 		return "\r"
 	},
-	ControlTypeHome: func(params ...any) string {
+	ControlTypeHome: func(_ ...any) string {
 		return "\x1b[H"
 	},
-	ControlTypeClear: func(params ...any) string {
+	ControlTypeClear: func(_ ...any) string {
 		return "\x1b[2J"
 	},
-	ControlTypeEnableAltScreen: func(params ...any) string {
+	ControlTypeEnableAltScreen: func(_ ...any) string {
 		return "\x1b[?1049h"
 	},
-	ControlTypeDisableAltScreen: func(params ...any) string {
+	ControlTypeDisableAltScreen: func(_ ...any) string {
 		return "\x1b[?1049l"
 	},
-	ControlTypeShowCursor: func(params ...any) string {
+	ControlTypeShowCursor: func(_ ...any) string {
 		return "\x1b[?25h"
 	},
-	ControlTypeHideCursor: func(params ...any) string {
+	ControlTypeHideCursor: func(_ ...any) string {
 		return "\x1b[?25l"
 	},
 	ControlTypeCursorUp: func(params ...any) string {
@@ -179,6 +184,9 @@ func controlIntParam(params []any, index int) int {
 	case uint32:
 		return int(value)
 	case uint64:
+		if value > math.MaxInt {
+			panic(fmt.Sprintf("rich: control code parameter %d overflows int: %d", index, value))
+		}
 		return int(value)
 	case uintptr:
 		return int(value)
@@ -198,7 +206,7 @@ func controlStringParam(params []any, index int) string {
 		return text
 	}
 	if value == nil {
-		return "None"
+		return pyNone
 	}
 	return fmt.Sprint(value)
 }
@@ -349,7 +357,7 @@ func (c Control) String() string {
 
 // Render renders the control: the control segment if it contains text,
 // otherwise nothing. It mirrors Control.__rich_console__.
-func (c Control) Render(console Console, options geometry.ConsoleOptions) []Segment {
+func (c Control) Render(_ Console, _ geometry.ConsoleOptions) []Segment {
 	if c.Segment.Text != "" {
 		return []Segment{c.Segment}
 	}

@@ -17,7 +17,7 @@ import (
 
 // JSONDecodeError is raised (as a panic) by [NewJSON] when the JSON text is
 // invalid. It is the Go counterpart of json.JSONDecodeError.
-type JSONDecodeError struct {
+type JSONDecodeError struct { //nolint:revive // established public API name
 	// Message is the human readable description of the problem.
 	Message string
 }
@@ -33,7 +33,7 @@ func (e *JSONDecodeError) Error() string {
 // JSONEncodeError is raised (as a panic) when a value cannot be encoded as
 // JSON. It is the Go counterpart of the TypeError raised by Python's
 // json.dumps.
-type JSONEncodeError struct {
+type JSONEncodeError struct { //nolint:revive // established public API name
 	// Message is the human readable description of the problem.
 	Message string
 }
@@ -57,7 +57,7 @@ type JSON struct {
 // those of rich.print_json, so the existing WithJSONIndent, WithJSONHighlight,
 // WithJSONSkipKeys, WithJSONEnsureASCII, WithJSONCheckCircular,
 // WithJSONAllowNaN, WithJSONDefault and WithJSONSortKeys options are used.
-type JSONOption = PrintJSONOption
+type JSONOption = PrintJSONOption //nolint:revive // established public API name
 
 type jsonOptions struct {
 	indent        any
@@ -156,9 +156,9 @@ func jsonParseText(text string) (any, error) {
 	}
 	if _, err := decoder.Token(); err != io.EOF {
 		if err == nil {
-			return nil, fmt.Errorf("Extra data")
+			return nil, fmt.Errorf("Extra data") //nolint:staticcheck // mirrors Python's json.JSONDecodeError("Extra data").
 		}
-		return nil, err
+		return nil, fmt.Errorf("read trailing JSON token: %w", err)
 	}
 	return value, nil
 }
@@ -167,7 +167,7 @@ func jsonParseText(text string) (any, error) {
 func jsonParseValue(decoder *json.Decoder) (any, error) {
 	token, err := decoder.Token()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read JSON token: %w", err)
 	}
 	delim, isDelim := token.(json.Delim)
 	if !isDelim {
@@ -179,7 +179,7 @@ func jsonParseValue(decoder *json.Decoder) (any, error) {
 		for decoder.More() {
 			keyToken, err := decoder.Token()
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("read JSON object key: %w", err)
 			}
 			key, ok := keyToken.(string)
 			if !ok {
@@ -195,7 +195,7 @@ func jsonParseValue(decoder *json.Decoder) (any, error) {
 			object.values[key] = value
 		}
 		if _, err := decoder.Token(); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read JSON object end: %w", err)
 		}
 		return object, nil
 	case '[':
@@ -208,7 +208,7 @@ func jsonParseValue(decoder *json.Decoder) (any, error) {
 			array = append(array, value)
 		}
 		if _, err := decoder.Token(); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read JSON array end: %w", err)
 		}
 		return array, nil
 	}
@@ -343,24 +343,29 @@ func (s *jsonEncodeState) write(builder *strings.Builder, value any, level int) 
 	case pretty.OrderedMapLike:
 		s.writeOrderedMap(builder, typed, level)
 	case []any:
-		if options.checkCircular {
-			if ptr := reflect.ValueOf(typed).Pointer(); ptr != 0 {
-				if s.stack[ptr] {
-					panic(&JSONEncodeError{Message: "Circular reference detected"})
-				}
-				s.stack[ptr] = true
-				defer delete(s.stack, ptr)
-			}
-		}
+		defer s.enterObject(reflect.ValueOf(typed).Pointer())()
 		s.writeArray(builder, typed, level)
 	default:
 		s.writeReflect(builder, value, level)
 	}
 }
 
+// enterObject records pointer on the circular reference stack and returns a
+// function that removes it again. Non-checked values and zero pointers are
+// not tracked.
+func (s *jsonEncodeState) enterObject(pointer uintptr) func() {
+	if !s.options.checkCircular || pointer == 0 {
+		return func() {}
+	}
+	if s.stack[pointer] {
+		panic(&JSONEncodeError{Message: "Circular reference detected"})
+	}
+	s.stack[pointer] = true
+	return func() { delete(s.stack, pointer) }
+}
+
 // writeReflect handles pointers, maps, slices, arrays and structs.
 func (s *jsonEncodeState) writeReflect(builder *strings.Builder, value any, level int) {
-	options := s.options
 	rv := reflect.ValueOf(value)
 	if !rv.IsValid() {
 		builder.WriteString("null")
@@ -372,94 +377,83 @@ func (s *jsonEncodeState) writeReflect(builder *strings.Builder, value any, leve
 			builder.WriteString("null")
 			return
 		}
-		pointer := rv.Pointer()
-		if options.checkCircular && pointer != 0 {
-			if s.stack[pointer] {
-				panic(&JSONEncodeError{Message: "Circular reference detected"})
-			}
-			s.stack[pointer] = true
-			defer delete(s.stack, pointer)
-		}
+		defer s.enterObject(rv.Pointer())()
 		s.write(builder, rv.Elem().Interface(), level)
 	case reflect.Map:
-		if rv.IsNil() {
-			builder.WriteString("null")
-			return
-		}
-		if options.checkCircular {
-			if pointer := rv.Pointer(); pointer != 0 {
-				if s.stack[pointer] {
-					panic(&JSONEncodeError{Message: "Circular reference detected"})
-				}
-				s.stack[pointer] = true
-				defer delete(s.stack, pointer)
-			}
-		}
-		keys := make([]string, 0, rv.Len())
-		values := make(map[string]any, rv.Len())
-		iter := rv.MapRange()
-		for iter.Next() {
-			keyString, ok := consoleJSONKeyString(iter.Key())
-			if !ok {
-				if options.skipKeys {
-					continue
-				}
-				panic(&JSONEncodeError{Message: fmt.Sprintf(
-					"keys must be str, int, float, bool or None, not %s", iter.Key().Kind(),
-				)})
-			}
-			if _, exists := values[keyString]; !exists {
-				keys = append(keys, keyString)
-			}
-			values[keyString] = iter.Value().Interface()
-		}
-		sortStrings(keys)
-		s.writeObject(builder, keys, values, level)
+		s.writeMap(builder, rv, level)
 	case reflect.Slice:
 		if rv.IsNil() {
 			builder.WriteString("null")
 			return
 		}
-		if options.checkCircular {
-			if pointer := rv.Pointer(); pointer != 0 {
-				if s.stack[pointer] {
-					panic(&JSONEncodeError{Message: "Circular reference detected"})
-				}
-				s.stack[pointer] = true
-				defer delete(s.stack, pointer)
-			}
-		}
-		items := make([]any, rv.Len())
-		for index := 0; index < rv.Len(); index++ {
-			items[index] = rv.Index(index).Interface()
-		}
-		s.writeArray(builder, items, level)
+		defer s.enterObject(rv.Pointer())()
+		s.writeArray(builder, reflectItems(rv), level)
 	case reflect.Array:
-		items := make([]any, rv.Len())
-		for index := 0; index < rv.Len(); index++ {
-			items[index] = rv.Index(index).Interface()
-		}
-		s.writeArray(builder, items, level)
+		s.writeArray(builder, reflectItems(rv), level)
 	default:
-		if options.defaultFn != nil {
-			converted := options.defaultFn(value)
-			s.write(builder, converted, level)
-			return
-		}
-		// Fall back to encoding/json for structs and named types, then
-		// re-encode the result so the output matches Python's formatting.
-		data, err := json.Marshal(value)
-		if err != nil {
+		s.writeDefault(builder, value, level)
+	}
+}
+
+// reflectItems returns the elements of a slice or array as a slice of any.
+func reflectItems(rv reflect.Value) []any {
+	items := make([]any, rv.Len())
+	for index := 0; index < rv.Len(); index++ {
+		items[index] = rv.Index(index).Interface()
+	}
+	return items
+}
+
+// writeMap writes a map value as a JSON object with sorted string keys.
+func (s *jsonEncodeState) writeMap(builder *strings.Builder, rv reflect.Value, level int) {
+	options := s.options
+	if rv.IsNil() {
+		builder.WriteString("null")
+		return
+	}
+	defer s.enterObject(rv.Pointer())()
+	keys := make([]string, 0, rv.Len())
+	values := make(map[string]any, rv.Len())
+	iter := rv.MapRange()
+	for iter.Next() {
+		keyString, ok := consoleJSONKeyString(iter.Key())
+		if !ok {
+			if options.skipKeys {
+				continue
+			}
 			panic(&JSONEncodeError{Message: fmt.Sprintf(
-				"Object of type %s is not JSON serializable", pretty.PrettyTypeName(value),
+				"keys must be str, int, float, bool or None, not %s", iter.Key().Kind(),
 			)})
 		}
-		parsed, err := jsonParseText(string(data))
-		if err != nil {
-			panic(&JSONEncodeError{Message: err.Error()})
+		if _, exists := values[keyString]; !exists {
+			keys = append(keys, keyString)
 		}
-		s.write(builder, parsed, level)
+		values[keyString] = iter.Value().Interface()
 	}
+	sortStrings(keys)
+	s.writeObject(builder, keys, values, level)
+}
+
+// writeDefault writes a value that is not handled by the other cases: the
+// user provided default function is used when set, otherwise the value is
+// encoded via encoding/json and re-encoded so the output matches Python.
+func (s *jsonEncodeState) writeDefault(builder *strings.Builder, value any, level int) {
+	if s.options.defaultFn != nil {
+		converted := s.options.defaultFn(value)
+		s.write(builder, converted, level)
+		return
+	}
+	data, err := json.Marshal(value)
+	if err != nil {
+		panic(&JSONEncodeError{Message: fmt.Sprintf(
+			"Object of type %s is not JSON serializable", pretty.PrettyTypeName(value),
+		)})
+	}
+	parsed, err := jsonParseText(string(data))
+	if err != nil {
+		panic(&JSONEncodeError{Message: err.Error()})
+	}
+	s.write(builder, parsed, level)
 }
 
 // writeOrderedMap writes an [OrderedMap] as a JSON object in insertion order.
@@ -471,13 +465,7 @@ func (s *jsonEncodeState) writeOrderedMap(builder *strings.Builder, ordered pret
 		builder.WriteString("null")
 		return
 	}
-	if options.checkCircular {
-		if s.stack[identity] {
-			panic(&JSONEncodeError{Message: "Circular reference detected"})
-		}
-		s.stack[identity] = true
-		defer delete(s.stack, identity)
-	}
+	defer s.enterObject(identity)()
 	keys := make([]string, 0)
 	values := make(map[string]any)
 	for key, value := range ordered.OrderedEntries() {

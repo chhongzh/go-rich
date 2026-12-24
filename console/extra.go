@@ -79,7 +79,7 @@ func (c *Console) GetTimeNow() float64 {
 
 // ConsoleFrom converts a core.Console interface value to the concrete
 // *Console when it holds one, and returns nil otherwise.
-func ConsoleFrom(console core.Console) *Console {
+func ConsoleFrom(console core.Console) *Console { //nolint:revive // established public helper name
 	if console == nil {
 		return nil
 	}

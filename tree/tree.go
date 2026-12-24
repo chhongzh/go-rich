@@ -42,11 +42,18 @@ type Tree struct {
 }
 
 // TreeNode is an alias for [Tree]. Upstream rich has no separate node type.
+//
+//nolint:revive // Exported name is part of the public API.
 type TreeNode = Tree
 
 // TreeOption configures a [Tree] created with [NewTree] or [Tree.Add].
+//
+//nolint:revive // Exported name is part of the public API.
 type TreeOption func(*TreeOptions)
 
+// TreeOptions holds the options of a [Tree].
+//
+//nolint:revive // Exported name is part of the public API.
 type TreeOptions struct {
 	style            geometry.StyleType
 	styleSet         bool
@@ -247,6 +254,69 @@ const (
 	treeEnd
 )
 
+// treeGuideSegment returns the guide line segment for index in the given style.
+func treeGuideSegment(index int, style stylepkg.Style, options geometry.ConsoleOptions) core.Segment {
+	var line string
+	if options.AsciiOnly() {
+		line = TreeASCIIGuides[index]
+	} else {
+		guide := 0
+		if stylepkg.StyleBoolTrue(style.Bold) {
+			guide = 1
+		} else if stylepkg.StyleBoolTrue(style.Underline2) {
+			guide = 2
+		}
+		if options.LegacyWindows {
+			guide = 0
+		}
+		line = TreeGuides[guide][index]
+	}
+	styleCopy := style
+	return core.Segment{Text: line, Style: &styleCopy}
+}
+
+// treeRenderPrefix returns a copy of levels from start and its total width.
+func treeRenderPrefix(levels []core.Segment, start int) ([]core.Segment, int) {
+	if start >= len(levels) {
+		return nil, 0
+	}
+	prefix := append([]core.Segment(nil), levels[start:]...)
+	prefixWidth := 0
+	for _, level := range prefix {
+		prefixWidth += level.CellLength()
+	}
+	return prefix, prefixWidth
+}
+
+// appendTreeLabelLines appends the rendered label lines, each preceded by the
+// guide prefix.
+func appendTreeLabelLines(segments []core.Segment, renderableLines [][]core.Segment, prefix []core.Segment, style stylepkg.Style, last bool, newLine core.Segment, options geometry.ConsoleOptions, removeGuideStyles stylepkg.Style) []core.Segment {
+	for first, line := range renderableLines {
+		if len(prefix) > 0 {
+			backgroundStyle := style.BackgroundStyle()
+			segments = append(segments, core.ApplyStyle(prefix, &backgroundStyle, &removeGuideStyles)...)
+		}
+		segments = append(segments, line...)
+		segments = append(segments, newLine)
+		if first == 0 && len(prefix) > 0 {
+			guideIndex := treeContinue
+			if last {
+				guideIndex = treeSpace
+			}
+			prefix[len(prefix)-1] = treeGuideSegment(guideIndex, treeStyleOrNull(prefix[len(prefix)-1].Style), options)
+		}
+	}
+	return segments
+}
+
+// treeStartLevel returns the first guide level shown for the node labels.
+func (t *Tree) treeStartLevel() int {
+	if t.HideRoot {
+		return 2
+	}
+	return 1
+}
+
 // Render implements [Renderable] and mirrors Tree.__rich_console__.
 func (t *Tree) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
 	segments := make([]core.Segment, 0)
@@ -265,27 +335,7 @@ func (t *Tree) Render(console core.Console, options geometry.ConsoleOptions) []c
 		guideStyle = nullStyle
 	}
 
-	makeGuide := func(index int, style stylepkg.Style) core.Segment {
-		var line string
-		if options.AsciiOnly() {
-			line = TreeASCIIGuides[index]
-		} else {
-			guide := 0
-			if stylepkg.StyleBoolTrue(style.Bold) {
-				guide = 1
-			} else if stylepkg.StyleBoolTrue(style.Underline2) {
-				guide = 2
-			}
-			if options.LegacyWindows {
-				guide = 0
-			}
-			line = TreeGuides[guide][index]
-		}
-		styleCopy := style
-		return core.Segment{Text: line, Style: &styleCopy}
-	}
-
-	levels := []core.Segment{makeGuide(treeContinue, guideStyle)}
+	levels := []core.Segment{treeGuideSegment(treeContinue, guideStyle, options)}
 	push(&treeIterator{nodes: []*Tree{t}})
 
 	guideStyleStack := stylepkg.NewStyleStack(console.GetStyle(t.GuideStyle))
@@ -300,7 +350,7 @@ func (t *Tree) Render(console core.Console, options geometry.ConsoleOptions) []c
 			levels = levels[:len(levels)-1]
 			if len(levels) > 0 {
 				guideStyle = treeStyleOrNull(levels[len(levels)-1].Style)
-				levels[len(levels)-1] = makeGuide(treeFork, guideStyle)
+				levels[len(levels)-1] = treeGuideSegment(treeFork, guideStyle, options)
 				_, _ = guideStyleStack.Pop()
 				_, _ = styleStack.Pop()
 			}
@@ -308,7 +358,7 @@ func (t *Tree) Render(console core.Console, options geometry.ConsoleOptions) []c
 		}
 		push(stackNode)
 		if last {
-			levels[len(levels)-1] = makeGuide(treeEnd, treeStyleOrNull(levels[len(levels)-1].Style))
+			levels[len(levels)-1] = treeGuideSegment(treeEnd, treeStyleOrNull(levels[len(levels)-1].Style), options)
 		}
 
 		nodeGuideStyle := console.GetStyle(node.GuideStyle)
@@ -316,20 +366,9 @@ func (t *Tree) Render(console core.Console, options geometry.ConsoleOptions) []c
 		nodeStyle := console.GetStyle(node.Style)
 		style := styleStack.Current().Add(&nodeStyle)
 
-		start := 1
-		if t.HideRoot {
-			start = 2
-		}
 		// Python's list slicing copies, so mutating prefix below must not
 		// change levels.
-		var prefix []core.Segment
-		if start < len(levels) {
-			prefix = append([]core.Segment(nil), levels[start:]...)
-		}
-		prefixWidth := 0
-		for _, level := range prefix {
-			prefixWidth += level.CellLength()
-		}
+		prefix, prefixWidth := treeRenderPrefix(levels, t.treeStartLevel())
 
 		highlight := t.Highlight
 		renderOptions := options.Update(
@@ -337,29 +376,14 @@ func (t *Tree) Render(console core.Console, options geometry.ConsoleOptions) []c
 			geometry.WithOptionsHighlight(&highlight),
 			geometry.WithOptionsHeight(nil),
 		)
-		pad := options.Justify != nil
 		renderableLines := console.RenderLines(
 			styled.NewStyled(node.Label, style),
 			&renderOptions,
-			core.WithRenderLinesPad(pad),
+			core.WithRenderLinesPad(options.Justify != nil),
 		)
 
 		if depth != 0 || !t.HideRoot {
-			for first, line := range renderableLines {
-				if len(prefix) > 0 {
-					backgroundStyle := style.BackgroundStyle()
-					segments = append(segments, core.ApplyStyle(prefix, &backgroundStyle, &removeGuideStyles)...)
-				}
-				segments = append(segments, line...)
-				segments = append(segments, newLine)
-				if first == 0 && len(prefix) > 0 {
-					guideIndex := treeContinue
-					if last {
-						guideIndex = treeSpace
-					}
-					prefix[len(prefix)-1] = makeGuide(guideIndex, treeStyleOrNull(prefix[len(prefix)-1].Style))
-				}
-			}
+			segments = appendTreeLabelLines(segments, renderableLines, prefix, style, last, newLine, options, removeGuideStyles)
 		}
 
 		if node.Expanded && len(node.Children) > 0 {
@@ -367,12 +391,12 @@ func (t *Tree) Render(console core.Console, options geometry.ConsoleOptions) []c
 			if last {
 				guideIndex = treeSpace
 			}
-			levels[len(levels)-1] = makeGuide(guideIndex, treeStyleOrNull(levels[len(levels)-1].Style))
+			levels[len(levels)-1] = treeGuideSegment(guideIndex, treeStyleOrNull(levels[len(levels)-1].Style), options)
 			childGuide := treeFork
 			if len(node.Children) == 1 {
 				childGuide = treeEnd
 			}
-			levels = append(levels, makeGuide(childGuide, guideStyle))
+			levels = append(levels, treeGuideSegment(childGuide, guideStyle, options))
 			styleStack.Push(console.GetStyle(node.Style))
 			guideStyleStack.Push(console.GetStyle(node.GuideStyle))
 			push(&treeIterator{nodes: node.Children})

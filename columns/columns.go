@@ -1,6 +1,8 @@
 package columns
 
 import (
+	"slices"
+
 	alignpkg "github.com/chhongzh/go-rich/align"
 	"github.com/chhongzh/go-rich/constrain"
 	"github.com/chhongzh/go-rich/core"
@@ -36,7 +38,7 @@ type Columns struct {
 }
 
 // ColumnsOption configures a [Columns] created with [NewColumns].
-type ColumnsOption func(*Columns)
+type ColumnsOption func(*Columns) //nolint:revive // established public API name
 
 // WithColumnsWidth sets the desired width of the columns.
 func WithColumnsWidth(width int) ColumnsOption {
@@ -183,23 +185,10 @@ func (c Columns) Render(console core.Console, options geometry.ConsoleOptions) [
 	_, right, _, left := paddingpkg.UnpackPadding(c.Padding)
 	widthPadding := max(left, right)
 	maxWidth := options.MaxWidth
-	widths := make(map[int]int)
-	columnCount := len(renderables)
 
-	renderableWidths := make([]int, len(renderables))
-	for index, renderable := range renderables {
-		renderableWidths[index] = core.Measurement{}.Get(console, options, renderable).Maximum
-	}
+	renderableWidths := columnsMeasureRenderables(console, options, renderables)
 	if c.Equal {
-		largest := 0
-		for index, width := range renderableWidths {
-			if index == 0 || width > largest {
-				largest = width
-			}
-		}
-		for index := range renderableWidths {
-			renderableWidths[index] = largest
-		}
+		renderableWidths = columnsEqualizeWidths(renderableWidths)
 	}
 
 	table := tablepkg.NewTableGrid(
@@ -210,37 +199,14 @@ func (c Columns) Render(console core.Console, options geometry.ConsoleOptions) [
 	table.Expand = c.Expand
 	table.Title = c.Title
 
+	columnCount := len(renderables)
 	if c.Width != nil {
 		columnCount = py.FloorDivInt(maxWidth, *c.Width+widthPadding)
 		for index := 0; index < columnCount; index++ {
 			table.AddColumn("", tablepkg.WithColumnWidth(*c.Width))
 		}
 	} else {
-		for columnCount > 1 {
-			widths = make(map[int]int)
-			columnNo := 0
-			reduced := false
-			for _, item := range c.columnsIterRenderables(renderables, renderableWidths, columnCount) {
-				current, ok := widths[columnNo]
-				if !ok || item.width > current {
-					widths[columnNo] = item.width
-				}
-				totalWidth := 0
-				for _, width := range widths {
-					totalWidth += width
-				}
-				totalWidth += widthPadding * (len(widths) - 1)
-				if totalWidth > maxWidth {
-					columnCount = len(widths) - 1
-					reduced = true
-					break
-				}
-				columnNo = (columnNo + 1) % columnCount
-			}
-			if !reduced {
-				break
-			}
-		}
+		columnCount = c.fitColumnCount(renderables, renderableWidths, columnCount, maxWidth, widthPadding)
 	}
 
 	items := c.columnsIterRenderables(renderables, renderableWidths, columnCount)
@@ -248,10 +214,80 @@ func (c Columns) Render(console core.Console, options geometry.ConsoleOptions) [
 	for index, item := range items {
 		rowRenderables[index] = item.renderable
 	}
+	rowRenderables = c.wrapRowRenderables(rowRenderables, renderableWidths)
+	for start := 0; start < len(rowRenderables); start += columnCount {
+		end := min(start+columnCount, len(rowRenderables))
+		row := append([]geometry.RenderableType{}, rowRenderables[start:end]...)
+		if c.RightToLeft {
+			slices.Reverse(row)
+		}
+		table.AddRow(row...)
+	}
+	return table.Render(console, options)
+}
+
+// columnsMeasureRenderables measures the maximum width of each renderable.
+func columnsMeasureRenderables(console core.Console, options geometry.ConsoleOptions, renderables []geometry.RenderableType) []int {
+	widths := make([]int, len(renderables))
+	for index, renderable := range renderables {
+		widths[index] = core.Measurement{}.Get(console, options, renderable).Maximum
+	}
+	return widths
+}
+
+// columnsEqualizeWidths replaces every width with the largest one.
+func columnsEqualizeWidths(widths []int) []int {
+	largest := 0
+	for index, width := range widths {
+		if index == 0 || width > largest {
+			largest = width
+		}
+	}
+	for index := range widths {
+		widths[index] = largest
+	}
+	return widths
+}
+
+// fitColumnCount reduces the number of columns until the columns fit within
+// maxWidth. It mirrors the loop in Columns.__rich_console__ used when no
+// fixed width is configured.
+func (c Columns) fitColumnCount(renderables []geometry.RenderableType, renderableWidths []int, columnCount, maxWidth, widthPadding int) int {
+	for columnCount > 1 {
+		widths := make(map[int]int)
+		columnNo := 0
+		reduced := false
+		for _, item := range c.columnsIterRenderables(renderables, renderableWidths, columnCount) {
+			current, ok := widths[columnNo]
+			if !ok || item.width > current {
+				widths[columnNo] = item.width
+			}
+			totalWidth := 0
+			for _, width := range widths {
+				totalWidth += width
+			}
+			totalWidth += widthPadding * (len(widths) - 1)
+			if totalWidth > maxWidth {
+				columnCount = len(widths) - 1
+				reduced = true
+				break
+			}
+			columnNo = (columnNo + 1) % columnCount
+		}
+		if !reduced {
+			break
+		}
+	}
+	return columnCount
+}
+
+// wrapRowRenderables applies the equal-width constraint and alignment wrappers
+// to the row renderables.
+func (c Columns) wrapRowRenderables(rowRenderables []geometry.RenderableType, widths []int) []geometry.RenderableType {
 	if c.Equal {
 		for index, renderable := range rowRenderables {
 			if renderable != nil {
-				rowRenderables[index] = constrain.NewConstrain(renderable, renderableWidths[0])
+				rowRenderables[index] = constrain.NewConstrain(renderable, widths[0])
 			}
 		}
 	}
@@ -262,17 +298,7 @@ func (c Columns) Render(console core.Console, options geometry.ConsoleOptions) [
 			}
 		}
 	}
-	for start := 0; start < len(rowRenderables); start += columnCount {
-		end := min(start+columnCount, len(rowRenderables))
-		row := append([]geometry.RenderableType{}, rowRenderables[start:end]...)
-		if c.RightToLeft {
-			for leftIndex, rightIndex := 0, len(row)-1; leftIndex < rightIndex; leftIndex, rightIndex = leftIndex+1, rightIndex-1 {
-				row[leftIndex], row[rightIndex] = row[rightIndex], row[leftIndex]
-			}
-		}
-		table.AddRow(row...)
-	}
-	return table.Render(console, options)
+	return rowRenderables
 }
 
 // ReprMimeBundle implements Jupyter support, mirroring

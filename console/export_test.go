@@ -27,12 +27,13 @@ import (
 
 func exportTestConsole(opts ...ConsoleOption) (*Console, *bytes.Buffer) {
 	buffer := &bytes.Buffer{}
-	base := []ConsoleOption{
+	base := make([]ConsoleOption, 0, 4+len(opts))
+	base = append(base,
 		WithFile(buffer),
 		WithColorSystem("truecolor"),
 		WithEnviron(map[string]string{}),
 		WithLegacyWindows(false),
-	}
+	)
 	return NewConsole(append(base, opts...)...), buffer
 }
 
@@ -751,8 +752,8 @@ func TestConsoleSaveHTMLAndSVG(t *testing.T) {
 	}
 	svg := console.ExportSVG(WithExportSVGUniqueID("saved"), WithExportSVGClear(false))
 	svgPath := filepath.Join(dir, "a.svg")
-	if err := console.SaveSVG(svgPath, WithExportSVGUniqueID("saved"), WithExportSVGClear(false)); err != nil {
-		t.Fatal(err)
+	if svgErr := console.SaveSVG(svgPath, WithExportSVGUniqueID("saved"), WithExportSVGClear(false)); svgErr != nil {
+		t.Fatal(svgErr)
 	}
 	data, err = os.ReadFile(svgPath)
 	if err != nil {
@@ -1179,7 +1180,7 @@ func TestConsolePrintJSONStructDefault(t *testing.T) {
 	}
 }
 
-func TestConsoleStrftime(t *testing.T) {
+func TestStrftime(t *testing.T) {
 	value := time.Date(2026, 3, 5, 14, 7, 9, 123456000, time.UTC)
 	cases := map[string]string{
 		"%Y-%m-%d %H:%M:%S": "2026-03-05 14:07:09",
@@ -1203,8 +1204,8 @@ func TestConsoleStrftime(t *testing.T) {
 		"trailing %":        "trailing %",
 	}
 	for format, want := range cases {
-		if got := ConsoleStrftime(value, format); got != want {
-			t.Errorf("consoleStrftime(%q) = %q, want %q", format, got, want)
+		if got := Strftime(value, format); got != want {
+			t.Errorf("Strftime(%q) = %q, want %q", format, got, want)
 		}
 	}
 }

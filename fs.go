@@ -30,7 +30,7 @@ func SyntaxFromFS(fsys fs.FS, path string, opts ...syntax.SyntaxOption) (*syntax
 	}
 	data, err := fs.ReadFile(fsys, path)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("rich: SyntaxFromFS(%q): %w", path, err)
 	}
 	return syntax.SyntaxFromBytes(path, data, options)
 }
@@ -64,7 +64,7 @@ func readFSText(fsys fs.FS, path string) (string, error) {
 	}
 	data, err := fs.ReadFile(fsys, path)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("rich: read %q: %w", path, err)
 	}
 	data = bytes.TrimPrefix(data, utf8BOM)
 	if !utf8.Valid(data) {

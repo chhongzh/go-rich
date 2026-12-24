@@ -61,40 +61,24 @@ func DivideLine(text string, width int, fold bool) []int {
 	for _, word := range Words(text) {
 		start := word.Start
 		wordLength := CellLen(strings.TrimRightFunc(word.Text, py.IsSpace))
-		remainingSpace := width - cellOffset
-		wordFitsRemainingSpace := remainingSpace >= wordLength
-
-		if wordFitsRemainingSpace {
+		if width-cellOffset >= wordLength {
 			// Simplest case - the word fits within the remaining width for this line.
 			cellOffset += CellLen(word.Text)
 			continue
 		}
 
 		// Not enough space remaining for this word on the current line.
-		if wordLength > width {
-			// The word doesn't fit on any line, so we can't simply place it on
-			// the next line.
-			if fold {
-				// Fold the word across multiple lines.
-				foldedWord := ChopCells(word.Text, width)
-				for _, item := range LoopLast(foldedWord) {
-					if start != 0 {
-						breakPositions = append(breakPositions, start)
-					}
-					if item.Last {
-						cellOffset = CellLen(item.Value)
-					} else {
-						start += utf8.RuneCountInString(item.Value)
-					}
-				}
-			} else {
-				// Folding isn't allowed, so crop the word.
-				if start != 0 {
-					breakPositions = append(breakPositions, start)
-				}
-				cellOffset = CellLen(word.Text)
+		switch {
+		case wordLength > width && fold:
+			// The word doesn't fit on any line, so fold it across multiple lines.
+			breakPositions, cellOffset = foldLongWord(breakPositions, word.Text, start, width, cellOffset)
+		case wordLength > width:
+			// The word doesn't fit on any line and folding isn't allowed, so crop it.
+			if start != 0 {
+				breakPositions = append(breakPositions, start)
 			}
-		} else if cellOffset != 0 && start != 0 {
+			cellOffset = CellLen(word.Text)
+		case cellOffset != 0 && start != 0:
 			// The word doesn't fit within the remaining space on the current
 			// line, but it *can* fit on to the next (empty) line.
 			breakPositions = append(breakPositions, start)
@@ -103,4 +87,21 @@ func DivideLine(text string, width int, fold bool) []int {
 	}
 
 	return breakPositions
+}
+
+// foldLongWord folds a word longer than width across multiple lines, appending
+// the break positions and returning the new break positions and cell offset.
+func foldLongWord(breakPositions []int, wordText string, start, width, cellOffset int) ([]int, int) {
+	foldedWord := ChopCells(wordText, width)
+	for _, item := range LoopLast(foldedWord) {
+		if start != 0 {
+			breakPositions = append(breakPositions, start)
+		}
+		if item.Last {
+			cellOffset = CellLen(item.Value)
+		} else {
+			start += utf8.RuneCountInString(item.Value)
+		}
+	}
+	return breakPositions, cellOffset
 }

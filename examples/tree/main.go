@@ -29,7 +29,7 @@ func walkDirectory(directory string, tree *rich.Tree) {
 	for _, entry := range entries {
 		path := filepath.Join(directory, entry.Name())
 		// pathlib's is_file() / is_dir() follow symbolic links.
-		info, statErr := os.Stat(path)
+		info, statErr := os.Stat(path) //nolint:gosec // path is derived from walking the user-supplied directory
 		isDir := statErr == nil && info.IsDir()
 		isFile := statErr == nil && info.Mode().IsRegular()
 		paths = append(paths, pathInfo{path: path, name: entry.Name(), isDir: isDir, isReg: isFile})

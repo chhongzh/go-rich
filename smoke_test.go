@@ -18,7 +18,8 @@ import (
 // smokeTestConsole builds a console matching the Python oracle configuration.
 func smokeTestConsole(width int, opts ...consolepkg.ConsoleOption) (*consolepkg.Console, *bytes.Buffer) {
 	buffer := &bytes.Buffer{}
-	base := []consolepkg.ConsoleOption{
+	base := make([]consolepkg.ConsoleOption, 0, 7+len(opts))
+	base = append(base,
 		consolepkg.WithFile(buffer),
 		consolepkg.WithForceTerminal(true),
 		consolepkg.WithColorSystem("truecolor"),
@@ -26,7 +27,7 @@ func smokeTestConsole(width int, opts ...consolepkg.ConsoleOption) (*consolepkg.
 		consolepkg.WithLegacyWindows(false),
 		consolepkg.WithEnviron(map[string]string{}),
 		consolepkg.WithHighlight(false),
-	}
+	)
 	return consolepkg.NewConsole(append(base, opts...)...), buffer
 }
 

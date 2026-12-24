@@ -15,7 +15,7 @@ import (
 
 // PromptError is the base error for prompt related errors. It mirrors
 // rich.prompt.PromptError.
-type PromptError struct {
+type PromptError struct { //nolint:revive // exported name is part of the established public API
 	Message string
 }
 
@@ -92,7 +92,7 @@ var PromptNoDefault = promptNoDefaultType{}
 
 // promptDefaultString formats a default value the way Python's str() would
 // for the scalar types accepted by prompts.
-func PromptDefaultString(value any) string {
+func PromptDefaultString(value any) string { //nolint:revive // exported name is part of the established public API
 	switch typed := value.(type) {
 	case nil:
 		return "None"
@@ -133,9 +133,9 @@ func promptFloatString(value float64) string {
 // PromptOption configures a prompt created with [NewPromptBase], [NewPrompt],
 // [NewIntPrompt], [NewFloatPrompt] or [NewConfirm]. It stands in for the
 // keyword arguments of PromptBase.__init__.
-type PromptOption func(*PromptOptions)
+type PromptOption func(*PromptOptions) //nolint:revive // exported name is part of the established public API
 
-type PromptOptions struct {
+type PromptOptions struct { //nolint:revive // exported name is part of the established public API
 	console       *consolepkg.Console
 	password      bool
 	choices       []string
@@ -209,7 +209,7 @@ func WithAskStream(stream io.Reader) AskOption {
 
 // PromptBase asks the user for input until a valid response is received. It
 // mirrors rich.prompt.PromptBase.
-type PromptBase struct {
+type PromptBase struct { //nolint:revive // exported name is part of the established public API
 	// Console is the console used to read and write the prompt.
 	Console *consolepkg.Console
 	// Prompt is the prompt text.
@@ -298,7 +298,7 @@ func newPromptBase(prompt any, responseType func(string) (any, error), validateE
 
 // promptText converts the prompt argument to a *Text, mirroring
 // PromptBase.__init__: strings are parsed as markup with the "prompt" style.
-func PromptText(prompt any) *core.Text {
+func PromptText(prompt any) *core.Text { //nolint:revive // exported name is part of the established public API
 	switch value := prompt.(type) {
 	case nil:
 		return core.NewText("", core.WithTextStyle("prompt"))
@@ -343,7 +343,11 @@ func (p *Prompt) Ask(opts ...AskOption) (string, error) {
 	if err != nil || value == nil {
 		return "", err
 	}
-	return value.(string), nil
+	result, ok := value.(string)
+	if !ok {
+		return "", fmt.Errorf("rich: unexpected prompt response type %T", value)
+	}
+	return result, nil
 }
 
 // IntPrompt is a prompt that returns an integer. It mirrors
@@ -371,7 +375,11 @@ func (p *IntPrompt) Ask(opts ...AskOption) (int, error) {
 	if err != nil || value == nil {
 		return 0, err
 	}
-	return value.(int), nil
+	result, ok := value.(int)
+	if !ok {
+		return 0, fmt.Errorf("rich: unexpected prompt response type %T", value)
+	}
+	return result, nil
 }
 
 // FloatPrompt is a prompt that returns a float. It mirrors
@@ -399,7 +407,11 @@ func (p *FloatPrompt) Ask(opts ...AskOption) (float64, error) {
 	if err != nil || value == nil {
 		return 0, err
 	}
-	return value.(float64), nil
+	result, ok := value.(float64)
+	if !ok {
+		return 0, fmt.Errorf("rich: unexpected prompt response type %T", value)
+	}
+	return result, nil
 }
 
 // Confirm is a yes / no confirmation prompt. It mirrors rich.prompt.Confirm.
@@ -449,12 +461,16 @@ func (p *Confirm) Ask(opts ...AskOption) (bool, error) {
 	if err != nil || value == nil {
 		return false, err
 	}
-	return value.(bool), nil
+	result, ok := value.(bool)
+	if !ok {
+		return false, fmt.Errorf("rich: unexpected prompt response type %T", value)
+	}
+	return result, nil
 }
 
 // promptBoolResponse is unused as a response_type for Confirm (which overrides
 // ProcessResponse) but kept for completeness.
-func PromptBoolResponse(value string) (any, error) {
+func PromptBoolResponse(value string) (any, error) { //nolint:revive // exported name is part of the established public API
 	switch strings.ToLower(value) {
 	case "true", "1":
 		return true, nil
@@ -472,7 +488,7 @@ func promptIntResponse(value string) (any, error) {
 	}
 	parsed, err := strconv.ParseInt(cleaned, 10, 64)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("rich: invalid integer %q: %w", value, err)
 	}
 	return int(parsed), nil
 }
@@ -486,7 +502,7 @@ func promptFloatResponse(value string) (any, error) {
 	}
 	parsed, err := strconv.ParseFloat(cleaned, 64)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("rich: invalid float %q: %w", value, err)
 	}
 	return parsed, nil
 }

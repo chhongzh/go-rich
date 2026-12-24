@@ -40,7 +40,7 @@ type Align struct {
 
 // AlignOption configures an [Align] created with [NewAlign] or one of its
 // helpers.
-type AlignOption func(*Align)
+type AlignOption func(*Align) //nolint:revive // exported name is part of the established public API
 
 // WithAlignStyle sets the optional style applied to the background padding.
 func WithAlignStyle(style geometry.StyleType) AlignOption {
@@ -145,59 +145,7 @@ func (a Align) Render(console core.Console, options geometry.ConsoleOptions) []c
 		style = &resolved
 	}
 
-	segments := make([]core.Segment, 0)
-	if excessSpace <= 0 {
-		// Exact fit.
-		for _, line := range lines {
-			segments = append(segments, line...)
-			segments = append(segments, newLine)
-		}
-	} else {
-		switch a.Align {
-		case geometry.AlignLeft:
-			// Pad on the right.
-			var pad *core.Segment
-			if a.Pad {
-				value := core.Segment{Text: strings.Repeat(" ", excessSpace), Style: style}
-				pad = &value
-			}
-			for _, line := range lines {
-				segments = append(segments, line...)
-				if pad != nil {
-					segments = append(segments, *pad)
-				}
-				segments = append(segments, newLine)
-			}
-		case geometry.AlignCenter:
-			// Pad left and right.
-			left := py.FloorDivInt(excessSpace, 2)
-			pad := core.Segment{Text: strings.Repeat(" ", left), Style: style}
-			var padRight *core.Segment
-			if a.Pad {
-				value := core.Segment{Text: strings.Repeat(" ", excessSpace-left), Style: style}
-				padRight = &value
-			}
-			for _, line := range lines {
-				if left > 0 {
-					segments = append(segments, pad)
-				}
-				segments = append(segments, line...)
-				if padRight != nil && padRight.Text != "" {
-					segments = append(segments, *padRight)
-				}
-				segments = append(segments, newLine)
-			}
-		case geometry.AlignRight:
-			// Padding on the left (the pad flag is not consulted, as in
-			// Python).
-			pad := core.Segment{Text: strings.Repeat(" ", excessSpace), Style: style}
-			for _, line := range lines {
-				segments = append(segments, pad)
-				segments = append(segments, line...)
-				segments = append(segments, newLine)
-			}
-		}
-	}
+	segments := a.renderHorizontal(make([]core.Segment, 0), lines, excessSpace, style, newLine)
 
 	blankWidth := options.MaxWidth
 	if a.Width != nil && *a.Width != 0 {
@@ -209,13 +157,6 @@ func (a Align) Render(console core.Console, options geometry.ConsoleOptions) []c
 	} else {
 		blankLine = core.Segment{Text: "\n"}
 	}
-	blankLines := func(count int) []core.Segment {
-		result := make([]core.Segment, 0)
-		for index := 0; index < count; index++ {
-			result = append(result, blankLine)
-		}
-		return result
-	}
 
 	var verticalHeight *int
 	if a.Height != nil && *a.Height != 0 {
@@ -224,23 +165,7 @@ func (a Align) Render(console core.Console, options geometry.ConsoleOptions) []c
 		verticalHeight = options.Height
 	}
 	if a.Vertical != "" && verticalHeight != nil {
-		switch a.Vertical {
-		case geometry.VerticalAlignTop:
-			bottomSpace := *verticalHeight - height
-			segments = append(segments, blankLines(bottomSpace)...)
-		case geometry.VerticalAlignMiddle:
-			topSpace := py.FloorDivInt(*verticalHeight-height, 2)
-			bottomSpace := *verticalHeight - topSpace - height
-			combined := blankLines(topSpace)
-			combined = append(combined, segments...)
-			combined = append(combined, blankLines(bottomSpace)...)
-			segments = combined
-		default: // bottom
-			topSpace := *verticalHeight - height
-			combined := blankLines(topSpace)
-			combined = append(combined, segments...)
-			segments = combined
-		}
+		segments = applyVerticalAlignment(segments, a.Vertical, *verticalHeight, height, blankLine)
 	}
 
 	if core.TextStyleTruthy(a.Style) {
@@ -248,6 +173,92 @@ func (a Align) Render(console core.Console, options geometry.ConsoleOptions) []c
 		segments = core.ApplyStyle(segments, &resolved, nil)
 	}
 	return segments
+}
+
+// renderHorizontal appends each line with horizontal padding according to
+// a.Align and returns the resulting segments.
+func (a Align) renderHorizontal(segments []core.Segment, lines [][]core.Segment, excessSpace int, style *stylepkg.Style, newLine core.Segment) []core.Segment {
+	if excessSpace <= 0 {
+		// Exact fit.
+		for _, line := range lines {
+			segments = append(segments, line...)
+			segments = append(segments, newLine)
+		}
+		return segments
+	}
+	switch a.Align {
+	case geometry.AlignLeft:
+		// Pad on the right.
+		var pad *core.Segment
+		if a.Pad {
+			value := core.Segment{Text: strings.Repeat(" ", excessSpace), Style: style}
+			pad = &value
+		}
+		for _, line := range lines {
+			segments = append(segments, line...)
+			if pad != nil {
+				segments = append(segments, *pad)
+			}
+			segments = append(segments, newLine)
+		}
+	case geometry.AlignCenter:
+		// Pad left and right.
+		left := py.FloorDivInt(excessSpace, 2)
+		pad := core.Segment{Text: strings.Repeat(" ", left), Style: style}
+		var padRight *core.Segment
+		if a.Pad {
+			value := core.Segment{Text: strings.Repeat(" ", excessSpace-left), Style: style}
+			padRight = &value
+		}
+		for _, line := range lines {
+			if left > 0 {
+				segments = append(segments, pad)
+			}
+			segments = append(segments, line...)
+			if padRight != nil && padRight.Text != "" {
+				segments = append(segments, *padRight)
+			}
+			segments = append(segments, newLine)
+		}
+	case geometry.AlignRight:
+		// Padding on the left (the pad flag is not consulted, as in Python).
+		pad := core.Segment{Text: strings.Repeat(" ", excessSpace), Style: style}
+		for _, line := range lines {
+			segments = append(segments, pad)
+			segments = append(segments, line...)
+			segments = append(segments, newLine)
+		}
+	}
+	return segments
+}
+
+// applyVerticalAlignment adds blank lines above and/or below segments according
+// to vertical and the available verticalHeight.
+func applyVerticalAlignment(segments []core.Segment, vertical geometry.VerticalAlignMethod, verticalHeight, height int, blankLine core.Segment) []core.Segment {
+	switch vertical {
+	case geometry.VerticalAlignTop:
+		bottomSpace := verticalHeight - height
+		return append(segments, makeBlankLines(blankLine, bottomSpace)...)
+	case geometry.VerticalAlignMiddle:
+		topSpace := py.FloorDivInt(verticalHeight-height, 2)
+		bottomSpace := verticalHeight - topSpace - height
+		combined := makeBlankLines(blankLine, topSpace)
+		combined = append(combined, segments...)
+		return append(combined, makeBlankLines(blankLine, bottomSpace)...)
+	default: // bottom
+		topSpace := verticalHeight - height
+		combined := makeBlankLines(blankLine, topSpace)
+		return append(combined, segments...)
+	}
+}
+
+// makeBlankLines returns count copies of blankLine.
+func makeBlankLines(blankLine core.Segment, count int) []core.Segment {
+	result := make([]core.Segment, 0, max(0, count))
+	for index := 0; index < count; index++ {
+		result = append(result, blankLine)
+	}
+	return result
 }
 
 // Measure implements [Measurable] and mirrors Align.__rich_measure__.

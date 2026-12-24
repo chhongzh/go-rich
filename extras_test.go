@@ -39,7 +39,8 @@ import (
 // the tests in this file.
 func extrasTestConsole(width, height int, colorSystem any, opts ...consolepkg.ConsoleOption) (*consolepkg.Console, *bytes.Buffer) {
 	buffer := &bytes.Buffer{}
-	base := []consolepkg.ConsoleOption{
+	base := make([]consolepkg.ConsoleOption, 0, 8+len(opts))
+	base = append(base,
 		consolepkg.WithFile(buffer),
 		consolepkg.WithForceTerminal(true),
 		consolepkg.WithColorSystem(colorSystem),
@@ -48,7 +49,7 @@ func extrasTestConsole(width, height int, colorSystem any, opts ...consolepkg.Co
 		consolepkg.WithLegacyWindows(false),
 		consolepkg.WithEnviron(map[string]string{}),
 		consolepkg.WithHighlight(false),
-	}
+	)
 	return consolepkg.NewConsole(append(base, opts...)...), buffer
 }
 
@@ -1237,8 +1238,8 @@ func TestGetWindowsConsoleFeatures(t *testing.T) {
 			t.Fatalf("features with VT = %+v, want true,true", features)
 		}
 		winconsole.WindowsVersionInfo = func() (uint32, uint32) { return 10, 15062 }
-		if features := winconsole.GetWindowsConsoleFeatures(); !features.VT || features.Truecolor {
-			t.Fatalf("old Windows build features = %+v, want VT true, truecolor false", features)
+		if oldFeatures := winconsole.GetWindowsConsoleFeatures(); !oldFeatures.VT || oldFeatures.Truecolor {
+			t.Fatalf("old Windows build features = %+v, want VT true, truecolor false", oldFeatures)
 		}
 	} else if features.VT || features.Truecolor {
 		t.Fatalf("non-Windows features = %+v, want false,false", features)

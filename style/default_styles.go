@@ -11,16 +11,16 @@ var DefaultStyles = map[string]Style{
 	"reset":                         NewStyle(WithColor("default"), WithBgcolor("default"), WithBold(false), WithDim(false), WithItalic(false), WithUnderline(false), WithBlink(false), WithBlink2(false), WithReverse(false), WithConceal(false), WithStrike(false)),
 	"dim":                           NewStyle(WithDim(true)),
 	"bright":                        NewStyle(WithDim(false)),
-	"bold":                          NewStyle(WithBold(true)),
+	styleAttrBold:                   NewStyle(WithBold(true)),
 	"strong":                        NewStyle(WithBold(true)),
 	"code":                          NewStyle(WithBold(true), WithReverse(true)),
-	"italic":                        NewStyle(WithItalic(true)),
+	styleAttrItalic:                 NewStyle(WithItalic(true)),
 	"emphasize":                     NewStyle(WithItalic(true)),
-	"underline":                     NewStyle(WithUnderline(true)),
+	styleAttrUnderline:              NewStyle(WithUnderline(true)),
 	"blink":                         NewStyle(WithBlink(true)),
 	"blink2":                        NewStyle(WithBlink2(true)),
-	"reverse":                       NewStyle(WithReverse(true)),
-	"strike":                        NewStyle(WithStrike(true)),
+	styleAttrReverse:                NewStyle(WithReverse(true)),
+	styleAttrStrike:                 NewStyle(WithStrike(true)),
 	"black":                         NewStyle(WithColor("black")),
 	"red":                           NewStyle(WithColor("red")),
 	"green":                         NewStyle(WithColor("green")),
@@ -165,4 +165,4 @@ var DefaultStyles = map[string]Style{
 
 // DEFAULT_STYLES is an alias for [DefaultStyles], matching the Python
 // constant name.
-var DEFAULT_STYLES = DefaultStyles
+var DEFAULT_STYLES = DefaultStyles //nolint:revive // Python-compatible constant name

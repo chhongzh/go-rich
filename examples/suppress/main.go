@@ -10,9 +10,9 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"go/build"
 	"os"
 	"path/filepath"
-	"runtime"
 	"runtime/debug"
 
 	rich "github.com/chhongzh/go-rich"
@@ -45,7 +45,7 @@ func main() {
 	flag.Parse()
 
 	// install(suppress=[click]): suppress the Go runtime library sources.
-	goroot := runtime.GOROOT()
+	goroot := build.Default.GOROOT
 	installOptions := make([]rich.TracebackInstallOption, 0, 1)
 	if goroot != "" {
 		installOptions = append(installOptions, rich.WithInstallSuppress(goroot))

@@ -17,7 +17,7 @@ const JupyterHTMLFormat = `<pre style="white-space:pre;overflow-x:auto;line-heig
 
 // JupyterRenderable is a shim to write html to a Jupyter notebook. It mirrors
 // rich.jupyter.JupyterRenderable.
-type JupyterRenderable struct {
+type JupyterRenderable struct { //nolint:revive // established public API name
 	// HTML is the rendered HTML representation.
 	HTML string
 	// Text is the plain text representation.
@@ -50,7 +50,7 @@ func (r JupyterRenderable) ReprMimeBundle(include, exclude []string) map[string]
 //	func (p *Panel) ReprMimeBundle(include, exclude []string) map[string]string {
 //		return p.JupyterMixin.ReprMimeBundle(p, include, exclude)
 //	}
-type JupyterMixin struct{}
+type JupyterMixin struct{} //nolint:revive // established public API name
 
 // ReprMimeBundle renders renderable with the global console and returns the
 // MIME bundle {"text/plain": text, "text/html": html}, mirroring
@@ -157,12 +157,12 @@ func Display(segments []core.Segment, text string) {
 // JupyterPrint is the Go counterpart of rich.jupyter.print, a proxy for
 // Console.print using the global console. Package-level [Print] provides the
 // same behaviour under the name used by rich/__init__.py.
-func JupyterPrint(args ...any) {
+func JupyterPrint(args ...any) { //nolint:revive // established public API name
 	core.GetConsole().Print(args...)
 }
 
 // JupyterPrintWith is the keyword-argument counterpart of [JupyterPrint].
-func JupyterPrintWith(args []any, opts ...core.PrintOption) {
+func JupyterPrintWith(args []any, opts ...core.PrintOption) { //nolint:revive // established public API name
 	core.GetConsole().PrintWith(args, opts...)
 }
 

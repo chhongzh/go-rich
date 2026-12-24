@@ -153,10 +153,6 @@ func richTestInt(value int) *int {
 	return &value
 }
 
-func richTestEdge(size *int, ratio, minimumSize int) ratiopkg.RatioEdge {
-	return ratiopkg.RatioEdge{Size: size, Ratio: ratio, MinimumSize: minimumSize}
-}
-
 func TestRatioReduce(t *testing.T) {
 	tests := []struct {
 		total    int

@@ -40,7 +40,7 @@ import (
 // result never aliases value. Cyclic pointer/interface indirection does not
 // recurse forever; it yields the fields found so far. Because T is inferred
 // from value, pass a type argument for an untyped nil: FieldsOf[any](nil).
-func FieldsOf[T any](value T) map[string]any {
+func FieldsOf[T any](value T) map[string]any { //nolint:revive // exported name is part of the established public API
 	fields := make(map[string]any)
 	var converted any = value
 	if converted == nil {

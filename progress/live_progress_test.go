@@ -28,7 +28,8 @@ import (
 // force_terminal=True, legacy_windows=False and an empty environment.
 func liveProgressTestConsole(opts ...consolepkg.ConsoleOption) (*consolepkg.Console, *bytes.Buffer) {
 	buffer := &bytes.Buffer{}
-	base := []consolepkg.ConsoleOption{
+	base := make([]consolepkg.ConsoleOption, 0, 7+len(opts))
+	base = append(base,
 		consolepkg.WithForceTerminal(true),
 		consolepkg.WithWidth(80),
 		consolepkg.WithHeight(25),
@@ -36,7 +37,7 @@ func liveProgressTestConsole(opts ...consolepkg.ConsoleOption) (*consolepkg.Cons
 		consolepkg.WithLegacyWindows(false),
 		consolepkg.WithEnviron(map[string]string{}),
 		consolepkg.WithFile(buffer),
-	}
+	)
 	return consolepkg.NewConsole(append(base, opts...)...), buffer
 }
 
@@ -816,7 +817,7 @@ func TestLogRenderOptions(t *testing.T) {
 	// callable time format
 	console, buffer = liveProgressTestConsole(consolepkg.WithWidth(80), consolepkg.WithColorSystem(nil))
 	lr = consolepkg.NewLogRender(consolepkg.WithLogRenderTimeFormat(func(dt time.Time) *core.Text {
-		return core.NewText("TIME:" + consolepkg.ConsoleStrftime(dt, "%H:%M"))
+		return core.NewText("TIME:" + consolepkg.Strftime(dt, "%H:%M"))
 	}))
 	console.Print(lr.Render(console, []geometry.RenderableType{"x"}, consolepkg.WithLogRenderCallTime(fixed)))
 	want = "TIME:03:04 x                                                                    \n"
@@ -1070,12 +1071,13 @@ func TestProgressTimeRemainingColumn(t *testing.T) {
 	}
 	for _, test := range compactCases {
 		var compactTask *Task
-		if test.taskTime == nil {
+		switch {
+		case test.taskTime == nil:
 			compactTask = NewTask(1, "test", ptrFloat(100), 20, progressFixedTime(1.0))
-		} else if *test.taskTime == 0 {
+		case *test.taskTime == 0:
 			compactTask = NewTask(1, "test", ptrFloat(100), 100, progressFixedTime(1.0))
 			compactTask.FinishedTime = ptrFloat(0)
-		} else {
+		default:
 			compactTask = progressTaskWithRemaining(*test.taskTime)
 		}
 		if got := progressTextPlain(t, compact.Render(compactTask)); got != test.want {
@@ -1398,7 +1400,7 @@ func TestProgressTask(t *testing.T) {
 	}
 }
 
-func progressMakeProgress(t *testing.T) (*Progress, *consolepkg.Console, *bytes.Buffer) {
+func progressMakeProgress(t *testing.T) (*Progress, *bytes.Buffer) {
 	t.Helper()
 	clock := newProgressMockClock(0.0, true)
 	console, buffer := liveProgressTestConsole()
@@ -1424,11 +1426,11 @@ func progressMakeProgress(t *testing.T) (*Progress, *consolepkg.Console, *bytes.
 		WithUpdateRefresh(true),
 	)
 	progress.StopTask(4)
-	return progress, console, buffer
+	return progress, buffer
 }
 
 func TestProgressTaskIDsAndFinished(t *testing.T) {
-	progress, _, _ := progressMakeProgress(t)
+	progress, _ := progressMakeProgress(t)
 	ids := progress.TaskIDs()
 	want := []TaskID{0, 1, 2, 4}
 	if len(ids) != len(want) {
@@ -1466,7 +1468,7 @@ func TestProgressTaskIDsAndFinished(t *testing.T) {
 }
 
 func TestProgressRender(t *testing.T) {
-	progress, _, buffer := progressMakeProgress(t)
+	progress, buffer := progressMakeProgress(t)
 	progress.Start()
 	progress.Enter()
 	progress.Exit()
@@ -2200,8 +2202,8 @@ func TestProgressOpenAndWrapFile(t *testing.T) {
 		t.Fatalf("reader.Mode = %q, want rb", reader.Mode)
 	}
 	buf := make([]byte, 5)
-	if code, err := reader.Read(buf); err != nil || code != 5 || string(buf) != "Hello" {
-		t.Fatalf("Read = %d, %v, %q", code, err, string(buf))
+	if code, readErr := reader.Read(buf); readErr != nil || code != 5 || string(buf) != "Hello" {
+		t.Fatalf("Read = %d, %v, %q", code, readErr, string(buf))
 	}
 	if task := ctx.Progress.Tasks()[0]; task.Completed != 5 || task.Description != "load" || *task.Total != 5 {
 		t.Fatalf("task after partial read: %+v", task)
@@ -2209,11 +2211,11 @@ func TestProgressOpenAndWrapFile(t *testing.T) {
 	ctx.Close()
 
 	// Invalid mode and unbuffered text mode report errors.
-	if _, err := Open(path, WithReadMode("x")); err == nil || !strings.Contains(err.Error(), "invalid mode 'x'") {
-		t.Fatalf("invalid mode error = %v", err)
+	if _, openErr := Open(path, WithReadMode("x")); openErr == nil || !strings.Contains(openErr.Error(), "invalid mode 'x'") {
+		t.Fatalf("invalid mode error = %v", openErr)
 	}
-	if _, err := Open(path, WithReadMode("r"), WithReadBuffering(0), WithReadConsole(console)); err == nil || !strings.Contains(err.Error(), "unbuffered text I/O") {
-		t.Fatalf("unbuffered error = %v", err)
+	if _, openErr := Open(path, WithReadMode("r"), WithReadBuffering(0), WithReadConsole(console)); openErr == nil || !strings.Contains(openErr.Error(), "unbuffered text I/O") {
+		t.Fatalf("unbuffered error = %v", openErr)
 	}
 
 	// Method-level Open.
@@ -2233,8 +2235,8 @@ func TestProgressOpenAndWrapFile(t *testing.T) {
 	if err != nil || string(data) != content {
 		t.Fatalf("method Open read = %q, %v", string(data), err)
 	}
-	if err := fileReader.Close(); err != nil {
-		t.Fatalf("close error: %v", err)
+	if closeErr := fileReader.Close(); closeErr != nil {
+		t.Fatalf("close error: %v", closeErr)
 	}
 	progress.Exit()
 	if task := progress.Tasks()[0]; task.Completed != float64(len(content)) {
@@ -2271,14 +2273,14 @@ func TestProgressOpenAndWrapFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("progress.WrapFile error: %v", err)
 	}
-	if code, err := wrapped.Read(make([]byte, 5)); err != nil || code != 5 {
-		t.Fatalf("wrapped read = %d, %v", code, err)
+	if code, readErr := wrapped.Read(make([]byte, 5)); readErr != nil || code != 5 {
+		t.Fatalf("wrapped read = %d, %v", code, readErr)
 	}
 	if task := progress.Tasks()[0]; task.Completed != 5 || task.Description != "Reading" {
 		t.Fatalf("wrapped task = %+v", task)
 	}
-	if err := wrapped.Close(); err != nil {
-		t.Fatalf("wrapped close error: %v", err)
+	if closeErr := wrapped.Close(); closeErr != nil {
+		t.Fatalf("wrapped close error: %v", closeErr)
 	}
 	if !handle.closed {
 		t.Fatalf("close_handle should close the underlying handle")
@@ -2287,8 +2289,8 @@ func TestProgressOpenAndWrapFile(t *testing.T) {
 		t.Fatalf("wrapped reader should report closed")
 	}
 	// WrapFile without a total errors.
-	if _, err := progress.WrapFile(strings.NewReader("x"), nil); err == nil || !strings.Contains(err.Error(), "unable to get the total number of bytes") {
-		t.Fatalf("missing total error = %v", err)
+	if _, wrapErr := progress.WrapFile(strings.NewReader("x"), nil); wrapErr == nil || !strings.Contains(wrapErr.Error(), "unable to get the total number of bytes") {
+		t.Fatalf("missing total error = %v", wrapErr)
 	}
 
 	// ReadLine / ReadString / Tell / Seek.
@@ -2308,13 +2310,13 @@ func TestProgressOpenAndWrapFile(t *testing.T) {
 	if err != nil || line != "cd" {
 		t.Fatalf("ReadLine = %q, %v", line, err)
 	}
-	if _, err := lineReader.ReadLine(); !errors.Is(err, io.EOF) {
-		t.Fatalf("ReadLine at EOF err = %v, want EOF", err)
+	if _, readErr := lineReader.ReadLine(); !errors.Is(readErr, io.EOF) {
+		t.Fatalf("ReadLine at EOF err = %v, want EOF", readErr)
 	}
 
 	seekPath := filepath.Join(dir, "seek.txt")
-	if err := os.WriteFile(seekPath, []byte("0123456789"), 0o644); err != nil {
-		t.Fatalf("write seek file: %v", err)
+	if writeErr := os.WriteFile(seekPath, []byte("0123456789"), 0o644); writeErr != nil {
+		t.Fatalf("write seek file: %v", writeErr)
 	}
 	seekReader, err := progress.Open(seekPath, WithReadMode("rb"))
 	if err != nil {
@@ -2899,8 +2901,8 @@ func TestProgressOptionsCoverage(t *testing.T) {
 	// Module Open with empty description omits the text column.
 	dir := t.TempDir()
 	path := filepath.Join(dir, "empty.txt")
-	if err := os.WriteFile(path, []byte("hi"), 0o644); err != nil {
-		t.Fatalf("write file: %v", err)
+	if writeErr := os.WriteFile(path, []byte("hi"), 0o644); writeErr != nil {
+		t.Fatalf("write file: %v", writeErr)
 	}
 	ctx, err = Open(path, WithReadDescription(""), WithReadConsole(console), WithReadAutoRefresh(false))
 	if err != nil {
@@ -2942,8 +2944,8 @@ func TestProgressReaderCoverage(t *testing.T) {
 	if err != nil || last != "c" {
 		t.Fatalf("ReadString last = %q, %v", last, err)
 	}
-	if _, err := reader.ReadString('|'); !errors.Is(err, io.EOF) {
-		t.Fatalf("ReadString EOF err = %v", err)
+	if _, readErr := reader.ReadString('|'); !errors.Is(readErr, io.EOF) {
+		t.Fatalf("ReadString EOF err = %v", readErr)
 	}
 	if task := progress.Tasks()[0]; task.Completed != 5 {
 		t.Fatalf("completed = %v, want 5", task.Completed)
@@ -2955,17 +2957,17 @@ func TestProgressReaderCoverage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WrapFile ns error: %v", err)
 	}
-	if _, err := reader.Seek(0, io.SeekStart); err == nil {
+	if _, seekErr := reader.Seek(0, io.SeekStart); seekErr == nil {
 		t.Fatalf("Seek on non-seekable reader should fail")
 	}
-	if _, err := reader.Tell(); err == nil {
+	if _, tellErr := reader.Tell(); tellErr == nil {
 		t.Fatalf("Tell on non-seekable reader should fail")
 	}
 	if reader.IsAtty() {
 		t.Fatalf("non-seekable reader should not be a tty")
 	}
-	if err := reader.Close(); err != nil {
-		t.Fatalf("close non-closer error: %v", err)
+	if closeErr := reader.Close(); closeErr != nil {
+		t.Fatalf("close non-closer error: %v", closeErr)
 	}
 	// Tty-capable reader.
 	tty := &lpTtyReader{Reader: strings.NewReader("x")}
@@ -2983,15 +2985,15 @@ func TestProgressReaderCoverage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WrapFile empty error: %v", err)
 	}
-	if line, err := lineReader.ReadLine(); !errors.Is(err, io.EOF) || line != "" {
-		t.Fatalf("ReadLine empty = %q, %v", line, err)
+	if line, readErr := lineReader.ReadLine(); !errors.Is(readErr, io.EOF) || line != "" {
+		t.Fatalf("ReadLine empty = %q, %v", line, readErr)
 	}
 
 	// Method Open mode variants and buffering.
 	dir := t.TempDir()
 	path := filepath.Join(dir, "modes.txt")
-	if err := os.WriteFile(path, []byte("data"), 0o644); err != nil {
-		t.Fatalf("write modes file: %v", err)
+	if writeErr := os.WriteFile(path, []byte("data"), 0o644); writeErr != nil {
+		t.Fatalf("write modes file: %v", writeErr)
 	}
 	textReader, err := progress.Open(path, WithReadMode("rt"), WithReadBuffering(1), WithReadDescription("text"))
 	if err != nil {
@@ -3000,8 +3002,8 @@ func TestProgressReaderCoverage(t *testing.T) {
 	if textReader.Mode != "rt" {
 		t.Fatalf("mode = %q, want rt", textReader.Mode)
 	}
-	if data, err := io.ReadAll(textReader); err != nil || string(data) != "data" {
-		t.Fatalf("rt read = %q, %v", string(data), err)
+	if data, readErr := io.ReadAll(textReader); readErr != nil || string(data) != "data" {
+		t.Fatalf("rt read = %q, %v", string(data), readErr)
 	}
 	textReader.Close()
 	binReader, err := progress.Open(path, WithReadMode("br"), WithReadBuffering(1), WithReadTotal(4))
@@ -3012,7 +3014,7 @@ func TestProgressReaderCoverage(t *testing.T) {
 		t.Fatalf("mode = %q, want br", binReader.Mode)
 	}
 	binReader.Close()
-	if _, err := progress.Open(filepath.Join(dir, "missing.txt")); err == nil {
+	if _, openErr := progress.Open(filepath.Join(dir, "missing.txt")); openErr == nil {
 		t.Fatalf("Open missing file should fail")
 	}
 

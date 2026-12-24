@@ -36,7 +36,7 @@ func copyFile(srcPath, dstPath string) error {
 	}
 	defer src.Close()
 
-	dst, err := os.Create(dstPath)
+	dst, err := os.Create(dstPath) //nolint:gosec // dstPath is supplied by the user on the command line, as in the Python example
 	if err != nil {
 		return err
 	}

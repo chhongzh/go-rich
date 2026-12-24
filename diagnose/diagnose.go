@@ -70,7 +70,7 @@ func Report(consoles ...core.Console) {
 
 // diagnosePlatformSystem returns the platform name in the format of Python's
 // platform.system().
-func DiagnosePlatformSystem() string {
+func DiagnosePlatformSystem() string { //nolint:revive // exported name is part of the established public API
 	switch runtime.GOOS {
 	case "windows":
 		return "Windows"

@@ -35,6 +35,14 @@ const LocalsMaxLength = 10
 // truncating. It mirrors traceback.LOCALS_MAX_STRING.
 const LocalsMaxString = 80
 
+// tracebackNone is the display name of Python's None.
+const tracebackNone = "None"
+
+// tracebackNumberFloatToken is the Pygments token type of float literals.
+//
+//nolint:gosec // G101 false positive: a Pygments token type name, not a credential.
+const tracebackNumberFloatToken = "Token.Literal.Number.Float"
+
 // InstructionRange is the source range of the last executed instruction of a
 // frame (Python 3.11's last_instruction).
 type InstructionRange struct {
@@ -75,6 +83,8 @@ func (f Frame) WithLocals[T any](locals T) Frame {
 
 // TracebackSyntaxError describes a syntax error in a traceback. It mirrors
 // the private traceback._SyntaxError dataclass.
+//
+//nolint:revive // Exported name is part of the public API.
 type TracebackSyntaxError struct {
 	// Offset is the 1-based column offset of the error.
 	Offset int
@@ -91,6 +101,8 @@ type TracebackSyntaxError struct {
 }
 
 // TracebackStack is one exception in a traceback chain. It mirrors traceback.Stack.
+//
+//nolint:revive // Exported name is part of the public API.
 type TracebackStack struct {
 	// ExcType is the exception type name.
 	ExcType string
@@ -119,6 +131,8 @@ type Trace struct {
 
 // TracebackTheme maps token names to styles and provides a background style.
 // It is the Go counterpart of rich.syntax.SyntaxTheme used by Traceback.
+//
+//nolint:revive // Exported name is part of the public API.
 type TracebackTheme struct {
 	// Name is the theme name: "ansi_dark" or "ansi_light".
 	Name string
@@ -131,66 +145,98 @@ func tracebackTokenStyle(definitions map[string]stylepkg.Style) map[string]style
 	return definitions
 }
 
+// ANSI color names used by the traceback syntax themes.
+const (
+	tracebackColorBrightBlack   = "bright_black"
+	tracebackColorWhite         = "white"
+	tracebackColorBrightCyan    = "bright_cyan"
+	tracebackColorCyan          = "cyan"
+	tracebackColorBrightBlue    = "bright_blue"
+	tracebackColorBlue          = "blue"
+	tracebackColorBrightMagenta = "bright_magenta"
+	tracebackColorMagenta       = "magenta"
+	tracebackColorBrightGreen   = "bright_green"
+	tracebackColorGreen         = "green"
+	tracebackColorBrightRed     = "bright_red"
+	tracebackColorRed           = "red"
+	tracebackColorYellow        = "yellow"
+)
+
+// tracebackTokenSpec describes one token style in the ANSI syntax themes. The
+// dark and light themes differ only in their color names.
+type tracebackTokenSpec struct {
+	token     string
+	dark      string
+	light     string
+	dim       bool
+	underline bool
+	bold      bool
+}
+
+// tracebackAnsiTokenSpecs lists the token styles shared by the ANSI themes.
+//
+//nolint:gosec // G101 false positive: Pygments token type names, not credentials.
+var tracebackAnsiTokenSpecs = []tracebackTokenSpec{
+	{token: "Token"},
+	{token: "Token.Text.Whitespace", dark: tracebackColorBrightBlack, light: tracebackColorWhite},
+	{token: "Token.Comment", dim: true},
+	{token: "Token.Comment.Preproc", dark: tracebackColorBrightCyan, light: tracebackColorCyan},
+	{token: "Token.Keyword", dark: tracebackColorBrightBlue, light: tracebackColorBlue},
+	{token: "Token.Keyword.Type", dark: tracebackColorBrightCyan, light: tracebackColorCyan},
+	{token: "Token.Operator.Word", dark: tracebackColorBrightMagenta, light: tracebackColorMagenta},
+	{token: "Token.Name.Builtin", dark: tracebackColorBrightCyan, light: tracebackColorCyan},
+	{token: "Token.Name.Function", dark: tracebackColorBrightGreen, light: tracebackColorGreen},
+	{token: "Token.Name.Namespace", dark: tracebackColorBrightCyan, light: tracebackColorCyan, underline: true},
+	{token: "Token.Name.Class", dark: tracebackColorBrightGreen, light: tracebackColorGreen, underline: true},
+	{token: "Token.Name.Exception", dark: tracebackColorBrightCyan, light: tracebackColorCyan},
+	{token: "Token.Name.Decorator", dark: tracebackColorBrightMagenta, light: tracebackColorMagenta, bold: true},
+	{token: "Token.Name.Variable", dark: tracebackColorBrightRed, light: tracebackColorRed},
+	{token: "Token.Name.Constant", dark: tracebackColorBrightRed, light: tracebackColorRed},
+	{token: "Token.Name.Attribute", dark: tracebackColorBrightCyan, light: tracebackColorCyan},
+	{token: "Token.Name.Tag", dark: tracebackColorBrightBlue, light: tracebackColorBrightBlue},
+	{token: "Token.Literal.String", dark: tracebackColorYellow, light: tracebackColorYellow},
+	{token: "Token.Literal.Number", dark: tracebackColorBrightBlue, light: tracebackColorBlue},
+	{token: "Token.Generic.Deleted", dark: tracebackColorBrightRed, light: tracebackColorRed},
+	{token: "Token.Generic.Inserted", dark: tracebackColorBrightGreen, light: tracebackColorGreen},
+	{token: "Token.Generic.Heading", bold: true},
+	{token: "Token.Generic.Subheading", dark: tracebackColorBrightMagenta, light: tracebackColorMagenta, bold: true},
+	{token: "Token.Generic.Prompt", bold: true},
+	{token: "Token.Generic.Error", dark: tracebackColorBrightRed, light: tracebackColorRed},
+	{token: "Token.Error", dark: tracebackColorRed, light: tracebackColorRed, underline: true},
+}
+
+// tracebackAnsiStyles builds the token styles of the dark or light ANSI theme.
+func tracebackAnsiStyles(light bool) map[string]stylepkg.Style {
+	styles := make(map[string]stylepkg.Style, len(tracebackAnsiTokenSpecs))
+	for _, spec := range tracebackAnsiTokenSpecs {
+		colorName := spec.dark
+		if light {
+			colorName = spec.light
+		}
+		opts := make([]stylepkg.StyleOption, 0, 4)
+		if colorName != "" {
+			opts = append(opts, stylepkg.WithColor(colorName))
+		}
+		if spec.dim {
+			opts = append(opts, stylepkg.WithDim(true))
+		}
+		if spec.underline {
+			opts = append(opts, stylepkg.WithUnderline(true))
+		}
+		if spec.bold {
+			opts = append(opts, stylepkg.WithBold(true))
+		}
+		styles[spec.token] = stylepkg.NewStyle(opts...)
+	}
+	return tracebackTokenStyle(styles)
+}
+
 func tracebackAnsiDarkStyles() map[string]stylepkg.Style {
-	return tracebackTokenStyle(map[string]stylepkg.Style{
-		"Token":                    {},
-		"Token.Text.Whitespace":    stylepkg.NewStyle(stylepkg.WithColor("bright_black")),
-		"Token.Comment":            stylepkg.NewStyle(stylepkg.WithDim(true)),
-		"Token.Comment.Preproc":    stylepkg.NewStyle(stylepkg.WithColor("bright_cyan")),
-		"Token.Keyword":            stylepkg.NewStyle(stylepkg.WithColor("bright_blue")),
-		"Token.Keyword.Type":       stylepkg.NewStyle(stylepkg.WithColor("bright_cyan")),
-		"Token.Operator.Word":      stylepkg.NewStyle(stylepkg.WithColor("bright_magenta")),
-		"Token.Name.Builtin":       stylepkg.NewStyle(stylepkg.WithColor("bright_cyan")),
-		"Token.Name.Function":      stylepkg.NewStyle(stylepkg.WithColor("bright_green")),
-		"Token.Name.Namespace":     stylepkg.NewStyle(stylepkg.WithColor("bright_cyan"), stylepkg.WithUnderline(true)),
-		"Token.Name.Class":         stylepkg.NewStyle(stylepkg.WithColor("bright_green"), stylepkg.WithUnderline(true)),
-		"Token.Name.Exception":     stylepkg.NewStyle(stylepkg.WithColor("bright_cyan")),
-		"Token.Name.Decorator":     stylepkg.NewStyle(stylepkg.WithColor("bright_magenta"), stylepkg.WithBold(true)),
-		"Token.Name.Variable":      stylepkg.NewStyle(stylepkg.WithColor("bright_red")),
-		"Token.Name.Constant":      stylepkg.NewStyle(stylepkg.WithColor("bright_red")),
-		"Token.Name.Attribute":     stylepkg.NewStyle(stylepkg.WithColor("bright_cyan")),
-		"Token.Name.Tag":           stylepkg.NewStyle(stylepkg.WithColor("bright_blue")),
-		"Token.Literal.String":     stylepkg.NewStyle(stylepkg.WithColor("yellow")),
-		"Token.Literal.Number":     stylepkg.NewStyle(stylepkg.WithColor("bright_blue")),
-		"Token.Generic.Deleted":    stylepkg.NewStyle(stylepkg.WithColor("bright_red")),
-		"Token.Generic.Inserted":   stylepkg.NewStyle(stylepkg.WithColor("bright_green")),
-		"Token.Generic.Heading":    stylepkg.NewStyle(stylepkg.WithBold(true)),
-		"Token.Generic.Subheading": stylepkg.NewStyle(stylepkg.WithColor("bright_magenta"), stylepkg.WithBold(true)),
-		"Token.Generic.Prompt":     stylepkg.NewStyle(stylepkg.WithBold(true)),
-		"Token.Generic.Error":      stylepkg.NewStyle(stylepkg.WithColor("bright_red")),
-		"Token.Error":              stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithUnderline(true)),
-	})
+	return tracebackAnsiStyles(false)
 }
 
 func tracebackAnsiLightStyles() map[string]stylepkg.Style {
-	return tracebackTokenStyle(map[string]stylepkg.Style{
-		"Token":                    {},
-		"Token.Text.Whitespace":    stylepkg.NewStyle(stylepkg.WithColor("white")),
-		"Token.Comment":            stylepkg.NewStyle(stylepkg.WithDim(true)),
-		"Token.Comment.Preproc":    stylepkg.NewStyle(stylepkg.WithColor("cyan")),
-		"Token.Keyword":            stylepkg.NewStyle(stylepkg.WithColor("blue")),
-		"Token.Keyword.Type":       stylepkg.NewStyle(stylepkg.WithColor("cyan")),
-		"Token.Operator.Word":      stylepkg.NewStyle(stylepkg.WithColor("magenta")),
-		"Token.Name.Builtin":       stylepkg.NewStyle(stylepkg.WithColor("cyan")),
-		"Token.Name.Function":      stylepkg.NewStyle(stylepkg.WithColor("green")),
-		"Token.Name.Namespace":     stylepkg.NewStyle(stylepkg.WithColor("cyan"), stylepkg.WithUnderline(true)),
-		"Token.Name.Class":         stylepkg.NewStyle(stylepkg.WithColor("green"), stylepkg.WithUnderline(true)),
-		"Token.Name.Exception":     stylepkg.NewStyle(stylepkg.WithColor("cyan")),
-		"Token.Name.Decorator":     stylepkg.NewStyle(stylepkg.WithColor("magenta"), stylepkg.WithBold(true)),
-		"Token.Name.Variable":      stylepkg.NewStyle(stylepkg.WithColor("red")),
-		"Token.Name.Constant":      stylepkg.NewStyle(stylepkg.WithColor("red")),
-		"Token.Name.Attribute":     stylepkg.NewStyle(stylepkg.WithColor("cyan")),
-		"Token.Name.Tag":           stylepkg.NewStyle(stylepkg.WithColor("bright_blue")),
-		"Token.Literal.String":     stylepkg.NewStyle(stylepkg.WithColor("yellow")),
-		"Token.Literal.Number":     stylepkg.NewStyle(stylepkg.WithColor("blue")),
-		"Token.Generic.Deleted":    stylepkg.NewStyle(stylepkg.WithColor("bright_red")),
-		"Token.Generic.Inserted":   stylepkg.NewStyle(stylepkg.WithColor("green")),
-		"Token.Generic.Heading":    stylepkg.NewStyle(stylepkg.WithBold(true)),
-		"Token.Generic.Subheading": stylepkg.NewStyle(stylepkg.WithColor("magenta"), stylepkg.WithBold(true)),
-		"Token.Generic.Prompt":     stylepkg.NewStyle(stylepkg.WithBold(true)),
-		"Token.Generic.Error":      stylepkg.NewStyle(stylepkg.WithColor("bright_red")),
-		"Token.Error":              stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithUnderline(true)),
-	})
+	return tracebackAnsiStyles(true)
 }
 
 // GetTracebackTheme returns the syntax theme for a traceback. An empty name
@@ -281,6 +327,8 @@ type Traceback struct {
 
 // TracebackOption configures a [Traceback]. It stands in for the keyword
 // arguments of the Traceback constructor.
+//
+//nolint:revive // Exported name is part of the public API.
 type TracebackOption func(*Traceback)
 
 // WithTracebackWidth sets the maximum width of the traceback. A negative
@@ -441,7 +489,7 @@ func applyTracebackOptions(tb *Traceback, opts []TracebackOption) {
 // is constructed outside an except block.
 func NewTraceback(trace *Trace, opts ...TracebackOption) *Traceback {
 	if trace == nil {
-		panic(errors.New("Value for 'trace' required if not called in except: block"))
+		panic(errors.New("Value for 'trace' required if not called in except: block")) //nolint:staticcheck // Mirrors Python rich's ValueError message.
 	}
 	tb := defaultTraceback()
 	tb.Trace = trace
@@ -454,6 +502,8 @@ func NewTraceback(trace *Trace, opts ...TracebackOption) *Traceback {
 // object, so the trace is extracted with [ExtractError]). A *PanicError or any
 // [TracebackPanicProvider] is rendered using its captured stack and the panic
 // value's type and message.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackFromException(err error, opts ...TracebackOption) *Traceback {
 	tb := defaultTraceback()
 	applyTracebackOptions(tb, opts)
@@ -466,6 +516,8 @@ func TracebackFromException(err error, opts ...TracebackOption) *Traceback {
 // It is the Go counterpart of Traceback.from_exception for panics. A
 // *PanicError (or any [TracebackPanicProvider]) is unwrapped and its captured
 // stack is used when stack is empty.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackFromPanic(recovered any, stack []byte, opts ...TracebackOption) *Traceback {
 	tb := defaultTraceback()
 	applyTracebackOptions(tb, opts)
@@ -597,6 +649,8 @@ type tracebackNotesProvider interface {
 // [TracebackFromPanic] build the traceback frames from PanicStack and use the
 // type and message of PanicValue as the exception, instead of the bare
 // "panic: ..." string of the carrier error.
+//
+//nolint:revive // Exported name is part of the public API.
 type TracebackPanicProvider interface {
 	// PanicValue returns the value recovered from the panic.
 	PanicValue() any
@@ -767,6 +821,8 @@ func tracebackErrorVisited(visited []error, err error) bool {
 
 // tracebackSameError compares two errors safely, even when they are not
 // comparable (for example structs containing slices).
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackSameError(left, right error) bool {
 	if left == nil || right == nil {
 		return left == nil && right == nil
@@ -788,17 +844,21 @@ func TracebackSameError(left, right error) bool {
 }
 
 // tracebackErrorTypeName returns a Python-like class name for an error.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackErrorTypeName(err error) string {
 	if err == nil {
-		return "None"
+		return tracebackNone
 	}
 	return TracebackTypeNameOf(reflect.TypeOf(err))
 }
 
 // tracebackTypeNameOf returns the short name of a type.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackTypeNameOf(t reflect.Type) string {
 	if t == nil {
-		return "None"
+		return tracebackNone
 	}
 	if t.Kind() == reflect.Pointer {
 		t = t.Elem()
@@ -810,15 +870,19 @@ func TracebackTypeNameOf(t reflect.Type) string {
 }
 
 // tracebackValueTypeName returns the short type name of any value.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackValueTypeName(value any) string {
 	if value == nil {
-		return "None"
+		return tracebackNone
 	}
 	return TracebackTypeNameOf(reflect.TypeOf(value))
 }
 
 // tracebackSafeErrorString returns err.Error(), recovering from panics like
 // Python's safe_str.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackSafeErrorString(err error) (result string) {
 	if err == nil {
 		return ""
@@ -832,6 +896,8 @@ func TracebackSafeErrorString(err error) (result string) {
 }
 
 // tracebackSafeString returns str(value), recovering from panics.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackSafeString(value any) (result string) {
 	defer func() {
 		if recover() != nil {
@@ -840,7 +906,7 @@ func TracebackSafeString(value any) (result string) {
 	}()
 	switch typed := value.(type) {
 	case nil:
-		return "None"
+		return tracebackNone
 	case string:
 		return typed
 	case error:
@@ -907,6 +973,8 @@ func tracebackFramesFromPCs(pcs []uintptr) []Frame {
 
 // tracebackProcessFrames normalizes filenames, honours the
 // _rich_traceback_omit/_rich_traceback_guard locals flags and filters locals.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackProcessFrames(frames []Frame, config ExtractConfig) []Frame {
 	result := make([]Frame, 0, len(frames))
 	for _, frame := range frames {
@@ -1051,6 +1119,8 @@ func ParseGoStack(stack []byte) []Frame {
 }
 
 // tracebackSplitFileLine splits "file:line" (Windows drive letters allowed).
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackSplitFileLine(location string) (string, int) {
 	colon := strings.LastIndexByte(location, ':')
 	if colon < 0 {
@@ -1065,10 +1135,14 @@ func TracebackSplitFileLine(location string) (string, int) {
 
 // TracebackHandler handles a recovered panic value and stack. It is returned
 // by [InstallTraceback].
+//
+//nolint:revive // Exported name is part of the public API.
 type TracebackHandler func(recovered any, stack []byte)
 
 // TracebackInstallOption configures [InstallTraceback]. It stands in for the
 // keyword arguments of rich.traceback.install.
+//
+//nolint:revive // Exported name is part of the public API.
 type TracebackInstallOption func(*InstallTracebackOptions)
 
 type InstallTracebackOptions struct {
@@ -1305,6 +1379,8 @@ func tracebackHighlightString(highlighter core.Highlighter, value string) *core.
 
 // tracebackStackRenderable renders a stack lazily so that it is rendered with
 // the options of its container (for example a sub-exception panel).
+//
+//nolint:revive // Exported name is part of the public API.
 type TracebackStackRenderable struct {
 	tb         *Traceback
 	stack      *TracebackStack
@@ -1318,11 +1394,13 @@ func (r TracebackStackRenderable) Render(console core.Console, options geometry.
 }
 
 // Measure implements [Measurable].
-func (r TracebackStackRenderable) Measure(console core.Console, options geometry.ConsoleOptions) core.Measurement {
+func (r TracebackStackRenderable) Measure(_ core.Console, options geometry.ConsoleOptions) core.Measurement {
 	return core.Measurement{Minimum: 0, Maximum: options.MaxWidth}
 }
 
 // tracebackStackBody lazily renders the frames of a stack inside its panel.
+//
+//nolint:revive // Exported name is part of the public API.
 type TracebackStackBody struct {
 	tb    *Traceback
 	stack *TracebackStack
@@ -1334,20 +1412,22 @@ func (b TracebackStackBody) Render(console core.Console, options geometry.Consol
 }
 
 // Measure implements [Measurable].
-func (b TracebackStackBody) Measure(console core.Console, options geometry.ConsoleOptions) core.Measurement {
+func (b TracebackStackBody) Measure(_ core.Console, options geometry.ConsoleOptions) core.Measurement {
 	return core.Measurement{Minimum: 0, Maximum: options.MaxWidth}
 }
 
 // tracebackSegments wraps already rendered segments as a renderable.
+//
+//nolint:revive // Exported name is part of the public API.
 type TracebackSegments []core.Segment
 
 // Render implements [Renderable].
-func (s TracebackSegments) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
+func (s TracebackSegments) Render(_ core.Console, _ geometry.ConsoleOptions) []core.Segment {
 	return []core.Segment(s)
 }
 
 // Measure implements [Measurable].
-func (s TracebackSegments) Measure(console core.Console, options geometry.ConsoleOptions) core.Measurement {
+func (s TracebackSegments) Measure(_ core.Console, options geometry.ConsoleOptions) core.Measurement {
 	maxWidth := 0
 	for _, line := range core.SplitLines([]core.Segment(s)) {
 		if width := core.GetLineLength(line); width > maxWidth {
@@ -1409,7 +1489,8 @@ func (tb *Traceback) renderStack(console core.Console, options geometry.ConsoleO
 		}
 		out = append(out, console.Render(renderable, &options)...)
 	}
-	if stack.SyntaxError != nil {
+	switch {
+	case stack.SyntaxError != nil:
 		syntaxBody := TracebackSegments(tb.renderSyntaxError(console, options, stack.SyntaxError))
 		panelOpts := []panelpkg.PanelOption{
 			panelpkg.WithPanelStyle(backgroundStyle),
@@ -1432,14 +1513,14 @@ func (tb *Traceback) renderStack(console core.Console, options geometry.ConsoleO
 			message,
 		})
 		out = append(out, console.Render(excText, &options)...)
-	} else if stack.ExcValue != "" {
+	case stack.ExcValue != "":
 		message := tracebackHighlightString(core.NewReprHighlighter(), stack.ExcValue)
 		excText := core.TextAssemble([]any{
 			core.TextPart{Text: stack.ExcType + ": ", Style: "traceback.exc_type"},
 			message,
 		})
 		out = append(out, console.Render(excText, &options)...)
-	} else {
+	default:
 		excText := core.TextAssemble([]any{
 			core.TextPart{Text: stack.ExcType, Style: "traceback.exc_type"},
 		})
@@ -1563,6 +1644,8 @@ type SyntaxLineColumns struct {
 }
 
 // tracebackIterSyntaxLines mirrors _iter_syntax_lines.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackIterSyntaxLines(start, end syntaxpkg.SyntaxPosition) []SyntaxLineColumns {
 	result := make([]SyntaxLineColumns, 0)
 	if start.Line == end.Line {
@@ -1586,15 +1669,7 @@ func TracebackIterSyntaxLines(start, end syntaxpkg.SyntaxPosition) []SyntaxLineC
 func (tb *Traceback) renderStackFrames(console core.Console, options geometry.ConsoleOptions, stack *TracebackStack) []core.Segment {
 	out := make([]core.Segment, 0)
 	pathHighlighter := NewPathHighlighter()
-
-	excludeStart, excludeEnd := 0, 0
-	hasExclusion := false
-	if tb.MaxFrames != 0 {
-		half := tb.MaxFrames / 2
-		excludeStart = half
-		excludeEnd = len(stack.Frames) - half
-		hasExclusion = excludeEnd > excludeStart
-	}
+	excludeStart, excludeEnd, hasExclusion := tb.frameExclusion(len(stack.Frames))
 
 	excluded := false
 	for frameIndex, frame := range stack.Frames {
@@ -1608,100 +1683,134 @@ func (tb *Traceback) renderStackFrames(console core.Console, options geometry.Co
 			out = append(out, console.Render(hidden, &options)...)
 			excluded = false
 		}
-
-		first := frameIndex == 0
-		frameFilename := frame.Filename
-		suppressed := false
-		for _, path := range tb.Suppress {
-			if strings.HasPrefix(frameFilename, path) {
-				suppressed = true
-				break
-			}
-		}
-
-		var text *core.Text
-		if TracebackFileExists(frame.Filename) {
-			filenameText := pathHighlighter.Apply(core.NewText(frame.Filename, core.WithTextStyle("pygments.string")))
-			text = core.TextAssemble([]any{
-				filenameText,
-				core.TextPart{Text: ":", Style: "pygments.text"},
-				core.TextPart{Text: strconv.Itoa(frame.Lineno), Style: "pygments.number"},
-				" in ",
-				core.TextPart{Text: frame.Name, Style: "pygments.function"},
-			}, core.WithTextStyle("pygments.text"))
-		} else {
-			text = core.TextAssemble([]any{
-				"in ",
-				core.TextPart{Text: frame.Name, Style: "pygments.function"},
-				core.TextPart{Text: ":", Style: "pygments.text"},
-				core.TextPart{Text: strconv.Itoa(frame.Lineno), Style: "pygments.number"},
-			}, core.WithTextStyle("pygments.text"))
-		}
-		if !strings.HasPrefix(frame.Filename, "<") && !first {
-			out = append(out, console.Render("", &options)...)
-		}
-		out = append(out, console.Render(text, &options)...)
-		if strings.HasPrefix(frame.Filename, "<") {
-			if localsRenderable := tb.renderLocalsRenderable(frame); localsRenderable != nil {
-				out = append(out, console.Render(localsRenderable, &options)...)
-			}
-			continue
-		}
-		if suppressed {
-			continue
-		}
-		codeLines, ok := TracebackReadLines(frame.Filename)
-		if !ok {
-			continue
-		}
-		code := strings.Join(codeLines, "")
-		if code == "" {
-			continue
-		}
-		lexerName := GuessLexer(frame.Filename, code)
-		syntax := &TracebackSyntax{
-			Code:           code,
-			Lexer:          lexerName,
-			Theme:          tb.Theme,
-			LineNumbers:    true,
-			StartLine:      1,
-			LineRange:      &TracebackLineRange{Start: frame.Lineno - tb.ExtraLines, End: frame.Lineno + tb.ExtraLines},
-			HighlightLines: map[int]bool{frame.Lineno: true},
-			CodeWidth:      tb.CodeWidth,
-			TabSize:        4,
-			WordWrap:       tb.WordWrap,
-			IndentGuides:   tb.IndentGuides,
-		}
-		if frame.LastInstruction != nil {
-			for _, lineRange := range TracebackIterSyntaxLines(frame.LastInstruction.Start, frame.LastInstruction.End) {
-				line1, column1, column2 := lineRange.Line, lineRange.Column1, lineRange.Column2
-				if line1-1 < 0 || line1-1 >= len(codeLines) {
-					continue
-				}
-				line := codeLines[line1-1]
-				if column1 == 0 {
-					column1 = utf8.RuneCountInString(line) - utf8.RuneCountInString(strings.TrimLeftFunc(line, unicode.IsSpace))
-				}
-				if column2 == -1 {
-					column2 = utf8.RuneCountInString(line)
-				}
-				syntax.StylizeRange("traceback.error_range",
-					syntaxpkg.SyntaxPosition{Line: line1, Column: column1},
-					syntaxpkg.SyntaxPosition{Line: line1, Column: column2},
-					false)
-			}
-		}
-		out = append(out, console.Render("", &options)...)
-		var renderable geometry.RenderableType = syntax
-		if localsRenderable := tb.renderLocalsRenderable(frame); localsRenderable != nil {
-			renderable = columns.NewColumns([]geometry.RenderableType{syntax, localsRenderable}, columns.WithColumnsPadding(1))
-		}
-		out = append(out, console.Render(renderable, &options)...)
+		out = append(out, tb.renderFrame(console, options, pathHighlighter, frame, frameIndex)...)
 	}
 	return out
 }
 
+// frameExclusion returns the half-open range of frames hidden by MaxFrames.
+// hasExclusion is false when no frames are hidden.
+func (tb *Traceback) frameExclusion(frameCount int) (start, end int, hasExclusion bool) {
+	if tb.MaxFrames == 0 {
+		return 0, 0, false
+	}
+	half := tb.MaxFrames / 2
+	start = half
+	end = frameCount - half
+	return start, end, end > start
+}
+
+// isSuppressed reports whether filename matches one of the suppressed paths.
+func (tb *Traceback) isSuppressed(filename string) bool {
+	for _, path := range tb.Suppress {
+		if strings.HasPrefix(filename, path) {
+			return true
+		}
+	}
+	return false
+}
+
+// renderFrame renders one frame: its header, optional locals and source code.
+func (tb *Traceback) renderFrame(console core.Console, options geometry.ConsoleOptions, pathHighlighter PathHighlighter, frame Frame, frameIndex int) []core.Segment {
+	out := make([]core.Segment, 0)
+	suppressed := tb.isSuppressed(frame.Filename)
+	text := frameHeaderText(frame, pathHighlighter)
+	if !strings.HasPrefix(frame.Filename, "<") && frameIndex != 0 {
+		out = append(out, console.Render("", &options)...)
+	}
+	out = append(out, console.Render(text, &options)...)
+	if strings.HasPrefix(frame.Filename, "<") {
+		if localsRenderable := tb.renderLocalsRenderable(frame); localsRenderable != nil {
+			out = append(out, console.Render(localsRenderable, &options)...)
+		}
+		return out
+	}
+	if suppressed {
+		return out
+	}
+	codeLines, ok := TracebackReadLines(frame.Filename)
+	if !ok {
+		return out
+	}
+	code := strings.Join(codeLines, "")
+	if code == "" {
+		return out
+	}
+	syntax := tb.buildFrameSyntax(frame, code, codeLines)
+	out = append(out, console.Render("", &options)...)
+	var renderable geometry.RenderableType = syntax
+	if localsRenderable := tb.renderLocalsRenderable(frame); localsRenderable != nil {
+		renderable = columns.NewColumns([]geometry.RenderableType{syntax, localsRenderable}, columns.WithColumnsPadding(1))
+	}
+	out = append(out, console.Render(renderable, &options)...)
+	return out
+}
+
+// frameHeaderText builds the "file:line in function" header of a frame.
+func frameHeaderText(frame Frame, pathHighlighter PathHighlighter) *core.Text {
+	if TracebackFileExists(frame.Filename) {
+		filenameText := pathHighlighter.Apply(core.NewText(frame.Filename, core.WithTextStyle("pygments.string")))
+		return core.TextAssemble([]any{
+			filenameText,
+			core.TextPart{Text: ":", Style: "pygments.text"},
+			core.TextPart{Text: strconv.Itoa(frame.Lineno), Style: "pygments.number"},
+			" in ",
+			core.TextPart{Text: frame.Name, Style: "pygments.function"},
+		}, core.WithTextStyle("pygments.text"))
+	}
+	return core.TextAssemble([]any{
+		"in ",
+		core.TextPart{Text: frame.Name, Style: "pygments.function"},
+		core.TextPart{Text: ":", Style: "pygments.text"},
+		core.TextPart{Text: strconv.Itoa(frame.Lineno), Style: "pygments.number"},
+	}, core.WithTextStyle("pygments.text"))
+}
+
+// buildFrameSyntax creates the highlighted source view of a frame.
+func (tb *Traceback) buildFrameSyntax(frame Frame, code string, codeLines []string) *TracebackSyntax {
+	syntax := &TracebackSyntax{
+		Code:           code,
+		Lexer:          GuessLexer(frame.Filename, code),
+		Theme:          tb.Theme,
+		LineNumbers:    true,
+		StartLine:      1,
+		LineRange:      &TracebackLineRange{Start: frame.Lineno - tb.ExtraLines, End: frame.Lineno + tb.ExtraLines},
+		HighlightLines: map[int]bool{frame.Lineno: true},
+		CodeWidth:      tb.CodeWidth,
+		TabSize:        4,
+		WordWrap:       tb.WordWrap,
+		IndentGuides:   tb.IndentGuides,
+	}
+	if frame.LastInstruction != nil {
+		stylizeLastInstruction(syntax, frame.LastInstruction, codeLines)
+	}
+	return syntax
+}
+
+// stylizeLastInstruction underlines the last executed instruction of a frame.
+func stylizeLastInstruction(syntax *TracebackSyntax, instruction *InstructionRange, codeLines []string) {
+	for _, lineRange := range TracebackIterSyntaxLines(instruction.Start, instruction.End) {
+		line1, column1, column2 := lineRange.Line, lineRange.Column1, lineRange.Column2
+		if line1-1 < 0 || line1-1 >= len(codeLines) {
+			continue
+		}
+		line := codeLines[line1-1]
+		if column1 == 0 {
+			column1 = utf8.RuneCountInString(line) - utf8.RuneCountInString(strings.TrimLeftFunc(line, unicode.IsSpace))
+		}
+		if column2 == -1 {
+			column2 = utf8.RuneCountInString(line)
+		}
+		syntax.StylizeRange("traceback.error_range",
+			syntaxpkg.SyntaxPosition{Line: line1, Column: column1},
+			syntaxpkg.SyntaxPosition{Line: line1, Column: column2},
+			false)
+	}
+}
+
 // tracebackFileExists mirrors os.path.exists.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackFileExists(filename string) bool {
 	if filename == "" {
 		return false
@@ -1713,6 +1822,8 @@ func TracebackFileExists(filename string) bool {
 // tracebackReadLines reads a file like linecache.getlines: universal newlines
 // are normalized to "\n" and each line keeps its trailing newline. ok is false
 // when the file cannot be read.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackReadLines(filename string) ([]string, bool) {
 	data, err := os.ReadFile(filename)
 	if err != nil {
@@ -1738,6 +1849,8 @@ func TracebackReadLines(filename string) ([]string, bool) {
 
 // tracebackLineRange is the inclusive line range rendered by tracebackSyntax.
 // A zero Start or End means open in that direction.
+//
+//nolint:revive // Exported name is part of the public API.
 type TracebackLineRange struct {
 	Start int
 	End   int
@@ -1754,6 +1867,8 @@ type tracebackStylizedRange struct {
 // tracebackSyntax renders a slice of source code with line numbers, syntax
 // highlighting, indent guides and highlighted lines. It is the subset of
 // rich.syntax.Syntax used by Traceback.
+//
+//nolint:revive // Exported name is part of the public API.
 type TracebackSyntax struct {
 	Code           string
 	Lexer          string
@@ -1782,17 +1897,24 @@ func (s *TracebackSyntax) StylizeRange(style geometry.StyleType, start, end synt
 }
 
 // tracebackToken is a token produced by the built-in tokenizers.
+//
+//nolint:revive // Exported name is part of the public API.
 type TracebackToken struct {
 	Type string
 	Text string
 }
 
-// Measure implements [Measurable], mirroring Syntax.__rich_measure__.
-func (s *TracebackSyntax) Measure(console core.Console, options geometry.ConsoleOptions) core.Measurement {
-	numbersColumnWidth := 0
-	if s.LineNumbers {
-		numbersColumnWidth = utf8.RuneCountInString(strconv.Itoa(s.StartLine+strings.Count(s.Code, "\n"))) + 2
+// numbersColumnWidth returns the width of the line numbers column.
+func (s *TracebackSyntax) numbersColumnWidth() int {
+	if !s.LineNumbers {
+		return 0
 	}
+	return utf8.RuneCountInString(strconv.Itoa(s.StartLine+strings.Count(s.Code, "\n"))) + 2
+}
+
+// Measure implements [Measurable], mirroring Syntax.__rich_measure__.
+func (s *TracebackSyntax) Measure(_ core.Console, _ geometry.ConsoleOptions) core.Measurement {
+	numbersColumnWidth := s.numbersColumnWidth()
 	if s.CodeWidth != nil {
 		width := *s.CodeWidth + numbersColumnWidth + 1
 		return core.Measurement{Minimum: numbersColumnWidth, Maximum: width}
@@ -1831,22 +1953,8 @@ func (s *TracebackSyntax) Render(console core.Console, options geometry.ConsoleO
 	if tabSize <= 0 {
 		tabSize = 4
 	}
-
-	numbersColumnWidth := 0
-	if s.LineNumbers {
-		numbersColumnWidth = utf8.RuneCountInString(strconv.Itoa(s.StartLine+strings.Count(s.Code, "\n"))) + 2
-	}
-	codeWidth := 0
-	if s.CodeWidth != nil {
-		codeWidth = *s.CodeWidth
-	} else if s.LineNumbers {
-		codeWidth = options.MaxWidth - numbersColumnWidth - 1
-	} else {
-		codeWidth = options.MaxWidth
-	}
-	if codeWidth < 0 {
-		codeWidth = 0
-	}
+	numbersColumnWidth := s.numbersColumnWidth()
+	codeWidth := s.codeWidth(options.MaxWidth, numbersColumnWidth)
 
 	endsOnNL := strings.HasSuffix(s.Code, "\n")
 	processed := s.Code
@@ -1856,43 +1964,12 @@ func (s *TracebackSyntax) Render(console core.Console, options geometry.ConsoleO
 	processed = TracebackExpandTabs(processed, tabSize)
 
 	text := s.highlight(processed, theme)
-
-	startLine, endLine := 0, 0
-	if s.LineRange != nil {
-		startLine, endLine = s.LineRange.Start, s.LineRange.End
+	lines, lineOffset, ok := s.selectLines(text, endsOnNL)
+	if !ok {
+		return nil
 	}
-	lineOffset := 0
-	if startLine > 1 {
-		lineOffset = startLine - 1
-	}
-	lines := text.SplitLines(core.SplitOptions{AllowBlank: endsOnNL}).All()
-	if s.LineRange != nil {
-		if lineOffset > len(lines) {
-			return nil
-		}
-		end := len(lines)
-		if endLine != 0 && endLine < end {
-			end = endLine
-		}
-		if end < lineOffset {
-			end = lineOffset
-		}
-		lines = lines[lineOffset:end]
-	}
-
 	if s.IndentGuides && !options.AsciiOnly() {
-		commentStyle := theme.GetStyleForToken("Token.Comment")
-		dim := stylepkg.NewStyle(stylepkg.WithDim(true))
-		italicFalse := stylepkg.NewStyle(stylepkg.WithItalic(false))
-		guideBase := baseStyle.Add(&commentStyle).Add(&dim).Add(&baseStyle)
-		guideStyle := guideBase.Add(&italicFalse)
-		joined := core.NewText("\n").Join(lines...)
-		indentSize := tabSize
-		guided := joined.WithIndentGuides(core.IndentGuidesOptions{
-			IndentSize: &indentSize,
-			Style:      guideStyle,
-		})
-		lines = guided.Split("\n", core.SplitOptions{AllowBlank: true}).All()
+		lines = tracebackIndentGuides(lines, baseStyle, theme, tabSize)
 	}
 
 	renderOptions := options.UpdateWidth(codeWidth)
@@ -1901,73 +1978,151 @@ func (s *TracebackSyntax) Render(console core.Console, options geometry.ConsoleO
 	if options.LegacyWindows {
 		linePointer = "> "
 	}
-
 	backgroundStyle := baseStyle
-	var numberStyle, highlightNumberStyle stylepkg.Style
-	if transparent {
-		numberStyle = stylepkg.NewStyle(stylepkg.WithDim(true))
-		highlightNumberStyle = stylepkg.NullStyle()
-	} else if colorSystem := console.ColorSystem(); colorSystem == color.ColorSystemEightBit || colorSystem == color.ColorSystemTruecolor {
-		numberStyle = baseStyle
-		highlightNumberStyle = baseStyle
-	} else {
-		dim := stylepkg.NewStyle(stylepkg.WithDim(true))
-		numberStyle = baseStyle.Add(&dim)
-		highlightNumberStyle = baseStyle
-	}
+	numberStyle, highlightNumberStyle := tracebackNumberStyles(console, baseStyle, transparent)
 
 	out := make([]core.Segment, 0, len(lines)*8)
 	lineNo := s.StartLine + lineOffset
 	for _, line := range lines {
-		var wrappedLines [][]core.Segment
-		if s.WordWrap {
-			justifyLeft := geometry.JustifyLeft
-			wrapOptions := renderOptions.Update(geometry.WithOptionsHeight(nil), geometry.WithOptionsJustify(&justifyLeft))
-			wrappedLines = console.RenderLines(line, &wrapOptions,
-				core.WithRenderLinesStyle(backgroundStyle), core.WithRenderLinesPad(!transparent))
-		} else {
-			segments := line.RenderSegments(console, "")
-			if options.NoWrap != nil && *options.NoWrap {
-				wrappedLines = [][]core.Segment{segments}
-			} else {
-				wrappedLines = [][]core.Segment{core.AdjustLineLength(segments, renderOptions.MaxWidth,
-					core.WithSegmentStyle(&backgroundStyle), core.WithSegmentPad(!transparent))}
-			}
-		}
-
+		wrappedLines := s.wrapLine(console, line, renderOptions, options.NoWrap, backgroundStyle, transparent)
 		if s.LineNumbers {
-			leftPad := core.Segment{Text: strings.Repeat(" ", numbersColumnWidth) + " ", Style: &backgroundStyle}
-			for index, wrappedLine := range wrappedLines {
-				if index == 0 {
-					numberText := strconv.Itoa(lineNo)
-					if padding := numbersColumnWidth - 2 - utf8.RuneCountInString(numberText); padding > 0 {
-						numberText = strings.Repeat(" ", padding) + numberText
-					}
-					lineColumn := numberText + " "
-					if s.HighlightLines[lineNo] {
-						pointerStyle := stylepkg.NewStyle(stylepkg.WithColor("red"))
-						out = append(out, core.Segment{Text: linePointer, Style: &pointerStyle})
-						highlightStyle := highlightNumberStyle
-						out = append(out, core.Segment{Text: lineColumn, Style: &highlightStyle})
-					} else {
-						highlightStyle := highlightNumberStyle
-						out = append(out, core.Segment{Text: "  ", Style: &highlightStyle})
-						plainNumberStyle := numberStyle
-						out = append(out, core.Segment{Text: lineColumn, Style: &plainNumberStyle})
-					}
-				} else {
-					out = append(out, leftPad)
-				}
-				out = append(out, wrappedLine...)
-				out = append(out, newLine)
-			}
+			out = appendNumberedLines(out, wrappedLines, lineNo, numbersColumnWidth, s.HighlightLines[lineNo], linePointer, newLine, backgroundStyle, numberStyle, highlightNumberStyle)
 		} else {
-			for _, wrappedLine := range wrappedLines {
-				out = append(out, wrappedLine...)
-				out = append(out, newLine)
-			}
+			out = appendPlainLines(out, wrappedLines, newLine)
 		}
 		lineNo++
+	}
+	return out
+}
+
+// codeWidth computes the width available to the source code.
+func (s *TracebackSyntax) codeWidth(maxWidth, numbersColumnWidth int) int {
+	var codeWidth int
+	switch {
+	case s.CodeWidth != nil:
+		codeWidth = *s.CodeWidth
+	case s.LineNumbers:
+		codeWidth = maxWidth - numbersColumnWidth - 1
+	default:
+		codeWidth = maxWidth
+	}
+	if codeWidth < 0 {
+		codeWidth = 0
+	}
+	return codeWidth
+}
+
+// selectLines returns the lines within LineRange and the number of leading
+// lines skipped. ok is false when the line range starts past the end.
+func (s *TracebackSyntax) selectLines(text *core.Text, endsOnNL bool) (lines []*core.Text, lineOffset int, ok bool) {
+	lines = text.SplitLines(core.SplitOptions{AllowBlank: endsOnNL}).All()
+	if s.LineRange == nil {
+		return lines, 0, true
+	}
+	startLine, endLine := s.LineRange.Start, s.LineRange.End
+	if startLine > 1 {
+		lineOffset = startLine - 1
+	}
+	if lineOffset > len(lines) {
+		return nil, 0, false
+	}
+	end := len(lines)
+	if endLine != 0 && endLine < end {
+		end = endLine
+	}
+	if end < lineOffset {
+		end = lineOffset
+	}
+	return lines[lineOffset:end], lineOffset, true
+}
+
+// tracebackIndentGuides renders the indent guide characters on the lines.
+func tracebackIndentGuides(lines []*core.Text, baseStyle stylepkg.Style, theme *TracebackTheme, tabSize int) []*core.Text {
+	commentStyle := theme.GetStyleForToken("Token.Comment")
+	dim := stylepkg.NewStyle(stylepkg.WithDim(true))
+	italicFalse := stylepkg.NewStyle(stylepkg.WithItalic(false))
+	guideBase := baseStyle.Add(&commentStyle).Add(&dim).Add(&baseStyle)
+	guideStyle := guideBase.Add(&italicFalse)
+	joined := core.NewText("\n").Join(lines...)
+	indentSize := tabSize
+	guided := joined.WithIndentGuides(core.IndentGuidesOptions{
+		IndentSize: &indentSize,
+		Style:      guideStyle,
+	})
+	return guided.Split("\n", core.SplitOptions{AllowBlank: true}).All()
+}
+
+// tracebackNumberStyles returns the styles of plain and highlighted line numbers.
+func tracebackNumberStyles(console core.Console, baseStyle stylepkg.Style, transparent bool) (numberStyle, highlightNumberStyle stylepkg.Style) {
+	if transparent {
+		return stylepkg.NewStyle(stylepkg.WithDim(true)), stylepkg.NullStyle()
+	}
+	colorSystem := console.ColorSystem()
+	if colorSystem == color.ColorSystemEightBit || colorSystem == color.ColorSystemTruecolor {
+		return baseStyle, baseStyle
+	}
+	dim := stylepkg.NewStyle(stylepkg.WithDim(true))
+	return baseStyle.Add(&dim), baseStyle
+}
+
+// wrapLine wraps a single source line to the render width.
+func (s *TracebackSyntax) wrapLine(console core.Console, line *core.Text, renderOptions geometry.ConsoleOptions, noWrap *bool, backgroundStyle stylepkg.Style, transparent bool) [][]core.Segment {
+	if s.WordWrap {
+		justifyLeft := geometry.JustifyLeft
+		wrapOptions := renderOptions.Update(geometry.WithOptionsHeight(nil), geometry.WithOptionsJustify(&justifyLeft))
+		return console.RenderLines(line, &wrapOptions,
+			core.WithRenderLinesStyle(backgroundStyle), core.WithRenderLinesPad(!transparent))
+	}
+	segments := line.RenderSegments(console, "")
+	if noWrap != nil && *noWrap {
+		return [][]core.Segment{segments}
+	}
+	return [][]core.Segment{core.AdjustLineLength(segments, renderOptions.MaxWidth,
+		core.WithSegmentStyle(&backgroundStyle), core.WithSegmentPad(!transparent))}
+}
+
+// appendNumberedLines appends wrapped lines prefixed with line numbers.
+func appendNumberedLines(out []core.Segment, wrappedLines [][]core.Segment, lineNo, numbersColumnWidth int, highlighted bool, linePointer string, newLine core.Segment, backgroundStyle, numberStyle, highlightNumberStyle stylepkg.Style) []core.Segment {
+	leftPad := core.Segment{Text: strings.Repeat(" ", numbersColumnWidth) + " ", Style: &backgroundStyle}
+	for index, wrappedLine := range wrappedLines {
+		if index == 0 {
+			out = append(out, numberedLinePrefix(lineNo, numbersColumnWidth, highlighted, linePointer, numberStyle, highlightNumberStyle)...)
+		} else {
+			out = append(out, leftPad)
+		}
+		out = append(out, wrappedLine...)
+		out = append(out, newLine)
+	}
+	return out
+}
+
+// numberedLinePrefix returns the pointer and line number segments of a line.
+func numberedLinePrefix(lineNo, numbersColumnWidth int, highlighted bool, linePointer string, numberStyle, highlightNumberStyle stylepkg.Style) []core.Segment {
+	numberText := strconv.Itoa(lineNo)
+	if padding := numbersColumnWidth - 2 - utf8.RuneCountInString(numberText); padding > 0 {
+		numberText = strings.Repeat(" ", padding) + numberText
+	}
+	lineColumn := numberText + " "
+	highlightStyle := highlightNumberStyle
+	if highlighted {
+		pointerStyle := stylepkg.NewStyle(stylepkg.WithColor("red"))
+		return []core.Segment{
+			{Text: linePointer, Style: &pointerStyle},
+			{Text: lineColumn, Style: &highlightStyle},
+		}
+	}
+	plainNumberStyle := numberStyle
+	return []core.Segment{
+		{Text: "  ", Style: &highlightStyle},
+		{Text: lineColumn, Style: &plainNumberStyle},
+	}
+}
+
+// appendPlainLines appends wrapped lines without line numbers.
+func appendPlainLines(out []core.Segment, wrappedLines [][]core.Segment, newLine core.Segment) []core.Segment {
+	for _, wrappedLine := range wrappedLines {
+		out = append(out, wrappedLine...)
+		out = append(out, newLine)
 	}
 	return out
 }
@@ -2067,6 +2222,8 @@ func (s *TracebackSyntax) applyStylizedRanges(text *core.Text) {
 }
 
 // tracebackCodeIndex mirrors _get_code_index_for_syntax_position.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackCodeIndex(newlinesOffsets []int, position syntaxpkg.SyntaxPosition) (int, bool) {
 	lineNumber := position.Line
 	column := position.Column
@@ -2088,6 +2245,8 @@ func TracebackCodeIndex(newlinesOffsets []int, position syntaxpkg.SyntaxPosition
 }
 
 // tracebackExpandTabs mirrors Python's str.expandtabs.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackExpandTabs(text string, tabSize int) string {
 	if tabSize <= 0 {
 		tabSize = 8
@@ -2154,6 +2313,8 @@ func (tb *Traceback) GuessLexer(filename, code string) string {
 }
 
 // tracebackTokenize dispatches to the built-in tokenizers.
+//
+//nolint:revive // Exported name is part of the public API.
 func TracebackTokenize(lexer, code string) []TracebackToken {
 	switch lexer {
 	case "python", "py", "py3", "cython", "pyrex":
@@ -2205,130 +2366,155 @@ func tracebackGoIdentContinue(r rune) bool {
 // GoLexer.
 func tracebackTokenizeGo(code string) []TracebackToken {
 	runes := []rune(code)
-	n := len(runes)
 	tokens := make([]TracebackToken, 0, len(runes)/3+4)
 	emit := func(typ string, start, end int) {
 		tokens = append(tokens, TracebackToken{Type: typ, Text: string(runes[start:end])})
 	}
-	i := 0
-	for i < n {
-		r := runes[i]
-		switch {
-		case r == '\n':
-			emit("Token.Text.Whitespace", i, i+1)
-			i++
-			continue
-		case r == ' ' || r == '\t' || r == '\r' || r == '\f' || r == '\v':
-			start := i
-			for i < n && (runes[i] == ' ' || runes[i] == '\t' || runes[i] == '\r' || runes[i] == '\f' || runes[i] == '\v') {
-				i++
-			}
-			emit("Token.Text.Whitespace", start, i)
-			continue
-		case r == '\\' && i+1 < n && runes[i+1] == '\n':
-			emit("Token.Text", i, i+1)
-			emit("Token.Text.Whitespace", i+1, i+2)
-			i += 2
-			continue
-		case r == '/' && i+1 < n && runes[i+1] == '/':
-			start := i
-			for i < n && runes[i] != '\n' {
-				i++
-			}
-			emit("Token.Comment.Single", start, i)
-			continue
-		case r == '/' && i+1 < n && runes[i+1] == '*':
-			start := i
-			i += 2
-			for i+1 < n && (runes[i] != '*' || runes[i+1] != '/') {
-				i++
-			}
-			if i+1 < n {
-				i += 2
-			} else {
-				i = n
-			}
-			emit("Token.Comment.Multiline", start, i)
-			continue
-		case tracebackGoIdentStart(r):
-			start := i
-			i++
-			for i < n && tracebackGoIdentContinue(runes[i]) {
-				i++
-			}
-			word := string(runes[start:i])
-			switch {
-			case tracebackGoNamespaceKeywords[word]:
-				emit("Token.Keyword.Namespace", start, i)
-			case tracebackGoDeclarationKeywords[word]:
-				emit("Token.Keyword.Declaration", start, i)
-			case tracebackGoKeywords[word]:
-				emit("Token.Keyword", start, i)
-			case tracebackGoConstants[word]:
-				emit("Token.Keyword.Constant", start, i)
-			case tracebackGoBuiltins[word] && i < n && runes[i] == '(':
-				emit("Token.Name.Builtin", start, i)
-				emit("Token.Punctuation", i, i+1)
-				i++
-			case tracebackGoTypes[word]:
-				emit("Token.Keyword.Type", start, i)
-			default:
-				emit("Token.Name.Other", start, i)
-			}
-			continue
-		case (r >= '0' && r <= '9') || (r == '.' && i+1 < n && runes[i+1] >= '0' && runes[i+1] <= '9'):
-			if typ, end := tracebackScanGoNumber(runes, i); end > i {
-				emit(typ, i, end)
-				i = end
-				continue
-			}
-		case r == '\'':
-			if end := tracebackScanGoCharLiteral(runes, i); end > i {
-				emit("Token.Literal.String.Char", i, end)
-				i = end
-				continue
-			}
-		case r == '`':
-			start := i
-			i++
-			for i < n && runes[i] != '`' {
-				i++
-			}
-			if i < n {
-				i++
-			}
-			emit("Token.Literal.String", start, i)
-			continue
-		case r == '"':
-			start := i
-			i++
-			for i < n && runes[i] != '"' && runes[i] != '\n' {
-				if runes[i] == '\\' && i+1 < n {
-					i += 2
-				} else {
-					i++
-				}
-			}
-			if i < n && runes[i] == '"' {
-				i++
-			}
-			emit("Token.Literal.String", start, i)
-			continue
-		}
-		if opLen := tracebackGoOperatorLen(runes, i); opLen > 0 {
-			emit("Token.Operator", i, i+opLen)
-			i += opLen
-			continue
-		}
-		if punctLen := tracebackGoPunctuationLen(runes, i); punctLen > 0 {
-			emit("Token.Punctuation", i, i+punctLen)
-			i += punctLen
-			continue
-		}
-		emit("Token.Error", i, i+1)
-		i++
+	for i := 0; i < len(runes); {
+		i = tracebackScanGoToken(runes, i, emit)
 	}
 	return tokens
+}
+
+// tracebackScanGoToken scans one Go token at i, emits it and returns the next
+// index.
+func tracebackScanGoToken(runes []rune, i int, emit func(typ string, start, end int)) int {
+	n := len(runes)
+	r := runes[i]
+	switch {
+	case r == '\n':
+		emit("Token.Text.Whitespace", i, i+1)
+		return i + 1
+	case tracebackIsGoWhitespace(r):
+		end := i + 1
+		for end < n && tracebackIsGoWhitespace(runes[end]) {
+			end++
+		}
+		emit("Token.Text.Whitespace", i, end)
+		return end
+	case r == '\\' && i+1 < n && runes[i+1] == '\n':
+		emit("Token.Text", i, i+1)
+		emit("Token.Text.Whitespace", i+1, i+2)
+		return i + 2
+	case r == '/' && i+1 < n && runes[i+1] == '/':
+		end := i
+		for end < n && runes[end] != '\n' {
+			end++
+		}
+		emit("Token.Comment.Single", i, end)
+		return end
+	case r == '/' && i+1 < n && runes[i+1] == '*':
+		return tracebackScanGoBlockComment(runes, i, emit)
+	case tracebackGoIdentStart(r):
+		return tracebackScanGoWord(runes, i, emit)
+	case tracebackIsDecimalRune(r) || (r == '.' && i+1 < n && tracebackIsDecimalRune(runes[i+1])):
+		if typ, end := tracebackScanGoNumber(runes, i); end > i {
+			emit(typ, i, end)
+			return end
+		}
+	case r == '\'':
+		if end := tracebackScanGoCharLiteral(runes, i); end > i {
+			emit("Token.Literal.String.Char", i, end)
+			return end
+		}
+	case r == '`':
+		end := i + 1
+		for end < n && runes[end] != '`' {
+			end++
+		}
+		if end < n {
+			end++
+		}
+		emit("Token.Literal.String", i, end)
+		return end
+	case r == '"':
+		return tracebackScanGoString(runes, i, emit)
+	}
+	return tracebackScanGoSymbol(runes, i, emit)
+}
+
+// tracebackIsGoWhitespace reports whether r is Go horizontal whitespace.
+func tracebackIsGoWhitespace(r rune) bool {
+	return r == ' ' || r == '\t' || r == '\r' || r == '\f' || r == '\v'
+}
+
+// tracebackScanGoBlockComment scans a /* ... */ comment.
+func tracebackScanGoBlockComment(runes []rune, i int, emit func(typ string, start, end int)) int {
+	n := len(runes)
+	start := i
+	i += 2
+	for i+1 < n && (runes[i] != '*' || runes[i+1] != '/') {
+		i++
+	}
+	if i+1 < n {
+		i += 2
+	} else {
+		i = n
+	}
+	emit("Token.Comment.Multiline", start, i)
+	return i
+}
+
+// tracebackScanGoWord scans an identifier or keyword.
+func tracebackScanGoWord(runes []rune, i int, emit func(typ string, start, end int)) int {
+	n := len(runes)
+	end := i + 1
+	for end < n && tracebackGoIdentContinue(runes[end]) {
+		end++
+	}
+	word := string(runes[i:end])
+	switch {
+	case tracebackGoNamespaceKeywords[word]:
+		emit("Token.Keyword.Namespace", i, end)
+	case tracebackGoDeclarationKeywords[word]:
+		emit("Token.Keyword.Declaration", i, end)
+	case tracebackGoKeywords[word]:
+		emit("Token.Keyword", i, end)
+	case tracebackGoConstants[word]:
+		emit("Token.Keyword.Constant", i, end)
+	case tracebackGoBuiltins[word] && end < n && runes[end] == '(':
+		emit("Token.Name.Builtin", i, end)
+		emit("Token.Punctuation", end, end+1)
+		return end + 1
+	case tracebackGoTypes[word]:
+		emit("Token.Keyword.Type", i, end)
+	default:
+		emit("Token.Name.Other", i, end)
+	}
+	return end
+}
+
+// tracebackScanGoString scans an interpreted string literal.
+func tracebackScanGoString(runes []rune, i int, emit func(typ string, start, end int)) int {
+	n := len(runes)
+	start := i
+	i++
+	for i < n && runes[i] != '"' && runes[i] != '\n' {
+		if runes[i] == '\\' && i+1 < n {
+			i += 2
+		} else {
+			i++
+		}
+	}
+	if i < n && runes[i] == '"' {
+		i++
+	}
+	emit("Token.Literal.String", start, i)
+	return i
+}
+
+// tracebackScanGoSymbol scans an operator, punctuation mark or invalid rune.
+func tracebackScanGoSymbol(runes []rune, i int, emit func(typ string, start, end int)) int {
+	if opLen := tracebackGoOperatorLen(runes, i); opLen > 0 {
+		emit("Token.Operator", i, i+opLen)
+		return i + opLen
+	}
+	if punctLen := tracebackGoPunctuationLen(runes, i); punctLen > 0 {
+		emit("Token.Punctuation", i, i+punctLen)
+		return i + punctLen
+	}
+	emit("Token.Error", i, i+1)
+	return i + 1
 }
 
 var tracebackGoOperators = []string{
@@ -2453,14 +2639,12 @@ func tracebackScanGoNumber(runes []rune, i int) (string, int) {
 			j++
 			return "Token.Literal.Number", j
 		}
-		return "Token.Literal.Number.Float", j
+		return tracebackNumberFloatToken, j
 	}
-	j := i
+	j := tracebackScanGoDigits(runes, i, tracebackIsDecimalRune)
 	if runes[i] == '0' && i+1 < n && runes[i+1] >= '0' && runes[i+1] <= '9' {
 		// Decimal literals don't start with a zero; Pygments matches just "0".
 		j = i + 1
-	} else {
-		j = tracebackScanGoDigits(runes, i, tracebackIsDecimalRune)
 	}
 	isFloat := false
 	if j < n && runes[j] == '.' {
@@ -2478,7 +2662,7 @@ func tracebackScanGoNumber(runes []rune, i int) (string, int) {
 		return "Token.Literal.Number", j + 1
 	}
 	if isFloat {
-		return "Token.Literal.Number.Float", j
+		return tracebackNumberFloatToken, j
 	}
 	return "Token.Literal.Number.Integer", j
 }
@@ -2544,7 +2728,7 @@ var tracebackPyKeywords = map[string]bool{
 	"try": true, "while": true, "yield": true, "as": true, "with": true,
 }
 
-var tracebackPyConstants = map[string]bool{"True": true, "False": true, "None": true}
+var tracebackPyConstants = map[string]bool{"True": true, "False": true, tracebackNone: true}
 
 var tracebackPyOperatorWords = map[string]bool{"in": true, "is": true, "and": true, "or": true, "not": true}
 
@@ -2668,86 +2852,100 @@ func tracebackPyEscapeEnd(content []rune, i int) int {
 // tracebackPySplitStringContent splits the content of a string literal into
 // tokens the way Pygments does (chunks, escapes, quotes, interpolation).
 func tracebackPySplitStringContent(content []rune, tokType string, isRaw, isF bool) []TracebackToken {
+	if isF {
+		return tracebackPySplitFStringContent(content, tokType)
+	}
+	return tracebackPySplitPlainStringContent(content, tokType, isRaw)
+}
+
+// tracebackPySplitFStringContent splits the content of an f-string.
+func tracebackPySplitFStringContent(content []rune, tokType string) []TracebackToken {
 	n := len(content)
 	tokens := make([]TracebackToken, 0, len(content)/2+2)
 	emit := func(typ, text string) {
 		tokens = append(tokens, TracebackToken{Type: typ, Text: text})
 	}
-	i := 0
-	for i < n {
-		r := content[i]
-		if isF {
-			switch r {
-			case '{':
-				if i+1 < n && content[i+1] == '{' {
-					emit("Token.Literal.String.Escape", "{{")
-					i += 2
-					continue
-				}
-				emit("Token.Literal.String.Interpol", "{")
-				depth := 1
-				j := i + 1
-				for j < n && depth > 0 {
-					switch content[j] {
-					case '{':
-						depth++
-					case '}':
-						depth--
-					}
-					if depth == 0 {
-						break
-					}
-					j++
-				}
-				if j > i+1 {
-					tokens = append(tokens, tracebackTokenizePython(string(content[i+1:j]))...)
-				}
-				if j < n {
-					emit("Token.Literal.String.Interpol", "}")
-					i = j + 1
-				} else {
-					i = n
-				}
-				continue
-			case '}':
-				if i+1 < n && content[i+1] == '}' {
-					emit("Token.Literal.String.Escape", "}}")
-					i += 2
-					continue
-				}
+	for i := 0; i < n; {
+		switch content[i] {
+		case '{':
+			tokens, i = tracebackPyScanInterpolation(content, i, tokens)
+		case '}':
+			if i+1 < n && content[i+1] == '}' {
+				emit("Token.Literal.String.Escape", "}}")
+				i += 2
+			} else {
 				emit("Token.Literal.String.Interpol", "}")
 				i++
-				continue
 			}
-			if r == '\n' {
-				emit(tokType, "\n")
-				i++
-				continue
-			}
-			if r == '\\' {
-				end := tracebackPyEscapeEnd(content, i)
-				emit("Token.Literal.String.Escape", string(content[i:end]))
-				i = end
-				continue
-			}
-			if r == '\'' || r == '"' {
-				emit(tokType, string(r))
-				i++
-				continue
-			}
+		case '\n':
+			emit(tokType, "\n")
+			i++
+		case '\\':
+			end := tracebackPyEscapeEnd(content, i)
+			emit("Token.Literal.String.Escape", string(content[i:end]))
+			i = end
+		case '\'', '"':
+			emit(tokType, string(content[i]))
+			i++
+		default:
 			start := i
-			for i < n {
-				c := content[i]
-				if c == '\n' || c == '\\' || c == '\'' || c == '"' || c == '{' || c == '}' {
-					break
-				}
+			for i < n && !tracebackPyFStringStop(content[i]) {
 				i++
 			}
 			if i > start {
 				emit(tokType, string(content[start:i]))
 			}
-			continue
 		}
+	}
+	return tokens
+}
+
+// tracebackPyFStringStop reports whether r ends a plain chunk of an f-string.
+func tracebackPyFStringStop(r rune) bool {
+	return r == '\n' || r == '\\' || r == '\'' || r == '"' || r == '{' || r == '}'
+}
+
+// tracebackPyScanInterpolation scans a {...} replacement field of an f-string.
+func tracebackPyScanInterpolation(content []rune, i int, tokens []TracebackToken) ([]TracebackToken, int) {
+	n := len(content)
+	if i+1 < n && content[i+1] == '{' {
+		tokens = append(tokens, TracebackToken{Type: "Token.Literal.String.Escape", Text: "{{"})
+		return tokens, i + 2
+	}
+	tokens = append(tokens, TracebackToken{Type: "Token.Literal.String.Interpol", Text: "{"})
+	depth := 1
+	j := i + 1
+	for j < n && depth > 0 {
+		switch content[j] {
+		case '{':
+			depth++
+		case '}':
+			depth--
+		}
+		if depth == 0 {
+			break
+		}
+		j++
+	}
+	if j > i+1 {
+		tokens = append(tokens, tracebackTokenizePython(string(content[i+1:j]))...)
+	}
+	if j < n {
+		tokens = append(tokens, TracebackToken{Type: "Token.Literal.String.Interpol", Text: "}"})
+		return tokens, j + 1
+	}
+	return tokens, n
+}
+
+// tracebackPySplitPlainStringContent splits the content of a plain string.
+func tracebackPySplitPlainStringContent(content []rune, tokType string, isRaw bool) []TracebackToken {
+	n := len(content)
+	tokens := make([]TracebackToken, 0, len(content)/2+2)
+	emit := func(typ, text string) {
+		tokens = append(tokens, TracebackToken{Type: typ, Text: text})
+	}
+	for i := 0; i < n; {
+		r := content[i]
 		switch r {
 		case '\n':
 			emit(tokType, "\n")
@@ -2781,11 +2979,7 @@ func tracebackPySplitStringContent(content []rune, tokType string, isRaw, isF bo
 			}
 		default:
 			start := i
-			for i < n {
-				c := content[i]
-				if c == '\n' || c == '\\' || c == '\'' || c == '"' || c == '%' || c == '{' {
-					break
-				}
+			for i < n && !tracebackPyPlainStringStop(content[i]) {
 				i++
 			}
 			if i > start {
@@ -2794,6 +2988,11 @@ func tracebackPySplitStringContent(content []rune, tokType string, isRaw, isF bo
 		}
 	}
 	return tokens
+}
+
+// tracebackPyPlainStringStop reports whether r ends a plain chunk of a string.
+func tracebackPyPlainStringStop(r rune) bool {
+	return r == '\n' || r == '\\' || r == '\'' || r == '"' || r == '%' || r == '{'
 }
 
 // tracebackPyScanString tries to scan a Python string literal at i.
@@ -2921,7 +3120,7 @@ func tracebackPyScanNumber(runes []rune, i int) (string, int) {
 		if e := tracebackPyScanExponent(runes, k); e > k {
 			k = e
 		}
-		return "Token.Literal.Number.Float", k
+		return tracebackNumberFloatToken, k
 	}
 	if runes[i] == '0' && i+1 < n {
 		switch runes[i+1] {
@@ -2948,13 +3147,13 @@ func tracebackPyScanNumber(runes []rune, i int) (string, int) {
 		if e := tracebackPyScanExponent(runes, k); e > k {
 			k = e
 		}
-		return "Token.Literal.Number.Float", k
+		return tracebackNumberFloatToken, k
 	}
 	if k := tracebackPyScanExponent(runes, j); k > j {
 		if k < n && runes[k] == 'j' {
 			k++
 		}
-		return "Token.Literal.Number.Float", k
+		return tracebackNumberFloatToken, k
 	}
 	return "Token.Literal.Number.Integer", j
 }
@@ -3022,368 +3221,520 @@ func tracebackPyOperatorLen(runes []rune, i int) int {
 	return 0
 }
 
+// tracebackPyLexer holds the scanning state of the Python tokenizer.
+type tracebackPyLexer struct {
+	runes       []rune
+	n           int
+	tokens      []TracebackToken
+	state       tracebackPyState
+	atLineStart bool
+	stmtStart   bool
+	prevRune    rune
+	i           int
+}
+
+// emit appends a token of the given type and text.
+func (l *tracebackPyLexer) emit(typ, text string) {
+	l.tokens = append(l.tokens, TracebackToken{Type: typ, Text: text})
+}
+
 // tracebackTokenizePython tokenizes Python source following the rules of
 // Pygments' PythonLexer for the common constructs (keywords, builtins,
 // strings, numbers, comments, decorators, imports and function/class names).
 func tracebackTokenizePython(code string) []TracebackToken {
 	runes := []rune(code)
-	n := len(runes)
-	tokens := make([]TracebackToken, 0, len(runes)/3+8)
-	emit := func(typ, text string) {
-		tokens = append(tokens, TracebackToken{Type: typ, Text: text})
+	lexer := &tracebackPyLexer{
+		runes:       runes,
+		n:           len(runes),
+		tokens:      make([]TracebackToken, 0, len(runes)/3+8),
+		atLineStart: true,
+		stmtStart:   true,
 	}
-	state := tracebackPyStateRoot
-	atLineStart := true
-	stmtStart := true
-	prevRune := rune(0)
-	i := 0
-	for i < n {
-		r := runes[i]
-		switch state {
-		case tracebackPyStateFuncName:
-			if tracebackPyIdentStart(r) {
-				start := i
-				i = tracebackPyScanIdent(runes, i)
-				word := string(runes[start:i])
-				if tracebackPyMagicFuncSet[word] {
-					emit("Token.Name.Function.Magic", word)
-				} else {
-					emit("Token.Name.Function", word)
-				}
-				state = tracebackPyStateRoot
-				atLineStart = false
-				prevRune = runes[i-1]
-				continue
-			}
-			state = tracebackPyStateRoot
-			continue
-		case tracebackPyStateClassName:
-			if tracebackPyIdentStart(r) {
-				start := i
-				i = tracebackPyScanIdent(runes, i)
-				emit("Token.Name.Class", string(runes[start:i]))
-				state = tracebackPyStateRoot
-				atLineStart = false
-				prevRune = runes[i-1]
-				continue
-			}
-			state = tracebackPyStateRoot
-			continue
-		case tracebackPyStateImport:
-			if r == ' ' || r == '\t' {
-				j := i
-				for j < n && (runes[j] == ' ' || runes[j] == '\t') {
-					j++
-				}
-				if j+2 <= n && string(runes[j:j+2]) == "as" && (j+2 == n || runes[j+2] == ' ' || runes[j+2] == '\t') {
-					emit("Token.Text.Whitespace", string(runes[i:j]))
-					emit("Token.Keyword", "as")
-					k := j + 2
-					for k < n && (runes[k] == ' ' || runes[k] == '\t') {
-						k++
-					}
-					if k > j+2 {
-						emit("Token.Text.Whitespace", string(runes[j+2:k]))
-					}
-					i = k
-					prevRune = 's'
-					continue
-				}
-				state = tracebackPyStateRoot
-				continue
-			}
-			if r == '.' {
-				emit("Token.Name.Namespace", ".")
-				i++
-				prevRune = '.'
-				continue
-			}
-			if tracebackPyIdentStart(r) {
-				start := i
-				i = tracebackPyScanIdent(runes, i)
-				emit("Token.Name.Namespace", string(runes[start:i]))
-				prevRune = runes[i-1]
-				continue
-			}
-			if r == ',' {
-				emit("Token.Operator", ",")
-				i++
-				start := i
-				for i < n && (runes[i] == ' ' || runes[i] == '\t') {
-					i++
-				}
-				if i > start {
-					emit("Token.Text.Whitespace", string(runes[start:i]))
-				}
-				prevRune = ','
-				continue
-			}
-			state = tracebackPyStateRoot
-			continue
-		case tracebackPyStateFromImport:
-			if r == ' ' || r == '\t' {
-				j := i
-				for j < n && (runes[j] == ' ' || runes[j] == '\t') {
-					j++
-				}
-				if j+6 <= n && string(runes[j:j+6]) == "import" && (j+6 == n || !tracebackPyIdentContinue(runes[j+6])) {
-					emit("Token.Text.Whitespace", string(runes[i:j]))
-					emit("Token.Keyword.Namespace", "import")
-					i = j + 6
-					state = tracebackPyStateRoot
-					prevRune = 't'
-					continue
-				}
-				state = tracebackPyStateRoot
-				continue
-			}
-			if r == '.' {
-				emit("Token.Name.Namespace", ".")
-				i++
-				prevRune = '.'
-				continue
-			}
-			if tracebackPyIdentStart(r) {
-				start := i
-				i = tracebackPyScanIdent(runes, i)
-				word := string(runes[start:i])
-				if word == "None" {
-					emit("Token.Keyword.Constant", word)
-					state = tracebackPyStateRoot
-				} else {
-					emit("Token.Name.Namespace", word)
-				}
-				prevRune = runes[i-1]
-				continue
-			}
-			state = tracebackPyStateRoot
-			continue
+	for lexer.i < lexer.n {
+		if lexer.state == tracebackPyStateRoot {
+			lexer.scanRoot()
+		} else {
+			lexer.scanState()
 		}
+	}
+	return lexer.tokens
+}
 
-		// Root state.
-		if r == '\n' {
-			emit("Token.Text.Whitespace", "\n")
-			i++
-			atLineStart = true
-			stmtStart = true
-			prevRune = '\n'
-			continue
-		}
-		if r == '\r' {
-			emit("Token.Text.Whitespace", "\r")
-			i++
-			continue
-		}
-		if atLineStart {
-			j := i
-			for j < n && (runes[j] == ' ' || runes[j] == '\t') {
-				j++
-			}
-			k := j
-			for k < n && k-j < 2 && strings.ContainsRune("rRuUbB", runes[k]) {
-				k++
-			}
-			if k+3 <= n {
-				delim := string(runes[k : k+3])
-				if delim == `"""` || delim == `'''` {
-					if end := tracebackPyFindTripleEnd(runes, k+3, delim); end > 0 {
-						if j > i {
-							emit("Token.Text.Whitespace", string(runes[i:j]))
-						}
-						if k > j {
-							emit("Token.Literal.String.Affix", string(runes[j:k]))
-						}
-						emit("Token.Literal.String.Doc", string(runes[k:end]))
-						i = end
-						atLineStart = false
-						stmtStart = false
-						prevRune = 0
-						continue
-					}
-				}
-			}
-			if r == ' ' || r == '\t' {
-				start := i
-				for i < n && (runes[i] == ' ' || runes[i] == '\t') {
-					i++
-				}
-				emit("Token.Text", string(runes[start:i]))
-				atLineStart = false
-				continue
-			}
-			atLineStart = false
-		}
-		if r == '#' {
-			start := i
-			for i < n && runes[i] != '\n' {
-				i++
-			}
-			typ := "Token.Comment.Single"
-			if start == 0 && i-start >= 2 && runes[start+1] == '!' {
-				typ = "Token.Comment.Hashbang"
-			}
-			emit(typ, string(runes[start:i]))
-			prevRune = runes[i-1]
-			continue
-		}
-		if r == '\\' {
-			if i+1 < n && runes[i+1] == '\n' {
-				emit("Token.Text", "\\\n")
-				i += 2
-				atLineStart = true
-				stmtStart = true
-				continue
-			}
-			emit("Token.Text", "\\")
-			i++
-			prevRune = '\\'
-			continue
-		}
-		if r == ' ' || r == '\t' {
-			start := i
-			for i < n && (runes[i] == ' ' || runes[i] == '\t') {
-				i++
-			}
-			emit("Token.Text", string(runes[start:i]))
-			prevRune = ' '
-			continue
-		}
-		if strTokens, next, ok := tracebackPyScanString(runes, i); ok {
-			tokens = append(tokens, strTokens...)
-			i = next
-			atLineStart = false
-			stmtStart = false
-			prevRune = 0
-			continue
-		}
-		if (r >= '0' && r <= '9') || (r == '.' && i+1 < n && runes[i+1] >= '0' && runes[i+1] <= '9') {
-			if typ, end := tracebackPyScanNumber(runes, i); end > i {
-				emit(typ, string(runes[i:end]))
-				i = end
-				prevRune = runes[i-1]
-				atLineStart = false
-				stmtStart = false
-				continue
-			}
-		}
-		if r == '@' {
-			if i+1 < n && tracebackPyIdentStart(runes[i+1]) {
-				start := i
-				i = tracebackPyScanIdent(runes, i+1)
-				emit("Token.Name.Decorator", string(runes[start:i]))
-				prevRune = runes[i-1]
-				atLineStart = false
-				stmtStart = false
-				continue
-			}
-			emit("Token.Operator", "@")
-			i++
-			prevRune = '@'
-			atLineStart = false
-			stmtStart = false
-			continue
-		}
-		if tracebackPyIdentStart(r) {
-			start := i
-			i = tracebackPyScanIdent(runes, i)
-			word := string(runes[start:i])
-			if word == "from" || word == "import" {
-				if i < n && (runes[i] == ' ' || runes[i] == '\t') {
-					emit("Token.Keyword.Namespace", word)
-					wsStart := i
-					for i < n && (runes[i] == ' ' || runes[i] == '\t') {
-						i++
-					}
-					emit("Token.Text.Whitespace", string(runes[wsStart:i]))
-					if word == "from" {
-						state = tracebackPyStateFromImport
-					} else {
-						state = tracebackPyStateImport
-					}
-					prevRune = ' '
-					atLineStart = false
-					stmtStart = false
-					continue
-				}
-			}
-			if word == "def" || word == "class" {
-				if i < n && (runes[i] == ' ' || runes[i] == '\t') {
-					emit("Token.Keyword", word)
-					wsStart := i
-					for i < n && (runes[i] == ' ' || runes[i] == '\t') {
-						i++
-					}
-					emit("Token.Text.Whitespace", string(runes[wsStart:i]))
-					if word == "def" {
-						state = tracebackPyStateFuncName
-					} else {
-						state = tracebackPyStateClassName
-					}
-					prevRune = ' '
-					atLineStart = false
-					stmtStart = false
-					continue
-				}
-			}
-			if word == "yield" {
-				j := i
-				for j < n && (runes[j] == ' ' || runes[j] == '\t') {
-					j++
-				}
-				if j+4 <= n && string(runes[j:j+4]) == "from" && (j+4 == n || !tracebackPyIdentContinue(runes[j+4])) {
-					emit("Token.Keyword", string(runes[start:j+4]))
-					i = j + 4
-					prevRune = 'm'
-					stmtStart = false
-					continue
-				}
-			}
-			if (word == "match" || word == "case") && stmtStart && tracebackPySoftKeywordOK(runes, i) {
-				emit("Token.Keyword", word)
-				j := i
-				for j < n && (runes[j] == ' ' || runes[j] == '\t') {
-					j++
-				}
-				if j > i {
-					emit("Token.Text.Whitespace", string(runes[i:j]))
-					i = j
-				}
-				if i < n && runes[i] == '_' && (i+1 == n || !tracebackPyIdentContinue(runes[i+1])) {
-					emit("Token.Keyword", "_")
-					i++
-				}
-				prevRune = runes[i-1]
-				atLineStart = false
-				stmtStart = false
-				continue
-			}
-			emit(tracebackPyClassifyWord(word, prevRune), word)
-			prevRune = runes[i-1]
-			atLineStart = false
-			stmtStart = false
-			continue
-		}
-		if opLen := tracebackPyOperatorLen(runes, i); opLen > 0 {
-			emit("Token.Operator", string(runes[i:i+opLen]))
-			i += opLen
-			prevRune = runes[i-1]
-			atLineStart = false
-			stmtStart = false
-			continue
-		}
-		if strings.ContainsRune("[]{}:(),;", r) {
-			emit("Token.Punctuation", string(r))
-			i++
-			prevRune = r
-			atLineStart = false
-			stmtStart = false
-			continue
-		}
-		emit("Token.Error", string(r))
-		i++
-		prevRune = r
+// scanState scans one token while in a non-root state.
+func (l *tracebackPyLexer) scanState() {
+	switch l.state {
+	case tracebackPyStateFuncName:
+		l.scanFuncName()
+	case tracebackPyStateClassName:
+		l.scanClassName()
+	case tracebackPyStateImport:
+		l.scanImportState()
+	case tracebackPyStateFromImport:
+		l.scanFromImportState()
+	case tracebackPyStateRoot:
+		// Root state is handled by scanRoot.
+	default:
+		l.state = tracebackPyStateRoot
 	}
-	return tokens
+}
+
+// scanFuncName scans the function name after a def keyword.
+func (l *tracebackPyLexer) scanFuncName() {
+	if !tracebackPyIdentStart(l.runes[l.i]) {
+		l.state = tracebackPyStateRoot
+		return
+	}
+	start := l.i
+	l.i = tracebackPyScanIdent(l.runes, l.i)
+	word := string(l.runes[start:l.i])
+	if tracebackPyMagicFuncSet[word] {
+		l.emit("Token.Name.Function.Magic", word)
+	} else {
+		l.emit("Token.Name.Function", word)
+	}
+	l.state = tracebackPyStateRoot
+	l.atLineStart = false
+	l.prevRune = l.runes[l.i-1]
+}
+
+// scanClassName scans the class name after a class keyword.
+func (l *tracebackPyLexer) scanClassName() {
+	if !tracebackPyIdentStart(l.runes[l.i]) {
+		l.state = tracebackPyStateRoot
+		return
+	}
+	start := l.i
+	l.i = tracebackPyScanIdent(l.runes, l.i)
+	l.emit("Token.Name.Class", string(l.runes[start:l.i]))
+	l.state = tracebackPyStateRoot
+	l.atLineStart = false
+	l.prevRune = l.runes[l.i-1]
+}
+
+// scanImportState scans the module path of an import statement.
+func (l *tracebackPyLexer) scanImportState() {
+	r := l.runes[l.i]
+	switch {
+	case r == ' ' || r == '\t':
+		j := tracebackPySkipSpaces(l.runes, l.i)
+		if tracebackPyHasWordAt(l.runes, j, "as") {
+			l.emit("Token.Text.Whitespace", string(l.runes[l.i:j]))
+			l.emit("Token.Keyword", "as")
+			k := tracebackPySkipSpaces(l.runes, j+2)
+			if k > j+2 {
+				l.emit("Token.Text.Whitespace", string(l.runes[j+2:k]))
+			}
+			l.i = k
+			l.prevRune = 's'
+			return
+		}
+	case r == '.':
+		l.emit("Token.Name.Namespace", ".")
+		l.i++
+		l.prevRune = '.'
+		return
+	case tracebackPyIdentStart(r):
+		start := l.i
+		l.i = tracebackPyScanIdent(l.runes, l.i)
+		l.emit("Token.Name.Namespace", string(l.runes[start:l.i]))
+		l.prevRune = l.runes[l.i-1]
+		return
+	case r == ',':
+		l.emit("Token.Operator", ",")
+		l.i++
+		start := l.i
+		l.i = tracebackPySkipSpaces(l.runes, l.i)
+		if l.i > start {
+			l.emit("Token.Text.Whitespace", string(l.runes[start:l.i]))
+		}
+		l.prevRune = ','
+		return
+	}
+	l.state = tracebackPyStateRoot
+}
+
+// scanFromImportState scans the module path of a from ... import statement.
+func (l *tracebackPyLexer) scanFromImportState() {
+	r := l.runes[l.i]
+	switch {
+	case r == ' ' || r == '\t':
+		j := tracebackPySkipSpaces(l.runes, l.i)
+		end := j + len("import")
+		if end <= l.n && string(l.runes[j:end]) == "import" && (end == l.n || !tracebackPyIdentContinue(l.runes[end])) {
+			l.emit("Token.Text.Whitespace", string(l.runes[l.i:j]))
+			l.emit("Token.Keyword.Namespace", "import")
+			l.i = end
+			l.state = tracebackPyStateRoot
+			l.prevRune = 't'
+			return
+		}
+	case r == '.':
+		l.emit("Token.Name.Namespace", ".")
+		l.i++
+		l.prevRune = '.'
+		return
+	case tracebackPyIdentStart(r):
+		start := l.i
+		l.i = tracebackPyScanIdent(l.runes, l.i)
+		word := string(l.runes[start:l.i])
+		if word == tracebackNone {
+			l.emit("Token.Keyword.Constant", word)
+			l.state = tracebackPyStateRoot
+		} else {
+			l.emit("Token.Name.Namespace", word)
+		}
+		l.prevRune = l.runes[l.i-1]
+		return
+	}
+	l.state = tracebackPyStateRoot
+}
+
+// scanRoot scans one token in the root state.
+func (l *tracebackPyLexer) scanRoot() {
+	if l.scanRootLineBreak() {
+		return
+	}
+	if l.atLineStart && l.scanRootLineStart() {
+		return
+	}
+	if l.scanRootToken() {
+		return
+	}
+	l.emit("Token.Error", string(l.runes[l.i]))
+	l.prevRune = l.runes[l.i]
+	l.i++
+}
+
+// scanRootLineBreak scans a newline or carriage return in the root state.
+func (l *tracebackPyLexer) scanRootLineBreak() bool {
+	switch l.runes[l.i] {
+	case '\n':
+		l.emit("Token.Text.Whitespace", "\n")
+		l.i++
+		l.atLineStart = true
+		l.stmtStart = true
+		l.prevRune = '\n'
+		return true
+	case '\r':
+		l.emit("Token.Text.Whitespace", "\r")
+		l.i++
+		return true
+	}
+	return false
+}
+
+// scanRootLineStart handles indentation and docstrings at the start of a line.
+// It returns true when the rune was consumed.
+func (l *tracebackPyLexer) scanRootLineStart() bool {
+	runes := l.runes
+	i := l.i
+	j := tracebackPySkipSpaces(runes, i)
+	k := j
+	for k < l.n && k-j < 2 && strings.ContainsRune("rRuUbB", runes[k]) {
+		k++
+	}
+	if l.scanRootDocstring(i, j, k) {
+		return true
+	}
+	if runes[i] == ' ' || runes[i] == '\t' {
+		l.i = tracebackPySkipSpaces(runes, i)
+		l.emit("Token.Text", string(runes[i:l.i]))
+		l.atLineStart = false
+		return true
+	}
+	l.atLineStart = false
+	return false
+}
+
+// scanRootDocstring scans a triple-quoted docstring starting at k, with
+// indentation runes[i:j] and optional string prefix runes[j:k].
+func (l *tracebackPyLexer) scanRootDocstring(i, j, k int) bool {
+	if k+3 > l.n {
+		return false
+	}
+	delim := string(l.runes[k : k+3])
+	if delim != `"""` && delim != `'''` {
+		return false
+	}
+	end := tracebackPyFindTripleEnd(l.runes, k+3, delim)
+	if end <= 0 {
+		return false
+	}
+	if j > i {
+		l.emit("Token.Text.Whitespace", string(l.runes[i:j]))
+	}
+	if k > j {
+		l.emit("Token.Literal.String.Affix", string(l.runes[j:k]))
+	}
+	l.emit("Token.Literal.String.Doc", string(l.runes[k:end]))
+	l.i = end
+	l.atLineStart = false
+	l.stmtStart = false
+	l.prevRune = 0
+	return true
+}
+
+// scanRootToken scans a token in the root state, returning false when the
+// rune is not recognized.
+func (l *tracebackPyLexer) scanRootToken() bool {
+	r := l.runes[l.i]
+	switch r {
+	case '#':
+		l.scanComment()
+		return true
+	case '\\':
+		l.scanBackslash()
+		return true
+	case ' ', '\t':
+		l.scanRootWhitespace()
+		return true
+	case '@':
+		l.scanDecorator()
+		return true
+	}
+	if l.scanString() {
+		return true
+	}
+	if (tracebackIsDecimalRune(r) || (r == '.' && l.i+1 < l.n && tracebackIsDecimalRune(l.runes[l.i+1]))) && l.scanNumber() {
+		return true
+	}
+	if tracebackPyIdentStart(r) {
+		l.scanIdentifier()
+		return true
+	}
+	if l.scanOperator() {
+		return true
+	}
+	if strings.ContainsRune("[]{}:(),;", r) {
+		l.emit("Token.Punctuation", string(r))
+		l.i++
+		l.prevRune = r
+		l.atLineStart = false
+		l.stmtStart = false
+		return true
+	}
+	return false
+}
+
+// scanComment scans a comment up to the end of the line.
+func (l *tracebackPyLexer) scanComment() {
+	start := l.i
+	for l.i < l.n && l.runes[l.i] != '\n' {
+		l.i++
+	}
+	typ := "Token.Comment.Single"
+	if start == 0 && l.i-start >= 2 && l.runes[start+1] == '!' {
+		typ = "Token.Comment.Hashbang"
+	}
+	l.emit(typ, string(l.runes[start:l.i]))
+	l.prevRune = l.runes[l.i-1]
+}
+
+// scanBackslash scans a line continuation or a stray backslash.
+func (l *tracebackPyLexer) scanBackslash() {
+	if l.i+1 < l.n && l.runes[l.i+1] == '\n' {
+		l.emit("Token.Text", "\\\n")
+		l.i += 2
+		l.atLineStart = true
+		l.stmtStart = true
+		return
+	}
+	l.emit("Token.Text", "\\")
+	l.i++
+	l.prevRune = '\\'
+}
+
+// scanRootWhitespace scans horizontal whitespace in the root state.
+func (l *tracebackPyLexer) scanRootWhitespace() {
+	start := l.i
+	l.i = tracebackPySkipSpaces(l.runes, l.i)
+	l.emit("Token.Text", string(l.runes[start:l.i]))
+	l.prevRune = ' '
+}
+
+// scanString scans a string literal in the root state.
+func (l *tracebackPyLexer) scanString() bool {
+	strTokens, next, ok := tracebackPyScanString(l.runes, l.i)
+	if !ok {
+		return false
+	}
+	l.tokens = append(l.tokens, strTokens...)
+	l.i = next
+	l.atLineStart = false
+	l.stmtStart = false
+	l.prevRune = 0
+	return true
+}
+
+// scanNumber scans a numeric literal in the root state.
+func (l *tracebackPyLexer) scanNumber() bool {
+	typ, end := tracebackPyScanNumber(l.runes, l.i)
+	if end <= l.i {
+		return false
+	}
+	l.emit(typ, string(l.runes[l.i:end]))
+	l.i = end
+	l.prevRune = l.runes[l.i-1]
+	l.atLineStart = false
+	l.stmtStart = false
+	return true
+}
+
+// scanDecorator scans a decorator name or a matrix multiplication operator.
+func (l *tracebackPyLexer) scanDecorator() {
+	if l.i+1 < l.n && tracebackPyIdentStart(l.runes[l.i+1]) {
+		start := l.i
+		l.i = tracebackPyScanIdent(l.runes, l.i+1)
+		l.emit("Token.Name.Decorator", string(l.runes[start:l.i]))
+		l.prevRune = l.runes[l.i-1]
+		l.atLineStart = false
+		l.stmtStart = false
+		return
+	}
+	l.emit("Token.Operator", "@")
+	l.i++
+	l.prevRune = '@'
+	l.atLineStart = false
+	l.stmtStart = false
+}
+
+// scanIdentifier scans an identifier or keyword in the root state.
+func (l *tracebackPyLexer) scanIdentifier() {
+	start := l.i
+	l.i = tracebackPyScanIdent(l.runes, l.i)
+	word := string(l.runes[start:l.i])
+	if l.scanImportKeyword(word) || l.scanDefClassKeyword(word) {
+		return
+	}
+	if word == "yield" && l.scanYieldFrom(start) {
+		return
+	}
+	if (word == "match" || word == "case") && l.stmtStart && tracebackPySoftKeywordOK(l.runes, l.i) {
+		l.scanSoftKeyword(word)
+		return
+	}
+	l.emit(tracebackPyClassifyWord(word, l.prevRune), word)
+	l.prevRune = l.runes[l.i-1]
+	l.atLineStart = false
+	l.stmtStart = false
+}
+
+// scanImportKeyword handles the from and import keywords.
+func (l *tracebackPyLexer) scanImportKeyword(word string) bool {
+	if word != "from" && word != "import" {
+		return false
+	}
+	if l.i >= l.n || (l.runes[l.i] != ' ' && l.runes[l.i] != '\t') {
+		return false
+	}
+	l.emit("Token.Keyword.Namespace", word)
+	wsStart := l.i
+	l.i = tracebackPySkipSpaces(l.runes, l.i)
+	l.emit("Token.Text.Whitespace", string(l.runes[wsStart:l.i]))
+	if word == "from" {
+		l.state = tracebackPyStateFromImport
+	} else {
+		l.state = tracebackPyStateImport
+	}
+	l.prevRune = ' '
+	l.atLineStart = false
+	l.stmtStart = false
+	return true
+}
+
+// scanDefClassKeyword handles the def and class keywords.
+func (l *tracebackPyLexer) scanDefClassKeyword(word string) bool {
+	if word != "def" && word != "class" {
+		return false
+	}
+	if l.i >= l.n || (l.runes[l.i] != ' ' && l.runes[l.i] != '\t') {
+		return false
+	}
+	l.emit("Token.Keyword", word)
+	wsStart := l.i
+	l.i = tracebackPySkipSpaces(l.runes, l.i)
+	l.emit("Token.Text.Whitespace", string(l.runes[wsStart:l.i]))
+	if word == "def" {
+		l.state = tracebackPyStateFuncName
+	} else {
+		l.state = tracebackPyStateClassName
+	}
+	l.prevRune = ' '
+	l.atLineStart = false
+	l.stmtStart = false
+	return true
+}
+
+// scanYieldFrom handles the yield from expression.
+func (l *tracebackPyLexer) scanYieldFrom(start int) bool {
+	j := tracebackPySkipSpaces(l.runes, l.i)
+	if !tracebackPyHasWordAtIdent(l.runes, j, "from") {
+		return false
+	}
+	l.emit("Token.Keyword", string(l.runes[start:j+4]))
+	l.i = j + 4
+	l.prevRune = 'm'
+	l.stmtStart = false
+	return true
+}
+
+// scanSoftKeyword handles the match and case soft keywords.
+func (l *tracebackPyLexer) scanSoftKeyword(word string) {
+	l.emit("Token.Keyword", word)
+	j := tracebackPySkipSpaces(l.runes, l.i)
+	if j > l.i {
+		l.emit("Token.Text.Whitespace", string(l.runes[l.i:j]))
+		l.i = j
+	}
+	if l.i < l.n && l.runes[l.i] == '_' && (l.i+1 == l.n || !tracebackPyIdentContinue(l.runes[l.i+1])) {
+		l.emit("Token.Keyword", "_")
+		l.i++
+	}
+	l.prevRune = l.runes[l.i-1]
+	l.atLineStart = false
+	l.stmtStart = false
+}
+
+// scanOperator scans an operator in the root state.
+func (l *tracebackPyLexer) scanOperator() bool {
+	opLen := tracebackPyOperatorLen(l.runes, l.i)
+	if opLen <= 0 {
+		return false
+	}
+	l.emit("Token.Operator", string(l.runes[l.i:l.i+opLen]))
+	l.i += opLen
+	l.prevRune = l.runes[l.i-1]
+	l.atLineStart = false
+	l.stmtStart = false
+	return true
+}
+
+// tracebackPySkipSpaces returns the index after any spaces and tabs at i.
+func tracebackPySkipSpaces(runes []rune, i int) int {
+	for i < len(runes) && (runes[i] == ' ' || runes[i] == '\t') {
+		i++
+	}
+	return i
+}
+
+// tracebackPyHasWordAt reports whether word appears at j followed by the end of
+// the input or a space or tab.
+func tracebackPyHasWordAt(runes []rune, j int, word string) bool {
+	end := j + len(word)
+	if end > len(runes) || string(runes[j:end]) != word {
+		return false
+	}
+	return end == len(runes) || runes[end] == ' ' || runes[end] == '\t'
+}
+
+// tracebackPyHasWordAtIdent reports whether word appears at j followed by the
+// end of the input or a rune that cannot continue an identifier.
+func tracebackPyHasWordAtIdent(runes []rune, j int, word string) bool {
+	end := j + len(word)
+	if end > len(runes) || string(runes[j:end]) != word {
+		return false
+	}
+	return end == len(runes) || !tracebackPyIdentContinue(runes[end])
 }
 
 // Name lists used by the Python tokenizer, taken from Pygments' PythonLexer.

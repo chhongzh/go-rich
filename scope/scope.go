@@ -13,9 +13,9 @@ import (
 
 // ScopeOption configures [RenderScope], standing in for the keyword
 // arguments of rich.scope.render_scope.
-type ScopeOption func(*ScopeConfig)
+type ScopeOption func(*ScopeConfig) //nolint:revive // exported name is part of the established public API
 
-type ScopeConfig struct {
+type ScopeConfig struct { //nolint:revive // exported name is part of the established public API
 	title        any
 	sortKeys     bool
 	indentGuides bool

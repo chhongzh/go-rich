@@ -26,7 +26,7 @@ func printTable(console *rich.Console) {
 }
 
 func writeFile(path, contents string) {
-	if err := os.WriteFile(path, []byte(contents), 0o666); err != nil {
+	if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

@@ -59,7 +59,7 @@ func makeFilenameText(rootPath, filename string) *rich.Text {
 		path = filepath.Join(rootPath, filename)
 	}
 	style := "default"
-	if info, err := os.Stat(path); err == nil && info.IsDir() {
+	if info, err := os.Stat(path); err == nil && info.IsDir() { //nolint:gosec // path is derived from the directory the user asked to list
 		style = "bold blue"
 	}
 	text := rich.NewText(filename, rich.WithTextStyle(style))

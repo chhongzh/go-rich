@@ -61,6 +61,8 @@ func (t TokenType) String() string {
 
 // Pygments standard token types. Number and String alias Literal.Number and
 // Literal.String, matching Pygments.
+//
+//nolint:gosec // G101 false positive: these are Pygments token type names, not credentials.
 const (
 	TokenRoot                 TokenType = "Token"
 	TokenText                 TokenType = "Token.Text"
@@ -152,69 +154,205 @@ const NumbersColumnDefaultPadding = 2
 
 // Aliases matching the Python constant names.
 const (
-	DEFAULT_THEME                  = DefaultSyntaxTheme
-	NUMBERS_COLUMN_DEFAULT_PADDING = NumbersColumnDefaultPadding
+	DEFAULT_THEME                  = DefaultSyntaxTheme          //nolint:revive // Python constant name kept for API parity.
+	NUMBERS_COLUMN_DEFAULT_PADDING = NumbersColumnDefaultPadding //nolint:revive // Python constant name kept for API parity.
 )
 
-// ANSILight is the "ansi_light" syntax theme (Pygments' terminal style).
-var ANSILight = map[TokenType]stylepkg.Style{
-	TokenRoot:              stylepkg.NullStyle(),
-	TokenWhitespace:        stylepkg.NewStyle(stylepkg.WithColor("white")),
-	TokenComment:           stylepkg.NewStyle(stylepkg.WithDim(true)),
-	TokenCommentPreproc:    stylepkg.NewStyle(stylepkg.WithColor("cyan")),
-	TokenKeyword:           stylepkg.NewStyle(stylepkg.WithColor("blue")),
-	TokenKeywordType:       stylepkg.NewStyle(stylepkg.WithColor("cyan")),
-	TokenOperatorWord:      stylepkg.NewStyle(stylepkg.WithColor("magenta")),
-	TokenNameBuiltin:       stylepkg.NewStyle(stylepkg.WithColor("cyan")),
-	TokenNameFunction:      stylepkg.NewStyle(stylepkg.WithColor("green")),
-	TokenNameNamespace:     stylepkg.NewStyle(stylepkg.WithColor("cyan"), stylepkg.WithUnderline(true)),
-	TokenNameClass:         stylepkg.NewStyle(stylepkg.WithColor("green"), stylepkg.WithUnderline(true)),
-	TokenNameException:     stylepkg.NewStyle(stylepkg.WithColor("cyan")),
-	TokenNameDecorator:     stylepkg.NewStyle(stylepkg.WithColor("magenta"), stylepkg.WithBold(true)),
-	TokenNameVariable:      stylepkg.NewStyle(stylepkg.WithColor("red")),
-	TokenNameConstant:      stylepkg.NewStyle(stylepkg.WithColor("red")),
-	TokenNameAttribute:     stylepkg.NewStyle(stylepkg.WithColor("cyan")),
-	TokenNameTag:           stylepkg.NewStyle(stylepkg.WithColor("bright_blue")),
-	TokenString:            stylepkg.NewStyle(stylepkg.WithColor("yellow")),
-	TokenNumber:            stylepkg.NewStyle(stylepkg.WithColor("blue")),
-	TokenGenericDeleted:    stylepkg.NewStyle(stylepkg.WithColor("bright_red")),
-	TokenGenericInserted:   stylepkg.NewStyle(stylepkg.WithColor("green")),
-	TokenGenericHeading:    stylepkg.NewStyle(stylepkg.WithBold(true)),
-	TokenGenericSubheading: stylepkg.NewStyle(stylepkg.WithColor("magenta"), stylepkg.WithBold(true)),
-	TokenGenericPrompt:     stylepkg.NewStyle(stylepkg.WithBold(true)),
-	TokenGenericError:      stylepkg.NewStyle(stylepkg.WithColor("bright_red")),
-	TokenError:             stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithUnderline(true)),
+// String constants shared by the built-in Pygments lexer tables. They
+// avoid repeating the same Pygments theme color, lexer state name, filename
+// glob and lexer alias throughout the lexer data.
+const (
+	synColorWhite = "#ffffff"
+
+	synStateRoot   = "root"
+	synStateString = "string"
+
+	synGlobCSS   = "*.css"
+	synGlobHTM   = "*.htm"
+	synGlobHTML  = "*.html"
+	synGlobInc   = "*.inc"
+	synGlobJS    = "*.js"
+	synGlobRL    = "*.rl"
+	synGlobTPL   = "*.tpl"
+	synGlobXHTML = "*.xhtml"
+	synGlobXML   = "*.xml"
+	synGlobXSLT  = "*.xslt"
+
+	synAliasAmbientTalk        = "ambienttalk"
+	synAliasAndroidBP          = "androidbp"
+	synAliasApacheConf         = "apacheconf"
+	synAliasBash               = "bash"
+	synAliasBatch              = "batch"
+	synAliasBlitzBasic         = "blitzbasic"
+	synAliasBugs               = "bugs"
+	synAliasCPPObjdump         = "cpp-objdump"
+	synAliasCSSDjango          = "css+django"
+	synAliasCSSGenshiText      = "css+genshitext"
+	synAliasCSSRuby            = "css+ruby"
+	synAliasCSharp             = "csharp"
+	synAliasCoffeeScript       = "coffeescript"
+	synAliasCommonLisp         = "common-lisp"
+	synAliasCython             = "cython"
+	synAliasDebSources         = "debsources"
+	synAliasDelphi             = "delphi"
+	synAliasDiff               = "diff"
+	synAliasDocker             = "docker"
+	synAliasDuel               = "duel"
+	synAliasEarlGrey           = "earl-grey"
+	synAliasElixir             = "elixir"
+	synAliasEmacsLisp          = "emacs-lisp"
+	synAliasFoxPro             = "foxpro"
+	synAliasGenshi             = "genshi"
+	synAliasGroff              = "groff"
+	synAliasHTML               = "html"
+	synAliasHTMLDjango         = "html+django"
+	synAliasHTMLGenshi         = "html+genshi"
+	synAliasHaxe               = "haxe"
+	synAliasIgor               = "igor"
+	synAliasJSGenshiText       = "js+genshitext"
+	synAliasJSON               = "json"
+	synAliasJava               = "java"
+	synAliasJavaScript         = "javascript"
+	synAliasJavaScriptCheetah  = "javascript+cheetah"
+	synAliasJavaScriptDjango   = "javascript+django"
+	synAliasJavaScriptLasso    = "javascript+lasso"
+	synAliasJavaScriptPHP      = "javascript+php"
+	synAliasJavaScriptRuby     = "javascript+ruby"
+	synAliasJavaScriptSmarty   = "javascript+smarty"
+	synAliasKConfig            = "kconfig"
+	synAliasLasso              = "lasso"
+	synAliasLiterateCryptol    = "literate-cryptol"
+	synAliasLiterateHaskell    = "literate-haskell"
+	synAliasLiterateIdris      = "literate-idris"
+	synAliasMake               = "make"
+	synAliasMarkdown           = "markdown"
+	synAliasMathematica        = "mathematica"
+	synAliasNSIS               = "nsis"
+	synAliasObjectiveC         = "objective-c"
+	synAliasObjectiveCPlusPlus = "objective-c++"
+	synAliasObjectiveJ         = "objective-j"
+	synAliasOpenEdge           = "openedge"
+	synAliasPerl               = "perl"
+	synAliasPerl6              = "perl6"
+	synAliasPowerShell         = "powershell"
+	synAliasPython             = "python"
+	synAliasQlik               = "qlik"
+	synAliasRHTML              = "rhtml"
+	synAliasReStructuredText   = "restructuredtext"
+	synAliasRuby               = "ruby"
+	synAliasRust               = "rust"
+	synAliasSPlus              = "splus"
+	synAliasSmallTalk          = "smalltalk"
+	synAliasSquidConf          = "squidconf"
+	synAliasTOML               = "toml"
+	synAliasTSQL               = "tsql"
+	synAliasTeraTermMacro      = "teratermmacro"
+	synAliasTerraform          = "terraform"
+	synAliasText               = "text"
+	synAliasTypeScript         = "typescript"
+	synAliasVBNet              = "vb.net"
+	synAliasXMLDjango          = "xml+django"
+	synAliasXMLRuby            = "xml+ruby"
+	synAliasXQuery             = "xquery"
+	synAliasYAMLJinja          = "yaml+jinja"
+)
+
+// ANSI theme colors shared by the ANSILight and ANSIDark token style tables.
+const (
+	synANSIColorWhite      = "white"
+	synANSIColorCyan       = "cyan"
+	synANSIColorBlue       = "blue"
+	synANSIColorMagenta    = "magenta"
+	synANSIColorGreen      = "green"
+	synANSIColorRed        = "red"
+	synANSIColorYellow     = "yellow"
+	synANSIColorBrightBlue = "bright_blue"
+	synANSIColorBrightRed  = "bright_red"
+)
+
+// synANSIThemeEntry is one token style in the ANSI syntax themes.
+type synANSIThemeEntry struct {
+	token     TokenType
+	color     string
+	dim       bool
+	bold      bool
+	underline bool
 }
 
-// ANSIDark is the "ansi_dark" syntax theme (Pygments' terminal style).
-var ANSIDark = map[TokenType]stylepkg.Style{
-	TokenRoot:              stylepkg.NullStyle(),
-	TokenWhitespace:        stylepkg.NewStyle(stylepkg.WithColor("bright_black")),
-	TokenComment:           stylepkg.NewStyle(stylepkg.WithDim(true)),
-	TokenCommentPreproc:    stylepkg.NewStyle(stylepkg.WithColor("bright_cyan")),
-	TokenKeyword:           stylepkg.NewStyle(stylepkg.WithColor("bright_blue")),
-	TokenKeywordType:       stylepkg.NewStyle(stylepkg.WithColor("bright_cyan")),
-	TokenOperatorWord:      stylepkg.NewStyle(stylepkg.WithColor("bright_magenta")),
-	TokenNameBuiltin:       stylepkg.NewStyle(stylepkg.WithColor("bright_cyan")),
-	TokenNameFunction:      stylepkg.NewStyle(stylepkg.WithColor("bright_green")),
-	TokenNameNamespace:     stylepkg.NewStyle(stylepkg.WithColor("bright_cyan"), stylepkg.WithUnderline(true)),
-	TokenNameClass:         stylepkg.NewStyle(stylepkg.WithColor("bright_green"), stylepkg.WithUnderline(true)),
-	TokenNameException:     stylepkg.NewStyle(stylepkg.WithColor("bright_cyan")),
-	TokenNameDecorator:     stylepkg.NewStyle(stylepkg.WithColor("bright_magenta"), stylepkg.WithBold(true)),
-	TokenNameVariable:      stylepkg.NewStyle(stylepkg.WithColor("bright_red")),
-	TokenNameConstant:      stylepkg.NewStyle(stylepkg.WithColor("bright_red")),
-	TokenNameAttribute:     stylepkg.NewStyle(stylepkg.WithColor("bright_cyan")),
-	TokenNameTag:           stylepkg.NewStyle(stylepkg.WithColor("bright_blue")),
-	TokenString:            stylepkg.NewStyle(stylepkg.WithColor("yellow")),
-	TokenNumber:            stylepkg.NewStyle(stylepkg.WithColor("bright_blue")),
-	TokenGenericDeleted:    stylepkg.NewStyle(stylepkg.WithColor("bright_red")),
-	TokenGenericInserted:   stylepkg.NewStyle(stylepkg.WithColor("bright_green")),
-	TokenGenericHeading:    stylepkg.NewStyle(stylepkg.WithBold(true)),
-	TokenGenericSubheading: stylepkg.NewStyle(stylepkg.WithColor("bright_magenta"), stylepkg.WithBold(true)),
-	TokenGenericPrompt:     stylepkg.NewStyle(stylepkg.WithBold(true)),
-	TokenGenericError:      stylepkg.NewStyle(stylepkg.WithColor("bright_red")),
-	TokenError:             stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithUnderline(true)),
+// synANSIThemeEntries is the token style table shared by the ansi_light and
+// ansi_dark syntax themes.
+var synANSIThemeEntries = []synANSIThemeEntry{
+	{token: TokenRoot},
+	{token: TokenWhitespace, color: synANSIColorWhite},
+	{token: TokenComment, dim: true},
+	{token: TokenCommentPreproc, color: synANSIColorCyan},
+	{token: TokenKeyword, color: synANSIColorBlue},
+	{token: TokenKeywordType, color: synANSIColorCyan},
+	{token: TokenOperatorWord, color: synANSIColorMagenta},
+	{token: TokenNameBuiltin, color: synANSIColorCyan},
+	{token: TokenNameFunction, color: synANSIColorGreen},
+	{token: TokenNameNamespace, color: synANSIColorCyan, underline: true},
+	{token: TokenNameClass, color: synANSIColorGreen, underline: true},
+	{token: TokenNameException, color: synANSIColorCyan},
+	{token: TokenNameDecorator, color: synANSIColorMagenta, bold: true},
+	{token: TokenNameVariable, color: synANSIColorRed},
+	{token: TokenNameConstant, color: synANSIColorRed},
+	{token: TokenNameAttribute, color: synANSIColorCyan},
+	{token: TokenNameTag, color: synANSIColorBrightBlue},
+	{token: TokenString, color: synANSIColorYellow},
+	{token: TokenNumber, color: synANSIColorBlue},
+	{token: TokenGenericDeleted, color: synANSIColorBrightRed},
+	{token: TokenGenericInserted, color: synANSIColorGreen},
+	{token: TokenGenericHeading, bold: true},
+	{token: TokenGenericSubheading, color: synANSIColorMagenta, bold: true},
+	{token: TokenGenericPrompt, bold: true},
+	{token: TokenGenericError, color: synANSIColorBrightRed},
+	{token: TokenError, color: synANSIColorRed, underline: true},
 }
+
+// synANSIDarkColor maps a light theme color to its ansi_dark counterpart.
+func synANSIDarkColor(color string) string {
+	switch color {
+	case synANSIColorWhite:
+		return "bright_black"
+	case synANSIColorBrightBlue, synANSIColorYellow, synANSIColorBrightRed:
+		return color
+	default:
+		return "bright_" + color
+	}
+}
+
+// synANSIThemeStyles builds the style map for an ANSI syntax theme.
+func synANSIThemeStyles(dark bool) map[TokenType]stylepkg.Style {
+	styles := make(map[TokenType]stylepkg.Style, len(synANSIThemeEntries))
+	for _, entry := range synANSIThemeEntries {
+		options := make([]stylepkg.StyleOption, 0, 3)
+		if entry.color != "" {
+			color := entry.color
+			if dark {
+				color = synANSIDarkColor(color)
+			}
+			options = append(options, stylepkg.WithColor(color))
+		}
+		if entry.dim {
+			options = append(options, stylepkg.WithDim(true))
+		}
+		if entry.bold {
+			options = append(options, stylepkg.WithBold(true))
+		}
+		if entry.underline {
+			options = append(options, stylepkg.WithUnderline(true))
+		}
+		styles[entry.token] = stylepkg.NewStyle(options...)
+	}
+	return styles
+}
+
+// ANSILight is the "ansi_light" syntax theme (Pygments' terminal style).
+var ANSILight = synANSIThemeStyles(false)
+
+// ANSIDark is the "ansi_dark" syntax theme (Pygments' terminal style).
+var ANSIDark = synANSIThemeStyles(true)
 
 // RichSyntaxThemes maps the built-in ANSI syntax theme names to their styles.
 var RichSyntaxThemes = map[string]map[TokenType]stylepkg.Style{
@@ -224,14 +362,14 @@ var RichSyntaxThemes = map[string]map[TokenType]stylepkg.Style{
 
 // Aliases matching the Python constant names.
 var (
-	ANSI_LIGHT         = ANSILight
-	ANSI_DARK          = ANSIDark
-	RICH_SYNTAX_THEMES = RichSyntaxThemes
+	ANSI_LIGHT         = ANSILight        //nolint:revive // Python constant name kept for API parity.
+	ANSI_DARK          = ANSIDark         //nolint:revive // Python constant name kept for API parity.
+	RICH_SYNTAX_THEMES = RichSyntaxThemes //nolint:revive // Python constant name kept for API parity.
 )
 
 // SyntaxTheme is the interface for a syntax highlighting theme. It mirrors
 // rich.syntax.SyntaxTheme.
-type SyntaxTheme interface {
+type SyntaxTheme interface { //nolint:revive // exported name mirrors rich.syntax.
 	// GetStyleForToken gets a style for a given Pygments token type.
 	GetStyleForToken(tokenType TokenType) stylepkg.Style
 	// GetBackgroundStyle gets the background style of the theme.
@@ -278,7 +416,7 @@ func getPygmentsStyle(name string) *pygmentsStyle {
 	if !ok {
 		entry, ok = pygmentsStyleData["default"]
 		if !ok {
-			entry = pygmentsStyleDataEntry{Background: "#ffffff"}
+			entry = pygmentsStyleDataEntry{Background: synColorWhite}
 		}
 	}
 	style := &pygmentsStyle{
@@ -323,7 +461,7 @@ type PygmentsStyle struct {
 func resolvePygmentsStyle(custom PygmentsStyle) *pygmentsStyle {
 	background := custom.BackgroundColor
 	if background == "" {
-		background = "#ffffff"
+		background = synColorWhite
 	}
 	order := make([]TokenType, 0, len(synStandardTokenPaths)+len(custom.Styles))
 	seen := map[TokenType]bool{}
@@ -647,11 +785,11 @@ func (t *ANSISyntaxTheme) GetBackgroundStyle() stylepkg.Style {
 // SyntaxGetTheme gets a syntax theme instance. The name argument may be a
 // [SyntaxTheme], a string naming a built-in ANSI theme ("ansi_light" or
 // "ansi_dark") or a Pygments style name. It mirrors Syntax.get_theme.
-func SyntaxGetTheme(name any) SyntaxTheme {
+func SyntaxGetTheme(name any) SyntaxTheme { //nolint:revive // exported name mirrors rich.syntax.
 	switch value := name.(type) {
-	case SyntaxTheme:
-		return value
 	case *PygmentsSyntaxTheme:
+		return value
+	case SyntaxTheme:
 		return value
 	case string:
 		if styles, ok := RichSyntaxThemes[value]; ok {
@@ -666,7 +804,7 @@ func SyntaxGetTheme(name any) SyntaxTheme {
 }
 
 // SyntaxToken is a token produced by a [SyntaxLexer].
-type SyntaxToken struct {
+type SyntaxToken struct { //nolint:revive // exported name mirrors rich.syntax.
 	// Type is the Pygments token type.
 	Type TokenType
 	// Text is the token text.
@@ -675,7 +813,7 @@ type SyntaxToken struct {
 
 // SyntaxLexer is the interface implemented by syntax lexers. It mirrors the
 // subset of the Pygments Lexer API used by rich.
-type SyntaxLexer interface {
+type SyntaxLexer interface { //nolint:revive // exported name mirrors rich.syntax.
 	// LexerName returns the human readable lexer name (Pygments Lexer.name).
 	LexerName() string
 	// LexerAliases returns the lexer aliases (Pygments Lexer.aliases).
@@ -685,7 +823,7 @@ type SyntaxLexer interface {
 }
 
 // syntaxLexerOptions mirrors the common Pygments lexer options.
-type SyntaxLexerOptions struct {
+type SyntaxLexerOptions struct { //nolint:revive // exported name mirrors rich.syntax.
 	stripNL  bool
 	stripAll bool
 	ensureNL bool
@@ -697,7 +835,7 @@ func defaultSyntaxLexerOptions() SyntaxLexerOptions {
 }
 
 // SyntaxLexerOption configures a lexer created with [SyntaxGetLexer].
-type SyntaxLexerOption func(*SyntaxLexerOptions)
+type SyntaxLexerOption func(*SyntaxLexerOptions) //nolint:revive // exported name mirrors rich.syntax.
 
 // WithSyntaxLexerStripNL sets the stripnl lexer option (default true).
 func WithSyntaxLexerStripNL(strip bool) SyntaxLexerOption {
@@ -735,7 +873,7 @@ func (o SyntaxLexerOptions) preprocess(text string) string {
 }
 
 // syntaxExpandTabs mirrors Python's str.expandtabs.
-func SyntaxExpandTabs(s string, tabSize int) string {
+func SyntaxExpandTabs(s string, tabSize int) string { //nolint:revive // exported name mirrors rich.syntax.
 	if !strings.Contains(s, "\t") {
 		return s
 	}
@@ -855,10 +993,6 @@ func synMarkdownCodeBlock() synActionSpec {
 	return synActionSpec{kind: synActMarkdownCodeBlock}
 }
 
-func synUseStack(lexer string, stack ...string) synActionSpec {
-	return synActionSpec{kind: synActUsing, lexer: lexer, stack: stack}
-}
-
 func synUseSelfStack(stack ...string) synActionSpec {
 	return synActionSpec{kind: synActUsing, stack: stack}
 }
@@ -893,12 +1027,14 @@ func synSegLookahead(positive bool, pattern string) synSegSpec {
 	return synSegSpec{kind: kind, any: pattern}
 }
 
-func synSegLookbehind(positive bool, pattern string) synSegSpec {
-	kind := synSegLookbehindNeg
-	if positive {
-		kind = synSegLookbehindPos
-	}
-	return synSegSpec{kind: kind, any: pattern}
+// synLookbehindDotPattern matches a literal dot at the end of a lookbehind
+// window.
+const synLookbehindDotPattern = `(?m)(?:\.)`
+
+// synSegLookbehind matches a negative lookbehind for a dot, the lookbehind
+// form used by the built-in lexer rules.
+func synSegLookbehind() synSegSpec {
+	return synSegSpec{kind: synSegLookbehindNeg, any: synLookbehindDotPattern}
 }
 
 // synSegBashHeredoc matches a Bash here-document (<<EOF ... EOF), the rule
@@ -1074,138 +1210,178 @@ func (r *synCompiledRule) matchFrom(text string, segIndex, cur int, groups []int
 	seg := &r.segs[segIndex]
 	switch seg.kind {
 	case synSegHeredoc:
-		end, ok := synMatchBashHeredoc(text, cur)
-		if !ok {
-			return 0, false
-		}
-		return r.matchFrom(text, segIndex+1, end, groups)
+		return r.matchBashHeredocSeg(text, segIndex, cur, groups)
 	case synSegPHPHeredoc:
-		end, spans, ok := synMatchPHPHeredoc(text, cur)
-		if !ok {
-			return 0, false
-		}
-		for index, span := range spans {
-			if span[0] < 0 {
-				continue
-			}
-			groupIndex := 2 * (seg.groupOffset + index)
-			if groupIndex+1 < len(groups) {
-				groups[groupIndex] = span[0]
-				groups[groupIndex+1] = span[1]
-			}
-		}
-		return r.matchFrom(text, segIndex+1, end, groups)
+		return r.matchPHPHeredocSeg(text, segIndex, seg, cur, groups)
 	case synSegLuaLongComment:
-		end, ok := synMatchLuaLongBracket(text, cur, true)
-		if !ok {
-			return 0, false
-		}
-		return r.matchFrom(text, segIndex+1, end, groups)
+		return r.matchLuaLongSeg(text, segIndex, cur, groups, true)
 	case synSegLuaLongString:
-		end, ok := synMatchLuaLongBracket(text, cur, false)
-		if !ok {
-			return 0, false
-		}
-		return r.matchFrom(text, segIndex+1, end, groups)
+		return r.matchLuaLongSeg(text, segIndex, cur, groups, false)
 	case synSegConsume:
-		re := r.segRegex(seg, false, text, cur)
-		m := re.FindStringSubmatchIndex(text[cur:])
-		if m == nil || m[0] != 0 {
-			return 0, false
-		}
-		firstEnd := cur + m[1]
-		if segIndex == len(r.segs)-1 {
-			r.fillGroups(seg, cur, m, groups)
-			return firstEnd, true
-		}
-		saved := append([]int(nil), groups...)
-		r.fillGroups(seg, cur, m, groups)
-		if end, ok := r.matchFrom(text, segIndex+1, firstEnd, groups); ok {
-			return end, true
-		}
-		copy(groups, saved)
-		// Backtrack: try other lengths of this segment that the pattern can
-		// match in full, in the order Python's backtracking would try them.
-		fullRe := r.segRegex(seg, true, text, cur)
-		rest := text[cur:]
-		firstLen := firstEnd - cur
-		candidates := make([]int, 0, 8)
-		maxLen := firstLen
-		for k := 0; k <= len(rest); k++ {
-			if k == firstLen {
-				continue
-			}
-			if fullRe.MatchString(rest[:k]) {
-				candidates = append(candidates, k)
-				if k > maxLen {
-					maxLen = k
-				}
-			}
-		}
-		if firstLen == maxLen && maxLen > 0 {
-			// The pattern's first choice was the longest: greedy quantifiers
-			// backtrack towards shorter matches.
-			sort.Slice(candidates, func(i, j int) bool { return candidates[i] > candidates[j] })
-		} else {
-			sort.Ints(candidates)
-		}
-		for _, k := range candidates {
-			sub := fullRe.FindStringSubmatchIndex(rest[:k])
-			if sub == nil {
-				continue
-			}
-			saved = append([]int(nil), groups...)
-			r.fillGroups(seg, cur, sub, groups)
-			if end, ok := r.matchFrom(text, segIndex+1, cur+k, groups); ok {
-				return end, true
-			}
-			copy(groups, saved)
-		}
-		return 0, false
+		return r.matchConsumeSeg(text, segIndex, seg, cur, groups)
 	case synSegLookaheadPos, synSegLookaheadNeg:
-		m := seg.reAny.FindStringSubmatchIndex(text[cur:])
-		hit := m != nil && m[0] == 0
-		if seg.kind == synSegLookaheadPos && !hit {
-			return 0, false
-		}
-		if seg.kind == synSegLookaheadNeg && hit {
-			return 0, false
-		}
-		saved := append([]int(nil), groups...)
-		if hit {
-			r.fillGroups(seg, cur, m, groups)
-		}
-		if end, ok := r.matchFrom(text, segIndex+1, cur, groups); ok {
-			return end, true
-		}
-		copy(groups, saved)
-		return 0, false
+		return r.matchLookaheadSeg(text, segIndex, seg, cur, groups)
 	case synSegLookbehindPos, synSegLookbehindNeg:
-		tail := text[:cur]
-		tailStart := 0
-		if len(tail) > 512 {
-			tailStart = len(tail) - 512
-			tail = text[tailStart:cur]
-		}
-		m := seg.lbRe.FindStringSubmatchIndex(tail)
-		hit := m != nil
-		if seg.kind == synSegLookbehindPos && !hit {
-			return 0, false
-		}
-		if seg.kind == synSegLookbehindNeg && hit {
-			return 0, false
-		}
-		saved := append([]int(nil), groups...)
-		if hit {
-			r.fillGroups(seg, tailStart, m, groups)
-		}
-		if end, ok := r.matchFrom(text, segIndex+1, cur, groups); ok {
-			return end, true
-		}
-		copy(groups, saved)
-		return 0, false
+		return r.matchLookbehindSeg(text, segIndex, seg, cur, groups)
 	}
 	return 0, false
+}
+
+// matchBashHeredocSeg matches a Bash here-document segment and continues with
+// the remaining segments.
+func (r *synCompiledRule) matchBashHeredocSeg(text string, segIndex, cur int, groups []int) (int, bool) {
+	end, ok := synMatchBashHeredoc(text, cur)
+	if !ok {
+		return 0, false
+	}
+	return r.matchFrom(text, segIndex+1, end, groups)
+}
+
+// matchPHPHeredocSeg matches a PHP heredoc segment, fills its seven capture
+// groups and continues with the remaining segments.
+func (r *synCompiledRule) matchPHPHeredocSeg(text string, segIndex int, seg *synCompiledSeg, cur int, groups []int) (int, bool) {
+	end, spans, ok := synMatchPHPHeredoc(text, cur)
+	if !ok {
+		return 0, false
+	}
+	for index, span := range spans {
+		if span[0] < 0 {
+			continue
+		}
+		groupIndex := 2 * (seg.groupOffset + index)
+		if groupIndex+1 < len(groups) {
+			groups[groupIndex] = span[0]
+			groups[groupIndex+1] = span[1]
+		}
+	}
+	return r.matchFrom(text, segIndex+1, end, groups)
+}
+
+// matchLuaLongSeg matches a Lua long comment or long string segment and
+// continues with the remaining segments.
+func (r *synCompiledRule) matchLuaLongSeg(text string, segIndex, cur int, groups []int, comment bool) (int, bool) {
+	end, ok := synMatchLuaLongBracket(text, cur, comment)
+	if !ok {
+		return 0, false
+	}
+	return r.matchFrom(text, segIndex+1, end, groups)
+}
+
+// matchAfterGroup fills the capture groups of seg and continues matching at
+// nextSegIndex. Groups are restored when the continuation fails.
+func (r *synCompiledRule) matchAfterGroup(text string, nextSegIndex, groupBase, nextPos int, seg *synCompiledSeg, m []int, hit bool, groups []int) (int, bool) {
+	saved := append([]int(nil), groups...)
+	if hit {
+		r.fillGroups(seg, groupBase, m, groups)
+	}
+	if end, ok := r.matchFrom(text, nextSegIndex, nextPos, groups); ok {
+		return end, true
+	}
+	copy(groups, saved)
+	return 0, false
+}
+
+// matchConsumeSeg matches a consume segment. If a later segment fails it
+// backtracks over shorter or longer full matches of this segment, emulating
+// Python's re backtracking.
+func (r *synCompiledRule) matchConsumeSeg(text string, segIndex int, seg *synCompiledSeg, cur int, groups []int) (int, bool) {
+	re := r.segRegex(seg, false, text, cur)
+	m := re.FindStringSubmatchIndex(text[cur:])
+	if m == nil || m[0] != 0 {
+		return 0, false
+	}
+	firstEnd := cur + m[1]
+	if segIndex == len(r.segs)-1 {
+		r.fillGroups(seg, cur, m, groups)
+		return firstEnd, true
+	}
+	if end, ok := r.matchAfterGroup(text, segIndex+1, cur, firstEnd, seg, m, true, groups); ok {
+		return end, true
+	}
+	// Backtrack: try other lengths of this segment that the pattern can
+	// match in full, in the order Python's backtracking would try them.
+	fullRe, candidates := r.consumeBacktrackCandidates(seg, text, cur, firstEnd)
+	rest := text[cur:]
+	for _, k := range candidates {
+		sub := fullRe.FindStringSubmatchIndex(rest[:k])
+		if sub == nil {
+			continue
+		}
+		if end, ok := r.matchAfterGroup(text, segIndex+1, cur, cur+k, seg, sub, true, groups); ok {
+			return end, true
+		}
+	}
+	return 0, false
+}
+
+// consumeBacktrackCandidates returns the other lengths of text[cur:] that the
+// segment's full-match regex can match, ordered the way Python's backtracking
+// would try them.
+func (r *synCompiledRule) consumeBacktrackCandidates(seg *synCompiledSeg, text string, cur, firstEnd int) (*regexp.Regexp, []int) {
+	fullRe := r.segRegex(seg, true, text, cur)
+	rest := text[cur:]
+	firstLen := firstEnd - cur
+	candidates := make([]int, 0, 8)
+	maxLen := firstLen
+	for k := 0; k <= len(rest); k++ {
+		if k == firstLen {
+			continue
+		}
+		if fullRe.MatchString(rest[:k]) {
+			candidates = append(candidates, k)
+			if k > maxLen {
+				maxLen = k
+			}
+		}
+	}
+	if firstLen == maxLen && maxLen > 0 {
+		// The pattern's first choice was the longest: greedy quantifiers
+		// backtrack towards shorter matches.
+		sort.Slice(candidates, func(i, j int) bool { return candidates[i] > candidates[j] })
+	} else {
+		sort.Ints(candidates)
+	}
+	return fullRe, candidates
+}
+
+// matchLookaheadSeg matches a positive or negative lookahead segment.
+func (r *synCompiledRule) matchLookaheadSeg(text string, segIndex int, seg *synCompiledSeg, cur int, groups []int) (int, bool) {
+	m := seg.reAny.FindStringSubmatchIndex(text[cur:])
+	hit := m != nil && m[0] == 0
+	switch seg.kind {
+	case synSegLookaheadPos:
+		if !hit {
+			return 0, false
+		}
+	case synSegLookaheadNeg:
+		if hit {
+			return 0, false
+		}
+	}
+	return r.matchAfterGroup(text, segIndex+1, cur, cur, seg, m, hit, groups)
+}
+
+// matchLookbehindSeg matches a positive or negative lookbehind segment.
+func (r *synCompiledRule) matchLookbehindSeg(text string, segIndex int, seg *synCompiledSeg, cur int, groups []int) (int, bool) {
+	tail := text[:cur]
+	tailStart := 0
+	if len(tail) > 512 {
+		tailStart = len(tail) - 512
+		tail = text[tailStart:cur]
+	}
+	m := seg.lbRe.FindStringSubmatchIndex(tail)
+	hit := m != nil
+	switch seg.kind {
+	case synSegLookbehindPos:
+		if !hit {
+			return 0, false
+		}
+	case synSegLookbehindNeg:
+		if hit {
+			return 0, false
+		}
+	}
+	return r.matchAfterGroup(text, segIndex+1, tailStart, cur, seg, m, hit, groups)
 }
 
 // synMatchBashHeredoc matches the Pygments BashLexer rule
@@ -1235,7 +1411,7 @@ func synMatchBashHeredoc(text string, cur int) (int, bool) {
 	delimStart := pos
 	for pos < length {
 		r, size := utf8.DecodeRuneInString(text[pos:])
-		if !(unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_') {
+		if !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '_' {
 			break
 		}
 		pos += size
@@ -1427,7 +1603,7 @@ func synApplyNext(stack *[]string, next synNextSpec) {
 func (l *synCompiledLexer) tokenize(text string, initialStack []string) []SyntaxToken {
 	stack := make([]string, 0, 8)
 	if len(initialStack) == 0 {
-		stack = append(stack, "root")
+		stack = append(stack, synStateRoot)
 	} else {
 		stack = append(stack, initialStack...)
 	}
@@ -1475,7 +1651,7 @@ func (l *synCompiledLexer) tokenize(text string, initialStack []string) []Syntax
 		}
 		if text[pos] == '\n' {
 			stack = stack[:0]
-			stack = append(stack, "root")
+			stack = append(stack, synStateRoot)
 			out = append(out, SyntaxToken{Type: TokenWhitespace, Text: "\n"})
 			pos++
 			continue
@@ -1646,18 +1822,18 @@ func initSyntaxLexerRegistry() {
 		}
 		add(&syntaxLexerSpec{
 			Name:    "Text only",
-			Aliases: []string{"text"},
+			Aliases: []string{synAliasText},
 		}, syntaxLexerKindText)
 		add(&syntaxLexerSpec{
 			Name:      "JSON",
-			Aliases:   []string{"json", "json-object"},
+			Aliases:   []string{synAliasJSON, "json-object"},
 			Filenames: []string{"*.json", "*.jsonl", "*.ndjson", "Pipfile.lock", "*.module", "*.xc"},
 		}, syntaxLexerKindJSON)
-		htmlSpec := syntaxLexerSpecs["html"]
+		htmlSpec := syntaxLexerSpecs[synAliasHTML]
 		if htmlSpec != nil {
 			rhtml := &syntaxLexerSpec{
 				Name:      "RHTML",
-				Aliases:   []string{"rhtml", "html+erb", "html+ruby"},
+				Aliases:   []string{synAliasRHTML, "html+erb", "html+ruby"},
 				Filenames: []string{"*.rhtml"},
 				States:    htmlSpec.States,
 			}
@@ -1666,7 +1842,7 @@ func initSyntaxLexerRegistry() {
 			djangoFilenames = append(djangoFilenames, "*.html.j2", "*.htm.j2", "*.xhtml.j2", "*.html.jinja2", "*.htm.jinja2", "*.xhtml.jinja2")
 			django := &syntaxLexerSpec{
 				Name:      "HTML+Django/Jinja",
-				Aliases:   []string{"html+django", "html+jinja", "htmldjango"},
+				Aliases:   []string{synAliasHTMLDjango, "html+jinja", "htmldjango"},
 				Filenames: djangoFilenames,
 				States:    htmlSpec.States,
 			}
@@ -1732,7 +1908,7 @@ type syntaxTextLexer struct {
 
 func (l *syntaxTextLexer) LexerName() string { return "Text only" }
 
-func (l *syntaxTextLexer) LexerAliases() []string { return []string{"text"} }
+func (l *syntaxTextLexer) LexerAliases() []string { return []string{synAliasText} }
 
 func (l *syntaxTextLexer) GetTokens(code string) []SyntaxToken {
 	text := l.opts.preprocess(code)
@@ -1746,7 +1922,7 @@ type syntaxJSONLexer struct {
 
 func (l *syntaxJSONLexer) LexerName() string { return "JSON" }
 
-func (l *syntaxJSONLexer) LexerAliases() []string { return []string{"json", "json-object"} }
+func (l *syntaxJSONLexer) LexerAliases() []string { return []string{synAliasJSON, "json-object"} }
 
 func (l *syntaxJSONLexer) GetTokens(code string) []SyntaxToken {
 	text := l.opts.preprocess(code)
@@ -1756,7 +1932,7 @@ func (l *syntaxJSONLexer) GetTokens(code string) []SyntaxToken {
 // SyntaxGetLexer returns a lexer by name or alias, or nil when the lexer is
 // not known (Pygments' ClassNotFound). Options configure the common Pygments
 // lexer options; the defaults are stripnl=true, ensurenl=true, tabsize=0.
-func SyntaxGetLexer(name string, opts ...SyntaxLexerOption) SyntaxLexer {
+func SyntaxGetLexer(name string, opts ...SyntaxLexerOption) SyntaxLexer { //nolint:revive // exported name mirrors rich.syntax.
 	if name == "" {
 		return nil
 	}
@@ -1789,199 +1965,291 @@ func isJSONWhitespace(character rune) bool {
 	return character == ' ' || character == '\n' || character == '\r' || character == '\t'
 }
 
+// syntaxJSONQueueItem is a token buffered while a JSON string literal is
+// completed, so that a following colon can retag it as an object tag name.
+type syntaxJSONQueueItem struct {
+	typ  TokenType
+	text string
+}
+
+// syntaxJSONTokenizer holds the state of the JSON lexer state machine.
+type syntaxJSONTokenizer struct {
+	runes                        []rune
+	out                          []SyntaxToken
+	queue                        []syntaxJSONQueueItem
+	start                        int
+	inString                     bool
+	inEscape                     bool
+	inUnicodeEscape              int
+	inWhitespace                 bool
+	inConstant                   bool
+	inNumber                     bool
+	inFloat                      bool
+	inPunctuation                bool
+	inCommentSingle              bool
+	inCommentMultiline           bool
+	expectingSecondCommentOpener bool
+	expectingSecondCommentCloser bool
+}
+
+func (t *syntaxJSONTokenizer) emit(typ TokenType, value string) {
+	t.out = append(t.out, SyntaxToken{Type: typ, Text: value})
+}
+
+func (t *syntaxJSONTokenizer) flushQueue() {
+	for _, item := range t.queue {
+		t.emit(item.typ, item.text)
+	}
+	t.queue = t.queue[:0]
+}
+
+// flushQueueTagged emits buffered tokens, turning string keys that precede a
+// colon into tag names.
+func (t *syntaxJSONTokenizer) flushQueueTagged() {
+	for _, item := range t.queue {
+		if item.typ == TokenStringDouble {
+			t.emit(TokenNameTag, item.text)
+		} else {
+			t.emit(item.typ, item.text)
+		}
+	}
+	t.queue = t.queue[:0]
+}
+
+// appendPending emits the text from start to stop as typ, or buffers it when a
+// string key is pending so a following colon can retag it.
+func (t *syntaxJSONTokenizer) appendPending(typ TokenType, stop int, includeStop bool) {
+	end := stop
+	if includeStop {
+		end = stop + 1
+	}
+	value := string(t.runes[t.start:end])
+	if len(t.queue) > 0 {
+		t.queue = append(t.queue, syntaxJSONQueueItem{typ: typ, text: value})
+	} else {
+		t.emit(typ, value)
+	}
+}
+
+// step processes one rune, advancing the tokenizer state for it.
+func (t *syntaxJSONTokenizer) step(character rune, stop int) {
+	switch {
+	case t.inString:
+		t.stepString(character, stop)
+		return
+	case t.inWhitespace:
+		if t.stepWhitespace(character, stop) {
+			return
+		}
+	case t.inConstant:
+		if t.stepConstant(character, stop) {
+			return
+		}
+	case t.inNumber:
+		if t.stepNumber(character, stop) {
+			return
+		}
+	case t.inPunctuation:
+		if t.stepPunctuation(character, stop) {
+			return
+		}
+	case t.inCommentSingle:
+		if t.stepCommentSingle(character, stop) {
+			return
+		}
+	case t.inCommentMultiline:
+		t.stepCommentMultiline(character, stop)
+		return
+	case t.expectingSecondCommentOpener:
+		if t.stepCommentOpener(stop) {
+			return
+		}
+	}
+	t.start = stop
+	t.stepStart(character)
+}
+
+func (t *syntaxJSONTokenizer) stepString(character rune, stop int) {
+	switch {
+	case t.inUnicodeEscape > 0:
+		if isJSONHex(character) {
+			t.inUnicodeEscape--
+			if t.inUnicodeEscape == 0 {
+				t.inEscape = false
+			}
+		} else {
+			t.inUnicodeEscape = 0
+			t.inEscape = false
+		}
+	case t.inEscape:
+		if character == 'u' {
+			t.inUnicodeEscape = 4
+		} else {
+			t.inEscape = false
+		}
+	case character == '\\':
+		t.inEscape = true
+	case character == '"':
+		t.queue = append(t.queue, syntaxJSONQueueItem{TokenStringDouble, string(t.runes[t.start : stop+1])})
+		t.inString = false
+		t.inEscape = false
+		t.inUnicodeEscape = 0
+	}
+}
+
+func (t *syntaxJSONTokenizer) stepWhitespace(character rune, stop int) bool {
+	if isJSONWhitespace(character) {
+		return true
+	}
+	t.appendPending(TokenWhitespace, stop, false)
+	t.inWhitespace = false
+	return false
+}
+
+func (t *syntaxJSONTokenizer) stepConstant(character rune, stop int) bool {
+	if strings.ContainsRune("truefalsenull", character) {
+		return true
+	}
+	t.emit(TokenKeywordConstant, string(t.runes[t.start:stop]))
+	t.inConstant = false
+	return false
+}
+
+func (t *syntaxJSONTokenizer) stepNumber(character rune, stop int) bool {
+	if (character >= '0' && character <= '9') || character == '-' {
+		return true
+	}
+	if character == '.' || character == 'e' || character == 'E' || character == '+' {
+		t.inFloat = true
+		return true
+	}
+	if t.inFloat {
+		t.emit(TokenNumberFloat, string(t.runes[t.start:stop]))
+	} else {
+		t.emit(TokenNumberInteger, string(t.runes[t.start:stop]))
+	}
+	t.inNumber = false
+	t.inFloat = false
+	return false
+}
+
+func (t *syntaxJSONTokenizer) stepPunctuation(character rune, stop int) bool {
+	if character == '{' || character == '}' || character == '[' || character == ']' || character == ',' {
+		return true
+	}
+	t.emit(TokenPunctuation, string(t.runes[t.start:stop]))
+	t.inPunctuation = false
+	return false
+}
+
+func (t *syntaxJSONTokenizer) stepCommentSingle(character rune, stop int) bool {
+	if character != '\n' {
+		return true
+	}
+	t.appendPending(TokenCommentSingle, stop, false)
+	t.inCommentSingle = false
+	return false
+}
+
+func (t *syntaxJSONTokenizer) stepCommentMultiline(character rune, stop int) {
+	if character == '*' {
+		t.expectingSecondCommentCloser = true
+		return
+	}
+	if !t.expectingSecondCommentCloser {
+		return
+	}
+	t.expectingSecondCommentCloser = false
+	if character != '/' {
+		return
+	}
+	t.appendPending(TokenCommentMultiline, stop, true)
+	t.inCommentMultiline = false
+}
+
+func (t *syntaxJSONTokenizer) stepCommentOpener(stop int) bool {
+	t.expectingSecondCommentOpener = false
+	switch t.runes[stop] {
+	case '/':
+		t.inCommentSingle = true
+		return true
+	case '*':
+		t.inCommentMultiline = true
+		return true
+	}
+	t.flushQueue()
+	t.emit(TokenError, string(t.runes[t.start:stop]))
+	return false
+}
+
+func (t *syntaxJSONTokenizer) stepStart(character rune) {
+	switch {
+	case character == '"':
+		t.inString = true
+	case isJSONWhitespace(character):
+		t.inWhitespace = true
+	case character == 'f' || character == 'n' || character == 't':
+		t.flushQueue()
+		t.inConstant = true
+	case (character >= '0' && character <= '9') || character == '-':
+		t.flushQueue()
+		t.inNumber = true
+	case character == ':':
+		t.flushQueueTagged()
+		t.inPunctuation = true
+	case character == '{' || character == '}' || character == '[' || character == ']' || character == ',':
+		t.flushQueue()
+		t.inPunctuation = true
+	case character == '/':
+		t.expectingSecondCommentOpener = true
+	default:
+		t.flushQueue()
+		t.emit(TokenError, string(character))
+	}
+}
+
+// finish yields any remaining buffered and unprocessed text.
+func (t *syntaxJSONTokenizer) finish() {
+	t.flushQueue()
+	tail := string(t.runes[t.start:])
+	switch {
+	case t.inString:
+		t.emit(TokenError, tail)
+	case t.inFloat:
+		t.emit(TokenNumberFloat, tail)
+	case t.inNumber:
+		t.emit(TokenNumberInteger, tail)
+	case t.inConstant:
+		t.emit(TokenKeywordConstant, tail)
+	case t.inWhitespace:
+		t.emit(TokenWhitespace, tail)
+	case t.inPunctuation:
+		t.emit(TokenPunctuation, tail)
+	case t.inCommentSingle:
+		t.emit(TokenCommentSingle, tail)
+	case t.inCommentMultiline, t.expectingSecondCommentOpener:
+		t.emit(TokenError, tail)
+	}
+}
+
 // syntaxJSONTokenize is a direct port of Pygments' JsonLexer.get_tokens_unprocessed.
 func syntaxJSONTokenize(text string) []SyntaxToken {
-	runes := []rune(text)
-	inString := false
-	inEscape := false
-	inUnicodeEscape := 0
-	inWhitespace := false
-	inConstant := false
-	inNumber := false
-	inFloat := false
-	inPunctuation := false
-	inCommentSingle := false
-	inCommentMultiline := false
-	expectingSecondCommentOpener := false
-	expectingSecondCommentCloser := false
-	start := 0
-	out := make([]SyntaxToken, 0, 16)
-	type queueItem struct {
-		typ  TokenType
-		text string
+	tokenizer := &syntaxJSONTokenizer{
+		runes: []rune(text),
+		out:   make([]SyntaxToken, 0, 16),
+		queue: make([]syntaxJSONQueueItem, 0, 4),
 	}
-	queue := make([]queueItem, 0, 4)
-	emit := func(typ TokenType, value string) {
-		out = append(out, SyntaxToken{Type: typ, Text: value})
+	for stop, character := range tokenizer.runes {
+		tokenizer.step(character, stop)
 	}
-	flushQueue := func() {
-		for _, item := range queue {
-			emit(item.typ, item.text)
-		}
-		queue = queue[:0]
-	}
-	for stop, character := range runes {
-		if inString {
-			if inUnicodeEscape > 0 {
-				if isJSONHex(character) {
-					inUnicodeEscape--
-					if inUnicodeEscape == 0 {
-						inEscape = false
-					}
-				} else {
-					inUnicodeEscape = 0
-					inEscape = false
-				}
-			} else if inEscape {
-				if character == 'u' {
-					inUnicodeEscape = 4
-				} else {
-					inEscape = false
-				}
-			} else if character == '\\' {
-				inEscape = true
-			} else if character == '"' {
-				queue = append(queue, queueItem{TokenStringDouble, string(runes[start : stop+1])})
-				inString = false
-				inEscape = false
-				inUnicodeEscape = 0
-			}
-			continue
-		} else if inWhitespace {
-			if isJSONWhitespace(character) {
-				continue
-			}
-			if len(queue) > 0 {
-				queue = append(queue, queueItem{TokenWhitespace, string(runes[start:stop])})
-			} else {
-				emit(TokenWhitespace, string(runes[start:stop]))
-			}
-			inWhitespace = false
-		} else if inConstant {
-			if strings.ContainsRune("truefalsenull", character) {
-				continue
-			}
-			emit(TokenKeywordConstant, string(runes[start:stop]))
-			inConstant = false
-		} else if inNumber {
-			if (character >= '0' && character <= '9') || character == '-' {
-				continue
-			}
-			if character == '.' || character == 'e' || character == 'E' || character == '+' {
-				inFloat = true
-				continue
-			}
-			if inFloat {
-				emit(TokenNumberFloat, string(runes[start:stop]))
-			} else {
-				emit(TokenNumberInteger, string(runes[start:stop]))
-			}
-			inNumber = false
-			inFloat = false
-		} else if inPunctuation {
-			if character == '{' || character == '}' || character == '[' || character == ']' || character == ',' {
-				continue
-			}
-			emit(TokenPunctuation, string(runes[start:stop]))
-			inPunctuation = false
-		} else if inCommentSingle {
-			if character != '\n' {
-				continue
-			}
-			if len(queue) > 0 {
-				queue = append(queue, queueItem{TokenCommentSingle, string(runes[start:stop])})
-			} else {
-				emit(TokenCommentSingle, string(runes[start:stop]))
-			}
-			inCommentSingle = false
-		} else if inCommentMultiline {
-			if character == '*' {
-				expectingSecondCommentCloser = true
-			} else if expectingSecondCommentCloser {
-				expectingSecondCommentCloser = false
-				if character == '/' {
-					if len(queue) > 0 {
-						queue = append(queue, queueItem{TokenCommentMultiline, string(runes[start : stop+1])})
-					} else {
-						emit(TokenCommentMultiline, string(runes[start:stop+1]))
-					}
-					inCommentMultiline = false
-				}
-			}
-			continue
-		} else if expectingSecondCommentOpener {
-			expectingSecondCommentOpener = false
-			if character == '/' {
-				inCommentSingle = true
-				continue
-			} else if character == '*' {
-				inCommentMultiline = true
-				continue
-			}
-			flushQueue()
-			emit(TokenError, string(runes[start:stop]))
-		}
-		start = stop
-		switch {
-		case character == '"':
-			inString = true
-		case isJSONWhitespace(character):
-			inWhitespace = true
-		case character == 'f' || character == 'n' || character == 't':
-			flushQueue()
-			inConstant = true
-		case (character >= '0' && character <= '9') || character == '-':
-			flushQueue()
-			inNumber = true
-		case character == ':':
-			for _, item := range queue {
-				if item.typ == TokenStringDouble {
-					emit(TokenNameTag, item.text)
-				} else {
-					emit(item.typ, item.text)
-				}
-			}
-			queue = queue[:0]
-			inPunctuation = true
-		case character == '{' || character == '}' || character == '[' || character == ']' || character == ',':
-			flushQueue()
-			inPunctuation = true
-		case character == '/':
-			expectingSecondCommentOpener = true
-		default:
-			flushQueue()
-			emit(TokenError, string(character))
-		}
-	}
-	// Yield any remaining text.
-	flushQueue()
-	tail := string(runes[start:])
-	if inString {
-		emit(TokenError, tail)
-	} else if inFloat {
-		emit(TokenNumberFloat, tail)
-	} else if inNumber {
-		emit(TokenNumberInteger, tail)
-	} else if inConstant {
-		emit(TokenKeywordConstant, tail)
-	} else if inWhitespace {
-		emit(TokenWhitespace, tail)
-	} else if inPunctuation {
-		emit(TokenPunctuation, tail)
-	} else if inCommentSingle {
-		emit(TokenCommentSingle, tail)
-	} else if inCommentMultiline {
-		emit(TokenError, tail)
-	} else if expectingSecondCommentOpener {
-		emit(TokenError, tail)
-	}
-	return out
+	tokenizer.finish()
+	return tokenizer.out
 }
 
 // SyntaxLineRange is the line_range argument of Syntax: a start and end line
 // (both 1-based, inclusive). A nil Start or End indicates an open range in
 // that direction.
-type SyntaxLineRange struct {
+type SyntaxLineRange struct { //nolint:revive // exported name mirrors rich.syntax.
 	Start *int
 	End   *int
 }
@@ -1998,7 +2266,7 @@ type syntaxHighlightRange struct {
 	styleBefore bool
 }
 
-type SyntaxOptions struct {
+type SyntaxOptions struct { //nolint:revive // exported name mirrors rich.syntax.
 	lexer           any
 	theme           any
 	dedent          bool
@@ -2017,7 +2285,7 @@ type SyntaxOptions struct {
 
 // SyntaxOption configures a [Syntax] constructed with [NewSyntax] or
 // [SyntaxFromPath].
-type SyntaxOption func(*SyntaxOptions)
+type SyntaxOption func(*SyntaxOptions) //nolint:revive // exported name mirrors rich.syntax.
 
 func DefaultSyntaxOptions() SyntaxOptions {
 	return SyntaxOptions{theme: DefaultSyntaxTheme, startLine: 1, tabSize: 4}
@@ -2247,7 +2515,7 @@ func NewSyntax(code string, lexer any, opts ...SyntaxOption) *Syntax {
 
 // SyntaxFromPath constructs a Syntax object from a file. When no lexer is
 // given it is auto-detected from the path and file content.
-func SyntaxFromPath(path string, opts ...SyntaxOption) (*Syntax, error) {
+func SyntaxFromPath(path string, opts ...SyntaxOption) (*Syntax, error) { //nolint:revive // exported name mirrors rich.syntax.
 	options := DefaultSyntaxOptions()
 	for _, opt := range opts {
 		if opt != nil {
@@ -2256,7 +2524,7 @@ func SyntaxFromPath(path string, opts ...SyntaxOption) (*Syntax, error) {
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("rich: failed to read %s: %w", path, err)
 	}
 	return SyntaxFromBytes(path, data, options)
 }
@@ -2264,7 +2532,7 @@ func SyntaxFromPath(path string, opts ...SyntaxOption) (*Syntax, error) {
 // syntaxFromBytes decodes raw file contents and constructs a Syntax object,
 // auto-detecting the lexer from path and code when needed. It is shared by
 // [SyntaxFromPath] and [SyntaxFromFS].
-func SyntaxFromBytes(path string, data []byte, options SyntaxOptions) (*Syntax, error) {
+func SyntaxFromBytes(path string, data []byte, options SyntaxOptions) (*Syntax, error) { //nolint:revive // exported name mirrors rich.syntax.
 	code, err := syntaxDecodeFile(data, options.encoding)
 	if err != nil {
 		return nil, err
@@ -2361,7 +2629,7 @@ func syntaxDecodeUTF16(data []byte, bigEndian bool) (string, error) {
 
 // SyntaxGuessLexer guesses the alias of the Pygments lexer to use based on a
 // path and an optional string of code. It mirrors Syntax.guess_lexer.
-func SyntaxGuessLexer(path string, code ...string) string {
+func SyntaxGuessLexer(path string, code ...string) string { //nolint:revive // exported name mirrors rich.syntax.
 	codeText := ""
 	if len(code) > 0 {
 		codeText = code[0]
@@ -2458,7 +2726,7 @@ func syntaxGuessHTMLDoctypeMatches(text string) bool {
 	if match == nil {
 		return false
 	}
-	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(match[1])), "html")
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(match[1])), synAliasHTML)
 }
 
 func syntaxGuessHasTag(text string) bool {
@@ -2650,11 +2918,12 @@ func syntaxGuessTSQLScore(text string) float64 {
 	backticks := len(syntaxGuessTSQLBacktickRe.FindAllString(text, -1))
 	brackets := len(syntaxGuessTSQLBracketRe.FindAllString(text, -1))
 	if backticks+brackets >= 1 {
-		if brackets >= 2*backticks {
+		switch {
+		case brackets >= 2*backticks:
 			rating += 0.5
-		} else if brackets > backticks {
+		case brackets > backticks:
 			rating += 0.2
-		} else if brackets > 0 {
+		case brackets > 0:
 			rating += 0.1
 		}
 	}
@@ -2668,71 +2937,102 @@ func syntaxGuessTSQLScore(text string) float64 {
 }
 
 func syntaxGuessAnalyseText(alias, text string) float64 {
-	switch alias {
-	case "text":
+	if alias == synAliasText {
 		return 0.01
-	case "html":
+	}
+	if score, ok := syntaxGuessAnalyseHTML(alias, text); ok {
+		return score
+	}
+	if score, ok := syntaxGuessAnalyseJS(alias, text); ok {
+		return score
+	}
+	if score, ok := syntaxGuessAnalyseXML(alias, text); ok {
+		return score
+	}
+	if score, ok := syntaxGuessAnalyseScript(alias, text); ok {
+		return score
+	}
+	if score, ok := syntaxGuessAnalyseCompiled(alias, text); ok {
+		return score
+	}
+	return 0
+}
+
+// syntaxGuessAddBase adds base to score when matched is true.
+func syntaxGuessAddBase(score float64, matched bool, base float64) float64 {
+	if matched {
+		score += base
+	}
+	return score
+}
+
+// syntaxGuessAnalyseHTML mirrors the HTML-family analyse_text heuristics of
+// Pygments' guess_lexer_for_filename.
+func syntaxGuessAnalyseHTML(alias, text string) (float64, bool) {
+	switch alias {
+	case synAliasHTML:
 		if syntaxGuessHTMLDoctypeMatches(text) {
-			return 0.5
+			return 0.5, true
 		}
-	case "html+django":
-		score := syntaxGuessDjangoScore(text) - 0.01
-		if syntaxGuessHTMLDoctypeMatches(text) {
-			score += 0.5
-		}
-		return syntaxGuessClampScore(score)
-	case "rhtml":
-		score := syntaxGuessErbScore(text) - 0.01
-		if syntaxGuessHTMLDoctypeMatches(text) {
-			score += 0.5
-		}
-		return syntaxGuessClampScore(score)
-	case "html+genshi":
-		return syntaxGuessGenshiScore(text, true)
+	case synAliasHTMLDjango:
+		score := syntaxGuessAddBase(syntaxGuessDjangoScore(text)-0.01, syntaxGuessHTMLDoctypeMatches(text), 0.5)
+		return syntaxGuessClampScore(score), true
+	case synAliasRHTML:
+		score := syntaxGuessAddBase(syntaxGuessErbScore(text)-0.01, syntaxGuessHTMLDoctypeMatches(text), 0.5)
+		return syntaxGuessClampScore(score), true
+	case synAliasHTMLGenshi:
+		return syntaxGuessGenshiScore(text, true), true
 	case "html+php":
-		score := syntaxGuessPhpScore(text) - 0.01
-		if syntaxGuessHTMLDoctypeMatches(text) {
-			score += 0.5
-		}
-		return syntaxGuessClampScore(score)
+		score := syntaxGuessAddBase(syntaxGuessPhpScore(text)-0.01, syntaxGuessHTMLDoctypeMatches(text), 0.5)
+		return syntaxGuessClampScore(score), true
 	case "html+smarty":
-		score := syntaxGuessSmartyScore(text) - 0.01
-		if syntaxGuessHTMLDoctypeMatches(text) {
-			score += 0.5
-		}
-		return syntaxGuessClampScore(score)
+		score := syntaxGuessAddBase(syntaxGuessSmartyScore(text)-0.01, syntaxGuessHTMLDoctypeMatches(text), 0.5)
+		return syntaxGuessClampScore(score), true
 	case "html+lasso":
-		score := syntaxGuessLassoScore(text) - 0.01
-		if syntaxGuessHTMLDoctypeMatches(text) {
-			score += 0.5
-		}
-		return syntaxGuessClampScore(score)
+		score := syntaxGuessAddBase(syntaxGuessLassoScore(text)-0.01, syntaxGuessHTMLDoctypeMatches(text), 0.5)
+		return syntaxGuessClampScore(score), true
 	case "html+evoque":
-		return syntaxGuessAnalyseText("evoque", text)
+		return syntaxGuessAnalyseText("evoque", text), true
 	case "html+velocity":
-		return 0
-	case "javascript+django":
-		return syntaxGuessClampScore(syntaxGuessDjangoScore(text) - 0.05)
-	case "javascript+ruby":
-		return syntaxGuessClampScore(syntaxGuessErbScore(text) - 0.05)
-	case "js+genshitext":
-		return syntaxGuessClampScore(syntaxGuessGenshiScore(text, false) - 0.05)
-	case "javascript+php":
-		return syntaxGuessPhpScore(text)
-	case "javascript+smarty":
-		return syntaxGuessClampScore(syntaxGuessSmartyScore(text) - 0.05)
-	case "javascript+lasso":
-		return syntaxGuessClampScore(syntaxGuessLassoScore(text) - 0.05)
-	case "css+django":
-		return syntaxGuessClampScore(syntaxGuessDjangoScore(text) - 0.05)
-	case "css+ruby":
-		return syntaxGuessClampScore(syntaxGuessErbScore(text) - 0.05)
-	case "css+genshitext":
-		return syntaxGuessClampScore(syntaxGuessGenshiScore(text, false) - 0.05)
+		return 0, true
+	case synAliasGenshi:
+		return syntaxGuessGenshiScore(text, false), true
+	case "evoque":
+		if strings.Contains(text, "$evoque") {
+			return 1.0, true
+		}
+	default:
+		return 0, false
+	}
+	return 0, true
+}
+
+// syntaxGuessAnalyseJS mirrors the JavaScript and CSS family analyse_text
+// heuristics of Pygments' guess_lexer_for_filename.
+func syntaxGuessAnalyseJS(alias, text string) (float64, bool) {
+	switch alias {
+	case synAliasJavaScriptDjango:
+		return syntaxGuessClampScore(syntaxGuessDjangoScore(text) - 0.05), true
+	case synAliasJavaScriptRuby:
+		return syntaxGuessClampScore(syntaxGuessErbScore(text) - 0.05), true
+	case synAliasJSGenshiText:
+		return syntaxGuessClampScore(syntaxGuessGenshiScore(text, false) - 0.05), true
+	case synAliasJavaScriptPHP:
+		return syntaxGuessPhpScore(text), true
+	case synAliasJavaScriptSmarty:
+		return syntaxGuessClampScore(syntaxGuessSmartyScore(text) - 0.05), true
+	case synAliasJavaScriptLasso:
+		return syntaxGuessClampScore(syntaxGuessLassoScore(text) - 0.05), true
+	case synAliasCSSDjango:
+		return syntaxGuessClampScore(syntaxGuessDjangoScore(text) - 0.05), true
+	case synAliasCSSRuby:
+		return syntaxGuessClampScore(syntaxGuessErbScore(text) - 0.05), true
+	case synAliasCSSGenshiText:
+		return syntaxGuessClampScore(syntaxGuessGenshiScore(text, false) - 0.05), true
 	case "css+php":
-		return syntaxGuessClampScore(syntaxGuessPhpScore(text) - 0.05)
+		return syntaxGuessClampScore(syntaxGuessPhpScore(text) - 0.05), true
 	case "css+smarty":
-		return syntaxGuessClampScore(syntaxGuessSmartyScore(text) - 0.05)
+		return syntaxGuessClampScore(syntaxGuessSmartyScore(text) - 0.05), true
 	case "css+lasso":
 		score := syntaxGuessLassoScore(text) - 0.05
 		if syntaxGuessLassoCSSRe.MatchString(text) {
@@ -2741,72 +3041,67 @@ func syntaxGuessAnalyseText(alias, text string) float64 {
 		if strings.Contains(text, "padding:") {
 			score += 0.1
 		}
-		return syntaxGuessClampScore(score)
+		return syntaxGuessClampScore(score), true
+	default:
+		return 0, false
+	}
+}
+
+// syntaxGuessAnalyseXML mirrors the XML-family analyse_text heuristics of
+// Pygments' guess_lexer_for_filename.
+func syntaxGuessAnalyseXML(alias, text string) (float64, bool) {
+	switch alias {
 	case "xml":
 		if syntaxGuessLooksLikeXML(text) {
-			return 0.45
+			return 0.45, true
 		}
-	case "xml+django":
-		score := syntaxGuessDjangoScore(text) - 0.01
-		if syntaxGuessLooksLikeXML(text) {
-			score += 0.4
-		}
-		return syntaxGuessClampScore(score)
-	case "xml+ruby":
-		score := syntaxGuessErbScore(text) - 0.01
-		if syntaxGuessLooksLikeXML(text) {
-			score += 0.4
-		}
-		return syntaxGuessClampScore(score)
+	case synAliasXMLDjango:
+		score := syntaxGuessAddBase(syntaxGuessDjangoScore(text)-0.01, syntaxGuessLooksLikeXML(text), 0.4)
+		return syntaxGuessClampScore(score), true
+	case synAliasXMLRuby:
+		score := syntaxGuessAddBase(syntaxGuessErbScore(text)-0.01, syntaxGuessLooksLikeXML(text), 0.4)
+		return syntaxGuessClampScore(score), true
 	case "xml+php":
-		score := syntaxGuessPhpScore(text) - 0.01
-		if syntaxGuessLooksLikeXML(text) {
-			score += 0.4
-		}
-		return syntaxGuessClampScore(score)
+		score := syntaxGuessAddBase(syntaxGuessPhpScore(text)-0.01, syntaxGuessLooksLikeXML(text), 0.4)
+		return syntaxGuessClampScore(score), true
 	case "xml+smarty":
-		score := syntaxGuessSmartyScore(text) - 0.01
-		if syntaxGuessLooksLikeXML(text) {
-			score += 0.4
-		}
-		return syntaxGuessClampScore(score)
+		score := syntaxGuessAddBase(syntaxGuessSmartyScore(text)-0.01, syntaxGuessLooksLikeXML(text), 0.4)
+		return syntaxGuessClampScore(score), true
 	case "xml+lasso":
-		score := syntaxGuessLassoScore(text) - 0.01
-		if syntaxGuessLooksLikeXML(text) {
-			score += 0.4
-		}
-		return syntaxGuessClampScore(score)
+		score := syntaxGuessAddBase(syntaxGuessLassoScore(text)-0.01, syntaxGuessLooksLikeXML(text), 0.4)
+		return syntaxGuessClampScore(score), true
 	case "xml+velocity":
-		score := syntaxGuessVelocityScore(text) - 0.01
-		if syntaxGuessLooksLikeXML(text) {
-			score += 0.4
-		}
-		return syntaxGuessClampScore(score)
-	case "genshi":
-		return syntaxGuessGenshiScore(text, false)
+		score := syntaxGuessAddBase(syntaxGuessVelocityScore(text)-0.01, syntaxGuessLooksLikeXML(text), 0.4)
+		return syntaxGuessClampScore(score), true
 	case "xml+evoque":
-		return syntaxGuessAnalyseText("evoque", text)
-	case "php":
-		return syntaxGuessPhpScore(text)
+		return syntaxGuessAnalyseText("evoque", text), true
 	case "xslt":
 		if syntaxGuessLooksLikeXML(text) && strings.Contains(text, "<xsl") {
-			return 0.8
+			return 0.8, true
 		}
+	default:
+		return 0, false
+	}
+	return 0, true
+}
+
+// syntaxGuessAnalyseScript mirrors the analyse_text heuristics for the
+// scripting language lexers of Pygments' guess_lexer_for_filename.
+func syntaxGuessAnalyseScript(alias, text string) (float64, bool) {
+	switch alias {
+	case "php":
+		return syntaxGuessPhpScore(text), true
 	case "smarty":
-		return syntaxGuessSmartyScore(text)
-	case "lasso":
-		return syntaxGuessLassoScore(text)
-	case "evoque":
-		if strings.Contains(text, "$evoque") {
-			return 1.0
-		}
+		return syntaxGuessSmartyScore(text), true
+	case synAliasLasso:
+		return syntaxGuessLassoScore(text), true
 	case "velocity":
-		return syntaxGuessVelocityScore(text)
-	case "tsql":
-		return syntaxGuessTSQLScore(text)
-	case "perl":
-		if syntaxGuessShebangMatches(text, `perl`) {
-			return 1.0
+		return syntaxGuessVelocityScore(text), true
+	case synAliasTSQL:
+		return syntaxGuessTSQLScore(text), true
+	case synAliasPerl:
+		if syntaxGuessShebangMatches(text, synAliasPerl) {
+			return 1.0, true
 		}
 		score := 0.0
 		if syntaxGuessPerlVarRe.MatchString(text) {
@@ -2815,43 +3110,55 @@ func syntaxGuessAnalyseText(alias, text string) float64 {
 		if strings.Contains(text, ":=") {
 			score /= 2
 		}
-		return syntaxGuessClampScore(score)
+		return syntaxGuessClampScore(score), true
+	case synAliasRuby:
+		if syntaxGuessShebangMatches(text, `ruby(1\.\d)?`) {
+			return 1.0, true
+		}
+	default:
+		return 0, false
+	}
+	return 0, true
+}
+
+// syntaxGuessAnalyseCompiled mirrors the analyse_text heuristics for the
+// compiled language lexers of Pygments' guess_lexer_for_filename.
+func syntaxGuessAnalyseCompiled(alias, text string) (float64, bool) {
+	switch alias {
 	case "prolog":
 		if strings.Contains(text, ":-") {
-			return 0.5
+			return 0.5, true
 		}
 	case "c":
 		if syntaxGuessCIncludeRe.MatchString(text) || syntaxGuessCIfdefRe.MatchString(text) {
-			return 0.1
+			return 0.1, true
 		}
 	case "cpp":
 		if syntaxGuessCppIncludeRe.MatchString(text) {
-			return 0.2
+			return 0.2, true
 		}
 		if strings.Contains(text, "using namespace ") {
-			return 0.4
+			return 0.4, true
 		}
-	case "objective-c":
+	case synAliasObjectiveC:
 		if strings.Contains(text, `@"`) {
-			return 0.8
+			return 0.8, true
 		}
 		if regexp.MustCompile(`@[0-9]+`).MatchString(text) {
-			return 0.7
+			return 0.7, true
 		}
-	case "make":
+	case synAliasMake:
 		if syntaxGuessMakeVarRe.MatchString(text) {
-			return 0.1
+			return 0.1, true
 		}
 	case "cmake":
 		if syntaxGuessCMakeRe.MatchString(text) {
-			return 0.8
+			return 0.8, true
 		}
-	case "ruby":
-		if syntaxGuessShebangMatches(text, `ruby(1\.\d)?`) {
-			return 1.0
-		}
+	default:
+		return 0, false
 	}
-	return 0
+	return 0, true
 }
 
 // syntaxGuessLexerNameForFilename mirrors guess_lexer_for_filename using the
@@ -2925,7 +3232,7 @@ func (s *Syntax) Lexer() SyntaxLexer {
 // DefaultLexer returns a Pygments Lexer to use if one is not specified or
 // invalid (the plain text lexer).
 func (s *Syntax) DefaultLexer() SyntaxLexer {
-	return SyntaxGetLexer("text", WithSyntaxLexerStripNL(false), WithSyntaxLexerEnsureNL(true), WithSyntaxLexerTabSize(s.TabSize))
+	return SyntaxGetLexer(synAliasText, WithSyntaxLexerStripNL(false), WithSyntaxLexerEnsureNL(true), WithSyntaxLexerTabSize(s.TabSize))
 }
 
 // Theme returns the syntax theme.
@@ -3018,7 +3325,7 @@ func (s *Syntax) processCode(code string) (bool, string) {
 }
 
 // syntaxDedent mirrors Python's textwrap.dedent.
-func SyntaxDedent(text string) string {
+func SyntaxDedent(text string) string { //nolint:revive // exported name mirrors rich.syntax.
 	whitespaceOnly := regexp.MustCompile(`(?m)^[ \t]+$`)
 	text = whitespaceOnly.ReplaceAllString(text, "")
 	leading := regexp.MustCompile(`(?m)^([ \t]*)(?:[^ \t\n])`)
@@ -3027,14 +3334,15 @@ func SyntaxDedent(text string) string {
 	haveMargin := false
 	for _, match := range matches {
 		indent := text[match[2]:match[3]]
-		if !haveMargin {
+		switch {
+		case !haveMargin:
 			margin = indent
 			haveMargin = true
-		} else if strings.HasPrefix(indent, margin) {
+		case strings.HasPrefix(indent, margin):
 			// nothing to do
-		} else if strings.HasPrefix(margin, indent) {
+		case strings.HasPrefix(margin, indent):
 			margin = indent
-		} else {
+		default:
 			limit := len(margin)
 			if len(indent) < limit {
 				limit = len(indent)
@@ -3169,7 +3477,7 @@ func (s *Syntax) StylizeRange(style geometry.StyleType, start, end SyntaxPositio
 
 // syntaxCodeIndexForPosition returns the index of the code string for the
 // given position, or false if the line number is out of range.
-func SyntaxCodeIndexForPosition(newlinesOffsets []int, position SyntaxPosition) (int, bool) {
+func SyntaxCodeIndexForPosition(newlinesOffsets []int, position SyntaxPosition) (int, bool) { //nolint:revive // exported name mirrors rich.syntax.
 	linesCount := len(newlinesOffsets)
 	lineNumber, columnIndex := position.Line, position.Column
 	if lineNumber > linesCount || len(newlinesOffsets) < lineNumber+1 {
@@ -3215,7 +3523,7 @@ func (s *Syntax) applyStylizedRanges(text *core.Text) {
 }
 
 // Measure implements [Measurable]. It mirrors Syntax.__rich_measure__.
-func (s *Syntax) Measure(console core.Console, options geometry.ConsoleOptions) core.Measurement {
+func (s *Syntax) Measure(_ core.Console, _ geometry.ConsoleOptions) core.Measurement {
 	right := s.Padding[1]
 	left := s.Padding[3]
 	padding := left + right
@@ -3296,21 +3604,27 @@ func syntaxRenderPadding(console core.Console, options geometry.ConsoleOptions, 
 	return out
 }
 
-func SyntaxRjust(value string, width int) string {
+func SyntaxRjust(value string, width int) string { //nolint:revive // exported name mirrors rich.syntax.
 	if len([]rune(value)) >= width {
 		return value
 	}
 	return strings.Repeat(" ", width-len([]rune(value))) + value
 }
 
-// getSyntax returns the segments for the Syntax object, excluding any
-// vertical/horizontal padding. It mirrors Syntax._get_syntax.
-func (s *Syntax) getSyntax(console core.Console, options geometry.ConsoleOptions) []core.Segment {
-	baseStyle := s.getBaseStyle()
-	transparentBackground := baseStyle.TransparentBackground()
-	padRight := s.Padding[1]
-	padLeft := s.Padding[3]
-	horizontalPadding := padLeft + padRight
+// syntaxLineNumberStyles groups the styles and markers used to render the line
+// number column.
+type syntaxLineNumberStyles struct {
+	background      stylepkg.Style
+	number          stylepkg.Style
+	highlightNumber stylepkg.Style
+	pointer         stylepkg.Style
+	pointerText     string
+	width           int
+}
+
+// codeWidth returns the width of the code, excluding line numbers and padding.
+func (s *Syntax) codeWidth(options geometry.ConsoleOptions) int {
+	horizontalPadding := s.Padding[3] + s.Padding[1]
 	var codeWidth int
 	if s.CodeWidth == nil {
 		if s.LineNumbers {
@@ -3325,76 +3639,154 @@ func (s *Syntax) getSyntax(console core.Console, options geometry.ConsoleOptions
 	if codeWidth < 0 {
 		codeWidth = 0
 	}
+	return codeWidth
+}
 
-	endsOnNL, processedCode := s.processCode(s.Code)
-	var text *core.Text
+// highlightCode highlights code, applying the configured line range.
+func (s *Syntax) highlightCode(code string) *core.Text {
 	if s.LineRange != nil {
-		text = s.Highlight(processedCode, *s.LineRange)
-	} else {
-		text = s.Highlight(processedCode)
+		return s.Highlight(code, *s.LineRange)
 	}
+	return s.Highlight(code)
+}
 
-	if !s.LineNumbers && !s.WordWrap && s.LineRange == nil {
-		if !endsOnNL {
-			text.RemoveSuffix("\n")
-		}
-		commentStyle := s.theme.GetStyleForToken(TokenComment)
-		dimStyle := stylepkg.NewStyle(stylepkg.WithDim(true))
-		style := baseStyle.Add(&commentStyle).Add(&dimStyle).Add(&s.BackgroundStyle)
-		if s.IndentGuides && !options.AsciiOnly() {
-			tabSize := s.TabSize
-			text = text.WithIndentGuides(core.IndentGuidesOptions{IndentSize: &tabSize, Style: style})
-			crop := geometry.OverflowCrop
-			text.SetOverflow(&crop)
-		}
-		if style.TransparentBackground() {
-			renderOptions := options.UpdateWidth(codeWidth)
-			return console.Render(text, &renderOptions)
-		}
-		renderOptions := options.UpdateWidth(codeWidth).Update(geometry.WithOptionsHeight(nil), geometry.WithOptionsJustify(justifyPtr(geometry.JustifyLeft)))
-		syntaxLines := console.RenderLines(text, &renderOptions, core.WithRenderLinesStyle(s.BackgroundStyle), core.WithRenderLinesPad(true), core.WithRenderLinesNewLines(true))
-		out := make([]core.Segment, 0, len(syntaxLines)*4)
-		for _, syntaxLine := range syntaxLines {
-			out = append(out, syntaxLine...)
+// renderUnwrappedSyntax renders syntax without line numbers, word wrap or a
+// line range, using the background style to pad and style each line.
+func (s *Syntax) renderUnwrappedSyntax(console core.Console, options geometry.ConsoleOptions, codeWidth int, endsOnNL bool, text *core.Text, baseStyle stylepkg.Style) []core.Segment {
+	if !endsOnNL {
+		text.RemoveSuffix("\n")
+	}
+	commentStyle := s.theme.GetStyleForToken(TokenComment)
+	dimStyle := stylepkg.NewStyle(stylepkg.WithDim(true))
+	style := baseStyle.Add(&commentStyle).Add(&dimStyle).Add(&s.BackgroundStyle)
+	if s.IndentGuides && !options.AsciiOnly() {
+		tabSize := s.TabSize
+		text = text.WithIndentGuides(core.IndentGuidesOptions{IndentSize: &tabSize, Style: style})
+		crop := geometry.OverflowCrop
+		text.SetOverflow(&crop)
+	}
+	if style.TransparentBackground() {
+		renderOptions := options.UpdateWidth(codeWidth)
+		return console.Render(text, &renderOptions)
+	}
+	renderOptions := options.UpdateWidth(codeWidth).Update(geometry.WithOptionsHeight(nil), geometry.WithOptionsJustify(justifyPtr(geometry.JustifyLeft)))
+	syntaxLines := console.RenderLines(text, &renderOptions, core.WithRenderLinesStyle(s.BackgroundStyle), core.WithRenderLinesPad(true), core.WithRenderLinesNewLines(true))
+	out := make([]core.Segment, 0, len(syntaxLines)*4)
+	for _, syntaxLine := range syntaxLines {
+		out = append(out, syntaxLine...)
+	}
+	return out
+}
+
+// lineRangeOffset returns the zero-based index of the first line of the
+// configured line range.
+func (s *Syntax) lineRangeOffset() int {
+	if s.LineRange == nil || s.LineRange.Start == nil || *s.LineRange.Start == 0 {
+		return 0
+	}
+	offset := *s.LineRange.Start - 1
+	if offset < 0 {
+		return 0
+	}
+	return offset
+}
+
+// splitSyntaxLines splits text into lines and slices them to the configured
+// line range. It returns false when the range starts past the last line.
+func (s *Syntax) splitSyntaxLines(text *core.Text, endsOnNL bool, lineOffset int) (*core.Lines, bool) {
+	lines := text.Split("\n", core.SplitOptions{AllowBlank: endsOnNL})
+	if s.LineRange == nil {
+		return lines, true
+	}
+	if lineOffset > lines.Len() {
+		return nil, false
+	}
+	end := lines.Len()
+	if s.LineRange.End != nil {
+		end = *s.LineRange.End
+	}
+	return core.NewLines(lines.Slice(lineOffset, end)...), true
+}
+
+// applyWrappedIndentGuides adds indent guides to all lines before wrapped
+// rendering.
+func (s *Syntax) applyWrappedIndentGuides(lines *core.Lines, baseStyle stylepkg.Style, asciiOnly bool) *core.Lines {
+	if !s.IndentGuides || asciiOnly {
+		return lines
+	}
+	commentStyle := s.theme.GetStyleForToken(TokenComment)
+	dimStyle := stylepkg.NewStyle(stylepkg.WithDim(true))
+	style := baseStyle.Add(&commentStyle).Add(&dimStyle).Add(&s.BackgroundStyle)
+	italicFalse := stylepkg.NewStyle(stylepkg.WithItalic(false))
+	guideStyle := style.Add(&italicFalse)
+	tabSize := s.TabSize
+	joined := core.NewText("\n").Join(lines.All()...)
+	return joined.WithIndentGuides(core.IndentGuidesOptions{IndentSize: &tabSize, Style: guideStyle}).Split("\n", core.SplitOptions{AllowBlank: true})
+}
+
+// wrapSyntaxLine renders and wraps a single syntax line, returning its
+// physical lines.
+func (s *Syntax) wrapSyntaxLine(console core.Console, line *core.Text, renderOptions geometry.ConsoleOptions, backgroundStyle stylepkg.Style, transparentBackground, noWrap bool) [][]core.Segment {
+	if s.WordWrap {
+		wrapOptions := renderOptions.Update(geometry.WithOptionsHeight(nil), geometry.WithOptionsJustify(justifyPtr(geometry.JustifyLeft)))
+		return console.RenderLines(line, &wrapOptions, core.WithRenderLinesStyle(backgroundStyle), core.WithRenderLinesPad(!transparentBackground))
+	}
+	segments := line.RenderSegments(console, "")
+	if noWrap {
+		return [][]core.Segment{segments}
+	}
+	return [][]core.Segment{core.AdjustLineLength(segments, renderOptions.MaxWidth, core.WithSegmentStyle(&backgroundStyle), core.WithSegmentPad(!transparentBackground))}
+}
+
+// appendSyntaxLine appends the segments for one logical line, including its
+// line number column when line numbers are enabled.
+func (s *Syntax) appendSyntaxLine(out []core.Segment, wrappedLines [][]core.Segment, lineNo int, newLine core.Segment, numbers syntaxLineNumberStyles) []core.Segment {
+	if !s.LineNumbers {
+		for _, wrappedLine := range wrappedLines {
+			out = append(out, wrappedLine...)
+			out = append(out, newLine)
 		}
 		return out
 	}
+	leftPad := core.Segment{Text: strings.Repeat(" ", numbers.width) + " ", Style: &numbers.background}
+	for index, wrappedLine := range wrappedLines {
+		if index == 0 {
+			lineColumn := SyntaxRjust(strconv.Itoa(lineNo), numbers.width-2) + " "
+			if s.HighlightLines[lineNo] {
+				out = append(out, core.Segment{Text: numbers.pointerText, Style: &numbers.pointer})
+				out = append(out, core.Segment{Text: lineColumn, Style: &numbers.highlightNumber})
+			} else {
+				out = append(out, core.Segment{Text: "  ", Style: &numbers.highlightNumber})
+				out = append(out, core.Segment{Text: lineColumn, Style: &numbers.number})
+			}
+		} else {
+			out = append(out, leftPad)
+		}
+		out = append(out, wrappedLine...)
+		out = append(out, newLine)
+	}
+	return out
+}
 
-	var rangeStart, rangeEnd *int
-	if s.LineRange != nil {
-		rangeStart, rangeEnd = s.LineRange.Start, s.LineRange.End
-	}
-	lineOffset := 0
-	if rangeStart != nil && *rangeStart != 0 {
-		lineOffset = *rangeStart - 1
-		if lineOffset < 0 {
-			lineOffset = 0
-		}
-	}
-	lines := text.Split("\n", core.SplitOptions{AllowBlank: endsOnNL})
-	if s.LineRange != nil {
-		if lineOffset > lines.Len() {
-			return nil
-		}
-		end := lines.Len()
-		if rangeEnd != nil {
-			end = *rangeEnd
-		}
-		lines = core.NewLines(lines.Slice(lineOffset, end)...)
-	}
-
-	if s.IndentGuides && !options.AsciiOnly() {
-		commentStyle := s.theme.GetStyleForToken(TokenComment)
-		dimStyle := stylepkg.NewStyle(stylepkg.WithDim(true))
-		style := baseStyle.Add(&commentStyle).Add(&dimStyle).Add(&s.BackgroundStyle)
-		italicFalse := stylepkg.NewStyle(stylepkg.WithItalic(false))
-		guideStyle := style.Add(&italicFalse)
-		tabSize := s.TabSize
-		joined := core.NewText("\n").Join(lines.All()...)
-		lines = joined.WithIndentGuides(core.IndentGuidesOptions{IndentSize: &tabSize, Style: guideStyle}).Split("\n", core.SplitOptions{AllowBlank: true})
+// getSyntax returns the segments for the Syntax object, excluding any
+// vertical/horizontal padding. It mirrors Syntax._get_syntax.
+func (s *Syntax) getSyntax(console core.Console, options geometry.ConsoleOptions) []core.Segment {
+	baseStyle := s.getBaseStyle()
+	transparentBackground := baseStyle.TransparentBackground()
+	codeWidth := s.codeWidth(options)
+	endsOnNL, processedCode := s.processCode(s.Code)
+	text := s.highlightCode(processedCode)
+	if !s.LineNumbers && !s.WordWrap && s.LineRange == nil {
+		return s.renderUnwrappedSyntax(console, options, codeWidth, endsOnNL, text, baseStyle)
 	}
 
-	numbersColumnWidth := s.numbersColumnWidth()
+	lineOffset := s.lineRangeOffset()
+	lines, ok := s.splitSyntaxLines(text, endsOnNL, lineOffset)
+	if !ok {
+		return nil
+	}
+	lines = s.applyWrappedIndentGuides(lines, baseStyle, options.AsciiOnly())
+
 	renderOptions := options.UpdateWidth(codeWidth)
 	newLine := core.SegmentLine()
 	linePointer := "❱ "
@@ -3402,49 +3794,20 @@ func (s *Syntax) getSyntax(console core.Console, options geometry.ConsoleOptions
 		linePointer = "> "
 	}
 	backgroundStyle, numberStyle, highlightNumberStyle := s.GetNumberStyles(console)
-	redStyle := stylepkg.NewStyle(stylepkg.WithColor("red"))
-	highlightLine := func(lineNo int) bool { return s.HighlightLines[lineNo] }
-
+	numbers := syntaxLineNumberStyles{
+		background:      backgroundStyle,
+		number:          numberStyle,
+		highlightNumber: highlightNumberStyle,
+		pointer:         stylepkg.NewStyle(stylepkg.WithColor("red")),
+		pointerText:     linePointer,
+		width:           s.numbersColumnWidth(),
+	}
+	noWrap := options.NoWrap != nil && *options.NoWrap
 	out := make([]core.Segment, 0, 64)
 	lineNo := s.StartLine + lineOffset
 	for _, line := range lines.All() {
-		var wrappedLines [][]core.Segment
-		if s.WordWrap {
-			wrapOptions := renderOptions.Update(geometry.WithOptionsHeight(nil), geometry.WithOptionsJustify(justifyPtr(geometry.JustifyLeft)))
-			wrappedLines = console.RenderLines(line, &wrapOptions, core.WithRenderLinesStyle(backgroundStyle), core.WithRenderLinesPad(!transparentBackground))
-		} else {
-			segments := line.RenderSegments(console, "")
-			noWrap := options.NoWrap != nil && *options.NoWrap
-			if noWrap {
-				wrappedLines = [][]core.Segment{segments}
-			} else {
-				wrappedLines = [][]core.Segment{core.AdjustLineLength(segments, renderOptions.MaxWidth, core.WithSegmentStyle(&backgroundStyle), core.WithSegmentPad(!transparentBackground))}
-			}
-		}
-		if s.LineNumbers {
-			leftPad := core.Segment{Text: strings.Repeat(" ", numbersColumnWidth) + " ", Style: &backgroundStyle}
-			for index, wrappedLine := range wrappedLines {
-				if index == 0 {
-					lineColumn := SyntaxRjust(strconv.Itoa(lineNo), numbersColumnWidth-2) + " "
-					if highlightLine(lineNo) {
-						out = append(out, core.Segment{Text: linePointer, Style: &redStyle})
-						out = append(out, core.Segment{Text: lineColumn, Style: &highlightNumberStyle})
-					} else {
-						out = append(out, core.Segment{Text: "  ", Style: &highlightNumberStyle})
-						out = append(out, core.Segment{Text: lineColumn, Style: &numberStyle})
-					}
-				} else {
-					out = append(out, leftPad)
-				}
-				out = append(out, wrappedLine...)
-				out = append(out, newLine)
-			}
-		} else {
-			for _, wrappedLine := range wrappedLines {
-				out = append(out, wrappedLine...)
-				out = append(out, newLine)
-			}
-		}
+		wrappedLines := s.wrapSyntaxLine(console, line, renderOptions, backgroundStyle, transparentBackground, noWrap)
+		out = s.appendSyntaxLine(out, wrappedLines, lineNo, newLine, numbers)
 		lineNo++
 	}
 	return out
@@ -3461,13 +3824,82 @@ var (
 	_ core.Measurable = (*Syntax)(nil)
 )
 
+// synBashCommonStateRules are the rules shared by the Bash lexer states root,
+// curly, paren, math and backticks.
+var synBashCommonStateRules = []synRuleSpec{
+	synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?m)(?:\b(if|fi|else|while|in|do|done|for|then|return|function|case|select|break|continue|until|esac|elif))`, 1), synSegLookahead(false, `(?m)(?:[\w#$?!*@-])`), synSegAny(`(?m)(?:(\s*))`, 1)),
+	synRule(synTok(TokenNameBuiltin), synNoNext, synSegAny(`(?m)(?:\b(alias|bg|bind|builtin|caller|cd|command|compgen|complete|declare|dirs|disown|echo|enable|eval|exec|exit|export|false|fc|fg|getopts|hash|help|history|jobs|kill|let|local|logout|popd|printf|pushd|pwd|read|readonly|set|shift|shopt|source|suspend|test|time|times|trap|true|type|typeset|ulimit|umask|unalias|unset|wait))`, 1), synSegLookahead(true, "(?m)(?:[\\s)`])")),
+	synRule(synTok(TokenCommentHashbang), synNoNext, synSegAnchored(`(?m)(?:#!.+\n)`, `(?m)(?:[^\x00-\x{10FFFF}]#!.+\n)`, `(?m)(?:[^\x00-\x{10FFFF}]#!.+\n)`, 0)),
+	synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?m)(?:#.*\n)`, 0)),
+	synRule(synTok(TokenStringEscape), synNoNext, synSegAny(`(?m)(?:\\[\w\W])`, 0)),
+	synRule(synBy(synTok(TokenNameVariable), synTok(TokenWhitespace), synTok(TokenOperator)), synNoNext, synSegAny(`(?m)(?:(\b\w+)(\s*)(\+?=))`, 3)),
+	synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:[\[\]{}()=])`, 0)),
+	synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:<<<)`, 0)),
+	synRule(synTok(TokenString), synNoNext, synSegBashHeredoc()),
+	synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:&&|\|\|)`, 0)),
+	synRule(synTok(TokenStringBacktick), synPushList(`backticks`), synSegAny("(?m)(?:`)", 0)),
+	synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?ms)(?:(?s)\$?"(\\.|[^"\\$])*")`, 1)),
+	synRule(synTok(TokenStringDouble), synPushList(synStateString), synSegAny(`(?m)(?:")`, 0)),
+	synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)\$'(\\\\|\\[0-7]+|\\.|[^'\\])*')`, 1)),
+	synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)'.*?')`, 0)),
+	synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:;)`, 0)),
+	synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:&)`, 0)),
+	synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:\|)`, 0)),
+	synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?m)(?:\s+)`, 0)),
+	synRule(synTok(TokenNumber), synNoNext, synSegAny(`(?m)(?:\d+\b)`, 0)),
+	synRule(synTok(TokenText), synNoNext, synSegAny("(?m)(?:[^=\\s\\[\\]{}()$\"\\'`\\\\<&|;]+)", 0)),
+	synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:<)`, 0)),
+	synRule(synTok(TokenKeyword), synPushList(`math`), synSegAny(`(?m)(?:\$\(\()`, 0)),
+	synRule(synTok(TokenKeyword), synPushList(`paren`), synSegAny(`(?m)(?:\$\()`, 0)),
+	synRule(synTok(TokenStringInterpol), synPushList(`curly`), synSegAny(`(?m)(?:\$\{#?)`, 0)),
+	synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$[a-zA-Z_]\w*)`, 0)),
+	synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$(?:\d+|[#$?!_*@-]))`, 0)),
+	synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:\$)`, 0)),
+}
+
+// synPHPCommonStateRules are the rules shared by the PHP lexer states php,
+// variablevariable, attribute and attributeparams.
+var synPHPCommonStateRules = []synRuleSpec{
+	synRule(synTok(TokenText), synNoNext, synSegAny(`(?mis)(?:\s+)`, 0)),
+	synRule(synTok(TokenPunctuation), synPushList(`attribute`), synSegAny(`(?mis)(?:#\[)`, 0)),
+	synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?mis)(?:#.*?\n)`, 0)),
+	synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?mis)(?://.*?\n)`, 0)),
+	synRule(synTok(TokenCommentMultiline), synNoNext, synSegAny(`(?mis)(?:/\*\*/)`, 0)),
+	synRule(synTok(TokenStringDoc), synNoNext, synSegAny(`(?mis)(?:/\*\*.*?\*/)`, 0)),
+	synRule(synTok(TokenCommentMultiline), synNoNext, synSegAny(`(?mis)(?:/\*.*?\*/)`, 0)),
+	synRule(synBy(synTok(TokenOperator), synTok(TokenText), synTok(TokenNameAttribute)), synNoNext, synSegAny(`(?mis)(?:(->|::)(\s*)((?:[_a-z]|[^\x00-\x7f])(?:\w|[^\x00-\x7f])*))`, 3)),
+	synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?mis)(?:[~!%^&*+=|:.<>/@-]+)`, 0)),
+	synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?mis)(?:\?)`, 0)),
+	synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?mis)(?:[\[\]{}();,]+)`, 0)),
+	synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenKeyword)), synNoNext, synSegAny(`(?mis)(?:(new)(\s+)(class)\b)`, 3)),
+	synRule(synBy(synTok(TokenKeyword), synTok(TokenText)), synPushList(`classname`), synSegAny(`(?mis)(?:(class)(\s+))`, 2)),
+	synRule(synBy(synTok(TokenKeyword), synTok(TokenText)), synNoNext, synSegAny(`(?mis)(?:(function)(\s*))`, 2), synSegLookahead(true, `(?mis)(?:\()`)),
+	synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenOperator), synTok(TokenText)), synPushList(`functionname`), synSegAny(`(?mis)(?:(function)(\s+)(&?)(\s*))`, 4)),
+	synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenNameConstant)), synNoNext, synSegAny(`(?mis)(?:(const)(\s+)((?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*))`, 3)),
+	synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?mis)(?:(and|E_PARSE|old_function|E_ERROR|or|as|E_WARNING|parent|eval|PHP_OS|break|exit|case|extends|PHP_VERSION|cfunction|FALSE|print|for|require|continue|foreach|require_once|declare|return|default|static|do|switch|die|stdClass|echo|else|TRUE|elseif|var|empty|if|xor|enddeclare|include|virtual|endfor|include_once|while|endforeach|global|endif|list|endswitch|new|endwhile|not|array|E_ALL|NULL|final|php_user_filter|interface|implements|public|private|protected|abstract|clone|try|catch|throw|this|use|namespace|trait|yield( from)?|finally|match|readonly)\b)`, 2)),
+	synRule(synTok(TokenKeywordConstant), synNoNext, synSegAny(`(?mis)(?:(true|false|null)\b)`, 1)),
+	synRule(synTok(TokenNameConstant), synNoNext, synSegAny(`(?mis)(?:(__(?:(?:CLASS|DIR|F(?:ILE|UNCTION)|LINE|METHOD|NAMESPACE|PROPERTY|TRAIT)__))\b)`, 1)),
+	synRule(synTok(TokenNameVariable), synPushList(`variablevariable`), synSegAny(`(?mis)(?:\$\{)`, 0)),
+	synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?mis)(?:\$+(?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*)`, 0)),
+	synRule(synTok(TokenNameOther), synNoNext, synSegAny(`(?mis)(?:(?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*)`, 0)),
+	synRule(synTok(TokenNumberFloat), synNoNext, synSegAny(`(?mis)(?:(\d+\.\d*|\d*\.\d+)(e[+-]?[0-9]+)?)`, 2)),
+	synRule(synTok(TokenNumberFloat), synNoNext, synSegAny(`(?mis)(?:\d+e[+-]?[0-9]+)`, 0)),
+	synRule(synTok(TokenNumberOct), synNoNext, synSegAny(`(?mis)(?:0[0-7]+)`, 0)),
+	synRule(synTok(TokenNumberHex), synNoNext, synSegAny(`(?mis)(?:0x[a-f0-9]+)`, 0)),
+	synRule(synTok(TokenNumberInteger), synNoNext, synSegAny(`(?mis)(?:\d+)`, 0)),
+	synRule(synTok(TokenNumberBin), synNoNext, synSegAny(`(?mis)(?:0b[01]+)`, 0)),
+	synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?mis)(?:'([^'\\]*(?:\\.[^'\\]*)*)')`, 1)),
+	synRule(synTok(TokenStringBacktick), synNoNext, synSegAny("(?mis)(?:`([^`\\\\]*(?:\\\\.[^`\\\\]*)*)`)", 1)),
+	synRule(synTok(TokenStringDouble), synPushList(synStateString), synSegAny(`(?mis)(?:")`, 0)),
+}
+
 var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
-	`python`: {
+	synAliasPython: {
 		Name:      `Python`,
-		Aliases:   []string{`python`, `py`, `sage`, `python3`, `py3`, `bazel`, `starlark`, `pyi`},
+		Aliases:   []string{synAliasPython, `py`, `sage`, `python3`, `py3`, `bazel`, `starlark`, `pyi`},
 		Filenames: []string{`*.py`, `*.pyw`, `*.pyi`, `*.jy`, `*.sage`, `*.sc`, `SConstruct`, `SConscript`, `*.bzl`, `BUCK`, `BUILD`, `BUILD.bazel`, `WORKSPACE`, `*.tac`, `*.pye`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?m)(?:\n)`, 0)),
 				synRule(synBy(synTok(TokenWhitespace), synTok(TokenStringAffix), synTok(TokenStringDoc)), synNoNext, synSegAnchored(`(?m)(?:(\s*)([rRuUbB]{0,2})("""[\s\S]*?"""))`, `(?m)(?:(\s*)([rRuUbB]{0,2})("""[\s\S]*?"""))`, `(?m)(?:[^\x00-\x{10FFFF}](\s*)([rRuUbB]{0,2})("""[\s\S]*?"""))`, 3)),
 				synRule(synBy(synTok(TokenWhitespace), synTok(TokenStringAffix), synTok(TokenStringDoc)), synNoNext, synSegAnchored(`(?m)(?:(\s*)([rRuUbB]{0,2})('''[\s\S]*?'''))`, `(?m)(?:(\s*)([rRuUbB]{0,2})('''[\s\S]*?'''))`, `(?m)(?:[^\x00-\x{10FFFF}](\s*)([rRuUbB]{0,2})('''[\s\S]*?'''))`, 3)),
@@ -3516,9 +3948,9 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenOperatorWord), synNoNext, synSegAny(`(?m)(?:(in|is|and|or|not)\b)`, 1)),
 				synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?m)(?:(a(?:sync for|wait)|else|for|if|lambda|yield(?:(?: from)?))\b)`, 1)),
 				synRule(synTok(TokenKeywordConstant), synNoNext, synSegAny(`(?m)(?:((?:Fals|Non|Tru)e)\b)`, 1)),
-				synRule(synTok(TokenNameBuiltin), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(__import__|a(?:bs|iter|ll|ny)|b(?:in|ool|reakpoint|yte(?:array|s))|c(?:allable|hr|lassmethod|omp(?:ile|lex))|d(?:elattr|i(?:ct|r|vmod))|e(?:numerate|val)|f(?:ilter|(?:loa|orma|rozen(?:dic|se))t)|g(?:etattr|lobals)|h(?:as(?:attr|h)|ex)|i(?:d|n(?:(?:(?:pu)?)t)|s(?:instance|subclass)|ter)|l(?:en|ist|ocals)|m(?:a(?:[px])|emoryview|in)|next|o(?:bject|ct|pen|rd)|p(?:ow|r(?:int|operty))|r(?:ange|e(?:pr|versed)|ound)|s(?:e(?:ntinel|t(?:(?:attr)?))|lice|orted|t(?:aticmethod|r)|u(?:m|per))|t(?:(?:upl|yp)e)|vars|zip)\b)`, 1)),
-				synRule(synTok(TokenNameBuiltinPseudo), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(self|Ellipsis|NotImplemented|cls)\b)`, 1)),
-				synRule(synTok(TokenNameException), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(A(?:(?:rithmetic|ssertion|ttribute)Error)|B(?:aseException|lockingIOError|rokenPipeError|ufferError|ytesWarning)|C(?:(?:hildProcess|onnection(?:(?:Aborted|Re(?:fused|set))?))Error)|DeprecationWarning|E(?:OFError|n(?:codingWarning|vironmentError)|xception)|F(?:ile(?:(?:Exists|NotFound)Error)|loatingPointError|utureWarning)|GeneratorExit|I(?:OError|mport(?:Error|Warning)|(?:n(?:de(?:ntation|x)|terrupted)|sADirectory)Error)|Key(?:Error|boardInterrupt)|LookupError|M(?:(?:emory|oduleNotFound)Error)|N(?:(?:ame|ot(?:ADirectory|Implemented))Error)|O(?:(?:S|verflow)Error)|P(?:e(?:ndingDeprecationWarning|rmissionError)|rocessLookupError)|R(?:e(?:cursionError|ferenceError|sourceWarning)|untime(?:Error|Warning))|S(?:top(?:(?:(?:Async)?)Iteration)|y(?:ntax(?:Error|Warning)|stemE(?:rror|xit)))|T(?:(?:ab|imeout|ype)Error)|U(?:n(?:boundLocalError|icode(?:DecodeError|E(?:(?:(?:ncodeE)?)rror)|TranslateError|Warning))|serWarning)|V(?:(?:MS|alue)Error)|W(?:arning|indowsError)|ZeroDivisionError)\b)`, 1)),
+				synRule(synTok(TokenNameBuiltin), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(__import__|a(?:bs|iter|ll|ny)|b(?:in|ool|reakpoint|yte(?:array|s))|c(?:allable|hr|lassmethod|omp(?:ile|lex))|d(?:elattr|i(?:ct|r|vmod))|e(?:numerate|val)|f(?:ilter|(?:loa|orma|rozen(?:dic|se))t)|g(?:etattr|lobals)|h(?:as(?:attr|h)|ex)|i(?:d|n(?:(?:(?:pu)?)t)|s(?:instance|subclass)|ter)|l(?:en|ist|ocals)|m(?:a(?:[px])|emoryview|in)|next|o(?:bject|ct|pen|rd)|p(?:ow|r(?:int|operty))|r(?:ange|e(?:pr|versed)|ound)|s(?:e(?:ntinel|t(?:(?:attr)?))|lice|orted|t(?:aticmethod|r)|u(?:m|per))|t(?:(?:upl|yp)e)|vars|zip)\b)`, 1)),
+				synRule(synTok(TokenNameBuiltinPseudo), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(self|Ellipsis|NotImplemented|cls)\b)`, 1)),
+				synRule(synTok(TokenNameException), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(A(?:(?:rithmetic|ssertion|ttribute)Error)|B(?:aseException|lockingIOError|rokenPipeError|ufferError|ytesWarning)|C(?:(?:hildProcess|onnection(?:(?:Aborted|Re(?:fused|set))?))Error)|DeprecationWarning|E(?:OFError|n(?:codingWarning|vironmentError)|xception)|F(?:ile(?:(?:Exists|NotFound)Error)|loatingPointError|utureWarning)|GeneratorExit|I(?:OError|mport(?:Error|Warning)|(?:n(?:de(?:ntation|x)|terrupted)|sADirectory)Error)|Key(?:Error|boardInterrupt)|LookupError|M(?:(?:emory|oduleNotFound)Error)|N(?:(?:ame|ot(?:ADirectory|Implemented))Error)|O(?:(?:S|verflow)Error)|P(?:e(?:ndingDeprecationWarning|rmissionError)|rocessLookupError)|R(?:e(?:cursionError|ferenceError|sourceWarning)|untime(?:Error|Warning))|S(?:top(?:(?:(?:Async)?)Iteration)|y(?:ntax(?:Error|Warning)|stemE(?:rror|xit)))|T(?:(?:ab|imeout|ype)Error)|U(?:n(?:boundLocalError|icode(?:DecodeError|E(?:(?:(?:ncodeE)?)rror)|TranslateError|Warning))|serWarning)|V(?:(?:MS|alue)Error)|W(?:arning|indowsError)|ZeroDivisionError)\b)`, 1)),
 				synRule(synTok(TokenNameFunctionMagic), synNoNext, synSegAny(`(?m)(?:(__(?:(?:a(?:bs|dd|e(?:nter|xit)|iter|n(?:d|ext)|wait)|b(?:ool|ytes)|c(?:all|o(?:mplex|ntains))|d(?:el(?:(?:attr|ete|item)?)|i(?:r|vmod))|e(?:nter|q|xit)|f(?:lo(?:at|ordiv)|ormat)|g(?:et(?:(?:attr(?:(?:ibute)?)|item)?)|[et])|hash|i(?:a(?:(?:[dn])d)|floordiv|lshift|m(?:atmul|od|ul)|n(?:dex|it|stancecheck|(?:(?:ver)?)t)|or|pow|rshift|sub|t(?:er|ruediv)|xor)|l(?:en(?:(?:gth_hint)?)|shift|[et])|m(?:atmul|issing|od|ul)|ne(?:(?:xt|[gw])?)|or|p(?:o(?:[sw])|repare)|r(?:a(?:(?:[dn])d)|divmod|e(?:pr|versed)|floordiv|lshift|m(?:atmul|od|ul)|o(?:r|und)|pow|rshift|s(?:hift|ub)|truediv|xor)|s(?:et(?:(?:attr|item)?)|tr|ub(?:(?:classcheck)?))|truediv|xor)__))\b)`, 1)),
 				synRule(synTok(TokenNameVariableMagic), synNoNext, synSegAny(`(?m)(?:(__(?:(?:annotations|bases|c(?:l(?:ass|osure)|ode)|d(?:efaults|ict|oc)|f(?:ile|unc)|globals|kwdefaults|m(?:odule|ro)|name|objclass|qualname|s(?:elf|lots)|weakref)__))\b)`, 1)),
 				synRule(synTok(TokenNameDecorator), synNoNext, synSegAny(`(?m)(?:@[A-Z_a-zªµºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮͰ-ʹͶ-ͷͻ-ͽͿΆΈ-ΊΌΎ-ΡΣ-ϵϷ-ҁҊ-ԯԱ-Ֆՙՠ-ֈא-תׯ-ײؠ-يٮ-ٯٱ-ۓەۥ-ۦۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪߴ-ߵߺࠀ-ࠕࠚࠤࠨࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॱ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะาเ-ๆກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາຽເ-ໄໆໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៗៜᠠ-ᡸᢀ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᪧᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱽᲀ-ᲈᲐ-ᲺᲽ-Ჿᳩ-ᳬᳮ-ᳱᳵ-ᳶᴀ-ᶿḀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼⁱⁿₐ-ₜℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-Ⱞⰰ-ⱞⱠ-ⳤⳫ-ⳮⳲ-ⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ々-〇〡-〩〱-〵〸-〼ぁ-ゖゝ-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘟꘪ-ꘫꙀ-ꙮꙿ-ꚝꚠ-ꛯꜗ-ꜟꜢ-ꞈꞋ-ꞹꟷ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧏꧠ-ꧤꧦ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫝꫠ-ꫪꫲ-ꫴꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭥꭰ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﱝﱤ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷹﹱﹳﹷﹹﹻﹽﹿ-ﻼＡ-Ｚａ-ｚｦ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐅀-𐅴𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍊𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐏑-𐏕𐐀-𐒝𐒰-𐓓𐓘-𐓻𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐲀-𐲲𐳀-𐳲𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑢠-𑣟𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒐀-𒑮𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭀-𖭃𖭣-𖭷𖭽-𖮏𖹀-𖹿𖼀-𖽄𖽐𖾓-𖾟𖿠-𖿡𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𝐀-𝑔𝑖-𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒹𝒻𝒽-𝓃𝓅-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔞-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕒-𝚥𝚨-𝛀𝛂-𝛚𝛜-𝛺𝛼-𝜔𝜖-𝜴𝜶-𝝎𝝐-𝝮𝝰-𝞈𝞊-𝞨𝞪-𝟂𝟄-𝟋𞠀-𞣄𞤀-𞥃𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀][0-9A-Z_a-zªµ·ºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮ̀-ʹͶ-ͷͻ-ͽͿΆ-ΊΌΎ-ΡΣ-ϵϷ-ҁ҃-҇Ҋ-ԯԱ-Ֆՙՠ-ֈ֑-ֽֿׁ-ׂׄ-ׇׅא-תׯ-ײؐ-ؚؠ-٩ٮ-ۓە-ۜ۟-۪ۨ-ۼۿܐ-݊ݍ-ޱ߀-ߵߺ߽ࠀ-࠭ࡀ-࡛ࡠ-ࡪࢠ-ࢴࢶ-ࢽ࣓-ࣣ࣡-ॣ०-९ॱ-ঃঅ-ঌএ-ঐও-নপ-রলশ-হ়-ৄে-ৈো-ৎৗড়-ঢ়য়-ৣ০-ৱৼ৾ਁ-ਃਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹ਼ਾ-ੂੇ-ੈੋ-੍ੑਖ਼-ੜਫ਼੦-ੵઁ-ઃઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હ઼-ૅે-ૉો-્ૐૠ-ૣ૦-૯ૹ-૿ଁ-ଃଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହ଼-ୄେ-ୈୋ-୍ୖ-ୗଡ଼-ଢ଼ୟ-ୣ୦-୯ୱஂ-ஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹா-ூெ-ைொ-்ௐௗ௦-௯ఀ-ఌఎ-ఐఒ-నప-హఽ-ౄె-ైొ-్ౕ-ౖౘ-ౚౠ-ౣ౦-౯ಀ-ಃಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹ಼-ೄೆ-ೈೊ-್ೕ-ೖೞೠ-ೣ೦-೯ೱ-ೲഀ-ഃഅ-ഌഎ-ഐഒ-ൄെ-ൈൊ-ൎൔ-ൗൟ-ൣ൦-൯ൺ-ൿං-ඃඅ-ඖක-නඳ-රලව-ෆ්ා-ුූෘ-ෟ෦-෯ෲ-ෳก-ฺเ-๎๐-๙ກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ູົ-ຽເ-ໄໆ່-ໍ໐-໙ໜ-ໟༀ༘-༙༠-༩༹༵༷༾-ཇཉ-ཬཱ-྄྆-ྗྙ-ྼ࿆က-၉ၐ-ႝႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚ፝-፟፩-፱ᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜌᜎ-᜔ᜠ-᜴ᝀ-ᝓᝠ-ᝬᝮ-ᝰᝲ-ᝳក-៓ៗៜ-៝០-៩᠋-᠍᠐-᠙ᠠ-ᡸᢀ-ᢪᢰ-ᣵᤀ-ᤞᤠ-ᤫᤰ-᤻᥆-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉ᧐-᧚ᨀ-ᨛᨠ-ᩞ᩠-᩿᩼-᪉᪐-᪙ᪧ᪰-᪽ᬀ-ᭋ᭐-᭙᭫-᭳ᮀ-᯳ᰀ-᰷᱀-᱉ᱍ-ᱽᲀ-ᲈᲐ-ᲺᲽ-Ჿ᳐-᳔᳒-᳹ᴀ-᷹᷻-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼ‿-⁀⁔ⁱⁿₐ-ₜ⃐-⃥⃜⃡-⃰ℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-Ⱞⰰ-ⱞⱠ-ⳤⳫ-ⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯ⵿-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞⷠ-ⷿ々-〇〡-〯〱-〵〸-〼ぁ-ゖ゙-゚ゝ-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘫꙀ-꙯ꙴ-꙽ꙿ-꛱ꜗ-ꜟꜢ-ꞈꞋ-ꞹꟷ-ꠧꡀ-ꡳꢀ-ꣅ꣐-꣙꣠-ꣷꣻꣽ-꤭ꤰ-꥓ꥠ-ꥼꦀ-꧀ꧏ-꧙ꧠ-ꧾꨀ-ꨶꩀ-ꩍ꩐-꩙ꩠ-ꩶꩺ-ꫂꫛ-ꫝꫠ-ꫯꫲ-꫶ꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭥꭰ-ꯪ꯬-꯭꯰-꯹가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﱝﱤ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷹ︀-️︠-︯︳-︴﹍-﹏ﹱﹳﹷﹹﹻﹽﹿ-ﻼ０-９Ａ-Ｚ＿ａ-ｚｦ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐅀-𐅴𐇽𐊀-𐊜𐊠-𐋐𐋠𐌀-𐌟𐌭-𐍊𐍐-𐍺𐎀-𐎝𐎠-𐏃𐏈-𐏏𐏑-𐏕𐐀-𐒝𐒠-𐒩𐒰-𐓓𐓘-𐓻𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀-𐨃𐨅-𐨆𐨌-𐨓𐨕-𐨗𐨙-𐨵𐨸-𐨿𐨺𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫦𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐲀-𐲲𐳀-𐳲𐴀-𐴧𐴰-𐴹𐼀-𐼜𐼧𐼰-𐽐𑀀-𑁆𑁦-𑁯𑁿-𑂺𑃐-𑃨𑃰-𑃹𑄀-𑄴𑄶-𑄿𑅄-𑅆𑅐-𑅳𑅶𑆀-𑇄𑇉-𑇌𑇐-𑇚𑇜𑈀-𑈑𑈓-𑈷𑈾𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋪𑋰-𑋹𑌀-𑌃𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌻-𑍄𑍇-𑍈𑍋-𑍍𑍐𑍗𑍝-𑍣𑍦-𑍬𑍰-𑍴𑐀-𑑊𑑐-𑑙𑑞𑒀-𑓅𑓇𑓐-𑓙𑖀-𑖵𑖸-𑗀𑗘-𑗝𑘀-𑙀𑙄𑙐-𑙙𑚀-𑚷𑛀-𑛉𑜀-𑜚𑜝-𑜫𑜰-𑜹𑠀-𑠺𑢠-𑣩𑣿𑨀-𑨾𑩇𑩐-𑪃𑪆-𑪙𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰶𑰸-𑱀𑱐-𑱙𑱲-𑲏𑲒-𑲧𑲩-𑲶𑴀-𑴆𑴈-𑴉𑴋-𑴶𑴺𑴼-𑴽𑴿-𑵇𑵐-𑵙𑵠-𑵥𑵧-𑵨𑵪-𑶎𑶐-𑶑𑶓-𑶘𑶠-𑶩𑻠-𑻶𒀀-𒎙𒐀-𒑮𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖩠-𖩩𖫐-𖫭𖫰-𖫴𖬀-𖬶𖭀-𖭃𖭐-𖭙𖭣-𖭷𖭽-𖮏𖹀-𖹿𖼀-𖽄𖽐-𖽾𖾏-𖾟𖿠-𖿡𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𛲝-𛲞𝅥-𝅩𝅭-𝅲𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝐀-𝑔𝑖-𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒹𝒻𝒽-𝓃𝓅-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔞-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕒-𝚥𝚨-𝛀𝛂-𝛚𝛜-𝛺𝛼-𝜔𝜖-𝜴𝜶-𝝎𝝐-𝝮𝝰-𝞈𝞊-𝞨𝞪-𝟂𝟄-𝟋𝟎-𝟿𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞀪𞠀-𞣄𞣐-𞣖𞤀-𞥊𞥐-𞥙𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀󠄀-󠇯]*)`, 0)),
@@ -3565,9 +3997,9 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenOperatorWord), synNoNext, synSegAny(`(?m)(?:(in|is|and|or|not)\b)`, 1)),
 				synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?m)(?:(a(?:sync for|wait)|else|for|if|lambda|yield(?:(?: from)?))\b)`, 1)),
 				synRule(synTok(TokenKeywordConstant), synNoNext, synSegAny(`(?m)(?:((?:Fals|Non|Tru)e)\b)`, 1)),
-				synRule(synTok(TokenNameBuiltin), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(__import__|a(?:bs|iter|ll|ny)|b(?:in|ool|reakpoint|yte(?:array|s))|c(?:allable|hr|lassmethod|omp(?:ile|lex))|d(?:elattr|i(?:ct|r|vmod))|e(?:numerate|val)|f(?:ilter|(?:loa|orma|rozen(?:dic|se))t)|g(?:etattr|lobals)|h(?:as(?:attr|h)|ex)|i(?:d|n(?:(?:(?:pu)?)t)|s(?:instance|subclass)|ter)|l(?:en|ist|ocals)|m(?:a(?:[px])|emoryview|in)|next|o(?:bject|ct|pen|rd)|p(?:ow|r(?:int|operty))|r(?:ange|e(?:pr|versed)|ound)|s(?:e(?:ntinel|t(?:(?:attr)?))|lice|orted|t(?:aticmethod|r)|u(?:m|per))|t(?:(?:upl|yp)e)|vars|zip)\b)`, 1)),
-				synRule(synTok(TokenNameBuiltinPseudo), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(self|Ellipsis|NotImplemented|cls)\b)`, 1)),
-				synRule(synTok(TokenNameException), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(A(?:(?:rithmetic|ssertion|ttribute)Error)|B(?:aseException|lockingIOError|rokenPipeError|ufferError|ytesWarning)|C(?:(?:hildProcess|onnection(?:(?:Aborted|Re(?:fused|set))?))Error)|DeprecationWarning|E(?:OFError|n(?:codingWarning|vironmentError)|xception)|F(?:ile(?:(?:Exists|NotFound)Error)|loatingPointError|utureWarning)|GeneratorExit|I(?:OError|mport(?:Error|Warning)|(?:n(?:de(?:ntation|x)|terrupted)|sADirectory)Error)|Key(?:Error|boardInterrupt)|LookupError|M(?:(?:emory|oduleNotFound)Error)|N(?:(?:ame|ot(?:ADirectory|Implemented))Error)|O(?:(?:S|verflow)Error)|P(?:e(?:ndingDeprecationWarning|rmissionError)|rocessLookupError)|R(?:e(?:cursionError|ferenceError|sourceWarning)|untime(?:Error|Warning))|S(?:top(?:(?:(?:Async)?)Iteration)|y(?:ntax(?:Error|Warning)|stemE(?:rror|xit)))|T(?:(?:ab|imeout|ype)Error)|U(?:n(?:boundLocalError|icode(?:DecodeError|E(?:(?:(?:ncodeE)?)rror)|TranslateError|Warning))|serWarning)|V(?:(?:MS|alue)Error)|W(?:arning|indowsError)|ZeroDivisionError)\b)`, 1)),
+				synRule(synTok(TokenNameBuiltin), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(__import__|a(?:bs|iter|ll|ny)|b(?:in|ool|reakpoint|yte(?:array|s))|c(?:allable|hr|lassmethod|omp(?:ile|lex))|d(?:elattr|i(?:ct|r|vmod))|e(?:numerate|val)|f(?:ilter|(?:loa|orma|rozen(?:dic|se))t)|g(?:etattr|lobals)|h(?:as(?:attr|h)|ex)|i(?:d|n(?:(?:(?:pu)?)t)|s(?:instance|subclass)|ter)|l(?:en|ist|ocals)|m(?:a(?:[px])|emoryview|in)|next|o(?:bject|ct|pen|rd)|p(?:ow|r(?:int|operty))|r(?:ange|e(?:pr|versed)|ound)|s(?:e(?:ntinel|t(?:(?:attr)?))|lice|orted|t(?:aticmethod|r)|u(?:m|per))|t(?:(?:upl|yp)e)|vars|zip)\b)`, 1)),
+				synRule(synTok(TokenNameBuiltinPseudo), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(self|Ellipsis|NotImplemented|cls)\b)`, 1)),
+				synRule(synTok(TokenNameException), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(A(?:(?:rithmetic|ssertion|ttribute)Error)|B(?:aseException|lockingIOError|rokenPipeError|ufferError|ytesWarning)|C(?:(?:hildProcess|onnection(?:(?:Aborted|Re(?:fused|set))?))Error)|DeprecationWarning|E(?:OFError|n(?:codingWarning|vironmentError)|xception)|F(?:ile(?:(?:Exists|NotFound)Error)|loatingPointError|utureWarning)|GeneratorExit|I(?:OError|mport(?:Error|Warning)|(?:n(?:de(?:ntation|x)|terrupted)|sADirectory)Error)|Key(?:Error|boardInterrupt)|LookupError|M(?:(?:emory|oduleNotFound)Error)|N(?:(?:ame|ot(?:ADirectory|Implemented))Error)|O(?:(?:S|verflow)Error)|P(?:e(?:ndingDeprecationWarning|rmissionError)|rocessLookupError)|R(?:e(?:cursionError|ferenceError|sourceWarning)|untime(?:Error|Warning))|S(?:top(?:(?:(?:Async)?)Iteration)|y(?:ntax(?:Error|Warning)|stemE(?:rror|xit)))|T(?:(?:ab|imeout|ype)Error)|U(?:n(?:boundLocalError|icode(?:DecodeError|E(?:(?:(?:ncodeE)?)rror)|TranslateError|Warning))|serWarning)|V(?:(?:MS|alue)Error)|W(?:arning|indowsError)|ZeroDivisionError)\b)`, 1)),
 				synRule(synTok(TokenNameFunctionMagic), synNoNext, synSegAny(`(?m)(?:(__(?:(?:a(?:bs|dd|e(?:nter|xit)|iter|n(?:d|ext)|wait)|b(?:ool|ytes)|c(?:all|o(?:mplex|ntains))|d(?:el(?:(?:attr|ete|item)?)|i(?:r|vmod))|e(?:nter|q|xit)|f(?:lo(?:at|ordiv)|ormat)|g(?:et(?:(?:attr(?:(?:ibute)?)|item)?)|[et])|hash|i(?:a(?:(?:[dn])d)|floordiv|lshift|m(?:atmul|od|ul)|n(?:dex|it|stancecheck|(?:(?:ver)?)t)|or|pow|rshift|sub|t(?:er|ruediv)|xor)|l(?:en(?:(?:gth_hint)?)|shift|[et])|m(?:atmul|issing|od|ul)|ne(?:(?:xt|[gw])?)|or|p(?:o(?:[sw])|repare)|r(?:a(?:(?:[dn])d)|divmod|e(?:pr|versed)|floordiv|lshift|m(?:atmul|od|ul)|o(?:r|und)|pow|rshift|s(?:hift|ub)|truediv|xor)|s(?:et(?:(?:attr|item)?)|tr|ub(?:(?:classcheck)?))|truediv|xor)__))\b)`, 1)),
 				synRule(synTok(TokenNameVariableMagic), synNoNext, synSegAny(`(?m)(?:(__(?:(?:annotations|bases|c(?:l(?:ass|osure)|ode)|d(?:efaults|ict|oc)|f(?:ile|unc)|globals|kwdefaults|m(?:odule|ro)|name|objclass|qualname|s(?:elf|lots)|weakref)__))\b)`, 1)),
 				synRule(synTok(TokenNameDecorator), synNoNext, synSegAny(`(?m)(?:@[A-Z_a-zªµºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮͰ-ʹͶ-ͷͻ-ͽͿΆΈ-ΊΌΎ-ΡΣ-ϵϷ-ҁҊ-ԯԱ-Ֆՙՠ-ֈא-תׯ-ײؠ-يٮ-ٯٱ-ۓەۥ-ۦۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪߴ-ߵߺࠀ-ࠕࠚࠤࠨࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॱ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะาเ-ๆກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາຽເ-ໄໆໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៗៜᠠ-ᡸᢀ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᪧᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱽᲀ-ᲈᲐ-ᲺᲽ-Ჿᳩ-ᳬᳮ-ᳱᳵ-ᳶᴀ-ᶿḀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼⁱⁿₐ-ₜℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-Ⱞⰰ-ⱞⱠ-ⳤⳫ-ⳮⳲ-ⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ々-〇〡-〩〱-〵〸-〼ぁ-ゖゝ-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘟꘪ-ꘫꙀ-ꙮꙿ-ꚝꚠ-ꛯꜗ-ꜟꜢ-ꞈꞋ-ꞹꟷ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧏꧠ-ꧤꧦ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫝꫠ-ꫪꫲ-ꫴꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭥꭰ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﱝﱤ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷹﹱﹳﹷﹹﹻﹽﹿ-ﻼＡ-Ｚａ-ｚｦ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐅀-𐅴𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍊𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐏑-𐏕𐐀-𐒝𐒰-𐓓𐓘-𐓻𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐲀-𐲲𐳀-𐳲𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑢠-𑣟𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒐀-𒑮𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭀-𖭃𖭣-𖭷𖭽-𖮏𖹀-𖹿𖼀-𖽄𖽐𖾓-𖾟𖿠-𖿡𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𝐀-𝑔𝑖-𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒹𝒻𝒽-𝓃𝓅-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔞-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕒-𝚥𝚨-𝛀𝛂-𝛚𝛜-𝛺𝛼-𝜔𝜖-𝜴𝜶-𝝎𝝐-𝝮𝝰-𝞈𝞊-𝞨𝞪-𝟂𝟄-𝟋𞠀-𞣄𞤀-𞥃𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀][0-9A-Z_a-zªµ·ºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮ̀-ʹͶ-ͷͻ-ͽͿΆ-ΊΌΎ-ΡΣ-ϵϷ-ҁ҃-҇Ҋ-ԯԱ-Ֆՙՠ-ֈ֑-ֽֿׁ-ׂׄ-ׇׅא-תׯ-ײؐ-ؚؠ-٩ٮ-ۓە-ۜ۟-۪ۨ-ۼۿܐ-݊ݍ-ޱ߀-ߵߺ߽ࠀ-࠭ࡀ-࡛ࡠ-ࡪࢠ-ࢴࢶ-ࢽ࣓-ࣣ࣡-ॣ०-९ॱ-ঃঅ-ঌএ-ঐও-নপ-রলশ-হ়-ৄে-ৈো-ৎৗড়-ঢ়য়-ৣ০-ৱৼ৾ਁ-ਃਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹ਼ਾ-ੂੇ-ੈੋ-੍ੑਖ਼-ੜਫ਼੦-ੵઁ-ઃઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હ઼-ૅે-ૉો-્ૐૠ-ૣ૦-૯ૹ-૿ଁ-ଃଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହ଼-ୄେ-ୈୋ-୍ୖ-ୗଡ଼-ଢ଼ୟ-ୣ୦-୯ୱஂ-ஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹா-ூெ-ைொ-்ௐௗ௦-௯ఀ-ఌఎ-ఐఒ-నప-హఽ-ౄె-ైొ-్ౕ-ౖౘ-ౚౠ-ౣ౦-౯ಀ-ಃಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹ಼-ೄೆ-ೈೊ-್ೕ-ೖೞೠ-ೣ೦-೯ೱ-ೲഀ-ഃഅ-ഌഎ-ഐഒ-ൄെ-ൈൊ-ൎൔ-ൗൟ-ൣ൦-൯ൺ-ൿං-ඃඅ-ඖක-නඳ-රලව-ෆ්ා-ුූෘ-ෟ෦-෯ෲ-ෳก-ฺเ-๎๐-๙ກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ູົ-ຽເ-ໄໆ່-ໍ໐-໙ໜ-ໟༀ༘-༙༠-༩༹༵༷༾-ཇཉ-ཬཱ-྄྆-ྗྙ-ྼ࿆က-၉ၐ-ႝႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚ፝-፟፩-፱ᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜌᜎ-᜔ᜠ-᜴ᝀ-ᝓᝠ-ᝬᝮ-ᝰᝲ-ᝳក-៓ៗៜ-៝០-៩᠋-᠍᠐-᠙ᠠ-ᡸᢀ-ᢪᢰ-ᣵᤀ-ᤞᤠ-ᤫᤰ-᤻᥆-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉ᧐-᧚ᨀ-ᨛᨠ-ᩞ᩠-᩿᩼-᪉᪐-᪙ᪧ᪰-᪽ᬀ-ᭋ᭐-᭙᭫-᭳ᮀ-᯳ᰀ-᰷᱀-᱉ᱍ-ᱽᲀ-ᲈᲐ-ᲺᲽ-Ჿ᳐-᳔᳒-᳹ᴀ-᷹᷻-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼ‿-⁀⁔ⁱⁿₐ-ₜ⃐-⃥⃜⃡-⃰ℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-Ⱞⰰ-ⱞⱠ-ⳤⳫ-ⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯ⵿-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞⷠ-ⷿ々-〇〡-〯〱-〵〸-〼ぁ-ゖ゙-゚ゝ-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘫꙀ-꙯ꙴ-꙽ꙿ-꛱ꜗ-ꜟꜢ-ꞈꞋ-ꞹꟷ-ꠧꡀ-ꡳꢀ-ꣅ꣐-꣙꣠-ꣷꣻꣽ-꤭ꤰ-꥓ꥠ-ꥼꦀ-꧀ꧏ-꧙ꧠ-ꧾꨀ-ꨶꩀ-ꩍ꩐-꩙ꩠ-ꩶꩺ-ꫂꫛ-ꫝꫠ-ꫯꫲ-꫶ꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭥꭰ-ꯪ꯬-꯭꯰-꯹가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﱝﱤ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷹ︀-️︠-︯︳-︴﹍-﹏ﹱﹳﹷﹹﹻﹽﹿ-ﻼ０-９Ａ-Ｚ＿ａ-ｚｦ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐅀-𐅴𐇽𐊀-𐊜𐊠-𐋐𐋠𐌀-𐌟𐌭-𐍊𐍐-𐍺𐎀-𐎝𐎠-𐏃𐏈-𐏏𐏑-𐏕𐐀-𐒝𐒠-𐒩𐒰-𐓓𐓘-𐓻𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀-𐨃𐨅-𐨆𐨌-𐨓𐨕-𐨗𐨙-𐨵𐨸-𐨿𐨺𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫦𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐲀-𐲲𐳀-𐳲𐴀-𐴧𐴰-𐴹𐼀-𐼜𐼧𐼰-𐽐𑀀-𑁆𑁦-𑁯𑁿-𑂺𑃐-𑃨𑃰-𑃹𑄀-𑄴𑄶-𑄿𑅄-𑅆𑅐-𑅳𑅶𑆀-𑇄𑇉-𑇌𑇐-𑇚𑇜𑈀-𑈑𑈓-𑈷𑈾𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋪𑋰-𑋹𑌀-𑌃𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌻-𑍄𑍇-𑍈𑍋-𑍍𑍐𑍗𑍝-𑍣𑍦-𑍬𑍰-𑍴𑐀-𑑊𑑐-𑑙𑑞𑒀-𑓅𑓇𑓐-𑓙𑖀-𑖵𑖸-𑗀𑗘-𑗝𑘀-𑙀𑙄𑙐-𑙙𑚀-𑚷𑛀-𑛉𑜀-𑜚𑜝-𑜫𑜰-𑜹𑠀-𑠺𑢠-𑣩𑣿𑨀-𑨾𑩇𑩐-𑪃𑪆-𑪙𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰶𑰸-𑱀𑱐-𑱙𑱲-𑲏𑲒-𑲧𑲩-𑲶𑴀-𑴆𑴈-𑴉𑴋-𑴶𑴺𑴼-𑴽𑴿-𑵇𑵐-𑵙𑵠-𑵥𑵧-𑵨𑵪-𑶎𑶐-𑶑𑶓-𑶘𑶠-𑶩𑻠-𑻶𒀀-𒎙𒐀-𒑮𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖩠-𖩩𖫐-𖫭𖫰-𖫴𖬀-𖬶𖭀-𖭃𖭐-𖭙𖭣-𖭷𖭽-𖮏𖹀-𖹿𖼀-𖽄𖽐-𖽾𖾏-𖾟𖿠-𖿡𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𛲝-𛲞𝅥-𝅩𝅭-𝅲𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝐀-𝑔𝑖-𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒹𝒻𝒽-𝓃𝓅-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔞-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕒-𝚥𝚨-𝛀𝛂-𝛚𝛜-𝛺𝛼-𝜔𝜖-𝜴𝜶-𝝎𝝐-𝝮𝝰-𝞈𝞊-𝞨𝞪-𝟂𝟄-𝟋𝟎-𝟿𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞀪𞠀-𞣄𞣐-𞣖𞤀-𞥊𞥐-𞥙𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀󠄀-󠇯]*)`, 0)),
@@ -3870,9 +4302,9 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenKeywordConstant), synNoNext, synSegAny(`(?m)(?:((?:Fals|Non|Tru)e)\b)`, 1)),
 			},
 			`builtins`: {
-				synRule(synTok(TokenNameBuiltin), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(__import__|a(?:bs|iter|ll|ny)|b(?:in|ool|reakpoint|yte(?:array|s))|c(?:allable|hr|lassmethod|omp(?:ile|lex))|d(?:elattr|i(?:ct|r|vmod))|e(?:numerate|val)|f(?:ilter|(?:loa|orma|rozen(?:dic|se))t)|g(?:etattr|lobals)|h(?:as(?:attr|h)|ex)|i(?:d|n(?:(?:(?:pu)?)t)|s(?:instance|subclass)|ter)|l(?:en|ist|ocals)|m(?:a(?:[px])|emoryview|in)|next|o(?:bject|ct|pen|rd)|p(?:ow|r(?:int|operty))|r(?:ange|e(?:pr|versed)|ound)|s(?:e(?:ntinel|t(?:(?:attr)?))|lice|orted|t(?:aticmethod|r)|u(?:m|per))|t(?:(?:upl|yp)e)|vars|zip)\b)`, 1)),
-				synRule(synTok(TokenNameBuiltinPseudo), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(self|Ellipsis|NotImplemented|cls)\b)`, 1)),
-				synRule(synTok(TokenNameException), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(A(?:(?:rithmetic|ssertion|ttribute)Error)|B(?:aseException|lockingIOError|rokenPipeError|ufferError|ytesWarning)|C(?:(?:hildProcess|onnection(?:(?:Aborted|Re(?:fused|set))?))Error)|DeprecationWarning|E(?:OFError|n(?:codingWarning|vironmentError)|xception)|F(?:ile(?:(?:Exists|NotFound)Error)|loatingPointError|utureWarning)|GeneratorExit|I(?:OError|mport(?:Error|Warning)|(?:n(?:de(?:ntation|x)|terrupted)|sADirectory)Error)|Key(?:Error|boardInterrupt)|LookupError|M(?:(?:emory|oduleNotFound)Error)|N(?:(?:ame|ot(?:ADirectory|Implemented))Error)|O(?:(?:S|verflow)Error)|P(?:e(?:ndingDeprecationWarning|rmissionError)|rocessLookupError)|R(?:e(?:cursionError|ferenceError|sourceWarning)|untime(?:Error|Warning))|S(?:top(?:(?:(?:Async)?)Iteration)|y(?:ntax(?:Error|Warning)|stemE(?:rror|xit)))|T(?:(?:ab|imeout|ype)Error)|U(?:n(?:boundLocalError|icode(?:DecodeError|E(?:(?:(?:ncodeE)?)rror)|TranslateError|Warning))|serWarning)|V(?:(?:MS|alue)Error)|W(?:arning|indowsError)|ZeroDivisionError)\b)`, 1)),
+				synRule(synTok(TokenNameBuiltin), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(__import__|a(?:bs|iter|ll|ny)|b(?:in|ool|reakpoint|yte(?:array|s))|c(?:allable|hr|lassmethod|omp(?:ile|lex))|d(?:elattr|i(?:ct|r|vmod))|e(?:numerate|val)|f(?:ilter|(?:loa|orma|rozen(?:dic|se))t)|g(?:etattr|lobals)|h(?:as(?:attr|h)|ex)|i(?:d|n(?:(?:(?:pu)?)t)|s(?:instance|subclass)|ter)|l(?:en|ist|ocals)|m(?:a(?:[px])|emoryview|in)|next|o(?:bject|ct|pen|rd)|p(?:ow|r(?:int|operty))|r(?:ange|e(?:pr|versed)|ound)|s(?:e(?:ntinel|t(?:(?:attr)?))|lice|orted|t(?:aticmethod|r)|u(?:m|per))|t(?:(?:upl|yp)e)|vars|zip)\b)`, 1)),
+				synRule(synTok(TokenNameBuiltinPseudo), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(self|Ellipsis|NotImplemented|cls)\b)`, 1)),
+				synRule(synTok(TokenNameException), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(A(?:(?:rithmetic|ssertion|ttribute)Error)|B(?:aseException|lockingIOError|rokenPipeError|ufferError|ytesWarning)|C(?:(?:hildProcess|onnection(?:(?:Aborted|Re(?:fused|set))?))Error)|DeprecationWarning|E(?:OFError|n(?:codingWarning|vironmentError)|xception)|F(?:ile(?:(?:Exists|NotFound)Error)|loatingPointError|utureWarning)|GeneratorExit|I(?:OError|mport(?:Error|Warning)|(?:n(?:de(?:ntation|x)|terrupted)|sADirectory)Error)|Key(?:Error|boardInterrupt)|LookupError|M(?:(?:emory|oduleNotFound)Error)|N(?:(?:ame|ot(?:ADirectory|Implemented))Error)|O(?:(?:S|verflow)Error)|P(?:e(?:ndingDeprecationWarning|rmissionError)|rocessLookupError)|R(?:e(?:cursionError|ferenceError|sourceWarning)|untime(?:Error|Warning))|S(?:top(?:(?:(?:Async)?)Iteration)|y(?:ntax(?:Error|Warning)|stemE(?:rror|xit)))|T(?:(?:ab|imeout|ype)Error)|U(?:n(?:boundLocalError|icode(?:DecodeError|E(?:(?:(?:ncodeE)?)rror)|TranslateError|Warning))|serWarning)|V(?:(?:MS|alue)Error)|W(?:arning|indowsError)|ZeroDivisionError)\b)`, 1)),
 			},
 			`magicfuncs`: {
 				synRule(synTok(TokenNameFunctionMagic), synNoNext, synSegAny(`(?m)(?:(__(?:(?:a(?:bs|dd|e(?:nter|xit)|iter|n(?:d|ext)|wait)|b(?:ool|ytes)|c(?:all|o(?:mplex|ntains))|d(?:el(?:(?:attr|ete|item)?)|i(?:r|vmod))|e(?:nter|q|xit)|f(?:lo(?:at|ordiv)|ormat)|g(?:et(?:(?:attr(?:(?:ibute)?)|item)?)|[et])|hash|i(?:a(?:(?:[dn])d)|floordiv|lshift|m(?:atmul|od|ul)|n(?:dex|it|stancecheck|(?:(?:ver)?)t)|or|pow|rshift|sub|t(?:er|ruediv)|xor)|l(?:en(?:(?:gth_hint)?)|shift|[et])|m(?:atmul|issing|od|ul)|ne(?:(?:xt|[gw])?)|or|p(?:o(?:[sw])|repare)|r(?:a(?:(?:[dn])d)|divmod|e(?:pr|versed)|floordiv|lshift|m(?:atmul|od|ul)|o(?:r|und)|pow|rshift|s(?:hift|ub)|truediv|xor)|s(?:et(?:(?:attr|item)?)|tr|ub(?:(?:classcheck)?))|truediv|xor)__))\b)`, 1)),
@@ -3922,9 +4354,9 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenOperatorWord), synNoNext, synSegAny(`(?m)(?:(in|is|and|or|not)\b)`, 1)),
 				synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?m)(?:(a(?:sync for|wait)|else|for|if|lambda|yield(?:(?: from)?))\b)`, 1)),
 				synRule(synTok(TokenKeywordConstant), synNoNext, synSegAny(`(?m)(?:((?:Fals|Non|Tru)e)\b)`, 1)),
-				synRule(synTok(TokenNameBuiltin), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(__import__|a(?:bs|iter|ll|ny)|b(?:in|ool|reakpoint|yte(?:array|s))|c(?:allable|hr|lassmethod|omp(?:ile|lex))|d(?:elattr|i(?:ct|r|vmod))|e(?:numerate|val)|f(?:ilter|(?:loa|orma|rozen(?:dic|se))t)|g(?:etattr|lobals)|h(?:as(?:attr|h)|ex)|i(?:d|n(?:(?:(?:pu)?)t)|s(?:instance|subclass)|ter)|l(?:en|ist|ocals)|m(?:a(?:[px])|emoryview|in)|next|o(?:bject|ct|pen|rd)|p(?:ow|r(?:int|operty))|r(?:ange|e(?:pr|versed)|ound)|s(?:e(?:ntinel|t(?:(?:attr)?))|lice|orted|t(?:aticmethod|r)|u(?:m|per))|t(?:(?:upl|yp)e)|vars|zip)\b)`, 1)),
-				synRule(synTok(TokenNameBuiltinPseudo), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(self|Ellipsis|NotImplemented|cls)\b)`, 1)),
-				synRule(synTok(TokenNameException), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(A(?:(?:rithmetic|ssertion|ttribute)Error)|B(?:aseException|lockingIOError|rokenPipeError|ufferError|ytesWarning)|C(?:(?:hildProcess|onnection(?:(?:Aborted|Re(?:fused|set))?))Error)|DeprecationWarning|E(?:OFError|n(?:codingWarning|vironmentError)|xception)|F(?:ile(?:(?:Exists|NotFound)Error)|loatingPointError|utureWarning)|GeneratorExit|I(?:OError|mport(?:Error|Warning)|(?:n(?:de(?:ntation|x)|terrupted)|sADirectory)Error)|Key(?:Error|boardInterrupt)|LookupError|M(?:(?:emory|oduleNotFound)Error)|N(?:(?:ame|ot(?:ADirectory|Implemented))Error)|O(?:(?:S|verflow)Error)|P(?:e(?:ndingDeprecationWarning|rmissionError)|rocessLookupError)|R(?:e(?:cursionError|ferenceError|sourceWarning)|untime(?:Error|Warning))|S(?:top(?:(?:(?:Async)?)Iteration)|y(?:ntax(?:Error|Warning)|stemE(?:rror|xit)))|T(?:(?:ab|imeout|ype)Error)|U(?:n(?:boundLocalError|icode(?:DecodeError|E(?:(?:(?:ncodeE)?)rror)|TranslateError|Warning))|serWarning)|V(?:(?:MS|alue)Error)|W(?:arning|indowsError)|ZeroDivisionError)\b)`, 1)),
+				synRule(synTok(TokenNameBuiltin), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(__import__|a(?:bs|iter|ll|ny)|b(?:in|ool|reakpoint|yte(?:array|s))|c(?:allable|hr|lassmethod|omp(?:ile|lex))|d(?:elattr|i(?:ct|r|vmod))|e(?:numerate|val)|f(?:ilter|(?:loa|orma|rozen(?:dic|se))t)|g(?:etattr|lobals)|h(?:as(?:attr|h)|ex)|i(?:d|n(?:(?:(?:pu)?)t)|s(?:instance|subclass)|ter)|l(?:en|ist|ocals)|m(?:a(?:[px])|emoryview|in)|next|o(?:bject|ct|pen|rd)|p(?:ow|r(?:int|operty))|r(?:ange|e(?:pr|versed)|ound)|s(?:e(?:ntinel|t(?:(?:attr)?))|lice|orted|t(?:aticmethod|r)|u(?:m|per))|t(?:(?:upl|yp)e)|vars|zip)\b)`, 1)),
+				synRule(synTok(TokenNameBuiltinPseudo), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(self|Ellipsis|NotImplemented|cls)\b)`, 1)),
+				synRule(synTok(TokenNameException), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(A(?:(?:rithmetic|ssertion|ttribute)Error)|B(?:aseException|lockingIOError|rokenPipeError|ufferError|ytesWarning)|C(?:(?:hildProcess|onnection(?:(?:Aborted|Re(?:fused|set))?))Error)|DeprecationWarning|E(?:OFError|n(?:codingWarning|vironmentError)|xception)|F(?:ile(?:(?:Exists|NotFound)Error)|loatingPointError|utureWarning)|GeneratorExit|I(?:OError|mport(?:Error|Warning)|(?:n(?:de(?:ntation|x)|terrupted)|sADirectory)Error)|Key(?:Error|boardInterrupt)|LookupError|M(?:(?:emory|oduleNotFound)Error)|N(?:(?:ame|ot(?:ADirectory|Implemented))Error)|O(?:(?:S|verflow)Error)|P(?:e(?:ndingDeprecationWarning|rmissionError)|rocessLookupError)|R(?:e(?:cursionError|ferenceError|sourceWarning)|untime(?:Error|Warning))|S(?:top(?:(?:(?:Async)?)Iteration)|y(?:ntax(?:Error|Warning)|stemE(?:rror|xit)))|T(?:(?:ab|imeout|ype)Error)|U(?:n(?:boundLocalError|icode(?:DecodeError|E(?:(?:(?:ncodeE)?)rror)|TranslateError|Warning))|serWarning)|V(?:(?:MS|alue)Error)|W(?:arning|indowsError)|ZeroDivisionError)\b)`, 1)),
 				synRule(synTok(TokenNameFunctionMagic), synNoNext, synSegAny(`(?m)(?:(__(?:(?:a(?:bs|dd|e(?:nter|xit)|iter|n(?:d|ext)|wait)|b(?:ool|ytes)|c(?:all|o(?:mplex|ntains))|d(?:el(?:(?:attr|ete|item)?)|i(?:r|vmod))|e(?:nter|q|xit)|f(?:lo(?:at|ordiv)|ormat)|g(?:et(?:(?:attr(?:(?:ibute)?)|item)?)|[et])|hash|i(?:a(?:(?:[dn])d)|floordiv|lshift|m(?:atmul|od|ul)|n(?:dex|it|stancecheck|(?:(?:ver)?)t)|or|pow|rshift|sub|t(?:er|ruediv)|xor)|l(?:en(?:(?:gth_hint)?)|shift|[et])|m(?:atmul|issing|od|ul)|ne(?:(?:xt|[gw])?)|or|p(?:o(?:[sw])|repare)|r(?:a(?:(?:[dn])d)|divmod|e(?:pr|versed)|floordiv|lshift|m(?:atmul|od|ul)|o(?:r|und)|pow|rshift|s(?:hift|ub)|truediv|xor)|s(?:et(?:(?:attr|item)?)|tr|ub(?:(?:classcheck)?))|truediv|xor)__))\b)`, 1)),
 				synRule(synTok(TokenNameVariableMagic), synNoNext, synSegAny(`(?m)(?:(__(?:(?:annotations|bases|c(?:l(?:ass|osure)|ode)|d(?:efaults|ict|oc)|f(?:ile|unc)|globals|kwdefaults|m(?:odule|ro)|name|objclass|qualname|s(?:elf|lots)|weakref)__))\b)`, 1)),
 				synRule(synTok(TokenNameDecorator), synNoNext, synSegAny(`(?m)(?:@[A-Z_a-zªµºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮͰ-ʹͶ-ͷͻ-ͽͿΆΈ-ΊΌΎ-ΡΣ-ϵϷ-ҁҊ-ԯԱ-Ֆՙՠ-ֈא-תׯ-ײؠ-يٮ-ٯٱ-ۓەۥ-ۦۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪߴ-ߵߺࠀ-ࠕࠚࠤࠨࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॱ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะาเ-ๆກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາຽເ-ໄໆໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៗៜᠠ-ᡸᢀ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᪧᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱽᲀ-ᲈᲐ-ᲺᲽ-Ჿᳩ-ᳬᳮ-ᳱᳵ-ᳶᴀ-ᶿḀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼⁱⁿₐ-ₜℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-Ⱞⰰ-ⱞⱠ-ⳤⳫ-ⳮⳲ-ⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ々-〇〡-〩〱-〵〸-〼ぁ-ゖゝ-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘟꘪ-ꘫꙀ-ꙮꙿ-ꚝꚠ-ꛯꜗ-ꜟꜢ-ꞈꞋ-ꞹꟷ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧏꧠ-ꧤꧦ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫝꫠ-ꫪꫲ-ꫴꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭥꭰ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﱝﱤ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷹﹱﹳﹷﹹﹻﹽﹿ-ﻼＡ-Ｚａ-ｚｦ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐅀-𐅴𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍊𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐏑-𐏕𐐀-𐒝𐒰-𐓓𐓘-𐓻𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐲀-𐲲𐳀-𐳲𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑢠-𑣟𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒐀-𒑮𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭀-𖭃𖭣-𖭷𖭽-𖮏𖹀-𖹿𖼀-𖽄𖽐𖾓-𖾟𖿠-𖿡𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𝐀-𝑔𝑖-𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒹𝒻𝒽-𝓃𝓅-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔞-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕒-𝚥𝚨-𝛀𝛂-𝛚𝛜-𝛺𝛼-𝜔𝜖-𝜴𝜶-𝝎𝝐-𝝮𝝰-𝞈𝞊-𝞨𝞪-𝟂𝟄-𝟋𞠀-𞣄𞤀-𞥃𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀][0-9A-Z_a-zªµ·ºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮ̀-ʹͶ-ͷͻ-ͽͿΆ-ΊΌΎ-ΡΣ-ϵϷ-ҁ҃-҇Ҋ-ԯԱ-Ֆՙՠ-ֈ֑-ֽֿׁ-ׂׄ-ׇׅא-תׯ-ײؐ-ؚؠ-٩ٮ-ۓە-ۜ۟-۪ۨ-ۼۿܐ-݊ݍ-ޱ߀-ߵߺ߽ࠀ-࠭ࡀ-࡛ࡠ-ࡪࢠ-ࢴࢶ-ࢽ࣓-ࣣ࣡-ॣ०-९ॱ-ঃঅ-ঌএ-ঐও-নপ-রলশ-হ়-ৄে-ৈো-ৎৗড়-ঢ়য়-ৣ০-ৱৼ৾ਁ-ਃਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹ਼ਾ-ੂੇ-ੈੋ-੍ੑਖ਼-ੜਫ਼੦-ੵઁ-ઃઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હ઼-ૅે-ૉો-્ૐૠ-ૣ૦-૯ૹ-૿ଁ-ଃଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହ଼-ୄେ-ୈୋ-୍ୖ-ୗଡ଼-ଢ଼ୟ-ୣ୦-୯ୱஂ-ஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹா-ூெ-ைொ-்ௐௗ௦-௯ఀ-ఌఎ-ఐఒ-నప-హఽ-ౄె-ైొ-్ౕ-ౖౘ-ౚౠ-ౣ౦-౯ಀ-ಃಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹ಼-ೄೆ-ೈೊ-್ೕ-ೖೞೠ-ೣ೦-೯ೱ-ೲഀ-ഃഅ-ഌഎ-ഐഒ-ൄെ-ൈൊ-ൎൔ-ൗൟ-ൣ൦-൯ൺ-ൿං-ඃඅ-ඖක-නඳ-රලව-ෆ්ා-ුූෘ-ෟ෦-෯ෲ-ෳก-ฺเ-๎๐-๙ກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ູົ-ຽເ-ໄໆ່-ໍ໐-໙ໜ-ໟༀ༘-༙༠-༩༹༵༷༾-ཇཉ-ཬཱ-྄྆-ྗྙ-ྼ࿆က-၉ၐ-ႝႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚ፝-፟፩-፱ᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜌᜎ-᜔ᜠ-᜴ᝀ-ᝓᝠ-ᝬᝮ-ᝰᝲ-ᝳក-៓ៗៜ-៝០-៩᠋-᠍᠐-᠙ᠠ-ᡸᢀ-ᢪᢰ-ᣵᤀ-ᤞᤠ-ᤫᤰ-᤻᥆-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉ᧐-᧚ᨀ-ᨛᨠ-ᩞ᩠-᩿᩼-᪉᪐-᪙ᪧ᪰-᪽ᬀ-ᭋ᭐-᭙᭫-᭳ᮀ-᯳ᰀ-᰷᱀-᱉ᱍ-ᱽᲀ-ᲈᲐ-ᲺᲽ-Ჿ᳐-᳔᳒-᳹ᴀ-᷹᷻-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼ‿-⁀⁔ⁱⁿₐ-ₜ⃐-⃥⃜⃡-⃰ℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-Ⱞⰰ-ⱞⱠ-ⳤⳫ-ⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯ⵿-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞⷠ-ⷿ々-〇〡-〯〱-〵〸-〼ぁ-ゖ゙-゚ゝ-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘫꙀ-꙯ꙴ-꙽ꙿ-꛱ꜗ-ꜟꜢ-ꞈꞋ-ꞹꟷ-ꠧꡀ-ꡳꢀ-ꣅ꣐-꣙꣠-ꣷꣻꣽ-꤭ꤰ-꥓ꥠ-ꥼꦀ-꧀ꧏ-꧙ꧠ-ꧾꨀ-ꨶꩀ-ꩍ꩐-꩙ꩠ-ꩶꩺ-ꫂꫛ-ꫝꫠ-ꫯꫲ-꫶ꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭥꭰ-ꯪ꯬-꯭꯰-꯹가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﱝﱤ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷹ︀-️︠-︯︳-︴﹍-﹏ﹱﹳﹷﹹﹻﹽﹿ-ﻼ０-９Ａ-Ｚ＿ａ-ｚｦ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐅀-𐅴𐇽𐊀-𐊜𐊠-𐋐𐋠𐌀-𐌟𐌭-𐍊𐍐-𐍺𐎀-𐎝𐎠-𐏃𐏈-𐏏𐏑-𐏕𐐀-𐒝𐒠-𐒩𐒰-𐓓𐓘-𐓻𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀-𐨃𐨅-𐨆𐨌-𐨓𐨕-𐨗𐨙-𐨵𐨸-𐨿𐨺𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫦𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐲀-𐲲𐳀-𐳲𐴀-𐴧𐴰-𐴹𐼀-𐼜𐼧𐼰-𐽐𑀀-𑁆𑁦-𑁯𑁿-𑂺𑃐-𑃨𑃰-𑃹𑄀-𑄴𑄶-𑄿𑅄-𑅆𑅐-𑅳𑅶𑆀-𑇄𑇉-𑇌𑇐-𑇚𑇜𑈀-𑈑𑈓-𑈷𑈾𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋪𑋰-𑋹𑌀-𑌃𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌻-𑍄𑍇-𑍈𑍋-𑍍𑍐𑍗𑍝-𑍣𑍦-𑍬𑍰-𑍴𑐀-𑑊𑑐-𑑙𑑞𑒀-𑓅𑓇𑓐-𑓙𑖀-𑖵𑖸-𑗀𑗘-𑗝𑘀-𑙀𑙄𑙐-𑙙𑚀-𑚷𑛀-𑛉𑜀-𑜚𑜝-𑜫𑜰-𑜹𑠀-𑠺𑢠-𑣩𑣿𑨀-𑨾𑩇𑩐-𑪃𑪆-𑪙𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰶𑰸-𑱀𑱐-𑱙𑱲-𑲏𑲒-𑲧𑲩-𑲶𑴀-𑴆𑴈-𑴉𑴋-𑴶𑴺𑴼-𑴽𑴿-𑵇𑵐-𑵙𑵠-𑵥𑵧-𑵨𑵪-𑶎𑶐-𑶑𑶓-𑶘𑶠-𑶩𑻠-𑻶𒀀-𒎙𒐀-𒑮𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖩠-𖩩𖫐-𖫭𖫰-𖫴𖬀-𖬶𖭀-𖭃𖭐-𖭙𖭣-𖭷𖭽-𖮏𖹀-𖹿𖼀-𖽄𖽐-𖽾𖾏-𖾟𖿠-𖿡𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𛲝-𛲞𝅥-𝅩𝅭-𝅲𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝐀-𝑔𝑖-𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒹𝒻𝒽-𝓃𝓅-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔞-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕒-𝚥𝚨-𝛀𝛂-𝛚𝛜-𝛺𝛼-𝜔𝜖-𝜴𝜶-𝝎𝝐-𝝮𝝰-𝞈𝞊-𝞨𝞪-𝟂𝟄-𝟋𝟎-𝟿𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞀪𞠀-𞣄𞣐-𞣖𞤀-𞥊𞥐-𞥙𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀󠄀-󠇯]*)`, 0)),
@@ -3967,9 +4399,9 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenOperatorWord), synNoNext, synSegAny(`(?m)(?:(in|is|and|or|not)\b)`, 1)),
 				synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?m)(?:(a(?:sync for|wait)|else|for|if|lambda|yield(?:(?: from)?))\b)`, 1)),
 				synRule(synTok(TokenKeywordConstant), synNoNext, synSegAny(`(?m)(?:((?:Fals|Non|Tru)e)\b)`, 1)),
-				synRule(synTok(TokenNameBuiltin), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(__import__|a(?:bs|iter|ll|ny)|b(?:in|ool|reakpoint|yte(?:array|s))|c(?:allable|hr|lassmethod|omp(?:ile|lex))|d(?:elattr|i(?:ct|r|vmod))|e(?:numerate|val)|f(?:ilter|(?:loa|orma|rozen(?:dic|se))t)|g(?:etattr|lobals)|h(?:as(?:attr|h)|ex)|i(?:d|n(?:(?:(?:pu)?)t)|s(?:instance|subclass)|ter)|l(?:en|ist|ocals)|m(?:a(?:[px])|emoryview|in)|next|o(?:bject|ct|pen|rd)|p(?:ow|r(?:int|operty))|r(?:ange|e(?:pr|versed)|ound)|s(?:e(?:ntinel|t(?:(?:attr)?))|lice|orted|t(?:aticmethod|r)|u(?:m|per))|t(?:(?:upl|yp)e)|vars|zip)\b)`, 1)),
-				synRule(synTok(TokenNameBuiltinPseudo), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(self|Ellipsis|NotImplemented|cls)\b)`, 1)),
-				synRule(synTok(TokenNameException), synNoNext, synSegLookbehind(false, `(?m)(?:\.)`), synSegAny(`(?m)(?:(A(?:(?:rithmetic|ssertion|ttribute)Error)|B(?:aseException|lockingIOError|rokenPipeError|ufferError|ytesWarning)|C(?:(?:hildProcess|onnection(?:(?:Aborted|Re(?:fused|set))?))Error)|DeprecationWarning|E(?:OFError|n(?:codingWarning|vironmentError)|xception)|F(?:ile(?:(?:Exists|NotFound)Error)|loatingPointError|utureWarning)|GeneratorExit|I(?:OError|mport(?:Error|Warning)|(?:n(?:de(?:ntation|x)|terrupted)|sADirectory)Error)|Key(?:Error|boardInterrupt)|LookupError|M(?:(?:emory|oduleNotFound)Error)|N(?:(?:ame|ot(?:ADirectory|Implemented))Error)|O(?:(?:S|verflow)Error)|P(?:e(?:ndingDeprecationWarning|rmissionError)|rocessLookupError)|R(?:e(?:cursionError|ferenceError|sourceWarning)|untime(?:Error|Warning))|S(?:top(?:(?:(?:Async)?)Iteration)|y(?:ntax(?:Error|Warning)|stemE(?:rror|xit)))|T(?:(?:ab|imeout|ype)Error)|U(?:n(?:boundLocalError|icode(?:DecodeError|E(?:(?:(?:ncodeE)?)rror)|TranslateError|Warning))|serWarning)|V(?:(?:MS|alue)Error)|W(?:arning|indowsError)|ZeroDivisionError)\b)`, 1)),
+				synRule(synTok(TokenNameBuiltin), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(__import__|a(?:bs|iter|ll|ny)|b(?:in|ool|reakpoint|yte(?:array|s))|c(?:allable|hr|lassmethod|omp(?:ile|lex))|d(?:elattr|i(?:ct|r|vmod))|e(?:numerate|val)|f(?:ilter|(?:loa|orma|rozen(?:dic|se))t)|g(?:etattr|lobals)|h(?:as(?:attr|h)|ex)|i(?:d|n(?:(?:(?:pu)?)t)|s(?:instance|subclass)|ter)|l(?:en|ist|ocals)|m(?:a(?:[px])|emoryview|in)|next|o(?:bject|ct|pen|rd)|p(?:ow|r(?:int|operty))|r(?:ange|e(?:pr|versed)|ound)|s(?:e(?:ntinel|t(?:(?:attr)?))|lice|orted|t(?:aticmethod|r)|u(?:m|per))|t(?:(?:upl|yp)e)|vars|zip)\b)`, 1)),
+				synRule(synTok(TokenNameBuiltinPseudo), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(self|Ellipsis|NotImplemented|cls)\b)`, 1)),
+				synRule(synTok(TokenNameException), synNoNext, synSegLookbehind(), synSegAny(`(?m)(?:(A(?:(?:rithmetic|ssertion|ttribute)Error)|B(?:aseException|lockingIOError|rokenPipeError|ufferError|ytesWarning)|C(?:(?:hildProcess|onnection(?:(?:Aborted|Re(?:fused|set))?))Error)|DeprecationWarning|E(?:OFError|n(?:codingWarning|vironmentError)|xception)|F(?:ile(?:(?:Exists|NotFound)Error)|loatingPointError|utureWarning)|GeneratorExit|I(?:OError|mport(?:Error|Warning)|(?:n(?:de(?:ntation|x)|terrupted)|sADirectory)Error)|Key(?:Error|boardInterrupt)|LookupError|M(?:(?:emory|oduleNotFound)Error)|N(?:(?:ame|ot(?:ADirectory|Implemented))Error)|O(?:(?:S|verflow)Error)|P(?:e(?:ndingDeprecationWarning|rmissionError)|rocessLookupError)|R(?:e(?:cursionError|ferenceError|sourceWarning)|untime(?:Error|Warning))|S(?:top(?:(?:(?:Async)?)Iteration)|y(?:ntax(?:Error|Warning)|stemE(?:rror|xit)))|T(?:(?:ab|imeout|ype)Error)|U(?:n(?:boundLocalError|icode(?:DecodeError|E(?:(?:(?:ncodeE)?)rror)|TranslateError|Warning))|serWarning)|V(?:(?:MS|alue)Error)|W(?:arning|indowsError)|ZeroDivisionError)\b)`, 1)),
 				synRule(synTok(TokenNameFunctionMagic), synNoNext, synSegAny(`(?m)(?:(__(?:(?:a(?:bs|dd|e(?:nter|xit)|iter|n(?:d|ext)|wait)|b(?:ool|ytes)|c(?:all|o(?:mplex|ntains))|d(?:el(?:(?:attr|ete|item)?)|i(?:r|vmod))|e(?:nter|q|xit)|f(?:lo(?:at|ordiv)|ormat)|g(?:et(?:(?:attr(?:(?:ibute)?)|item)?)|[et])|hash|i(?:a(?:(?:[dn])d)|floordiv|lshift|m(?:atmul|od|ul)|n(?:dex|it|stancecheck|(?:(?:ver)?)t)|or|pow|rshift|sub|t(?:er|ruediv)|xor)|l(?:en(?:(?:gth_hint)?)|shift|[et])|m(?:atmul|issing|od|ul)|ne(?:(?:xt|[gw])?)|or|p(?:o(?:[sw])|repare)|r(?:a(?:(?:[dn])d)|divmod|e(?:pr|versed)|floordiv|lshift|m(?:atmul|od|ul)|o(?:r|und)|pow|rshift|s(?:hift|ub)|truediv|xor)|s(?:et(?:(?:attr|item)?)|tr|ub(?:(?:classcheck)?))|truediv|xor)__))\b)`, 1)),
 				synRule(synTok(TokenNameVariableMagic), synNoNext, synSegAny(`(?m)(?:(__(?:(?:annotations|bases|c(?:l(?:ass|osure)|ode)|d(?:efaults|ict|oc)|f(?:ile|unc)|globals|kwdefaults|m(?:odule|ro)|name|objclass|qualname|s(?:elf|lots)|weakref)__))\b)`, 1)),
 				synRule(synTok(TokenNameDecorator), synNoNext, synSegAny(`(?m)(?:@[A-Z_a-zªµºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮͰ-ʹͶ-ͷͻ-ͽͿΆΈ-ΊΌΎ-ΡΣ-ϵϷ-ҁҊ-ԯԱ-Ֆՙՠ-ֈא-תׯ-ײؠ-يٮ-ٯٱ-ۓەۥ-ۦۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪߴ-ߵߺࠀ-ࠕࠚࠤࠨࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॱ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะาเ-ๆກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາຽເ-ໄໆໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៗៜᠠ-ᡸᢀ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᪧᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱽᲀ-ᲈᲐ-ᲺᲽ-Ჿᳩ-ᳬᳮ-ᳱᳵ-ᳶᴀ-ᶿḀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼⁱⁿₐ-ₜℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-Ⱞⰰ-ⱞⱠ-ⳤⳫ-ⳮⳲ-ⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ々-〇〡-〩〱-〵〸-〼ぁ-ゖゝ-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘟꘪ-ꘫꙀ-ꙮꙿ-ꚝꚠ-ꛯꜗ-ꜟꜢ-ꞈꞋ-ꞹꟷ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧏꧠ-ꧤꧦ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫝꫠ-ꫪꫲ-ꫴꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭥꭰ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﱝﱤ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷹﹱﹳﹷﹹﹻﹽﹿ-ﻼＡ-Ｚａ-ｚｦ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐅀-𐅴𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍊𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐏑-𐏕𐐀-𐒝𐒰-𐓓𐓘-𐓻𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐲀-𐲲𐳀-𐳲𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑢠-𑣟𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒐀-𒑮𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭀-𖭃𖭣-𖭷𖭽-𖮏𖹀-𖹿𖼀-𖽄𖽐𖾓-𖾟𖿠-𖿡𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𝐀-𝑔𝑖-𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒹𝒻𝒽-𝓃𝓅-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔞-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕒-𝚥𝚨-𝛀𝛂-𝛚𝛜-𝛺𝛼-𝜔𝜖-𝜴𝜶-𝝎𝝐-𝝮𝝰-𝞈𝞊-𝞨𝞪-𝟂𝟄-𝟋𞠀-𞣄𞤀-𞥃𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀][0-9A-Z_a-zªµ·ºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮ̀-ʹͶ-ͷͻ-ͽͿΆ-ΊΌΎ-ΡΣ-ϵϷ-ҁ҃-҇Ҋ-ԯԱ-Ֆՙՠ-ֈ֑-ֽֿׁ-ׂׄ-ׇׅא-תׯ-ײؐ-ؚؠ-٩ٮ-ۓە-ۜ۟-۪ۨ-ۼۿܐ-݊ݍ-ޱ߀-ߵߺ߽ࠀ-࠭ࡀ-࡛ࡠ-ࡪࢠ-ࢴࢶ-ࢽ࣓-ࣣ࣡-ॣ०-९ॱ-ঃঅ-ঌএ-ঐও-নপ-রলশ-হ়-ৄে-ৈো-ৎৗড়-ঢ়য়-ৣ০-ৱৼ৾ਁ-ਃਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹ਼ਾ-ੂੇ-ੈੋ-੍ੑਖ਼-ੜਫ਼੦-ੵઁ-ઃઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હ઼-ૅે-ૉો-્ૐૠ-ૣ૦-૯ૹ-૿ଁ-ଃଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହ଼-ୄେ-ୈୋ-୍ୖ-ୗଡ଼-ଢ଼ୟ-ୣ୦-୯ୱஂ-ஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹா-ூெ-ைொ-்ௐௗ௦-௯ఀ-ఌఎ-ఐఒ-నప-హఽ-ౄె-ైొ-్ౕ-ౖౘ-ౚౠ-ౣ౦-౯ಀ-ಃಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹ಼-ೄೆ-ೈೊ-್ೕ-ೖೞೠ-ೣ೦-೯ೱ-ೲഀ-ഃഅ-ഌഎ-ഐഒ-ൄെ-ൈൊ-ൎൔ-ൗൟ-ൣ൦-൯ൺ-ൿං-ඃඅ-ඖක-නඳ-රලව-ෆ්ා-ුූෘ-ෟ෦-෯ෲ-ෳก-ฺเ-๎๐-๙ກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ູົ-ຽເ-ໄໆ່-ໍ໐-໙ໜ-ໟༀ༘-༙༠-༩༹༵༷༾-ཇཉ-ཬཱ-྄྆-ྗྙ-ྼ࿆က-၉ၐ-ႝႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚ፝-፟፩-፱ᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜌᜎ-᜔ᜠ-᜴ᝀ-ᝓᝠ-ᝬᝮ-ᝰᝲ-ᝳក-៓ៗៜ-៝០-៩᠋-᠍᠐-᠙ᠠ-ᡸᢀ-ᢪᢰ-ᣵᤀ-ᤞᤠ-ᤫᤰ-᤻᥆-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉ᧐-᧚ᨀ-ᨛᨠ-ᩞ᩠-᩿᩼-᪉᪐-᪙ᪧ᪰-᪽ᬀ-ᭋ᭐-᭙᭫-᭳ᮀ-᯳ᰀ-᰷᱀-᱉ᱍ-ᱽᲀ-ᲈᲐ-ᲺᲽ-Ჿ᳐-᳔᳒-᳹ᴀ-᷹᷻-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼ‿-⁀⁔ⁱⁿₐ-ₜ⃐-⃥⃜⃡-⃰ℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-Ⱞⰰ-ⱞⱠ-ⳤⳫ-ⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯ⵿-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞⷠ-ⷿ々-〇〡-〯〱-〵〸-〼ぁ-ゖ゙-゚ゝ-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘫꙀ-꙯ꙴ-꙽ꙿ-꛱ꜗ-ꜟꜢ-ꞈꞋ-ꞹꟷ-ꠧꡀ-ꡳꢀ-ꣅ꣐-꣙꣠-ꣷꣻꣽ-꤭ꤰ-꥓ꥠ-ꥼꦀ-꧀ꧏ-꧙ꧠ-ꧾꨀ-ꨶꩀ-ꩍ꩐-꩙ꩠ-ꩶꩺ-ꫂꫛ-ꫝꫠ-ꫯꫲ-꫶ꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭥꭰ-ꯪ꯬-꯭꯰-꯹가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﱝﱤ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷹ︀-️︠-︯︳-︴﹍-﹏ﹱﹳﹷﹹﹻﹽﹿ-ﻼ０-９Ａ-Ｚ＿ａ-ｚｦ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐅀-𐅴𐇽𐊀-𐊜𐊠-𐋐𐋠𐌀-𐌟𐌭-𐍊𐍐-𐍺𐎀-𐎝𐎠-𐏃𐏈-𐏏𐏑-𐏕𐐀-𐒝𐒠-𐒩𐒰-𐓓𐓘-𐓻𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀-𐨃𐨅-𐨆𐨌-𐨓𐨕-𐨗𐨙-𐨵𐨸-𐨿𐨺𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫦𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐲀-𐲲𐳀-𐳲𐴀-𐴧𐴰-𐴹𐼀-𐼜𐼧𐼰-𐽐𑀀-𑁆𑁦-𑁯𑁿-𑂺𑃐-𑃨𑃰-𑃹𑄀-𑄴𑄶-𑄿𑅄-𑅆𑅐-𑅳𑅶𑆀-𑇄𑇉-𑇌𑇐-𑇚𑇜𑈀-𑈑𑈓-𑈷𑈾𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋪𑋰-𑋹𑌀-𑌃𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌻-𑍄𑍇-𑍈𑍋-𑍍𑍐𑍗𑍝-𑍣𑍦-𑍬𑍰-𑍴𑐀-𑑊𑑐-𑑙𑑞𑒀-𑓅𑓇𑓐-𑓙𑖀-𑖵𑖸-𑗀𑗘-𑗝𑘀-𑙀𑙄𑙐-𑙙𑚀-𑚷𑛀-𑛉𑜀-𑜚𑜝-𑜫𑜰-𑜹𑠀-𑠺𑢠-𑣩𑣿𑨀-𑨾𑩇𑩐-𑪃𑪆-𑪙𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰶𑰸-𑱀𑱐-𑱙𑱲-𑲏𑲒-𑲧𑲩-𑲶𑴀-𑴆𑴈-𑴉𑴋-𑴶𑴺𑴼-𑴽𑴿-𑵇𑵐-𑵙𑵠-𑵥𑵧-𑵨𑵪-𑶎𑶐-𑶑𑶓-𑶘𑶠-𑶩𑻠-𑻶𒀀-𒎙𒐀-𒑮𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖩠-𖩩𖫐-𖫭𖫰-𖫴𖬀-𖬶𖭀-𖭃𖭐-𖭙𖭣-𖭷𖭽-𖮏𖹀-𖹿𖼀-𖽄𖽐-𖽾𖾏-𖾟𖿠-𖿡𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𛲝-𛲞𝅥-𝅩𝅭-𝅲𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝐀-𝑔𝑖-𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒹𝒻𝒽-𝓃𝓅-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔞-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕒-𝚥𝚨-𝛀𝛂-𝛚𝛜-𝛺𝛼-𝜔𝜖-𝜴𝜶-𝝎𝝐-𝝮𝝰-𝞈𝞊-𝞨𝞪-𝟂𝟄-𝟋𝟎-𝟿𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞀪𞠀-𞣄𞣐-𞣖𞤀-𞥊𞥐-𞥙𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀󠄀-󠇯]*)`, 0)),
@@ -4009,7 +4441,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 		Aliases:   []string{`go`, `golang`},
 		Filenames: []string{`*.go`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?m)(?:\n)`, 0)),
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?m)(?:\s+)`, 0)),
 				synRule(synBy(synTok(TokenText), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?m)(?:(\\)(\n))`, 2)),
@@ -4040,10 +4472,10 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 			},
 		},
 	},
-	`javascript`: {
+	synAliasJavaScript: {
 		Name:      `JavaScript`,
-		Aliases:   []string{`javascript`, `js`},
-		Filenames: []string{`*.js`, `*.jsm`, `*.mjs`, `*.cjs`},
+		Aliases:   []string{synAliasJavaScript, `js`},
+		Filenames: []string{synGlobJS, `*.jsm`, `*.mjs`, `*.cjs`},
 		States: map[string][]synRuleSpec{
 			`commentsandwhitespace`: {
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?ms)(?:\s+)`, 0)),
@@ -4063,7 +4495,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 			`badregex`: {
 				synRule(synTok(TokenWhitespace), synPop(1), synSegAny(`(?ms)(?:\n)`, 0)),
 			},
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenCommentHashbang), synNoNext, synSegAnchored(`(?ms)(?:#! ?/.*?$)`, `(?ms)(?:[^\x00-\x{10FFFF}]#! ?/.*?$)`, `(?ms)(?:[^\x00-\x{10FFFF}]#! ?/.*?$)`, 0)),
 				synRule(synTok(TokenText), synPushList(`slashstartsregex`), synSegAnchored(`(?ms)(?:)`, `(?ms)(?:)`, `(?ms)(?:[^\x00-\x{10FFFF}])`, 0), synSegLookahead(true, `(?ms)(?:\s|/|<!--)`)),
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?ms)(?:\s+)`, 0)),
@@ -4096,7 +4528,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenNameException), synNoNext, synSegAny(`(?ms)(?:((?:Eval|Internal|Range|Reference|Syntax|Type|URI)?Error)\b)`, 1)),
 				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace)), synPushList(`slashstartsregex`), synSegAny(`(?ms)(?:(super)(\s*)(\([\w,?.$\s]+\s*\)))`, 3)),
 				synRule(synTok(TokenNameOther), synPushList(`slashstartsregex`), synSegAny(`(?ms)(?:([a-zA-Z_?.$][\w?.$]*))`, 1), synSegLookahead(true, `(?ms)(?:\(\) \{)`)),
-				synRule(synTok(TokenNameOther), synNoNext, synSegAny(`(?ms)(?:(?:[$_A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮]|\\u[a-fA-F0-9]{4})(?:(?:[$A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮̀-ͯ҃-֑҇-ֽֿׁ-ׂׄ-ׇׅؐ-ًؚ-ٰٟۖ-ۜ۟-ۤۧ-۪ۨ-ܑۭܰ-݊ަ-ް߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛࣓-ࣣ࣡-ंऺ़ु-ै्॑-ॗॢ-ॣঁ়ু-ৄ্ৢ-ৣ৾ਁ-ਂ਼ੁ-ੂੇ-ੈੋ-੍ੑੰ-ੱੵઁ-ં઼ુ-ૅે-ૈ્ૢ-ૣૺ-૿ଁ଼ିୁ-ୄ୍ୖୢ-ୣஂீ்ఀఄా-ీె-ైొ-్ౕ-ౖౢ-ౣಁ಼ಿೆೌ-್ೢ-ೣഀ-ഁ഻-഼ു-ൄ്ൢ-ൣ්ි-ුූัิ-ฺ็-๎ັິ-ູົ-ຼ່-ໍ༘-ཱ༹༙༵༷-ཾྀ-྄྆-྇ྍ-ྗྙ-ྼ࿆ိ-ူဲ-့္-်ွ-ှၘ-ၙၞ-ၠၱ-ၴႂႅ-ႆႍႝ፝-፟ᜒ-᜔ᜲ-᜴ᝒ-ᝓᝲ-ᝳ឴-឵ិ-ួំ៉-៓៝᠋-᠍ᢅ-ᢆᢩᤠ-ᤢᤧ-ᤨᤲ᤹-᤻ᨗ-ᨘᨛᩖᩘ-ᩞ᩠ᩢᩥ-ᩬᩳ-᩿᩼᪰-᪽ᬀ-ᬃ᬴ᬶ-ᬺᬼᭂ᭫-᭳ᮀ-ᮁᮢ-ᮥᮨ-ᮩ᮫-ᮭ᯦ᯨ-ᯩᯭᯯ-ᯱᰬ-ᰳᰶ-᰷᳐-᳔᳒-᳢᳠-᳨᳭᳴᳸-᳹᷀-᷹᷻-᷿⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙〭-゚꙯ꙴ-꙽ꚞ-ꚟ꛰-꛱ꠂ꠆ꠋꠥ-ꠦ꣄-ꣅ꣠-꣱ꣿꤦ-꤭ꥇ-ꥑꦀ-ꦂ꦳ꦶ-ꦹꦼꧥꨩ-ꨮꨱ-ꨲꨵ-ꨶꩃꩌꩼꪰꪲ-ꪴꪷ-ꪸꪾ-꪿꫁ꫬ-ꫭ꫶ꯥꯨ꯭ﬞ︀-️︠-𐇽𐋠︯𐍶-𐍺𐨁-𐨃𐨅-𐨆𐨌-𐨏𐨸-𐨿𐨺𐫥-𐫦𐴤-𐽆𐴧-𐽐𑀁𑀸-𑁆𑁿-𑂁𑂳-𑂶𑂹-𑂺𑄀-𑄂𑄧-𑄫𑄭-𑅳𑄴𑆀-𑆁𑆶-𑆾𑇉-𑇌𑈯-𑈱𑈴𑈶-𑈷𑈾𑋟𑋣-𑋪𑌀-𑌁𑌻-𑌼𑍀𑍦-𑍬𑍰-𑍴𑐸-𑐿𑑂-𑑄𑑆𑑞𑒳-𑒸𑒺𑒿-𑓀𑓂-𑓃𑖲-𑖵𑖼-𑖽𑖿-𑗀𑗜-𑗝𑘳-𑘺𑘽𑘿-𑙀𑚫𑚭𑚰-𑚵𑚷𑜝-𑜟𑜢-𑜥𑜧-𑜫𑠯-𑠷𑠹-𑠺𑨁-𑨊𑨳-𑨸𑨻-𑨾𑩇𑩑-𑩖𑩙-𑩛𑪊-𑪖𑪘-𑪙𑰰-𑰶𑰸-𑰽𑰿𑲒-𑲧𑲪-𑲰𑲲-𑲳𑲵-𑲶𑴱-𑴶𑴺𑴼-𑴽𑴿-𑵅𑵇𑶐-𑶑𑶕𑶗𑻳-𑻴𖫰-𖫴𖬰-𖬶𖾏-𖾒𛲝-𛲞𝅧-𝅩𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞣐𞀪-𞣖𞥄-𞥊󠄀-󠇯ःऻा-ीॉ-ौॎ-ॏং-ঃা-ীে-ৈো-ৌৗਃਾ-ੀઃા-ીૉો-ૌଂ-ଃାୀେ-ୈୋ-ୌୗா-ிு-ூெ-ைொ-ௌௗఁ-ఃు-ౄಂ-ಃಾೀ-ೄೇ-ೈೊ-ೋೕ-ೖം-ഃാ-ീെ-ൈൊ-ൌൗං-ඃා-ෑෘ-ෟෲ-ෳ༾-༿ཿါ-ာေးျ-ြၖ-ၗၢ-ၤၧ-ၭႃ-ႄႇ-ႌႏႚ-ႜាើ-ៅះ-ៈᤣ-ᤦᤩ-ᤫᤰ-ᤱᤳ-ᤸᨙ-ᨚᩕᩗᩡᩣ-ᩤᩭ-ᩲᬄᬵᬻᬽ-ᭁᭃ-᭄ᮂᮡᮦ-ᮧ᮪ᯧᯪ-ᯬᯮ᯲-᯳ᰤ-ᰫᰴ-ᰵ᳡ᳲ-ᳳ᳷〮-〯ꠣ-ꠤꠧꢀ-ꢁꢴ-ꣃꥒ-꥓ꦃꦴ-ꦵꦺ-ꦻꦽ-꧀ꨯ-ꨰꨳ-ꨴꩍꩻꩽꫫꫮ-ꫯꫵꯣ-ꯤꯦ-ꯧꯩ-ꯪ꯬𑀀𑀂𑂂𑂰-𑂲𑂷-𑂸𑄬𑅅-𑅆𑆂𑆳-𑆵𑆿-𑇀𑈬-𑈮𑈲-𑈳𑈵𑋠-𑋢𑌂-𑌃𑌾-𑌿𑍁-𑍄𑍇-𑍈𑍋-𑍍𑍗𑍢-𑍣𑐵-𑐷𑑀-𑑁𑑅𑒰-𑒲𑒹𑒻-𑒾𑓁𑖯-𑖱𑖸-𑖻𑖾𑘰-𑘲𑘻-𑘼𑘾𑚬𑚮-𑚯𑚶𑜠-𑜡𑜦𑠬-𑠮𑠸𑨹𑩗-𑩘𑪗𑰯𑰾𑲩𑲱𑲴𑶊-𑶎𑶓-𑶔𑶖𑻵-𑻶𖽑-𖽾𝅥-𝅦𝅭-𝅲0-9٠-٩۰-۹߀-߉०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯෦-෯๐-๙໐-໙༠-༩၀-၉႐-႙០-៩᠐-᠙᥆-᥏᧐-᧙᪀-᪉᪐-᪙᭐-᭙᮰-᮹᱀-᱉᱐-᱙꘠-꘩꣐-꣙꤀-꤉꧐-꧙꧰-꧹꩐-꩙꯰-꯹０-９𐒠-𐒩𐴰-𐴹𑁦-𑁯𑃰-𑃹𑄶-𑄿𑇐-𑇙𑋰-𑋹𑑐-𑑙𑓐-𑓙𑙐-𑙙𑛀-𑛉𑜰-𑜹𑣠-𑣩𑱐-𑱙𑵐-𑵙𑶠-𑶩𖩠-𖩩𖭐-𖭙𝟎-𝟿𞥐-𞥙_‿-⁀⁔︳-︴﹍-﹏＿‌‍]|\\u[a-fA-F0-9]{4}))*)`, 0)),
+				synRule(synTok(TokenNameOther), synNoNext, synSegAny(`(?ms)(?:(?:[$_A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮]|\\u[a-fA-F0-9]{4})(?:(?:[$A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮̀-ͯ҃-֑҇-ֽֿׁ-ׂׄ-ׇׅؐ-ًؚ-ٰٟۖ-ۜ۟-ۤۧ-۪ۨ-ܑۭܰ-݊ަ-ް߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛࣓-ࣣ࣡-ंऺ़ु-ै्॑-ॗॢ-ॣঁ়ু-ৄ্ৢ-ৣ৾ਁ-ਂ਼ੁ-ੂੇ-ੈੋ-੍ੑੰ-ੱੵઁ-ં઼ુ-ૅે-ૈ્ૢ-ૣૺ-૿ଁ଼ିୁ-ୄ୍ୖୢ-ୣஂீ்ఀఄా-ీె-ైొ-్ౕ-ౖౢ-ౣಁ಼ಿೆೌ-್ೢ-ೣഀ-ഁ഻-഼ു-ൄ്ൢ-ൣ්ි-ුූัิ-ฺ็-๎ັິ-ູົ-ຼ່-ໍ༘-ཱ༹༙༵༷-ཾྀ-྄྆-྇ྍ-ྗྙ-ྼ࿆ိ-ူဲ-့္-်ွ-ှၘ-ၙၞ-ၠၱ-ၴႂႅ-ႆႍႝ፝-፟ᜒ-᜔ᜲ-᜴ᝒ-ᝓᝲ-ᝳ឴-឵ិ-ួំ៉-៓៝᠋-᠍ᢅ-ᢆᢩᤠ-ᤢᤧ-ᤨᤲ᤹-᤻ᨗ-ᨘᨛᩖᩘ-ᩞ᩠ᩢᩥ-ᩬᩳ-᩿᩼᪰-᪽ᬀ-ᬃ᬴ᬶ-ᬺᬼᭂ᭫-᭳ᮀ-ᮁᮢ-ᮥᮨ-ᮩ᮫-ᮭ᯦ᯨ-ᯩᯭᯯ-ᯱᰬ-ᰳᰶ-᰷᳐-᳔᳒-᳢᳠-᳨᳭᳴᳸-᳹᷀-᷹᷻-᷿⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙〭-゚꙯ꙴ-꙽ꚞ-ꚟ꛰-꛱ꠂ꠆ꠋꠥ-ꠦ꣄-ꣅ꣠-꣱ꣿꤦ-꤭ꥇ-ꥑꦀ-ꦂ꦳ꦶ-ꦹꦼꧥꨩ-ꨮꨱ-ꨲꨵ-ꨶꩃꩌꩼꪰꪲ-ꪴꪷ-ꪸꪾ-꪿꫁ꫬ-ꫭ꫶ꯥꯨ꯭ﬞ︀-️︠-𐇽𐋠︯𐍶-𐍺𐨁-𐨃𐨅-𐨆𐨌-𐨏𐨸-𐨿𐨺𐫥-𐫦𐴤-𐽆𐴧-𐽐𑀁𑀸-𑁆𑁿-𑂁𑂳-𑂶𑂹-𑂺𑄀-𑄂𑄧-𑄫𑄭-𑅳𑄴𑆀-𑆁𑆶-𑆾𑇉-𑇌𑈯-𑈱𑈴𑈶-𑈷𑈾𑋟𑋣-𑋪𑌀-𑌁𑌻-𑌼𑍀𑍦-𑍬𑍰-𑍴𑐸-𑐿𑑂-𑑄𑑆𑑞𑒳-𑒸𑒺𑒿-𑓀𑓂-𑓃𑖲-𑖵𑖼-𑖽𑖿-𑗀𑗜-𑗝𑘳-𑘺𑘽𑘿-𑙀𑚫𑚭𑚰-𑚵𑚷𑜝-𑜟𑜢-𑜥𑜧-𑜫𑠯-𑠷𑠹-𑠺𑨁-𑨊𑨳-𑨸𑨻-𑨾𑩇𑩑-𑩖𑩙-𑩛𑪊-𑪖𑪘-𑪙𑰰-𑰶𑰸-𑰽𑰿𑲒-𑲧𑲪-𑲰𑲲-𑲳𑲵-𑲶𑴱-𑴶𑴺𑴼-𑴽𑴿-𑵅𑵇𑶐-𑶑𑶕𑶗𑻳-𑻴𖫰-𖫴𖬰-𖬶𖾏-𖾒𛲝-𛲞𝅧-𝅩𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞣐𞀪-𞣖𞥄-𞥊󠄀-󠇯ःऻा-ीॉ-ौॎ-ॏং-ঃা-ীে-ৈো-ৌৗਃਾ-ੀઃા-ીૉો-ૌଂ-ଃାୀେ-ୈୋ-ୌୗா-ிு-ூெ-ைொ-ௌௗఁ-ఃు-ౄಂ-ಃಾೀ-ೄೇ-ೈೊ-ೋೕ-ೖം-ഃാ-ീെ-ൈൊ-ൌൗං-ඃා-ෑෘ-ෟෲ-ෳ༾-༿ཿါ-ာေးျ-ြၖ-ၗၢ-ၤၧ-ၭႃ-ႄႇ-ႌႏႚ-ႜាើ-ៅះ-ៈᤣ-ᤦᤩ-ᤫᤰ-ᤱᤳ-ᤸᨙ-ᨚᩕᩗᩡᩣ-ᩤᩭ-ᩲᬄᬵᬻᬽ-ᭁᭃ-᭄ᮂᮡᮦ-ᮧ᮪ᯧᯪ-ᯬᯮ᯲-᯳ᰤ-ᰫᰴ-ᰵ᳡ᳲ-ᳳ᳷〮-〯ꠣ-ꠤꠧꢀ-ꢁꢴ-ꣃꥒ-꥓ꦃꦴ-ꦵꦺ-ꦻꦽ-꧀ꨯ-ꨰꨳ-ꨴꩍꩻꩽꫫꫮ-ꫯꫵꯣ-ꯤꯦ-ꯧꯩ-ꯪ꯬𑀀𑀂𑂂𑂰-𑂲𑂷-𑂸𑄬𑅅-𑅆𑆂𑆳-𑆵𑆿-𑇀𑈬-𑈮𑈲-𑈳𑈵𑋠-𑋢𑌂-𑌃𑌾-𑌿𑍁-𑍄𑍇-𑍈𑍋-𑍍𑍗𑍢-𑍣𑐵-𑐷𑑀-𑑁𑑅𑒰-𑒲𑒹𑒻-𑒾𑓁𑖯-𑖱𑖸-𑖻𑖾𑘰-𑘲𑘻-𑘼𑘾𑚬𑚮-𑚯𑚶𑜠-𑜡𑜦𑠬-𑠮𑠸𑨹𑩗-𑩘𑪗𑰯𑰾𑲩𑲱𑲴𑶊-𑶎𑶓-𑶔𑶖𑻵-𑻶𖽑-𖽾𝅥-𝅦𝅭-𝅲0-9٠-٩۰-۹߀-߉०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯෦-෯๐-๙໐-໙༠-༩၀-၉႐-႙០-៩᠐-᠙᥆-᥏᧐-᧙᪀-᪉᪐-᪙᭐-᭙᮰-᮹᱀-᱉᱐-᱙꘠-꘩꣐-꣙꤀-꤉꧐-꧙꧰-꧹꩐-꩙꯰-꯹０-９𐒠-𐒩𐴰-𐴹𑁦-𑁯𑃰-𑃹𑄶-𑄿𑇐-𑇙𑋰-𑋹𑑐-𑑙𑓐-𑓙𑙐-𑙙𑛀-𑛉𑜰-𑜹𑣠-𑣩𑱐-𑱙𑵐-𑵙𑶠-𑶩𖩠-𖩩𖭐-𖭙𝟎-𝟿𞥐-𞥙_‿-⁀⁔︳-︴﹍-﹏＿\x{200c}\x{200d}]|\\u[a-fA-F0-9]{4}))*)`, 0)),
 				synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?ms)(?:"(\\\\|\\[^\\]|[^"\\])*")`, 1)),
 				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:'(\\\\|\\[^\\]|[^'\\])*')`, 1)),
 				synRule(synTok(TokenStringBacktick), synPushList(`interp`), synSegAny("(?ms)(?:`)", 0)),
@@ -4143,7 +4575,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenNameException), synNoNext, synSegAny(`(?ms)(?:((?:Eval|Internal|Range|Reference|Syntax|Type|URI)?Error)\b)`, 1)),
 				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace)), synPushList(`slashstartsregex`), synSegAny(`(?ms)(?:(super)(\s*)(\([\w,?.$\s]+\s*\)))`, 3)),
 				synRule(synTok(TokenNameOther), synPushList(`slashstartsregex`), synSegAny(`(?ms)(?:([a-zA-Z_?.$][\w?.$]*))`, 1), synSegLookahead(true, `(?ms)(?:\(\) \{)`)),
-				synRule(synTok(TokenNameOther), synNoNext, synSegAny(`(?ms)(?:(?:[$_A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮]|\\u[a-fA-F0-9]{4})(?:(?:[$A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮̀-ͯ҃-֑҇-ֽֿׁ-ׂׄ-ׇׅؐ-ًؚ-ٰٟۖ-ۜ۟-ۤۧ-۪ۨ-ܑۭܰ-݊ަ-ް߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛࣓-ࣣ࣡-ंऺ़ु-ै्॑-ॗॢ-ॣঁ়ু-ৄ্ৢ-ৣ৾ਁ-ਂ਼ੁ-ੂੇ-ੈੋ-੍ੑੰ-ੱੵઁ-ં઼ુ-ૅે-ૈ્ૢ-ૣૺ-૿ଁ଼ିୁ-ୄ୍ୖୢ-ୣஂீ்ఀఄా-ీె-ైొ-్ౕ-ౖౢ-ౣಁ಼ಿೆೌ-್ೢ-ೣഀ-ഁ഻-഼ു-ൄ്ൢ-ൣ්ි-ුූัิ-ฺ็-๎ັິ-ູົ-ຼ່-ໍ༘-ཱ༹༙༵༷-ཾྀ-྄྆-྇ྍ-ྗྙ-ྼ࿆ိ-ူဲ-့္-်ွ-ှၘ-ၙၞ-ၠၱ-ၴႂႅ-ႆႍႝ፝-፟ᜒ-᜔ᜲ-᜴ᝒ-ᝓᝲ-ᝳ឴-឵ិ-ួំ៉-៓៝᠋-᠍ᢅ-ᢆᢩᤠ-ᤢᤧ-ᤨᤲ᤹-᤻ᨗ-ᨘᨛᩖᩘ-ᩞ᩠ᩢᩥ-ᩬᩳ-᩿᩼᪰-᪽ᬀ-ᬃ᬴ᬶ-ᬺᬼᭂ᭫-᭳ᮀ-ᮁᮢ-ᮥᮨ-ᮩ᮫-ᮭ᯦ᯨ-ᯩᯭᯯ-ᯱᰬ-ᰳᰶ-᰷᳐-᳔᳒-᳢᳠-᳨᳭᳴᳸-᳹᷀-᷹᷻-᷿⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙〭-゚꙯ꙴ-꙽ꚞ-ꚟ꛰-꛱ꠂ꠆ꠋꠥ-ꠦ꣄-ꣅ꣠-꣱ꣿꤦ-꤭ꥇ-ꥑꦀ-ꦂ꦳ꦶ-ꦹꦼꧥꨩ-ꨮꨱ-ꨲꨵ-ꨶꩃꩌꩼꪰꪲ-ꪴꪷ-ꪸꪾ-꪿꫁ꫬ-ꫭ꫶ꯥꯨ꯭ﬞ︀-️︠-𐇽𐋠︯𐍶-𐍺𐨁-𐨃𐨅-𐨆𐨌-𐨏𐨸-𐨿𐨺𐫥-𐫦𐴤-𐽆𐴧-𐽐𑀁𑀸-𑁆𑁿-𑂁𑂳-𑂶𑂹-𑂺𑄀-𑄂𑄧-𑄫𑄭-𑅳𑄴𑆀-𑆁𑆶-𑆾𑇉-𑇌𑈯-𑈱𑈴𑈶-𑈷𑈾𑋟𑋣-𑋪𑌀-𑌁𑌻-𑌼𑍀𑍦-𑍬𑍰-𑍴𑐸-𑐿𑑂-𑑄𑑆𑑞𑒳-𑒸𑒺𑒿-𑓀𑓂-𑓃𑖲-𑖵𑖼-𑖽𑖿-𑗀𑗜-𑗝𑘳-𑘺𑘽𑘿-𑙀𑚫𑚭𑚰-𑚵𑚷𑜝-𑜟𑜢-𑜥𑜧-𑜫𑠯-𑠷𑠹-𑠺𑨁-𑨊𑨳-𑨸𑨻-𑨾𑩇𑩑-𑩖𑩙-𑩛𑪊-𑪖𑪘-𑪙𑰰-𑰶𑰸-𑰽𑰿𑲒-𑲧𑲪-𑲰𑲲-𑲳𑲵-𑲶𑴱-𑴶𑴺𑴼-𑴽𑴿-𑵅𑵇𑶐-𑶑𑶕𑶗𑻳-𑻴𖫰-𖫴𖬰-𖬶𖾏-𖾒𛲝-𛲞𝅧-𝅩𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞣐𞀪-𞣖𞥄-𞥊󠄀-󠇯ःऻा-ीॉ-ौॎ-ॏং-ঃা-ীে-ৈো-ৌৗਃਾ-ੀઃા-ીૉો-ૌଂ-ଃାୀେ-ୈୋ-ୌୗா-ிு-ூெ-ைொ-ௌௗఁ-ఃు-ౄಂ-ಃಾೀ-ೄೇ-ೈೊ-ೋೕ-ೖം-ഃാ-ീെ-ൈൊ-ൌൗං-ඃා-ෑෘ-ෟෲ-ෳ༾-༿ཿါ-ာေးျ-ြၖ-ၗၢ-ၤၧ-ၭႃ-ႄႇ-ႌႏႚ-ႜាើ-ៅះ-ៈᤣ-ᤦᤩ-ᤫᤰ-ᤱᤳ-ᤸᨙ-ᨚᩕᩗᩡᩣ-ᩤᩭ-ᩲᬄᬵᬻᬽ-ᭁᭃ-᭄ᮂᮡᮦ-ᮧ᮪ᯧᯪ-ᯬᯮ᯲-᯳ᰤ-ᰫᰴ-ᰵ᳡ᳲ-ᳳ᳷〮-〯ꠣ-ꠤꠧꢀ-ꢁꢴ-ꣃꥒ-꥓ꦃꦴ-ꦵꦺ-ꦻꦽ-꧀ꨯ-ꨰꨳ-ꨴꩍꩻꩽꫫꫮ-ꫯꫵꯣ-ꯤꯦ-ꯧꯩ-ꯪ꯬𑀀𑀂𑂂𑂰-𑂲𑂷-𑂸𑄬𑅅-𑅆𑆂𑆳-𑆵𑆿-𑇀𑈬-𑈮𑈲-𑈳𑈵𑋠-𑋢𑌂-𑌃𑌾-𑌿𑍁-𑍄𑍇-𑍈𑍋-𑍍𑍗𑍢-𑍣𑐵-𑐷𑑀-𑑁𑑅𑒰-𑒲𑒹𑒻-𑒾𑓁𑖯-𑖱𑖸-𑖻𑖾𑘰-𑘲𑘻-𑘼𑘾𑚬𑚮-𑚯𑚶𑜠-𑜡𑜦𑠬-𑠮𑠸𑨹𑩗-𑩘𑪗𑰯𑰾𑲩𑲱𑲴𑶊-𑶎𑶓-𑶔𑶖𑻵-𑻶𖽑-𖽾𝅥-𝅦𝅭-𝅲0-9٠-٩۰-۹߀-߉०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯෦-෯๐-๙໐-໙༠-༩၀-၉႐-႙០-៩᠐-᠙᥆-᥏᧐-᧙᪀-᪉᪐-᪙᭐-᭙᮰-᮹᱀-᱉᱐-᱙꘠-꘩꣐-꣙꤀-꤉꧐-꧙꧰-꧹꩐-꩙꯰-꯹０-９𐒠-𐒩𐴰-𐴹𑁦-𑁯𑃰-𑃹𑄶-𑄿𑇐-𑇙𑋰-𑋹𑑐-𑑙𑓐-𑓙𑙐-𑙙𑛀-𑛉𑜰-𑜹𑣠-𑣩𑱐-𑱙𑵐-𑵙𑶠-𑶩𖩠-𖩩𖭐-𖭙𝟎-𝟿𞥐-𞥙_‿-⁀⁔︳-︴﹍-﹏＿‌‍]|\\u[a-fA-F0-9]{4}))*)`, 0)),
+				synRule(synTok(TokenNameOther), synNoNext, synSegAny(`(?ms)(?:(?:[$_A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮]|\\u[a-fA-F0-9]{4})(?:(?:[$A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮̀-ͯ҃-֑҇-ֽֿׁ-ׂׄ-ׇׅؐ-ًؚ-ٰٟۖ-ۜ۟-ۤۧ-۪ۨ-ܑۭܰ-݊ަ-ް߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛࣓-ࣣ࣡-ंऺ़ु-ै्॑-ॗॢ-ॣঁ়ু-ৄ্ৢ-ৣ৾ਁ-ਂ਼ੁ-ੂੇ-ੈੋ-੍ੑੰ-ੱੵઁ-ં઼ુ-ૅે-ૈ્ૢ-ૣૺ-૿ଁ଼ିୁ-ୄ୍ୖୢ-ୣஂீ்ఀఄా-ీె-ైొ-్ౕ-ౖౢ-ౣಁ಼ಿೆೌ-್ೢ-ೣഀ-ഁ഻-഼ു-ൄ്ൢ-ൣ්ි-ුූัิ-ฺ็-๎ັິ-ູົ-ຼ່-ໍ༘-ཱ༹༙༵༷-ཾྀ-྄྆-྇ྍ-ྗྙ-ྼ࿆ိ-ူဲ-့္-်ွ-ှၘ-ၙၞ-ၠၱ-ၴႂႅ-ႆႍႝ፝-፟ᜒ-᜔ᜲ-᜴ᝒ-ᝓᝲ-ᝳ឴-឵ិ-ួំ៉-៓៝᠋-᠍ᢅ-ᢆᢩᤠ-ᤢᤧ-ᤨᤲ᤹-᤻ᨗ-ᨘᨛᩖᩘ-ᩞ᩠ᩢᩥ-ᩬᩳ-᩿᩼᪰-᪽ᬀ-ᬃ᬴ᬶ-ᬺᬼᭂ᭫-᭳ᮀ-ᮁᮢ-ᮥᮨ-ᮩ᮫-ᮭ᯦ᯨ-ᯩᯭᯯ-ᯱᰬ-ᰳᰶ-᰷᳐-᳔᳒-᳢᳠-᳨᳭᳴᳸-᳹᷀-᷹᷻-᷿⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙〭-゚꙯ꙴ-꙽ꚞ-ꚟ꛰-꛱ꠂ꠆ꠋꠥ-ꠦ꣄-ꣅ꣠-꣱ꣿꤦ-꤭ꥇ-ꥑꦀ-ꦂ꦳ꦶ-ꦹꦼꧥꨩ-ꨮꨱ-ꨲꨵ-ꨶꩃꩌꩼꪰꪲ-ꪴꪷ-ꪸꪾ-꪿꫁ꫬ-ꫭ꫶ꯥꯨ꯭ﬞ︀-️︠-𐇽𐋠︯𐍶-𐍺𐨁-𐨃𐨅-𐨆𐨌-𐨏𐨸-𐨿𐨺𐫥-𐫦𐴤-𐽆𐴧-𐽐𑀁𑀸-𑁆𑁿-𑂁𑂳-𑂶𑂹-𑂺𑄀-𑄂𑄧-𑄫𑄭-𑅳𑄴𑆀-𑆁𑆶-𑆾𑇉-𑇌𑈯-𑈱𑈴𑈶-𑈷𑈾𑋟𑋣-𑋪𑌀-𑌁𑌻-𑌼𑍀𑍦-𑍬𑍰-𑍴𑐸-𑐿𑑂-𑑄𑑆𑑞𑒳-𑒸𑒺𑒿-𑓀𑓂-𑓃𑖲-𑖵𑖼-𑖽𑖿-𑗀𑗜-𑗝𑘳-𑘺𑘽𑘿-𑙀𑚫𑚭𑚰-𑚵𑚷𑜝-𑜟𑜢-𑜥𑜧-𑜫𑠯-𑠷𑠹-𑠺𑨁-𑨊𑨳-𑨸𑨻-𑨾𑩇𑩑-𑩖𑩙-𑩛𑪊-𑪖𑪘-𑪙𑰰-𑰶𑰸-𑰽𑰿𑲒-𑲧𑲪-𑲰𑲲-𑲳𑲵-𑲶𑴱-𑴶𑴺𑴼-𑴽𑴿-𑵅𑵇𑶐-𑶑𑶕𑶗𑻳-𑻴𖫰-𖫴𖬰-𖬶𖾏-𖾒𛲝-𛲞𝅧-𝅩𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞣐𞀪-𞣖𞥄-𞥊󠄀-󠇯ःऻा-ीॉ-ौॎ-ॏং-ঃা-ীে-ৈো-ৌৗਃਾ-ੀઃા-ીૉો-ૌଂ-ଃାୀେ-ୈୋ-ୌୗா-ிு-ூெ-ைொ-ௌௗఁ-ఃు-ౄಂ-ಃಾೀ-ೄೇ-ೈೊ-ೋೕ-ೖം-ഃാ-ീെ-ൈൊ-ൌൗං-ඃා-ෑෘ-ෟෲ-ෳ༾-༿ཿါ-ာေးျ-ြၖ-ၗၢ-ၤၧ-ၭႃ-ႄႇ-ႌႏႚ-ႜាើ-ៅះ-ៈᤣ-ᤦᤩ-ᤫᤰ-ᤱᤳ-ᤸᨙ-ᨚᩕᩗᩡᩣ-ᩤᩭ-ᩲᬄᬵᬻᬽ-ᭁᭃ-᭄ᮂᮡᮦ-ᮧ᮪ᯧᯪ-ᯬᯮ᯲-᯳ᰤ-ᰫᰴ-ᰵ᳡ᳲ-ᳳ᳷〮-〯ꠣ-ꠤꠧꢀ-ꢁꢴ-ꣃꥒ-꥓ꦃꦴ-ꦵꦺ-ꦻꦽ-꧀ꨯ-ꨰꨳ-ꨴꩍꩻꩽꫫꫮ-ꫯꫵꯣ-ꯤꯦ-ꯧꯩ-ꯪ꯬𑀀𑀂𑂂𑂰-𑂲𑂷-𑂸𑄬𑅅-𑅆𑆂𑆳-𑆵𑆿-𑇀𑈬-𑈮𑈲-𑈳𑈵𑋠-𑋢𑌂-𑌃𑌾-𑌿𑍁-𑍄𑍇-𑍈𑍋-𑍍𑍗𑍢-𑍣𑐵-𑐷𑑀-𑑁𑑅𑒰-𑒲𑒹𑒻-𑒾𑓁𑖯-𑖱𑖸-𑖻𑖾𑘰-𑘲𑘻-𑘼𑘾𑚬𑚮-𑚯𑚶𑜠-𑜡𑜦𑠬-𑠮𑠸𑨹𑩗-𑩘𑪗𑰯𑰾𑲩𑲱𑲴𑶊-𑶎𑶓-𑶔𑶖𑻵-𑻶𖽑-𖽾𝅥-𝅦𝅭-𝅲0-9٠-٩۰-۹߀-߉०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯෦-෯๐-๙໐-໙༠-༩၀-၉႐-႙០-៩᠐-᠙᥆-᥏᧐-᧙᪀-᪉᪐-᪙᭐-᭙᮰-᮹᱀-᱉᱐-᱙꘠-꘩꣐-꣙꤀-꤉꧐-꧙꧰-꧹꩐-꩙꯰-꯹０-９𐒠-𐒩𐴰-𐴹𑁦-𑁯𑃰-𑃹𑄶-𑄿𑇐-𑇙𑋰-𑋹𑑐-𑑙𑓐-𑓙𑙐-𑙙𑛀-𑛉𑜰-𑜹𑣠-𑣩𑱐-𑱙𑵐-𑵙𑶠-𑶩𖩠-𖩩𖭐-𖭙𝟎-𝟿𞥐-𞥙_‿-⁀⁔︳-︴﹍-﹏＿\x{200c}\x{200d}]|\\u[a-fA-F0-9]{4}))*)`, 0)),
 				synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?ms)(?:"(\\\\|\\[^\\]|[^"\\])*")`, 1)),
 				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:'(\\\\|\\[^\\]|[^'\\])*')`, 1)),
 				synRule(synTok(TokenStringBacktick), synPushList(`interp`), synSegAny("(?ms)(?:`)", 0)),
@@ -4151,19 +4583,19 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 			},
 		},
 	},
-	`typescript`: {
+	synAliasTypeScript: {
 		Name:      `TypeScript`,
-		Aliases:   []string{`typescript`, `ts`},
+		Aliases:   []string{synAliasTypeScript, `ts`},
 		Filenames: []string{`*.ts`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenKeyword), synPushList(`slashstartsregex`), synSegAny(`(?ms)(?:(abstract|implements|private|protected|public|readonly)\b)`, 1)),
 				synRule(synTok(TokenKeywordDeclaration), synPushList(`slashstartsregex`), synSegAny(`(?ms)(?:(enum|interface|override)\b)`, 1)),
 				synRule(synTok(TokenKeywordReserved), synNoNext, synSegAny(`(?ms)(?:\b(declare|type)\b)`, 1)),
 				synRule(synTok(TokenKeywordType), synNoNext, synSegAny(`(?ms)(?:\b(string|boolean|number)\b)`, 1)),
 				synRule(synBy(synTok(TokenKeywordReserved), synTok(TokenWhitespace), synTok(TokenNameOther), synTok(TokenWhitespace)), synPushList(`slashstartsregex`), synSegAny(`(?ms)(?:\b(module)(\s+)([\w?.$]+)(\s*))`, 4)),
 				synRule(synBy(synTok(TokenNameOther), synTok(TokenWhitespace), synTok(TokenOperator), synTok(TokenWhitespace), synTok(TokenKeywordType)), synNoNext, synSegAny(`(?ms)(?:([\w?.$]+)(\s*)(:)(\s*)([\w?.$]+))`, 5)),
-				synRule(synTok(TokenKeywordDeclaration), synNoNext, synSegAny(`(?ms)(?:@(?:[$_A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮]|\\u[a-fA-F0-9]{4})(?:(?:[$A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮̀-ͯ҃-֑҇-ֽֿׁ-ׂׄ-ׇׅؐ-ًؚ-ٰٟۖ-ۜ۟-ۤۧ-۪ۨ-ܑۭܰ-݊ަ-ް߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛࣓-ࣣ࣡-ंऺ़ु-ै्॑-ॗॢ-ॣঁ়ু-ৄ্ৢ-ৣ৾ਁ-ਂ਼ੁ-ੂੇ-ੈੋ-੍ੑੰ-ੱੵઁ-ં઼ુ-ૅે-ૈ્ૢ-ૣૺ-૿ଁ଼ିୁ-ୄ୍ୖୢ-ୣஂீ்ఀఄా-ీె-ైొ-్ౕ-ౖౢ-ౣಁ಼ಿೆೌ-್ೢ-ೣഀ-ഁ഻-഼ു-ൄ്ൢ-ൣ්ි-ුූัิ-ฺ็-๎ັິ-ູົ-ຼ່-ໍ༘-ཱ༹༙༵༷-ཾྀ-྄྆-྇ྍ-ྗྙ-ྼ࿆ိ-ူဲ-့္-်ွ-ှၘ-ၙၞ-ၠၱ-ၴႂႅ-ႆႍႝ፝-፟ᜒ-᜔ᜲ-᜴ᝒ-ᝓᝲ-ᝳ឴-឵ិ-ួំ៉-៓៝᠋-᠍ᢅ-ᢆᢩᤠ-ᤢᤧ-ᤨᤲ᤹-᤻ᨗ-ᨘᨛᩖᩘ-ᩞ᩠ᩢᩥ-ᩬᩳ-᩿᩼᪰-᪽ᬀ-ᬃ᬴ᬶ-ᬺᬼᭂ᭫-᭳ᮀ-ᮁᮢ-ᮥᮨ-ᮩ᮫-ᮭ᯦ᯨ-ᯩᯭᯯ-ᯱᰬ-ᰳᰶ-᰷᳐-᳔᳒-᳢᳠-᳨᳭᳴᳸-᳹᷀-᷹᷻-᷿⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙〭-゚꙯ꙴ-꙽ꚞ-ꚟ꛰-꛱ꠂ꠆ꠋꠥ-ꠦ꣄-ꣅ꣠-꣱ꣿꤦ-꤭ꥇ-ꥑꦀ-ꦂ꦳ꦶ-ꦹꦼꧥꨩ-ꨮꨱ-ꨲꨵ-ꨶꩃꩌꩼꪰꪲ-ꪴꪷ-ꪸꪾ-꪿꫁ꫬ-ꫭ꫶ꯥꯨ꯭ﬞ︀-️︠-𐇽𐋠︯𐍶-𐍺𐨁-𐨃𐨅-𐨆𐨌-𐨏𐨸-𐨿𐨺𐫥-𐫦𐴤-𐽆𐴧-𐽐𑀁𑀸-𑁆𑁿-𑂁𑂳-𑂶𑂹-𑂺𑄀-𑄂𑄧-𑄫𑄭-𑅳𑄴𑆀-𑆁𑆶-𑆾𑇉-𑇌𑈯-𑈱𑈴𑈶-𑈷𑈾𑋟𑋣-𑋪𑌀-𑌁𑌻-𑌼𑍀𑍦-𑍬𑍰-𑍴𑐸-𑐿𑑂-𑑄𑑆𑑞𑒳-𑒸𑒺𑒿-𑓀𑓂-𑓃𑖲-𑖵𑖼-𑖽𑖿-𑗀𑗜-𑗝𑘳-𑘺𑘽𑘿-𑙀𑚫𑚭𑚰-𑚵𑚷𑜝-𑜟𑜢-𑜥𑜧-𑜫𑠯-𑠷𑠹-𑠺𑨁-𑨊𑨳-𑨸𑨻-𑨾𑩇𑩑-𑩖𑩙-𑩛𑪊-𑪖𑪘-𑪙𑰰-𑰶𑰸-𑰽𑰿𑲒-𑲧𑲪-𑲰𑲲-𑲳𑲵-𑲶𑴱-𑴶𑴺𑴼-𑴽𑴿-𑵅𑵇𑶐-𑶑𑶕𑶗𑻳-𑻴𖫰-𖫴𖬰-𖬶𖾏-𖾒𛲝-𛲞𝅧-𝅩𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞣐𞀪-𞣖𞥄-𞥊󠄀-󠇯ःऻा-ीॉ-ौॎ-ॏং-ঃা-ীে-ৈো-ৌৗਃਾ-ੀઃા-ીૉો-ૌଂ-ଃାୀେ-ୈୋ-ୌୗா-ிு-ூெ-ைொ-ௌௗఁ-ఃు-ౄಂ-ಃಾೀ-ೄೇ-ೈೊ-ೋೕ-ೖം-ഃാ-ീെ-ൈൊ-ൌൗං-ඃා-ෑෘ-ෟෲ-ෳ༾-༿ཿါ-ာေးျ-ြၖ-ၗၢ-ၤၧ-ၭႃ-ႄႇ-ႌႏႚ-ႜាើ-ៅះ-ៈᤣ-ᤦᤩ-ᤫᤰ-ᤱᤳ-ᤸᨙ-ᨚᩕᩗᩡᩣ-ᩤᩭ-ᩲᬄᬵᬻᬽ-ᭁᭃ-᭄ᮂᮡᮦ-ᮧ᮪ᯧᯪ-ᯬᯮ᯲-᯳ᰤ-ᰫᰴ-ᰵ᳡ᳲ-ᳳ᳷〮-〯ꠣ-ꠤꠧꢀ-ꢁꢴ-ꣃꥒ-꥓ꦃꦴ-ꦵꦺ-ꦻꦽ-꧀ꨯ-ꨰꨳ-ꨴꩍꩻꩽꫫꫮ-ꫯꫵꯣ-ꯤꯦ-ꯧꯩ-ꯪ꯬𑀀𑀂𑂂𑂰-𑂲𑂷-𑂸𑄬𑅅-𑅆𑆂𑆳-𑆵𑆿-𑇀𑈬-𑈮𑈲-𑈳𑈵𑋠-𑋢𑌂-𑌃𑌾-𑌿𑍁-𑍄𑍇-𑍈𑍋-𑍍𑍗𑍢-𑍣𑐵-𑐷𑑀-𑑁𑑅𑒰-𑒲𑒹𑒻-𑒾𑓁𑖯-𑖱𑖸-𑖻𑖾𑘰-𑘲𑘻-𑘼𑘾𑚬𑚮-𑚯𑚶𑜠-𑜡𑜦𑠬-𑠮𑠸𑨹𑩗-𑩘𑪗𑰯𑰾𑲩𑲱𑲴𑶊-𑶎𑶓-𑶔𑶖𑻵-𑻶𖽑-𖽾𝅥-𝅦𝅭-𝅲0-9٠-٩۰-۹߀-߉०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯෦-෯๐-๙໐-໙༠-༩၀-၉႐-႙០-៩᠐-᠙᥆-᥏᧐-᧙᪀-᪉᪐-᪙᭐-᭙᮰-᮹᱀-᱉᱐-᱙꘠-꘩꣐-꣙꤀-꤉꧐-꧙꧰-꧹꩐-꩙꯰-꯹０-９𐒠-𐒩𐴰-𐴹𑁦-𑁯𑃰-𑃹𑄶-𑄿𑇐-𑇙𑋰-𑋹𑑐-𑑙𑓐-𑓙𑙐-𑙙𑛀-𑛉𑜰-𑜹𑣠-𑣩𑱐-𑱙𑵐-𑵙𑶠-𑶩𖩠-𖩩𖭐-𖭙𝟎-𝟿𞥐-𞥙_‿-⁀⁔︳-︴﹍-﹏＿‌‍]|\\u[a-fA-F0-9]{4}))*)`, 0)),
+				synRule(synTok(TokenKeywordDeclaration), synNoNext, synSegAny(`(?ms)(?:@(?:[$_A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮]|\\u[a-fA-F0-9]{4})(?:(?:[$A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮̀-ͯ҃-֑҇-ֽֿׁ-ׂׄ-ׇׅؐ-ًؚ-ٰٟۖ-ۜ۟-ۤۧ-۪ۨ-ܑۭܰ-݊ަ-ް߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛࣓-ࣣ࣡-ंऺ़ु-ै्॑-ॗॢ-ॣঁ়ু-ৄ্ৢ-ৣ৾ਁ-ਂ਼ੁ-ੂੇ-ੈੋ-੍ੑੰ-ੱੵઁ-ં઼ુ-ૅે-ૈ્ૢ-ૣૺ-૿ଁ଼ିୁ-ୄ୍ୖୢ-ୣஂீ்ఀఄా-ీె-ైొ-్ౕ-ౖౢ-ౣಁ಼ಿೆೌ-್ೢ-ೣഀ-ഁ഻-഼ു-ൄ്ൢ-ൣ්ි-ුූัิ-ฺ็-๎ັິ-ູົ-ຼ່-ໍ༘-ཱ༹༙༵༷-ཾྀ-྄྆-྇ྍ-ྗྙ-ྼ࿆ိ-ူဲ-့္-်ွ-ှၘ-ၙၞ-ၠၱ-ၴႂႅ-ႆႍႝ፝-፟ᜒ-᜔ᜲ-᜴ᝒ-ᝓᝲ-ᝳ឴-឵ិ-ួំ៉-៓៝᠋-᠍ᢅ-ᢆᢩᤠ-ᤢᤧ-ᤨᤲ᤹-᤻ᨗ-ᨘᨛᩖᩘ-ᩞ᩠ᩢᩥ-ᩬᩳ-᩿᩼᪰-᪽ᬀ-ᬃ᬴ᬶ-ᬺᬼᭂ᭫-᭳ᮀ-ᮁᮢ-ᮥᮨ-ᮩ᮫-ᮭ᯦ᯨ-ᯩᯭᯯ-ᯱᰬ-ᰳᰶ-᰷᳐-᳔᳒-᳢᳠-᳨᳭᳴᳸-᳹᷀-᷹᷻-᷿⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙〭-゚꙯ꙴ-꙽ꚞ-ꚟ꛰-꛱ꠂ꠆ꠋꠥ-ꠦ꣄-ꣅ꣠-꣱ꣿꤦ-꤭ꥇ-ꥑꦀ-ꦂ꦳ꦶ-ꦹꦼꧥꨩ-ꨮꨱ-ꨲꨵ-ꨶꩃꩌꩼꪰꪲ-ꪴꪷ-ꪸꪾ-꪿꫁ꫬ-ꫭ꫶ꯥꯨ꯭ﬞ︀-️︠-𐇽𐋠︯𐍶-𐍺𐨁-𐨃𐨅-𐨆𐨌-𐨏𐨸-𐨿𐨺𐫥-𐫦𐴤-𐽆𐴧-𐽐𑀁𑀸-𑁆𑁿-𑂁𑂳-𑂶𑂹-𑂺𑄀-𑄂𑄧-𑄫𑄭-𑅳𑄴𑆀-𑆁𑆶-𑆾𑇉-𑇌𑈯-𑈱𑈴𑈶-𑈷𑈾𑋟𑋣-𑋪𑌀-𑌁𑌻-𑌼𑍀𑍦-𑍬𑍰-𑍴𑐸-𑐿𑑂-𑑄𑑆𑑞𑒳-𑒸𑒺𑒿-𑓀𑓂-𑓃𑖲-𑖵𑖼-𑖽𑖿-𑗀𑗜-𑗝𑘳-𑘺𑘽𑘿-𑙀𑚫𑚭𑚰-𑚵𑚷𑜝-𑜟𑜢-𑜥𑜧-𑜫𑠯-𑠷𑠹-𑠺𑨁-𑨊𑨳-𑨸𑨻-𑨾𑩇𑩑-𑩖𑩙-𑩛𑪊-𑪖𑪘-𑪙𑰰-𑰶𑰸-𑰽𑰿𑲒-𑲧𑲪-𑲰𑲲-𑲳𑲵-𑲶𑴱-𑴶𑴺𑴼-𑴽𑴿-𑵅𑵇𑶐-𑶑𑶕𑶗𑻳-𑻴𖫰-𖫴𖬰-𖬶𖾏-𖾒𛲝-𛲞𝅧-𝅩𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞣐𞀪-𞣖𞥄-𞥊󠄀-󠇯ःऻा-ीॉ-ौॎ-ॏং-ঃা-ীে-ৈো-ৌৗਃਾ-ੀઃા-ીૉો-ૌଂ-ଃାୀେ-ୈୋ-ୌୗா-ிு-ூெ-ைொ-ௌௗఁ-ఃు-ౄಂ-ಃಾೀ-ೄೇ-ೈೊ-ೋೕ-ೖം-ഃാ-ീെ-ൈൊ-ൌൗං-ඃා-ෑෘ-ෟෲ-ෳ༾-༿ཿါ-ာေးျ-ြၖ-ၗၢ-ၤၧ-ၭႃ-ႄႇ-ႌႏႚ-ႜាើ-ៅះ-ៈᤣ-ᤦᤩ-ᤫᤰ-ᤱᤳ-ᤸᨙ-ᨚᩕᩗᩡᩣ-ᩤᩭ-ᩲᬄᬵᬻᬽ-ᭁᭃ-᭄ᮂᮡᮦ-ᮧ᮪ᯧᯪ-ᯬᯮ᯲-᯳ᰤ-ᰫᰴ-ᰵ᳡ᳲ-ᳳ᳷〮-〯ꠣ-ꠤꠧꢀ-ꢁꢴ-ꣃꥒ-꥓ꦃꦴ-ꦵꦺ-ꦻꦽ-꧀ꨯ-ꨰꨳ-ꨴꩍꩻꩽꫫꫮ-ꫯꫵꯣ-ꯤꯦ-ꯧꯩ-ꯪ꯬𑀀𑀂𑂂𑂰-𑂲𑂷-𑂸𑄬𑅅-𑅆𑆂𑆳-𑆵𑆿-𑇀𑈬-𑈮𑈲-𑈳𑈵𑋠-𑋢𑌂-𑌃𑌾-𑌿𑍁-𑍄𑍇-𑍈𑍋-𑍍𑍗𑍢-𑍣𑐵-𑐷𑑀-𑑁𑑅𑒰-𑒲𑒹𑒻-𑒾𑓁𑖯-𑖱𑖸-𑖻𑖾𑘰-𑘲𑘻-𑘼𑘾𑚬𑚮-𑚯𑚶𑜠-𑜡𑜦𑠬-𑠮𑠸𑨹𑩗-𑩘𑪗𑰯𑰾𑲩𑲱𑲴𑶊-𑶎𑶓-𑶔𑶖𑻵-𑻶𖽑-𖽾𝅥-𝅦𝅭-𝅲0-9٠-٩۰-۹߀-߉०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯෦-෯๐-๙໐-໙༠-༩၀-၉႐-႙០-៩᠐-᠙᥆-᥏᧐-᧙᪀-᪉᪐-᪙᭐-᭙᮰-᮹᱀-᱉᱐-᱙꘠-꘩꣐-꣙꤀-꤉꧐-꧙꧰-꧹꩐-꩙꯰-꯹０-９𐒠-𐒩𐴰-𐴹𑁦-𑁯𑃰-𑃹𑄶-𑄿𑇐-𑇙𑋰-𑋹𑑐-𑑙𑓐-𑓙𑙐-𑙙𑛀-𑛉𑜰-𑜹𑣠-𑣩𑱐-𑱙𑵐-𑵙𑶠-𑶩𖩠-𖩩𖭐-𖭙𝟎-𝟿𞥐-𞥙_‿-⁀⁔︳-︴﹍-﹏＿\x{200c}\x{200d}]|\\u[a-fA-F0-9]{4}))*)`, 0)),
 				synRule(synTok(TokenCommentHashbang), synNoNext, synSegAnchored(`(?ms)(?:#! ?/.*?$)`, `(?ms)(?:[^\x00-\x{10FFFF}]#! ?/.*?$)`, `(?ms)(?:[^\x00-\x{10FFFF}]#! ?/.*?$)`, 0)),
 				synRule(synTok(TokenText), synPushList(`slashstartsregex`), synSegAnchored(`(?ms)(?:)`, `(?ms)(?:)`, `(?ms)(?:[^\x00-\x{10FFFF}])`, 0), synSegLookahead(true, `(?ms)(?:\s|/|<!--)`)),
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?ms)(?:\s+)`, 0)),
@@ -4196,7 +4628,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenNameException), synNoNext, synSegAny(`(?ms)(?:((?:Eval|Internal|Range|Reference|Syntax|Type|URI)?Error)\b)`, 1)),
 				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace)), synPushList(`slashstartsregex`), synSegAny(`(?ms)(?:(super)(\s*)(\([\w,?.$\s]+\s*\)))`, 3)),
 				synRule(synTok(TokenNameOther), synPushList(`slashstartsregex`), synSegAny(`(?ms)(?:([a-zA-Z_?.$][\w?.$]*))`, 1), synSegLookahead(true, `(?ms)(?:\(\) \{)`)),
-				synRule(synTok(TokenNameOther), synNoNext, synSegAny(`(?ms)(?:(?:[$_A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮]|\\u[a-fA-F0-9]{4})(?:(?:[$A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮̀-ͯ҃-֑҇-ֽֿׁ-ׂׄ-ׇׅؐ-ًؚ-ٰٟۖ-ۜ۟-ۤۧ-۪ۨ-ܑۭܰ-݊ަ-ް߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛࣓-ࣣ࣡-ंऺ़ु-ै्॑-ॗॢ-ॣঁ়ু-ৄ্ৢ-ৣ৾ਁ-ਂ਼ੁ-ੂੇ-ੈੋ-੍ੑੰ-ੱੵઁ-ં઼ુ-ૅે-ૈ્ૢ-ૣૺ-૿ଁ଼ିୁ-ୄ୍ୖୢ-ୣஂீ்ఀఄా-ీె-ైొ-్ౕ-ౖౢ-ౣಁ಼ಿೆೌ-್ೢ-ೣഀ-ഁ഻-഼ു-ൄ്ൢ-ൣ්ි-ුූัิ-ฺ็-๎ັິ-ູົ-ຼ່-ໍ༘-ཱ༹༙༵༷-ཾྀ-྄྆-྇ྍ-ྗྙ-ྼ࿆ိ-ူဲ-့္-်ွ-ှၘ-ၙၞ-ၠၱ-ၴႂႅ-ႆႍႝ፝-፟ᜒ-᜔ᜲ-᜴ᝒ-ᝓᝲ-ᝳ឴-឵ិ-ួំ៉-៓៝᠋-᠍ᢅ-ᢆᢩᤠ-ᤢᤧ-ᤨᤲ᤹-᤻ᨗ-ᨘᨛᩖᩘ-ᩞ᩠ᩢᩥ-ᩬᩳ-᩿᩼᪰-᪽ᬀ-ᬃ᬴ᬶ-ᬺᬼᭂ᭫-᭳ᮀ-ᮁᮢ-ᮥᮨ-ᮩ᮫-ᮭ᯦ᯨ-ᯩᯭᯯ-ᯱᰬ-ᰳᰶ-᰷᳐-᳔᳒-᳢᳠-᳨᳭᳴᳸-᳹᷀-᷹᷻-᷿⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙〭-゚꙯ꙴ-꙽ꚞ-ꚟ꛰-꛱ꠂ꠆ꠋꠥ-ꠦ꣄-ꣅ꣠-꣱ꣿꤦ-꤭ꥇ-ꥑꦀ-ꦂ꦳ꦶ-ꦹꦼꧥꨩ-ꨮꨱ-ꨲꨵ-ꨶꩃꩌꩼꪰꪲ-ꪴꪷ-ꪸꪾ-꪿꫁ꫬ-ꫭ꫶ꯥꯨ꯭ﬞ︀-️︠-𐇽𐋠︯𐍶-𐍺𐨁-𐨃𐨅-𐨆𐨌-𐨏𐨸-𐨿𐨺𐫥-𐫦𐴤-𐽆𐴧-𐽐𑀁𑀸-𑁆𑁿-𑂁𑂳-𑂶𑂹-𑂺𑄀-𑄂𑄧-𑄫𑄭-𑅳𑄴𑆀-𑆁𑆶-𑆾𑇉-𑇌𑈯-𑈱𑈴𑈶-𑈷𑈾𑋟𑋣-𑋪𑌀-𑌁𑌻-𑌼𑍀𑍦-𑍬𑍰-𑍴𑐸-𑐿𑑂-𑑄𑑆𑑞𑒳-𑒸𑒺𑒿-𑓀𑓂-𑓃𑖲-𑖵𑖼-𑖽𑖿-𑗀𑗜-𑗝𑘳-𑘺𑘽𑘿-𑙀𑚫𑚭𑚰-𑚵𑚷𑜝-𑜟𑜢-𑜥𑜧-𑜫𑠯-𑠷𑠹-𑠺𑨁-𑨊𑨳-𑨸𑨻-𑨾𑩇𑩑-𑩖𑩙-𑩛𑪊-𑪖𑪘-𑪙𑰰-𑰶𑰸-𑰽𑰿𑲒-𑲧𑲪-𑲰𑲲-𑲳𑲵-𑲶𑴱-𑴶𑴺𑴼-𑴽𑴿-𑵅𑵇𑶐-𑶑𑶕𑶗𑻳-𑻴𖫰-𖫴𖬰-𖬶𖾏-𖾒𛲝-𛲞𝅧-𝅩𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞣐𞀪-𞣖𞥄-𞥊󠄀-󠇯ःऻा-ीॉ-ौॎ-ॏং-ঃা-ীে-ৈো-ৌৗਃਾ-ੀઃા-ીૉો-ૌଂ-ଃାୀେ-ୈୋ-ୌୗா-ிு-ூெ-ைொ-ௌௗఁ-ఃు-ౄಂ-ಃಾೀ-ೄೇ-ೈೊ-ೋೕ-ೖം-ഃാ-ീെ-ൈൊ-ൌൗං-ඃා-ෑෘ-ෟෲ-ෳ༾-༿ཿါ-ာေးျ-ြၖ-ၗၢ-ၤၧ-ၭႃ-ႄႇ-ႌႏႚ-ႜាើ-ៅះ-ៈᤣ-ᤦᤩ-ᤫᤰ-ᤱᤳ-ᤸᨙ-ᨚᩕᩗᩡᩣ-ᩤᩭ-ᩲᬄᬵᬻᬽ-ᭁᭃ-᭄ᮂᮡᮦ-ᮧ᮪ᯧᯪ-ᯬᯮ᯲-᯳ᰤ-ᰫᰴ-ᰵ᳡ᳲ-ᳳ᳷〮-〯ꠣ-ꠤꠧꢀ-ꢁꢴ-ꣃꥒ-꥓ꦃꦴ-ꦵꦺ-ꦻꦽ-꧀ꨯ-ꨰꨳ-ꨴꩍꩻꩽꫫꫮ-ꫯꫵꯣ-ꯤꯦ-ꯧꯩ-ꯪ꯬𑀀𑀂𑂂𑂰-𑂲𑂷-𑂸𑄬𑅅-𑅆𑆂𑆳-𑆵𑆿-𑇀𑈬-𑈮𑈲-𑈳𑈵𑋠-𑋢𑌂-𑌃𑌾-𑌿𑍁-𑍄𑍇-𑍈𑍋-𑍍𑍗𑍢-𑍣𑐵-𑐷𑑀-𑑁𑑅𑒰-𑒲𑒹𑒻-𑒾𑓁𑖯-𑖱𑖸-𑖻𑖾𑘰-𑘲𑘻-𑘼𑘾𑚬𑚮-𑚯𑚶𑜠-𑜡𑜦𑠬-𑠮𑠸𑨹𑩗-𑩘𑪗𑰯𑰾𑲩𑲱𑲴𑶊-𑶎𑶓-𑶔𑶖𑻵-𑻶𖽑-𖽾𝅥-𝅦𝅭-𝅲0-9٠-٩۰-۹߀-߉०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯෦-෯๐-๙໐-໙༠-༩၀-၉႐-႙០-៩᠐-᠙᥆-᥏᧐-᧙᪀-᪉᪐-᪙᭐-᭙᮰-᮹᱀-᱉᱐-᱙꘠-꘩꣐-꣙꤀-꤉꧐-꧙꧰-꧹꩐-꩙꯰-꯹０-９𐒠-𐒩𐴰-𐴹𑁦-𑁯𑃰-𑃹𑄶-𑄿𑇐-𑇙𑋰-𑋹𑑐-𑑙𑓐-𑓙𑙐-𑙙𑛀-𑛉𑜰-𑜹𑣠-𑣩𑱐-𑱙𑵐-𑵙𑶠-𑶩𖩠-𖩩𖭐-𖭙𝟎-𝟿𞥐-𞥙_‿-⁀⁔︳-︴﹍-﹏＿‌‍]|\\u[a-fA-F0-9]{4}))*)`, 0)),
+				synRule(synTok(TokenNameOther), synNoNext, synSegAny(`(?ms)(?:(?:[$_A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮]|\\u[a-fA-F0-9]{4})(?:(?:[$A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮̀-ͯ҃-֑҇-ֽֿׁ-ׂׄ-ׇׅؐ-ًؚ-ٰٟۖ-ۜ۟-ۤۧ-۪ۨ-ܑۭܰ-݊ަ-ް߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛࣓-ࣣ࣡-ंऺ़ु-ै्॑-ॗॢ-ॣঁ়ু-ৄ্ৢ-ৣ৾ਁ-ਂ਼ੁ-ੂੇ-ੈੋ-੍ੑੰ-ੱੵઁ-ં઼ુ-ૅે-ૈ્ૢ-ૣૺ-૿ଁ଼ିୁ-ୄ୍ୖୢ-ୣஂீ்ఀఄా-ీె-ైొ-్ౕ-ౖౢ-ౣಁ಼ಿೆೌ-್ೢ-ೣഀ-ഁ഻-഼ു-ൄ്ൢ-ൣ්ි-ුූัิ-ฺ็-๎ັິ-ູົ-ຼ່-ໍ༘-ཱ༹༙༵༷-ཾྀ-྄྆-྇ྍ-ྗྙ-ྼ࿆ိ-ူဲ-့္-်ွ-ှၘ-ၙၞ-ၠၱ-ၴႂႅ-ႆႍႝ፝-፟ᜒ-᜔ᜲ-᜴ᝒ-ᝓᝲ-ᝳ឴-឵ិ-ួំ៉-៓៝᠋-᠍ᢅ-ᢆᢩᤠ-ᤢᤧ-ᤨᤲ᤹-᤻ᨗ-ᨘᨛᩖᩘ-ᩞ᩠ᩢᩥ-ᩬᩳ-᩿᩼᪰-᪽ᬀ-ᬃ᬴ᬶ-ᬺᬼᭂ᭫-᭳ᮀ-ᮁᮢ-ᮥᮨ-ᮩ᮫-ᮭ᯦ᯨ-ᯩᯭᯯ-ᯱᰬ-ᰳᰶ-᰷᳐-᳔᳒-᳢᳠-᳨᳭᳴᳸-᳹᷀-᷹᷻-᷿⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙〭-゚꙯ꙴ-꙽ꚞ-ꚟ꛰-꛱ꠂ꠆ꠋꠥ-ꠦ꣄-ꣅ꣠-꣱ꣿꤦ-꤭ꥇ-ꥑꦀ-ꦂ꦳ꦶ-ꦹꦼꧥꨩ-ꨮꨱ-ꨲꨵ-ꨶꩃꩌꩼꪰꪲ-ꪴꪷ-ꪸꪾ-꪿꫁ꫬ-ꫭ꫶ꯥꯨ꯭ﬞ︀-️︠-𐇽𐋠︯𐍶-𐍺𐨁-𐨃𐨅-𐨆𐨌-𐨏𐨸-𐨿𐨺𐫥-𐫦𐴤-𐽆𐴧-𐽐𑀁𑀸-𑁆𑁿-𑂁𑂳-𑂶𑂹-𑂺𑄀-𑄂𑄧-𑄫𑄭-𑅳𑄴𑆀-𑆁𑆶-𑆾𑇉-𑇌𑈯-𑈱𑈴𑈶-𑈷𑈾𑋟𑋣-𑋪𑌀-𑌁𑌻-𑌼𑍀𑍦-𑍬𑍰-𑍴𑐸-𑐿𑑂-𑑄𑑆𑑞𑒳-𑒸𑒺𑒿-𑓀𑓂-𑓃𑖲-𑖵𑖼-𑖽𑖿-𑗀𑗜-𑗝𑘳-𑘺𑘽𑘿-𑙀𑚫𑚭𑚰-𑚵𑚷𑜝-𑜟𑜢-𑜥𑜧-𑜫𑠯-𑠷𑠹-𑠺𑨁-𑨊𑨳-𑨸𑨻-𑨾𑩇𑩑-𑩖𑩙-𑩛𑪊-𑪖𑪘-𑪙𑰰-𑰶𑰸-𑰽𑰿𑲒-𑲧𑲪-𑲰𑲲-𑲳𑲵-𑲶𑴱-𑴶𑴺𑴼-𑴽𑴿-𑵅𑵇𑶐-𑶑𑶕𑶗𑻳-𑻴𖫰-𖫴𖬰-𖬶𖾏-𖾒𛲝-𛲞𝅧-𝅩𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞣐𞀪-𞣖𞥄-𞥊󠄀-󠇯ःऻा-ीॉ-ौॎ-ॏং-ঃা-ীে-ৈো-ৌৗਃਾ-ੀઃા-ીૉો-ૌଂ-ଃାୀେ-ୈୋ-ୌୗா-ிு-ூெ-ைொ-ௌௗఁ-ఃు-ౄಂ-ಃಾೀ-ೄೇ-ೈೊ-ೋೕ-ೖം-ഃാ-ീെ-ൈൊ-ൌൗං-ඃා-ෑෘ-ෟෲ-ෳ༾-༿ཿါ-ာေးျ-ြၖ-ၗၢ-ၤၧ-ၭႃ-ႄႇ-ႌႏႚ-ႜាើ-ៅះ-ៈᤣ-ᤦᤩ-ᤫᤰ-ᤱᤳ-ᤸᨙ-ᨚᩕᩗᩡᩣ-ᩤᩭ-ᩲᬄᬵᬻᬽ-ᭁᭃ-᭄ᮂᮡᮦ-ᮧ᮪ᯧᯪ-ᯬᯮ᯲-᯳ᰤ-ᰫᰴ-ᰵ᳡ᳲ-ᳳ᳷〮-〯ꠣ-ꠤꠧꢀ-ꢁꢴ-ꣃꥒ-꥓ꦃꦴ-ꦵꦺ-ꦻꦽ-꧀ꨯ-ꨰꨳ-ꨴꩍꩻꩽꫫꫮ-ꫯꫵꯣ-ꯤꯦ-ꯧꯩ-ꯪ꯬𑀀𑀂𑂂𑂰-𑂲𑂷-𑂸𑄬𑅅-𑅆𑆂𑆳-𑆵𑆿-𑇀𑈬-𑈮𑈲-𑈳𑈵𑋠-𑋢𑌂-𑌃𑌾-𑌿𑍁-𑍄𑍇-𑍈𑍋-𑍍𑍗𑍢-𑍣𑐵-𑐷𑑀-𑑁𑑅𑒰-𑒲𑒹𑒻-𑒾𑓁𑖯-𑖱𑖸-𑖻𑖾𑘰-𑘲𑘻-𑘼𑘾𑚬𑚮-𑚯𑚶𑜠-𑜡𑜦𑠬-𑠮𑠸𑨹𑩗-𑩘𑪗𑰯𑰾𑲩𑲱𑲴𑶊-𑶎𑶓-𑶔𑶖𑻵-𑻶𖽑-𖽾𝅥-𝅦𝅭-𝅲0-9٠-٩۰-۹߀-߉०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯෦-෯๐-๙໐-໙༠-༩၀-၉႐-႙០-៩᠐-᠙᥆-᥏᧐-᧙᪀-᪉᪐-᪙᭐-᭙᮰-᮹᱀-᱉᱐-᱙꘠-꘩꣐-꣙꤀-꤉꧐-꧙꧰-꧹꩐-꩙꯰-꯹０-９𐒠-𐒩𐴰-𐴹𑁦-𑁯𑃰-𑃹𑄶-𑄿𑇐-𑇙𑋰-𑋹𑑐-𑑙𑓐-𑓙𑙐-𑙙𑛀-𑛉𑜰-𑜹𑣠-𑣩𑱐-𑱙𑵐-𑵙𑶠-𑶩𖩠-𖩩𖭐-𖭙𝟎-𝟿𞥐-𞥙_‿-⁀⁔︳-︴﹍-﹏＿\x{200c}\x{200d}]|\\u[a-fA-F0-9]{4}))*)`, 0)),
 				synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?ms)(?:"(\\\\|\\[^\\]|[^"\\])*")`, 1)),
 				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:'(\\\\|\\[^\\]|[^'\\])*')`, 1)),
 				synRule(synTok(TokenStringBacktick), synPushList(`interp`), synSegAny("(?ms)(?:`)", 0)),
@@ -4236,7 +4668,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenKeywordType), synNoNext, synSegAny(`(?ms)(?:\b(string|boolean|number)\b)`, 1)),
 				synRule(synBy(synTok(TokenKeywordReserved), synTok(TokenWhitespace), synTok(TokenNameOther), synTok(TokenWhitespace)), synPushList(`slashstartsregex`), synSegAny(`(?ms)(?:\b(module)(\s+)([\w?.$]+)(\s*))`, 4)),
 				synRule(synBy(synTok(TokenNameOther), synTok(TokenWhitespace), synTok(TokenOperator), synTok(TokenWhitespace), synTok(TokenKeywordType)), synNoNext, synSegAny(`(?ms)(?:([\w?.$]+)(\s*)(:)(\s*)([\w?.$]+))`, 5)),
-				synRule(synTok(TokenKeywordDeclaration), synNoNext, synSegAny(`(?ms)(?:@(?:[$_A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮]|\\u[a-fA-F0-9]{4})(?:(?:[$A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮̀-ͯ҃-֑҇-ֽֿׁ-ׂׄ-ׇׅؐ-ًؚ-ٰٟۖ-ۜ۟-ۤۧ-۪ۨ-ܑۭܰ-݊ަ-ް߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛࣓-ࣣ࣡-ंऺ़ु-ै्॑-ॗॢ-ॣঁ়ু-ৄ্ৢ-ৣ৾ਁ-ਂ਼ੁ-ੂੇ-ੈੋ-੍ੑੰ-ੱੵઁ-ં઼ુ-ૅે-ૈ્ૢ-ૣૺ-૿ଁ଼ିୁ-ୄ୍ୖୢ-ୣஂீ்ఀఄా-ీె-ైొ-్ౕ-ౖౢ-ౣಁ಼ಿೆೌ-್ೢ-ೣഀ-ഁ഻-഼ു-ൄ്ൢ-ൣ්ි-ුූัิ-ฺ็-๎ັິ-ູົ-ຼ່-ໍ༘-ཱ༹༙༵༷-ཾྀ-྄྆-྇ྍ-ྗྙ-ྼ࿆ိ-ူဲ-့္-်ွ-ှၘ-ၙၞ-ၠၱ-ၴႂႅ-ႆႍႝ፝-፟ᜒ-᜔ᜲ-᜴ᝒ-ᝓᝲ-ᝳ឴-឵ិ-ួំ៉-៓៝᠋-᠍ᢅ-ᢆᢩᤠ-ᤢᤧ-ᤨᤲ᤹-᤻ᨗ-ᨘᨛᩖᩘ-ᩞ᩠ᩢᩥ-ᩬᩳ-᩿᩼᪰-᪽ᬀ-ᬃ᬴ᬶ-ᬺᬼᭂ᭫-᭳ᮀ-ᮁᮢ-ᮥᮨ-ᮩ᮫-ᮭ᯦ᯨ-ᯩᯭᯯ-ᯱᰬ-ᰳᰶ-᰷᳐-᳔᳒-᳢᳠-᳨᳭᳴᳸-᳹᷀-᷹᷻-᷿⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙〭-゚꙯ꙴ-꙽ꚞ-ꚟ꛰-꛱ꠂ꠆ꠋꠥ-ꠦ꣄-ꣅ꣠-꣱ꣿꤦ-꤭ꥇ-ꥑꦀ-ꦂ꦳ꦶ-ꦹꦼꧥꨩ-ꨮꨱ-ꨲꨵ-ꨶꩃꩌꩼꪰꪲ-ꪴꪷ-ꪸꪾ-꪿꫁ꫬ-ꫭ꫶ꯥꯨ꯭ﬞ︀-️︠-𐇽𐋠︯𐍶-𐍺𐨁-𐨃𐨅-𐨆𐨌-𐨏𐨸-𐨿𐨺𐫥-𐫦𐴤-𐽆𐴧-𐽐𑀁𑀸-𑁆𑁿-𑂁𑂳-𑂶𑂹-𑂺𑄀-𑄂𑄧-𑄫𑄭-𑅳𑄴𑆀-𑆁𑆶-𑆾𑇉-𑇌𑈯-𑈱𑈴𑈶-𑈷𑈾𑋟𑋣-𑋪𑌀-𑌁𑌻-𑌼𑍀𑍦-𑍬𑍰-𑍴𑐸-𑐿𑑂-𑑄𑑆𑑞𑒳-𑒸𑒺𑒿-𑓀𑓂-𑓃𑖲-𑖵𑖼-𑖽𑖿-𑗀𑗜-𑗝𑘳-𑘺𑘽𑘿-𑙀𑚫𑚭𑚰-𑚵𑚷𑜝-𑜟𑜢-𑜥𑜧-𑜫𑠯-𑠷𑠹-𑠺𑨁-𑨊𑨳-𑨸𑨻-𑨾𑩇𑩑-𑩖𑩙-𑩛𑪊-𑪖𑪘-𑪙𑰰-𑰶𑰸-𑰽𑰿𑲒-𑲧𑲪-𑲰𑲲-𑲳𑲵-𑲶𑴱-𑴶𑴺𑴼-𑴽𑴿-𑵅𑵇𑶐-𑶑𑶕𑶗𑻳-𑻴𖫰-𖫴𖬰-𖬶𖾏-𖾒𛲝-𛲞𝅧-𝅩𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞣐𞀪-𞣖𞥄-𞥊󠄀-󠇯ःऻा-ीॉ-ौॎ-ॏং-ঃা-ীে-ৈো-ৌৗਃਾ-ੀઃા-ીૉો-ૌଂ-ଃାୀେ-ୈୋ-ୌୗா-ிு-ூெ-ைொ-ௌௗఁ-ఃు-ౄಂ-ಃಾೀ-ೄೇ-ೈೊ-ೋೕ-ೖം-ഃാ-ീെ-ൈൊ-ൌൗං-ඃා-ෑෘ-ෟෲ-ෳ༾-༿ཿါ-ာေးျ-ြၖ-ၗၢ-ၤၧ-ၭႃ-ႄႇ-ႌႏႚ-ႜាើ-ៅះ-ៈᤣ-ᤦᤩ-ᤫᤰ-ᤱᤳ-ᤸᨙ-ᨚᩕᩗᩡᩣ-ᩤᩭ-ᩲᬄᬵᬻᬽ-ᭁᭃ-᭄ᮂᮡᮦ-ᮧ᮪ᯧᯪ-ᯬᯮ᯲-᯳ᰤ-ᰫᰴ-ᰵ᳡ᳲ-ᳳ᳷〮-〯ꠣ-ꠤꠧꢀ-ꢁꢴ-ꣃꥒ-꥓ꦃꦴ-ꦵꦺ-ꦻꦽ-꧀ꨯ-ꨰꨳ-ꨴꩍꩻꩽꫫꫮ-ꫯꫵꯣ-ꯤꯦ-ꯧꯩ-ꯪ꯬𑀀𑀂𑂂𑂰-𑂲𑂷-𑂸𑄬𑅅-𑅆𑆂𑆳-𑆵𑆿-𑇀𑈬-𑈮𑈲-𑈳𑈵𑋠-𑋢𑌂-𑌃𑌾-𑌿𑍁-𑍄𑍇-𑍈𑍋-𑍍𑍗𑍢-𑍣𑐵-𑐷𑑀-𑑁𑑅𑒰-𑒲𑒹𑒻-𑒾𑓁𑖯-𑖱𑖸-𑖻𑖾𑘰-𑘲𑘻-𑘼𑘾𑚬𑚮-𑚯𑚶𑜠-𑜡𑜦𑠬-𑠮𑠸𑨹𑩗-𑩘𑪗𑰯𑰾𑲩𑲱𑲴𑶊-𑶎𑶓-𑶔𑶖𑻵-𑻶𖽑-𖽾𝅥-𝅦𝅭-𝅲0-9٠-٩۰-۹߀-߉०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯෦-෯๐-๙໐-໙༠-༩၀-၉႐-႙០-៩᠐-᠙᥆-᥏᧐-᧙᪀-᪉᪐-᪙᭐-᭙᮰-᮹᱀-᱉᱐-᱙꘠-꘩꣐-꣙꤀-꤉꧐-꧙꧰-꧹꩐-꩙꯰-꯹０-９𐒠-𐒩𐴰-𐴹𑁦-𑁯𑃰-𑃹𑄶-𑄿𑇐-𑇙𑋰-𑋹𑑐-𑑙𑓐-𑓙𑙐-𑙙𑛀-𑛉𑜰-𑜹𑣠-𑣩𑱐-𑱙𑵐-𑵙𑶠-𑶩𖩠-𖩩𖭐-𖭙𝟎-𝟿𞥐-𞥙_‿-⁀⁔︳-︴﹍-﹏＿‌‍]|\\u[a-fA-F0-9]{4}))*)`, 0)),
+				synRule(synTok(TokenKeywordDeclaration), synNoNext, synSegAny(`(?ms)(?:@(?:[$_A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮]|\\u[a-fA-F0-9]{4})(?:(?:[$A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮̀-ͯ҃-֑҇-ֽֿׁ-ׂׄ-ׇׅؐ-ًؚ-ٰٟۖ-ۜ۟-ۤۧ-۪ۨ-ܑۭܰ-݊ަ-ް߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛࣓-ࣣ࣡-ंऺ़ु-ै्॑-ॗॢ-ॣঁ়ু-ৄ্ৢ-ৣ৾ਁ-ਂ਼ੁ-ੂੇ-ੈੋ-੍ੑੰ-ੱੵઁ-ં઼ુ-ૅે-ૈ્ૢ-ૣૺ-૿ଁ଼ିୁ-ୄ୍ୖୢ-ୣஂீ்ఀఄా-ీె-ైొ-్ౕ-ౖౢ-ౣಁ಼ಿೆೌ-್ೢ-ೣഀ-ഁ഻-഼ു-ൄ്ൢ-ൣ්ි-ුූัิ-ฺ็-๎ັິ-ູົ-ຼ່-ໍ༘-ཱ༹༙༵༷-ཾྀ-྄྆-྇ྍ-ྗྙ-ྼ࿆ိ-ူဲ-့္-်ွ-ှၘ-ၙၞ-ၠၱ-ၴႂႅ-ႆႍႝ፝-፟ᜒ-᜔ᜲ-᜴ᝒ-ᝓᝲ-ᝳ឴-឵ិ-ួំ៉-៓៝᠋-᠍ᢅ-ᢆᢩᤠ-ᤢᤧ-ᤨᤲ᤹-᤻ᨗ-ᨘᨛᩖᩘ-ᩞ᩠ᩢᩥ-ᩬᩳ-᩿᩼᪰-᪽ᬀ-ᬃ᬴ᬶ-ᬺᬼᭂ᭫-᭳ᮀ-ᮁᮢ-ᮥᮨ-ᮩ᮫-ᮭ᯦ᯨ-ᯩᯭᯯ-ᯱᰬ-ᰳᰶ-᰷᳐-᳔᳒-᳢᳠-᳨᳭᳴᳸-᳹᷀-᷹᷻-᷿⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙〭-゚꙯ꙴ-꙽ꚞ-ꚟ꛰-꛱ꠂ꠆ꠋꠥ-ꠦ꣄-ꣅ꣠-꣱ꣿꤦ-꤭ꥇ-ꥑꦀ-ꦂ꦳ꦶ-ꦹꦼꧥꨩ-ꨮꨱ-ꨲꨵ-ꨶꩃꩌꩼꪰꪲ-ꪴꪷ-ꪸꪾ-꪿꫁ꫬ-ꫭ꫶ꯥꯨ꯭ﬞ︀-️︠-𐇽𐋠︯𐍶-𐍺𐨁-𐨃𐨅-𐨆𐨌-𐨏𐨸-𐨿𐨺𐫥-𐫦𐴤-𐽆𐴧-𐽐𑀁𑀸-𑁆𑁿-𑂁𑂳-𑂶𑂹-𑂺𑄀-𑄂𑄧-𑄫𑄭-𑅳𑄴𑆀-𑆁𑆶-𑆾𑇉-𑇌𑈯-𑈱𑈴𑈶-𑈷𑈾𑋟𑋣-𑋪𑌀-𑌁𑌻-𑌼𑍀𑍦-𑍬𑍰-𑍴𑐸-𑐿𑑂-𑑄𑑆𑑞𑒳-𑒸𑒺𑒿-𑓀𑓂-𑓃𑖲-𑖵𑖼-𑖽𑖿-𑗀𑗜-𑗝𑘳-𑘺𑘽𑘿-𑙀𑚫𑚭𑚰-𑚵𑚷𑜝-𑜟𑜢-𑜥𑜧-𑜫𑠯-𑠷𑠹-𑠺𑨁-𑨊𑨳-𑨸𑨻-𑨾𑩇𑩑-𑩖𑩙-𑩛𑪊-𑪖𑪘-𑪙𑰰-𑰶𑰸-𑰽𑰿𑲒-𑲧𑲪-𑲰𑲲-𑲳𑲵-𑲶𑴱-𑴶𑴺𑴼-𑴽𑴿-𑵅𑵇𑶐-𑶑𑶕𑶗𑻳-𑻴𖫰-𖫴𖬰-𖬶𖾏-𖾒𛲝-𛲞𝅧-𝅩𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞣐𞀪-𞣖𞥄-𞥊󠄀-󠇯ःऻा-ीॉ-ौॎ-ॏং-ঃা-ীে-ৈো-ৌৗਃਾ-ੀઃા-ીૉો-ૌଂ-ଃାୀେ-ୈୋ-ୌୗா-ிு-ூெ-ைொ-ௌௗఁ-ఃు-ౄಂ-ಃಾೀ-ೄೇ-ೈೊ-ೋೕ-ೖം-ഃാ-ീെ-ൈൊ-ൌൗං-ඃා-ෑෘ-ෟෲ-ෳ༾-༿ཿါ-ာေးျ-ြၖ-ၗၢ-ၤၧ-ၭႃ-ႄႇ-ႌႏႚ-ႜាើ-ៅះ-ៈᤣ-ᤦᤩ-ᤫᤰ-ᤱᤳ-ᤸᨙ-ᨚᩕᩗᩡᩣ-ᩤᩭ-ᩲᬄᬵᬻᬽ-ᭁᭃ-᭄ᮂᮡᮦ-ᮧ᮪ᯧᯪ-ᯬᯮ᯲-᯳ᰤ-ᰫᰴ-ᰵ᳡ᳲ-ᳳ᳷〮-〯ꠣ-ꠤꠧꢀ-ꢁꢴ-ꣃꥒ-꥓ꦃꦴ-ꦵꦺ-ꦻꦽ-꧀ꨯ-ꨰꨳ-ꨴꩍꩻꩽꫫꫮ-ꫯꫵꯣ-ꯤꯦ-ꯧꯩ-ꯪ꯬𑀀𑀂𑂂𑂰-𑂲𑂷-𑂸𑄬𑅅-𑅆𑆂𑆳-𑆵𑆿-𑇀𑈬-𑈮𑈲-𑈳𑈵𑋠-𑋢𑌂-𑌃𑌾-𑌿𑍁-𑍄𑍇-𑍈𑍋-𑍍𑍗𑍢-𑍣𑐵-𑐷𑑀-𑑁𑑅𑒰-𑒲𑒹𑒻-𑒾𑓁𑖯-𑖱𑖸-𑖻𑖾𑘰-𑘲𑘻-𑘼𑘾𑚬𑚮-𑚯𑚶𑜠-𑜡𑜦𑠬-𑠮𑠸𑨹𑩗-𑩘𑪗𑰯𑰾𑲩𑲱𑲴𑶊-𑶎𑶓-𑶔𑶖𑻵-𑻶𖽑-𖽾𝅥-𝅦𝅭-𝅲0-9٠-٩۰-۹߀-߉०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯෦-෯๐-๙໐-໙༠-༩၀-၉႐-႙០-៩᠐-᠙᥆-᥏᧐-᧙᪀-᪉᪐-᪙᭐-᭙᮰-᮹᱀-᱉᱐-᱙꘠-꘩꣐-꣙꤀-꤉꧐-꧙꧰-꧹꩐-꩙꯰-꯹０-９𐒠-𐒩𐴰-𐴹𑁦-𑁯𑃰-𑃹𑄶-𑄿𑇐-𑇙𑋰-𑋹𑑐-𑑙𑓐-𑓙𑙐-𑙙𑛀-𑛉𑜰-𑜹𑣠-𑣩𑱐-𑱙𑵐-𑵙𑶠-𑶩𖩠-𖩩𖭐-𖭙𝟎-𝟿𞥐-𞥙_‿-⁀⁔︳-︴﹍-﹏＿\x{200c}\x{200d}]|\\u[a-fA-F0-9]{4}))*)`, 0)),
 				synRule(synTok(TokenCommentHashbang), synNoNext, synSegAnchored(`(?ms)(?:#! ?/.*?$)`, `(?ms)(?:[^\x00-\x{10FFFF}]#! ?/.*?$)`, `(?ms)(?:[^\x00-\x{10FFFF}]#! ?/.*?$)`, 0)),
 				synRule(synTok(TokenText), synPushList(`slashstartsregex`), synSegAnchored(`(?ms)(?:)`, `(?ms)(?:)`, `(?ms)(?:[^\x00-\x{10FFFF}])`, 0), synSegLookahead(true, `(?ms)(?:\s|/|<!--)`)),
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?ms)(?:\s+)`, 0)),
@@ -4269,7 +4701,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenNameException), synNoNext, synSegAny(`(?ms)(?:((?:Eval|Internal|Range|Reference|Syntax|Type|URI)?Error)\b)`, 1)),
 				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace)), synPushList(`slashstartsregex`), synSegAny(`(?ms)(?:(super)(\s*)(\([\w,?.$\s]+\s*\)))`, 3)),
 				synRule(synTok(TokenNameOther), synPushList(`slashstartsregex`), synSegAny(`(?ms)(?:([a-zA-Z_?.$][\w?.$]*))`, 1), synSegLookahead(true, `(?ms)(?:\(\) \{)`)),
-				synRule(synTok(TokenNameOther), synNoNext, synSegAny(`(?ms)(?:(?:[$_A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮]|\\u[a-fA-F0-9]{4})(?:(?:[$A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮̀-ͯ҃-֑҇-ֽֿׁ-ׂׄ-ׇׅؐ-ًؚ-ٰٟۖ-ۜ۟-ۤۧ-۪ۨ-ܑۭܰ-݊ަ-ް߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛࣓-ࣣ࣡-ंऺ़ु-ै्॑-ॗॢ-ॣঁ়ু-ৄ্ৢ-ৣ৾ਁ-ਂ਼ੁ-ੂੇ-ੈੋ-੍ੑੰ-ੱੵઁ-ં઼ુ-ૅે-ૈ્ૢ-ૣૺ-૿ଁ଼ିୁ-ୄ୍ୖୢ-ୣஂீ்ఀఄా-ీె-ైొ-్ౕ-ౖౢ-ౣಁ಼ಿೆೌ-್ೢ-ೣഀ-ഁ഻-഼ു-ൄ്ൢ-ൣ්ි-ුූัิ-ฺ็-๎ັິ-ູົ-ຼ່-ໍ༘-ཱ༹༙༵༷-ཾྀ-྄྆-྇ྍ-ྗྙ-ྼ࿆ိ-ူဲ-့္-်ွ-ှၘ-ၙၞ-ၠၱ-ၴႂႅ-ႆႍႝ፝-፟ᜒ-᜔ᜲ-᜴ᝒ-ᝓᝲ-ᝳ឴-឵ិ-ួំ៉-៓៝᠋-᠍ᢅ-ᢆᢩᤠ-ᤢᤧ-ᤨᤲ᤹-᤻ᨗ-ᨘᨛᩖᩘ-ᩞ᩠ᩢᩥ-ᩬᩳ-᩿᩼᪰-᪽ᬀ-ᬃ᬴ᬶ-ᬺᬼᭂ᭫-᭳ᮀ-ᮁᮢ-ᮥᮨ-ᮩ᮫-ᮭ᯦ᯨ-ᯩᯭᯯ-ᯱᰬ-ᰳᰶ-᰷᳐-᳔᳒-᳢᳠-᳨᳭᳴᳸-᳹᷀-᷹᷻-᷿⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙〭-゚꙯ꙴ-꙽ꚞ-ꚟ꛰-꛱ꠂ꠆ꠋꠥ-ꠦ꣄-ꣅ꣠-꣱ꣿꤦ-꤭ꥇ-ꥑꦀ-ꦂ꦳ꦶ-ꦹꦼꧥꨩ-ꨮꨱ-ꨲꨵ-ꨶꩃꩌꩼꪰꪲ-ꪴꪷ-ꪸꪾ-꪿꫁ꫬ-ꫭ꫶ꯥꯨ꯭ﬞ︀-️︠-𐇽𐋠︯𐍶-𐍺𐨁-𐨃𐨅-𐨆𐨌-𐨏𐨸-𐨿𐨺𐫥-𐫦𐴤-𐽆𐴧-𐽐𑀁𑀸-𑁆𑁿-𑂁𑂳-𑂶𑂹-𑂺𑄀-𑄂𑄧-𑄫𑄭-𑅳𑄴𑆀-𑆁𑆶-𑆾𑇉-𑇌𑈯-𑈱𑈴𑈶-𑈷𑈾𑋟𑋣-𑋪𑌀-𑌁𑌻-𑌼𑍀𑍦-𑍬𑍰-𑍴𑐸-𑐿𑑂-𑑄𑑆𑑞𑒳-𑒸𑒺𑒿-𑓀𑓂-𑓃𑖲-𑖵𑖼-𑖽𑖿-𑗀𑗜-𑗝𑘳-𑘺𑘽𑘿-𑙀𑚫𑚭𑚰-𑚵𑚷𑜝-𑜟𑜢-𑜥𑜧-𑜫𑠯-𑠷𑠹-𑠺𑨁-𑨊𑨳-𑨸𑨻-𑨾𑩇𑩑-𑩖𑩙-𑩛𑪊-𑪖𑪘-𑪙𑰰-𑰶𑰸-𑰽𑰿𑲒-𑲧𑲪-𑲰𑲲-𑲳𑲵-𑲶𑴱-𑴶𑴺𑴼-𑴽𑴿-𑵅𑵇𑶐-𑶑𑶕𑶗𑻳-𑻴𖫰-𖫴𖬰-𖬶𖾏-𖾒𛲝-𛲞𝅧-𝅩𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞣐𞀪-𞣖𞥄-𞥊󠄀-󠇯ःऻा-ीॉ-ौॎ-ॏং-ঃা-ীে-ৈো-ৌৗਃਾ-ੀઃા-ીૉો-ૌଂ-ଃାୀେ-ୈୋ-ୌୗா-ிு-ூெ-ைொ-ௌௗఁ-ఃు-ౄಂ-ಃಾೀ-ೄೇ-ೈೊ-ೋೕ-ೖം-ഃാ-ീെ-ൈൊ-ൌൗං-ඃා-ෑෘ-ෟෲ-ෳ༾-༿ཿါ-ာေးျ-ြၖ-ၗၢ-ၤၧ-ၭႃ-ႄႇ-ႌႏႚ-ႜាើ-ៅះ-ៈᤣ-ᤦᤩ-ᤫᤰ-ᤱᤳ-ᤸᨙ-ᨚᩕᩗᩡᩣ-ᩤᩭ-ᩲᬄᬵᬻᬽ-ᭁᭃ-᭄ᮂᮡᮦ-ᮧ᮪ᯧᯪ-ᯬᯮ᯲-᯳ᰤ-ᰫᰴ-ᰵ᳡ᳲ-ᳳ᳷〮-〯ꠣ-ꠤꠧꢀ-ꢁꢴ-ꣃꥒ-꥓ꦃꦴ-ꦵꦺ-ꦻꦽ-꧀ꨯ-ꨰꨳ-ꨴꩍꩻꩽꫫꫮ-ꫯꫵꯣ-ꯤꯦ-ꯧꯩ-ꯪ꯬𑀀𑀂𑂂𑂰-𑂲𑂷-𑂸𑄬𑅅-𑅆𑆂𑆳-𑆵𑆿-𑇀𑈬-𑈮𑈲-𑈳𑈵𑋠-𑋢𑌂-𑌃𑌾-𑌿𑍁-𑍄𑍇-𑍈𑍋-𑍍𑍗𑍢-𑍣𑐵-𑐷𑑀-𑑁𑑅𑒰-𑒲𑒹𑒻-𑒾𑓁𑖯-𑖱𑖸-𑖻𑖾𑘰-𑘲𑘻-𑘼𑘾𑚬𑚮-𑚯𑚶𑜠-𑜡𑜦𑠬-𑠮𑠸𑨹𑩗-𑩘𑪗𑰯𑰾𑲩𑲱𑲴𑶊-𑶎𑶓-𑶔𑶖𑻵-𑻶𖽑-𖽾𝅥-𝅦𝅭-𝅲0-9٠-٩۰-۹߀-߉०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯෦-෯๐-๙໐-໙༠-༩၀-၉႐-႙០-៩᠐-᠙᥆-᥏᧐-᧙᪀-᪉᪐-᪙᭐-᭙᮰-᮹᱀-᱉᱐-᱙꘠-꘩꣐-꣙꤀-꤉꧐-꧙꧰-꧹꩐-꩙꯰-꯹０-９𐒠-𐒩𐴰-𐴹𑁦-𑁯𑃰-𑃹𑄶-𑄿𑇐-𑇙𑋰-𑋹𑑐-𑑙𑓐-𑓙𑙐-𑙙𑛀-𑛉𑜰-𑜹𑣠-𑣩𑱐-𑱙𑵐-𑵙𑶠-𑶩𖩠-𖩩𖭐-𖭙𝟎-𝟿𞥐-𞥙_‿-⁀⁔︳-︴﹍-﹏＿‌‍]|\\u[a-fA-F0-9]{4}))*)`, 0)),
+				synRule(synTok(TokenNameOther), synNoNext, synSegAny(`(?ms)(?:(?:[$_A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮]|\\u[a-fA-F0-9]{4})(?:(?:[$A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸ-ŹŻŽƁ-ƂƄƆ-ƇƉ-ƋƎ-ƑƓ-ƔƖ-ƘƜ-ƝƟ-ƠƢƤƦ-ƧƩƬƮ-ƯƱ-ƳƵƷ-ƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺ-ȻȽ-ȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎ-ΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹ-ϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀ-ӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾ-ℿⅅↃⰀ-ⰮⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽ-ꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸＡ-Ｚ𐐀-𐐧𐒰-𐓓𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞-𝒟𝒢𝒥-𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡a-zµß-öø-ÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķ-ĸĺļľŀłńņň-ŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž-ƀƃƅƈƌ-ƍƒƕƙ-ƛƞơƣƥƨƪ-ƫƭưƴƶƹ-ƺƽ-ƿǆǉǌǎǐǒǔǖǘǚǜ-ǝǟǡǣǥǧǩǫǭǯ-ǰǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȡȣȥȧȩȫȭȯȱȳ-ȹȼȿ-ɀɂɇɉɋɍɏ-ʓʕ-ʯͱͳͷͻ-ͽΐά-ώϐ-ϑϕ-ϗϙϛϝϟϡϣϥϧϩϫϭϯ-ϳϵϸϻ-ϼа-џѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎ-ӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯՠ-ֈა-ჺჽ-ჿᏸ-ᏽᲀ-ᲈᴀ-ᴫᵫ-ᵷᵹ-ᶚḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕ-ẝẟạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿ-ἇἐ-ἕἠ-ἧἰ-ἷὀ-ὅὐ-ὗὠ-ὧὰ-ώᾀ-ᾇᾐ-ᾗᾠ-ᾧᾰ-ᾴᾶ-ᾷιῂ-ῄῆ-ῇῐ-ΐῖ-ῗῠ-ῧῲ-ῴῶ-ῷℊℎ-ℏℓℯℴℹℼ-ℽⅆ-ⅉⅎↄⰰ-ⱞⱡⱥ-ⱦⱨⱪⱬⱱⱳ-ⱴⱶ-ⱻⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣ-ⳤⳬⳮⳳⴀ-ⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯ-ꜱꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝱ-ꝸꝺꝼꝿꞁꞃꞅꞇꞌꞎꞑꞓ-ꞕꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞯꞵꞷꞹꟺꬰ-ꭚꭠ-ꭥꭰ-ꮿﬀ-ﬆﬓ-ﬗａ-ｚ𐐨-𐑏𐓘-𐓻𐳀-𐳲𑣀-𑣟𖹠-𖹿𝐚-𝐳𝑎-𝑔𝑖-𝑧𝒂-𝒛𝒶-𝒹𝒻𝒽-𝓃𝓅-𝓏𝓪-𝔃𝔞-𝔷𝕒-𝕫𝖆-𝖟𝖺-𝗓𝗮-𝘇𝘢-𝘻𝙖-𝙯𝚊-𝚥𝛂-𝛚𝛜-𝛡𝛼-𝜔𝜖-𝜛𝜶-𝝎𝝐-𝝕𝝰-𝞈𝞊-𝞏𝞪-𝟂𝟄-𝟉𝟋𞤢-𞥃ǅǈǋǲᾈ-ᾏᾘ-ᾟᾨ-ᾯᾼῌῼʰ-ˁˆ-ˑˠ-ˤˬˮʹͺՙـۥ-ۦߴ-ߵߺࠚࠤࠨॱๆໆჼៗᡃᪧᱸ-ᱽᴬ-ᵪᵸᶛ-ᶿⁱⁿₐ-ₜⱼ-ⱽⵯⸯ々〱-〵〻ゝ-ゞー-ヾꀕꓸ-ꓽꘌꙿꚜ-ꚝꜗ-ꜟꝰꞈꟸ-ꟹꧏꧦꩰꫝꫳ-ꫴꭜ-ꭟｰﾞ-ﾟ𖭀-𖭃𖾓-𖾟𖿠-𖿡ªºƻǀ-ǃʔא-תׯ-ײؠ-ؿف-يٮ-ٯٱ-ۓەۮ-ۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪࠀ-ࠕࡀ-ࡘࡠ-ࡪࢠ-ࢴࢶ-ࢽऄ-हऽॐक़-ॡॲ-ঀঅ-ঌএ-ঐও-নপ-রলশ-হঽৎড়-ঢ়য়-ৡৰ-ৱৼਅ-ਊਏ-ਐਓ-ਨਪ-ਰਲ-ਲ਼ਵ-ਸ਼ਸ-ਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલ-ળવ-હઽૐૠ-ૡૹଅ-ଌଏ-ଐଓ-ନପ-ରଲ-ଳଵ-ହଽଡ଼-ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கங-சஜஞ-டண-தந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚౠ-ౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽೞೠ-ೡೱ-ೲഅ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะา-ำเ-ๅກ-ຂຄງ-ຈຊຍດ-ທນ-ຟມ-ຣລວສ-ຫອ-ະາ-ຳຽເ-ໄໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥ-ၦၮ-ၰၵ-ႁႎᄀ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛱ-ᛸᜀ-ᜌᜎ-ᜑᜠ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៜᠠ-ᡂᡄ-ᡸᢀ-ᢄᢇ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᬅ-ᬳᭅ-ᭋᮃ-ᮠᮮ-ᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱷᳩ-ᳬᳮ-ᳱᳵ-ᳶℵ-ℸⴰ-ⵧⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ〆〼ぁ-ゖゟァ-ヺヿㄅ-ㄯㄱ-ㆎㆠ-ㆺㇰ-ㇿ㐀-䶵一-鿯ꀀ-ꀔꀖ-ꒌꓐ-ꓷꔀ-ꘋꘐ-ꘟꘪ-ꘫꙮꚠ-ꛥꞏꟷꟻ-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽ-ꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧠ-ꧤꧧ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩯꩱ-ꩶꩺꩾ-ꪯꪱꪵ-ꪶꪹ-ꪽꫀꫂꫛ-ꫜꫠ-ꫪꫲꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꯀ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎יִײַ-ﬨשׁ-זּטּ-לּמּנּ-סּףּ-פּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼｦ-ｯｱ-ﾝﾠ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼-𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐊀-𐊜𐊠-𐋐𐌀-𐌟𐌭-𐍀𐍂-𐍉𐍐-𐍵𐎀-𐎝𐎠-𐏃𐏈-𐏏𐑐-𐒝𐔀-𐔧𐔰-𐕣𐘀-𐜶𐝀-𐝕𐝠-𐝧𐠀-𐠅𐠈𐠊-𐠵𐠷-𐠸𐠼𐠿-𐡕𐡠-𐡶𐢀-𐢞𐣠-𐣲𐣴-𐣵𐤀-𐤕𐤠-𐤹𐦀-𐦷𐦾-𐦿𐨀𐨐-𐨓𐨕-𐨗𐨙-𐨵𐩠-𐩼𐪀-𐪜𐫀-𐫇𐫉-𐫤𐬀-𐬵𐭀-𐭕𐭠-𐭲𐮀-𐮑𐰀-𐱈𐴀-𐴣𐼀-𐼜𐼧𐼰-𐽅𑀃-𑀷𑂃-𑂯𑃐-𑃨𑄃-𑄦𑅄𑅐-𑅲𑅶𑆃-𑆲𑇁-𑇄𑇚𑇜𑈀-𑈑𑈓-𑈫𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊨𑊰-𑋞𑌅-𑌌𑌏-𑌐𑌓-𑌨𑌪-𑌰𑌲-𑌳𑌵-𑌹𑌽𑍐𑍝-𑍡𑐀-𑐴𑑇-𑑊𑒀-𑒯𑓄-𑓅𑓇𑖀-𑖮𑗘-𑗛𑘀-𑘯𑙄𑚀-𑚪𑜀-𑜚𑠀-𑠫𑣿𑨀𑨋-𑨲𑨺𑩐𑩜-𑪃𑪆-𑪉𑪝𑫀-𑫸𑰀-𑰈𑰊-𑰮𑱀𑱲-𑲏𑴀-𑴆𑴈-𑴉𑴋-𑴰𑵆𑵠-𑵥𑵧-𑵨𑵪-𑶉𑶘𑻠-𑻲𒀀-𒎙𒒀-𒕃𓀀-𓐮𔐀-𔙆𖠀-𖨸𖩀-𖩞𖫐-𖫭𖬀-𖬯𖭣-𖭷𖭽-𖮏𖼀-𖽄𖽐𗀀-𘟱𘠀-𘫲𛀀-𛄞𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𞠀-𞣄𞸀-𞸃𞸅-𞸟𞸡-𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑-𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡-𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𠀀-𪛖𪜀-𫜴𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀ᛮ-ᛰⅠ-ↂↅ-ↈ〇〡-〩〸-〺ꛦ-ꛯ𐅀-𐅴𐍁𐍊𐏑-𐏕𒐀-𒑮̀-ͯ҃-֑҇-ֽֿׁ-ׂׄ-ׇׅؐ-ًؚ-ٰٟۖ-ۜ۟-ۤۧ-۪ۨ-ܑۭܰ-݊ަ-ް߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛࣓-ࣣ࣡-ंऺ़ु-ै्॑-ॗॢ-ॣঁ়ু-ৄ্ৢ-ৣ৾ਁ-ਂ਼ੁ-ੂੇ-ੈੋ-੍ੑੰ-ੱੵઁ-ં઼ુ-ૅે-ૈ્ૢ-ૣૺ-૿ଁ଼ିୁ-ୄ୍ୖୢ-ୣஂீ்ఀఄా-ీె-ైొ-్ౕ-ౖౢ-ౣಁ಼ಿೆೌ-್ೢ-ೣഀ-ഁ഻-഼ു-ൄ്ൢ-ൣ්ි-ුූัิ-ฺ็-๎ັິ-ູົ-ຼ່-ໍ༘-ཱ༹༙༵༷-ཾྀ-྄྆-྇ྍ-ྗྙ-ྼ࿆ိ-ူဲ-့္-်ွ-ှၘ-ၙၞ-ၠၱ-ၴႂႅ-ႆႍႝ፝-፟ᜒ-᜔ᜲ-᜴ᝒ-ᝓᝲ-ᝳ឴-឵ិ-ួំ៉-៓៝᠋-᠍ᢅ-ᢆᢩᤠ-ᤢᤧ-ᤨᤲ᤹-᤻ᨗ-ᨘᨛᩖᩘ-ᩞ᩠ᩢᩥ-ᩬᩳ-᩿᩼᪰-᪽ᬀ-ᬃ᬴ᬶ-ᬺᬼᭂ᭫-᭳ᮀ-ᮁᮢ-ᮥᮨ-ᮩ᮫-ᮭ᯦ᯨ-ᯩᯭᯯ-ᯱᰬ-ᰳᰶ-᰷᳐-᳔᳒-᳢᳠-᳨᳭᳴᳸-᳹᷀-᷹᷻-᷿⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙〭-゚꙯ꙴ-꙽ꚞ-ꚟ꛰-꛱ꠂ꠆ꠋꠥ-ꠦ꣄-ꣅ꣠-꣱ꣿꤦ-꤭ꥇ-ꥑꦀ-ꦂ꦳ꦶ-ꦹꦼꧥꨩ-ꨮꨱ-ꨲꨵ-ꨶꩃꩌꩼꪰꪲ-ꪴꪷ-ꪸꪾ-꪿꫁ꫬ-ꫭ꫶ꯥꯨ꯭ﬞ︀-️︠-𐇽𐋠︯𐍶-𐍺𐨁-𐨃𐨅-𐨆𐨌-𐨏𐨸-𐨿𐨺𐫥-𐫦𐴤-𐽆𐴧-𐽐𑀁𑀸-𑁆𑁿-𑂁𑂳-𑂶𑂹-𑂺𑄀-𑄂𑄧-𑄫𑄭-𑅳𑄴𑆀-𑆁𑆶-𑆾𑇉-𑇌𑈯-𑈱𑈴𑈶-𑈷𑈾𑋟𑋣-𑋪𑌀-𑌁𑌻-𑌼𑍀𑍦-𑍬𑍰-𑍴𑐸-𑐿𑑂-𑑄𑑆𑑞𑒳-𑒸𑒺𑒿-𑓀𑓂-𑓃𑖲-𑖵𑖼-𑖽𑖿-𑗀𑗜-𑗝𑘳-𑘺𑘽𑘿-𑙀𑚫𑚭𑚰-𑚵𑚷𑜝-𑜟𑜢-𑜥𑜧-𑜫𑠯-𑠷𑠹-𑠺𑨁-𑨊𑨳-𑨸𑨻-𑨾𑩇𑩑-𑩖𑩙-𑩛𑪊-𑪖𑪘-𑪙𑰰-𑰶𑰸-𑰽𑰿𑲒-𑲧𑲪-𑲰𑲲-𑲳𑲵-𑲶𑴱-𑴶𑴺𑴼-𑴽𑴿-𑵅𑵇𑶐-𑶑𑶕𑶗𑻳-𑻴𖫰-𖫴𖬰-𖬶𖾏-𖾒𛲝-𛲞𝅧-𝅩𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣-𞀤𞀦-𞣐𞀪-𞣖𞥄-𞥊󠄀-󠇯ःऻा-ीॉ-ौॎ-ॏং-ঃা-ীে-ৈো-ৌৗਃਾ-ੀઃા-ીૉો-ૌଂ-ଃାୀେ-ୈୋ-ୌୗா-ிு-ூெ-ைொ-ௌௗఁ-ఃు-ౄಂ-ಃಾೀ-ೄೇ-ೈೊ-ೋೕ-ೖം-ഃാ-ീെ-ൈൊ-ൌൗං-ඃා-ෑෘ-ෟෲ-ෳ༾-༿ཿါ-ာေးျ-ြၖ-ၗၢ-ၤၧ-ၭႃ-ႄႇ-ႌႏႚ-ႜាើ-ៅះ-ៈᤣ-ᤦᤩ-ᤫᤰ-ᤱᤳ-ᤸᨙ-ᨚᩕᩗᩡᩣ-ᩤᩭ-ᩲᬄᬵᬻᬽ-ᭁᭃ-᭄ᮂᮡᮦ-ᮧ᮪ᯧᯪ-ᯬᯮ᯲-᯳ᰤ-ᰫᰴ-ᰵ᳡ᳲ-ᳳ᳷〮-〯ꠣ-ꠤꠧꢀ-ꢁꢴ-ꣃꥒ-꥓ꦃꦴ-ꦵꦺ-ꦻꦽ-꧀ꨯ-ꨰꨳ-ꨴꩍꩻꩽꫫꫮ-ꫯꫵꯣ-ꯤꯦ-ꯧꯩ-ꯪ꯬𑀀𑀂𑂂𑂰-𑂲𑂷-𑂸𑄬𑅅-𑅆𑆂𑆳-𑆵𑆿-𑇀𑈬-𑈮𑈲-𑈳𑈵𑋠-𑋢𑌂-𑌃𑌾-𑌿𑍁-𑍄𑍇-𑍈𑍋-𑍍𑍗𑍢-𑍣𑐵-𑐷𑑀-𑑁𑑅𑒰-𑒲𑒹𑒻-𑒾𑓁𑖯-𑖱𑖸-𑖻𑖾𑘰-𑘲𑘻-𑘼𑘾𑚬𑚮-𑚯𑚶𑜠-𑜡𑜦𑠬-𑠮𑠸𑨹𑩗-𑩘𑪗𑰯𑰾𑲩𑲱𑲴𑶊-𑶎𑶓-𑶔𑶖𑻵-𑻶𖽑-𖽾𝅥-𝅦𝅭-𝅲0-9٠-٩۰-۹߀-߉०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯෦-෯๐-๙໐-໙༠-༩၀-၉႐-႙០-៩᠐-᠙᥆-᥏᧐-᧙᪀-᪉᪐-᪙᭐-᭙᮰-᮹᱀-᱉᱐-᱙꘠-꘩꣐-꣙꤀-꤉꧐-꧙꧰-꧹꩐-꩙꯰-꯹０-９𐒠-𐒩𐴰-𐴹𑁦-𑁯𑃰-𑃹𑄶-𑄿𑇐-𑇙𑋰-𑋹𑑐-𑑙𑓐-𑓙𑙐-𑙙𑛀-𑛉𑜰-𑜹𑣠-𑣩𑱐-𑱙𑵐-𑵙𑶠-𑶩𖩠-𖩩𖭐-𖭙𝟎-𝟿𞥐-𞥙_‿-⁀⁔︳-︴﹍-﹏＿\x{200c}\x{200d}]|\\u[a-fA-F0-9]{4}))*)`, 0)),
 				synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?ms)(?:"(\\\\|\\[^\\]|[^"\\])*")`, 1)),
 				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:'(\\\\|\\[^\\]|[^'\\])*')`, 1)),
 				synRule(synTok(TokenStringBacktick), synPushList(`interp`), synSegAny("(?ms)(?:`)", 0)),
@@ -4278,12 +4710,12 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 			},
 		},
 	},
-	`rust`: {
+	synAliasRust: {
 		Name:      `Rust`,
-		Aliases:   []string{`rust`, `rs`},
+		Aliases:   []string{synAliasRust, `rs`},
 		Filenames: []string{`*.rs`, `*.rs.in`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenCommentPreproc), synNoNext, synSegAny(`(?m)(?:#![^[\r\n].*$)`, 0)),
 				synRule(synNoAction, synPushList(`base`)),
 			},
@@ -4308,7 +4740,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace), synTok(TokenKeyword)), synNoNext, synSegAny(`(?m)(?:(default)(\s+)(type|fn)\b)`, 3)),
 				synRule(synTok(TokenKeywordType), synNoNext, synSegAny(`(?m)(?:(bool|char|f(?:32|64)|i(?:1(?:28|6)|32|64|8|size)|str|u(?:1(?:28|6)|32|64|8|size))\b)`, 1)),
 				synRule(synTok(TokenNameBuiltinPseudo), synNoNext, synSegAny(`(?m)(?:[sS]elf\b)`, 0)),
-				synRule(synTok(TokenNameBuiltin), synNoNext, synSegAny(`(?m)(?:(As(?:Mut|Ref)|Box|C(?:lone|opy)|D(?:efault|oubleEndedIterator|rop)|E(?:q|rr|x(?:actSizeIterator|tend))|F(?:n(?:(?:Mut|Once)?)|rom)|I(?:not(?:(?:Iterator)?)|terator)|None|O(?:k|ption|rd)|Partial(?:Eq|Ord)|Result|S(?:end|ized|ome|tring|ync)|To(?:Owned|String)|Unpin|Vec|drop)\b)`, 1)),
+				synRule(synTok(TokenNameBuiltin), synNoNext, synSegAny(`(?m)(?:(As(?:Mut|Ref)|Box|C(?:lone|opy)|D(?:efault|oubleEndedIterator|rop)|E(?:q|rr|x(?:actSizeIterator|tend))|F(?:n(?:(?:Mut|Once)?)|rom)|I(?:n(?:to)(?:(?:Iterator)?)|terator)|None|O(?:k|ption|rd)|Partial(?:Eq|Ord)|Result|S(?:end|ized|ome|tring|ync)|To(?:Owned|String)|Unpin|Vec|drop)\b)`, 1)),
 				synRule(synTok(TokenNameFunctionMagic), synNoNext, synSegAny(`(?m)(?:(as(?:m|sert(?:(?:_(?:eq|ne))?))|c(?:fg|o(?:lumn|mpile_error|ncat(?:(?:_idents)?)))|d(?:bg|ebug_assert(?:(?:_(?:eq|ne))?))|e(?:nv|print(?:(?:ln)?))|f(?:ile|ormat(?:(?:_args(?:(?:_nl)?))?))|global_asm|i(?:nclude(?:(?:_(?:bytes|str))?)|s_(?:(?:a(?:arch64|rm)|mips(?:(?:64)?)|powerpc(?:(?:64)?)|x86)_feature_detected))|l(?:ine|lvm_asm|og_syntax)|m(?:a(?:(?:cro_rul|tch)es)|odule_path)|option_env|p(?:anic|rint(?:(?:ln)?))|stringify|t(?:hread_local|odo|race_macros)|un(?:implemented|reachable)|vec|write(?:(?:ln)?))!)`, 1)),
 				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:::\b)`, 0)),
 				synRule(synTok(TokenPunctuation), synPushList(`typename`), synSegAny(`(?m)(?:(?::|->))`, 0)),
@@ -4323,7 +4755,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenNumberFloat), synPushList(`number_lit`), synSegAny(`(?m)(?:[0-9][0-9_]*[eE][+\-]?[0-9_]+)`, 0)),
 				synRule(synTok(TokenNumberInteger), synPushList(`number_lit`), synSegAny(`(?m)(?:[0-9][0-9_]*)`, 0)),
 				synRule(synTok(TokenString), synPushList(`bytestring`), synSegAny(`(?m)(?:b")`, 0)),
-				synRule(synTok(TokenString), synPushList(`string`), synSegAny(`(?m)(?:")`, 0)),
+				synRule(synTok(TokenString), synPushList(synStateString), synSegAny(`(?m)(?:")`, 0)),
 				synRule(synTok(TokenString), synNoNext, synSegAny(`(?ms)(?:(?s)b?r(?:########".*?"########|#######".*?"#######|######".*?"######|#####".*?"#####|####".*?"####|###".*?"###|##".*?"##|#".*?"#|".*?"))`, 0)),
 				synRule(synTok(TokenOperator), synPushList(`lifetime`), synSegAny(`(?m)(?:')`, 0)),
 				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:\.\.=?)`, 0)),
@@ -4360,7 +4792,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?m)(?:\s+)`, 0)),
 				synRule(synTok(TokenKeywordPseudo), synNoNext, synSegAny(`(?m)(?:&)`, 0)),
 				synRule(synTok(TokenOperator), synPushList(`lifetime`), synSegAny(`(?m)(?:')`, 0)),
-				synRule(synTok(TokenNameBuiltin), synNoNext, synSegAny(`(?m)(?:(As(?:Mut|Ref)|Box|C(?:lone|opy)|D(?:efault|oubleEndedIterator|rop)|E(?:q|rr|x(?:actSizeIterator|tend))|F(?:n(?:(?:Mut|Once)?)|rom)|I(?:not(?:(?:Iterator)?)|terator)|None|O(?:k|ption|rd)|Partial(?:Eq|Ord)|Result|S(?:end|ized|ome|tring|ync)|To(?:Owned|String)|Unpin|Vec|drop)\b)`, 1)),
+				synRule(synTok(TokenNameBuiltin), synNoNext, synSegAny(`(?m)(?:(As(?:Mut|Ref)|Box|C(?:lone|opy)|D(?:efault|oubleEndedIterator|rop)|E(?:q|rr|x(?:actSizeIterator|tend))|F(?:n(?:(?:Mut|Once)?)|rom)|I(?:n(?:to)(?:(?:Iterator)?)|terator)|None|O(?:k|ption|rd)|Partial(?:Eq|Ord)|Result|S(?:end|ized|ome|tring|ync)|To(?:Owned|String)|Unpin|Vec|drop)\b)`, 1)),
 				synRule(synTok(TokenKeywordType), synNoNext, synSegAny(`(?m)(?:(bool|char|f(?:32|64)|i(?:1(?:28|6)|32|64|8|size)|str|u(?:1(?:28|6)|32|64|8|size))\b)`, 1)),
 				synRule(synTok(TokenNameClass), synPop(1), synSegAny(`(?m)(?:[a-zA-Z_]\w*)`, 0)),
 				synRule(synNoAction, synPop(1)),
@@ -4375,7 +4807,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenKeyword), synPop(1), synSegAny(`(?m)(?:f(32|64))`, 1)),
 				synRule(synNoAction, synPop(1)),
 			},
-			`string`: {
+			synStateString: {
 				synRule(synTok(TokenString), synPop(1), synSegAny(`(?m)(?:")`, 0)),
 				synRule(synTok(TokenStringEscape), synNoNext, synSegAny(`(?m)(?:\\['"\\nrt]|\\x[0-7][0-9a-fA-F]|\\0|\\u\{[0-9a-fA-F]{1,6}\})`, 0)),
 				synRule(synTok(TokenString), synNoNext, synSegAny(`(?m)(?:[^\\"]+)`, 0)),
@@ -4389,52 +4821,23 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenString), synNoNext, synSegAny(`(?m)(?:\\)`, 0)),
 			},
 			`attribute_common`: {
-				synRule(synTok(TokenString), synPushList(`string`), synSegAny(`(?m)(?:")`, 0)),
+				synRule(synTok(TokenString), synPushList(synStateString), synSegAny(`(?m)(?:")`, 0)),
 				synRule(synTok(TokenCommentPreproc), synPushList(`attribute[`), synSegAny(`(?m)(?:\[)`, 0)),
 			},
 			`attribute[`: {
-				synRule(synTok(TokenString), synPushList(`string`), synSegAny(`(?m)(?:")`, 0)),
+				synRule(synTok(TokenString), synPushList(synStateString), synSegAny(`(?m)(?:")`, 0)),
 				synRule(synTok(TokenCommentPreproc), synPushList(`attribute[`), synSegAny(`(?m)(?:\[)`, 0)),
 				synRule(synTok(TokenCommentPreproc), synPop(1), synSegAny(`(?m)(?:\])`, 0)),
 				synRule(synTok(TokenCommentPreproc), synNoNext, synSegAny(`(?m)(?:[^"\]\[]+)`, 0)),
 			},
 		},
 	},
-	`bash`: {
+	synAliasBash: {
 		Name:      `Bash`,
-		Aliases:   []string{`bash`, `sh`, `ksh`, `zsh`, `shell`, `openrc`},
+		Aliases:   []string{synAliasBash, `sh`, `ksh`, `zsh`, `shell`, `openrc`},
 		Filenames: []string{`*.sh`, `*.ksh`, `*.bash`, `*.ebuild`, `*.eclass`, `*.exheres-0`, `*.exlib`, `*.zsh`, `.bashrc`, `bashrc`, `.bash_*`, `bash_*`, `zshrc`, `.zshrc`, `.kshrc`, `kshrc`, `PKGBUILD`},
 		States: map[string][]synRuleSpec{
-			`root`: {
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?m)(?:\b(if|fi|else|while|in|do|done|for|then|return|function|case|select|break|continue|until|esac|elif))`, 1), synSegLookahead(false, `(?m)(?:[\w#$?!*@-])`), synSegAny(`(?m)(?:(\s*))`, 1)),
-				synRule(synTok(TokenNameBuiltin), synNoNext, synSegAny(`(?m)(?:\b(alias|bg|bind|builtin|caller|cd|command|compgen|complete|declare|dirs|disown|echo|enable|eval|exec|exit|export|false|fc|fg|getopts|hash|help|history|jobs|kill|let|local|logout|popd|printf|pushd|pwd|read|readonly|set|shift|shopt|source|suspend|test|time|times|trap|true|type|typeset|ulimit|umask|unalias|unset|wait))`, 1), synSegLookahead(true, "(?m)(?:[\\s)`])")),
-				synRule(synTok(TokenCommentHashbang), synNoNext, synSegAnchored(`(?m)(?:#!.+\n)`, `(?m)(?:[^\x00-\x{10FFFF}]#!.+\n)`, `(?m)(?:[^\x00-\x{10FFFF}]#!.+\n)`, 0)),
-				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?m)(?:#.*\n)`, 0)),
-				synRule(synTok(TokenStringEscape), synNoNext, synSegAny(`(?m)(?:\\[\w\W])`, 0)),
-				synRule(synBy(synTok(TokenNameVariable), synTok(TokenWhitespace), synTok(TokenOperator)), synNoNext, synSegAny(`(?m)(?:(\b\w+)(\s*)(\+?=))`, 3)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:[\[\]{}()=])`, 0)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:<<<)`, 0)),
-				synRule(synTok(TokenString), synNoNext, synSegBashHeredoc()),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:&&|\|\|)`, 0)),
-				synRule(synTok(TokenStringBacktick), synPushList(`backticks`), synSegAny("(?m)(?:`)", 0)),
-				synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?ms)(?:(?s)\$?"(\\.|[^"\\$])*")`, 1)),
-				synRule(synTok(TokenStringDouble), synPushList(`string`), synSegAny(`(?m)(?:")`, 0)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)\$'(\\\\|\\[0-7]+|\\.|[^'\\])*')`, 1)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)'.*?')`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:;)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:&)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:\|)`, 0)),
-				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?m)(?:\s+)`, 0)),
-				synRule(synTok(TokenNumber), synNoNext, synSegAny(`(?m)(?:\d+\b)`, 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny("(?m)(?:[^=\\s\\[\\]{}()$\"\\'`\\\\<&|;]+)", 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:<)`, 0)),
-				synRule(synTok(TokenKeyword), synPushList(`math`), synSegAny(`(?m)(?:\$\(\()`, 0)),
-				synRule(synTok(TokenKeyword), synPushList(`paren`), synSegAny(`(?m)(?:\$\()`, 0)),
-				synRule(synTok(TokenStringInterpol), synPushList(`curly`), synSegAny(`(?m)(?:\$\{#?)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$[a-zA-Z_]\w*)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$(?:\d+|[#$?!_*@-]))`, 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:\$)`, 0)),
-			},
+			synStateRoot: synBashCommonStateRules,
 			`basic`: {
 				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?m)(?:\b(if|fi|else|while|in|do|done|for|then|return|function|case|select|break|continue|until|esac|elif))`, 1), synSegLookahead(false, `(?m)(?:[\w#$?!*@-])`), synSegAny(`(?m)(?:(\s*))`, 1)),
 				synRule(synTok(TokenNameBuiltin), synNoNext, synSegAny(`(?m)(?:\b(alias|bg|bind|builtin|caller|cd|command|compgen|complete|declare|dirs|disown|echo|enable|eval|exec|exit|export|false|fc|fg|getopts|hash|help|history|jobs|kill|let|local|logout|popd|printf|pushd|pwd|read|readonly|set|shift|shopt|source|suspend|test|time|times|trap|true|type|typeset|ulimit|umask|unalias|unset|wait))`, 1), synSegLookahead(true, "(?m)(?:[\\s)`])")),
@@ -4449,7 +4852,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 			},
 			`data`: {
 				synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?ms)(?:(?s)\$?"(\\.|[^"\\$])*")`, 1)),
-				synRule(synTok(TokenStringDouble), synPushList(`string`), synSegAny(`(?m)(?:")`, 0)),
+				synRule(synTok(TokenStringDouble), synPushList(synStateString), synSegAny(`(?m)(?:")`, 0)),
 				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)\$'(\\\\|\\[0-7]+|\\.|[^'\\])*')`, 1)),
 				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)'.*?')`, 0)),
 				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:;)`, 0)),
@@ -4468,7 +4871,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$(?:\d+|[#$?!_*@-]))`, 0)),
 				synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:\$)`, 0)),
 			},
-			`string`: {
+			synStateString: {
 				synRule(synTok(TokenStringDouble), synPop(1), synSegAny(`(?m)(?:")`, 0)),
 				synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?ms)(?:(?s)(\\\\|\\[0-7]+|\\.|[^"\\$])+)`, 1)),
 				synRule(synTok(TokenKeyword), synPushList(`math`), synSegAny(`(?m)(?:\$\(\()`, 0)),
@@ -4478,73 +4881,17 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$(?:\d+|[#$?!_*@-]))`, 0)),
 				synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:\$)`, 0)),
 			},
-			`curly`: {
+			`curly`: append([]synRuleSpec{
 				synRule(synTok(TokenStringInterpol), synPop(1), synSegAny(`(?m)(?:\})`, 0)),
 				synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?m)(?::-)`, 0)),
 				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\w+)`, 0)),
 				synRule(synTok(TokenPunctuation), synNoNext, synSegAny("(?m)(?:[^}:\"\\'`$\\\\]+)", 0)),
 				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?::)`, 0)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?m)(?:\b(if|fi|else|while|in|do|done|for|then|return|function|case|select|break|continue|until|esac|elif))`, 1), synSegLookahead(false, `(?m)(?:[\w#$?!*@-])`), synSegAny(`(?m)(?:(\s*))`, 1)),
-				synRule(synTok(TokenNameBuiltin), synNoNext, synSegAny(`(?m)(?:\b(alias|bg|bind|builtin|caller|cd|command|compgen|complete|declare|dirs|disown|echo|enable|eval|exec|exit|export|false|fc|fg|getopts|hash|help|history|jobs|kill|let|local|logout|popd|printf|pushd|pwd|read|readonly|set|shift|shopt|source|suspend|test|time|times|trap|true|type|typeset|ulimit|umask|unalias|unset|wait))`, 1), synSegLookahead(true, "(?m)(?:[\\s)`])")),
-				synRule(synTok(TokenCommentHashbang), synNoNext, synSegAnchored(`(?m)(?:#!.+\n)`, `(?m)(?:[^\x00-\x{10FFFF}]#!.+\n)`, `(?m)(?:[^\x00-\x{10FFFF}]#!.+\n)`, 0)),
-				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?m)(?:#.*\n)`, 0)),
-				synRule(synTok(TokenStringEscape), synNoNext, synSegAny(`(?m)(?:\\[\w\W])`, 0)),
-				synRule(synBy(synTok(TokenNameVariable), synTok(TokenWhitespace), synTok(TokenOperator)), synNoNext, synSegAny(`(?m)(?:(\b\w+)(\s*)(\+?=))`, 3)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:[\[\]{}()=])`, 0)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:<<<)`, 0)),
-				synRule(synTok(TokenString), synNoNext, synSegBashHeredoc()),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:&&|\|\|)`, 0)),
-				synRule(synTok(TokenStringBacktick), synPushList(`backticks`), synSegAny("(?m)(?:`)", 0)),
-				synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?ms)(?:(?s)\$?"(\\.|[^"\\$])*")`, 1)),
-				synRule(synTok(TokenStringDouble), synPushList(`string`), synSegAny(`(?m)(?:")`, 0)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)\$'(\\\\|\\[0-7]+|\\.|[^'\\])*')`, 1)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)'.*?')`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:;)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:&)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:\|)`, 0)),
-				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?m)(?:\s+)`, 0)),
-				synRule(synTok(TokenNumber), synNoNext, synSegAny(`(?m)(?:\d+\b)`, 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny("(?m)(?:[^=\\s\\[\\]{}()$\"\\'`\\\\<&|;]+)", 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:<)`, 0)),
-				synRule(synTok(TokenKeyword), synPushList(`math`), synSegAny(`(?m)(?:\$\(\()`, 0)),
-				synRule(synTok(TokenKeyword), synPushList(`paren`), synSegAny(`(?m)(?:\$\()`, 0)),
-				synRule(synTok(TokenStringInterpol), synPushList(`curly`), synSegAny(`(?m)(?:\$\{#?)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$[a-zA-Z_]\w*)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$(?:\d+|[#$?!_*@-]))`, 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:\$)`, 0)),
-			},
-			`paren`: {
+			}, synBashCommonStateRules...),
+			`paren`: append([]synRuleSpec{
 				synRule(synTok(TokenKeyword), synPop(1), synSegAny(`(?m)(?:\))`, 0)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?m)(?:\b(if|fi|else|while|in|do|done|for|then|return|function|case|select|break|continue|until|esac|elif))`, 1), synSegLookahead(false, `(?m)(?:[\w#$?!*@-])`), synSegAny(`(?m)(?:(\s*))`, 1)),
-				synRule(synTok(TokenNameBuiltin), synNoNext, synSegAny(`(?m)(?:\b(alias|bg|bind|builtin|caller|cd|command|compgen|complete|declare|dirs|disown|echo|enable|eval|exec|exit|export|false|fc|fg|getopts|hash|help|history|jobs|kill|let|local|logout|popd|printf|pushd|pwd|read|readonly|set|shift|shopt|source|suspend|test|time|times|trap|true|type|typeset|ulimit|umask|unalias|unset|wait))`, 1), synSegLookahead(true, "(?m)(?:[\\s)`])")),
-				synRule(synTok(TokenCommentHashbang), synNoNext, synSegAnchored(`(?m)(?:#!.+\n)`, `(?m)(?:[^\x00-\x{10FFFF}]#!.+\n)`, `(?m)(?:[^\x00-\x{10FFFF}]#!.+\n)`, 0)),
-				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?m)(?:#.*\n)`, 0)),
-				synRule(synTok(TokenStringEscape), synNoNext, synSegAny(`(?m)(?:\\[\w\W])`, 0)),
-				synRule(synBy(synTok(TokenNameVariable), synTok(TokenWhitespace), synTok(TokenOperator)), synNoNext, synSegAny(`(?m)(?:(\b\w+)(\s*)(\+?=))`, 3)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:[\[\]{}()=])`, 0)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:<<<)`, 0)),
-				synRule(synTok(TokenString), synNoNext, synSegBashHeredoc()),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:&&|\|\|)`, 0)),
-				synRule(synTok(TokenStringBacktick), synPushList(`backticks`), synSegAny("(?m)(?:`)", 0)),
-				synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?ms)(?:(?s)\$?"(\\.|[^"\\$])*")`, 1)),
-				synRule(synTok(TokenStringDouble), synPushList(`string`), synSegAny(`(?m)(?:")`, 0)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)\$'(\\\\|\\[0-7]+|\\.|[^'\\])*')`, 1)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)'.*?')`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:;)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:&)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:\|)`, 0)),
-				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?m)(?:\s+)`, 0)),
-				synRule(synTok(TokenNumber), synNoNext, synSegAny(`(?m)(?:\d+\b)`, 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny("(?m)(?:[^=\\s\\[\\]{}()$\"\\'`\\\\<&|;]+)", 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:<)`, 0)),
-				synRule(synTok(TokenKeyword), synPushList(`math`), synSegAny(`(?m)(?:\$\(\()`, 0)),
-				synRule(synTok(TokenKeyword), synPushList(`paren`), synSegAny(`(?m)(?:\$\()`, 0)),
-				synRule(synTok(TokenStringInterpol), synPushList(`curly`), synSegAny(`(?m)(?:\$\{#?)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$[a-zA-Z_]\w*)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$(?:\d+|[#$?!_*@-]))`, 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:\$)`, 0)),
-			},
-			`math`: {
+			}, synBashCommonStateRules...),
+			`math`: append([]synRuleSpec{
 				synRule(synTok(TokenKeyword), synPop(1), synSegAny(`(?m)(?:\)\))`, 0)),
 				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:\*\*|\|\||<<|>>|[-+*/%^|&<>])`, 0)),
 				synRule(synTok(TokenNumber), synNoNext, synSegAny(`(?m)(?:\d+#[\da-zA-Z]+)`, 0)),
@@ -4552,74 +4899,18 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenNumber), synNoNext, synSegAny(`(?m)(?:0[xX][\da-fA-F]+)`, 0)),
 				synRule(synTok(TokenNumber), synNoNext, synSegAny(`(?m)(?:\d+)`, 0)),
 				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:[a-zA-Z_]\w*)`, 0)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?m)(?:\b(if|fi|else|while|in|do|done|for|then|return|function|case|select|break|continue|until|esac|elif))`, 1), synSegLookahead(false, `(?m)(?:[\w#$?!*@-])`), synSegAny(`(?m)(?:(\s*))`, 1)),
-				synRule(synTok(TokenNameBuiltin), synNoNext, synSegAny(`(?m)(?:\b(alias|bg|bind|builtin|caller|cd|command|compgen|complete|declare|dirs|disown|echo|enable|eval|exec|exit|export|false|fc|fg|getopts|hash|help|history|jobs|kill|let|local|logout|popd|printf|pushd|pwd|read|readonly|set|shift|shopt|source|suspend|test|time|times|trap|true|type|typeset|ulimit|umask|unalias|unset|wait))`, 1), synSegLookahead(true, "(?m)(?:[\\s)`])")),
-				synRule(synTok(TokenCommentHashbang), synNoNext, synSegAnchored(`(?m)(?:#!.+\n)`, `(?m)(?:[^\x00-\x{10FFFF}]#!.+\n)`, `(?m)(?:[^\x00-\x{10FFFF}]#!.+\n)`, 0)),
-				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?m)(?:#.*\n)`, 0)),
-				synRule(synTok(TokenStringEscape), synNoNext, synSegAny(`(?m)(?:\\[\w\W])`, 0)),
-				synRule(synBy(synTok(TokenNameVariable), synTok(TokenWhitespace), synTok(TokenOperator)), synNoNext, synSegAny(`(?m)(?:(\b\w+)(\s*)(\+?=))`, 3)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:[\[\]{}()=])`, 0)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:<<<)`, 0)),
-				synRule(synTok(TokenString), synNoNext, synSegBashHeredoc()),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:&&|\|\|)`, 0)),
-				synRule(synTok(TokenStringBacktick), synPushList(`backticks`), synSegAny("(?m)(?:`)", 0)),
-				synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?ms)(?:(?s)\$?"(\\.|[^"\\$])*")`, 1)),
-				synRule(synTok(TokenStringDouble), synPushList(`string`), synSegAny(`(?m)(?:")`, 0)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)\$'(\\\\|\\[0-7]+|\\.|[^'\\])*')`, 1)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)'.*?')`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:;)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:&)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:\|)`, 0)),
-				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?m)(?:\s+)`, 0)),
-				synRule(synTok(TokenNumber), synNoNext, synSegAny(`(?m)(?:\d+\b)`, 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny("(?m)(?:[^=\\s\\[\\]{}()$\"\\'`\\\\<&|;]+)", 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:<)`, 0)),
-				synRule(synTok(TokenKeyword), synPushList(`math`), synSegAny(`(?m)(?:\$\(\()`, 0)),
-				synRule(synTok(TokenKeyword), synPushList(`paren`), synSegAny(`(?m)(?:\$\()`, 0)),
-				synRule(synTok(TokenStringInterpol), synPushList(`curly`), synSegAny(`(?m)(?:\$\{#?)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$[a-zA-Z_]\w*)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$(?:\d+|[#$?!_*@-]))`, 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:\$)`, 0)),
-			},
-			`backticks`: {
+			}, synBashCommonStateRules...),
+			`backticks`: append([]synRuleSpec{
 				synRule(synTok(TokenStringBacktick), synPop(1), synSegAny("(?m)(?:`)", 0)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?m)(?:\b(if|fi|else|while|in|do|done|for|then|return|function|case|select|break|continue|until|esac|elif))`, 1), synSegLookahead(false, `(?m)(?:[\w#$?!*@-])`), synSegAny(`(?m)(?:(\s*))`, 1)),
-				synRule(synTok(TokenNameBuiltin), synNoNext, synSegAny(`(?m)(?:\b(alias|bg|bind|builtin|caller|cd|command|compgen|complete|declare|dirs|disown|echo|enable|eval|exec|exit|export|false|fc|fg|getopts|hash|help|history|jobs|kill|let|local|logout|popd|printf|pushd|pwd|read|readonly|set|shift|shopt|source|suspend|test|time|times|trap|true|type|typeset|ulimit|umask|unalias|unset|wait))`, 1), synSegLookahead(true, "(?m)(?:[\\s)`])")),
-				synRule(synTok(TokenCommentHashbang), synNoNext, synSegAnchored(`(?m)(?:#!.+\n)`, `(?m)(?:[^\x00-\x{10FFFF}]#!.+\n)`, `(?m)(?:[^\x00-\x{10FFFF}]#!.+\n)`, 0)),
-				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?m)(?:#.*\n)`, 0)),
-				synRule(synTok(TokenStringEscape), synNoNext, synSegAny(`(?m)(?:\\[\w\W])`, 0)),
-				synRule(synBy(synTok(TokenNameVariable), synTok(TokenWhitespace), synTok(TokenOperator)), synNoNext, synSegAny(`(?m)(?:(\b\w+)(\s*)(\+?=))`, 3)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:[\[\]{}()=])`, 0)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:<<<)`, 0)),
-				synRule(synTok(TokenString), synNoNext, synSegBashHeredoc()),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?m)(?:&&|\|\|)`, 0)),
-				synRule(synTok(TokenStringBacktick), synPushList(`backticks`), synSegAny("(?m)(?:`)", 0)),
-				synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?ms)(?:(?s)\$?"(\\.|[^"\\$])*")`, 1)),
-				synRule(synTok(TokenStringDouble), synPushList(`string`), synSegAny(`(?m)(?:")`, 0)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)\$'(\\\\|\\[0-7]+|\\.|[^'\\])*')`, 1)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?ms)(?:(?s)'.*?')`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:;)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:&)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?m)(?:\|)`, 0)),
-				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?m)(?:\s+)`, 0)),
-				synRule(synTok(TokenNumber), synNoNext, synSegAny(`(?m)(?:\d+\b)`, 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny("(?m)(?:[^=\\s\\[\\]{}()$\"\\'`\\\\<&|;]+)", 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:<)`, 0)),
-				synRule(synTok(TokenKeyword), synPushList(`math`), synSegAny(`(?m)(?:\$\(\()`, 0)),
-				synRule(synTok(TokenKeyword), synPushList(`paren`), synSegAny(`(?m)(?:\$\()`, 0)),
-				synRule(synTok(TokenStringInterpol), synPushList(`curly`), synSegAny(`(?m)(?:\$\{#?)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$[a-zA-Z_]\w*)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?m)(?:\$(?:\d+|[#$?!_*@-]))`, 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?m)(?:\$)`, 0)),
-			},
+			}, synBashCommonStateRules...),
 		},
 	},
-	`html`: {
+	synAliasHTML: {
 		Name:      `HTML`,
-		Aliases:   []string{`html`},
-		Filenames: []string{`*.html`, `*.htm`, `*.xhtml`, `*.xslt`},
+		Aliases:   []string{synAliasHTML},
+		Filenames: []string{synGlobHTML, synGlobHTM, synGlobXHTML, synGlobXSLT},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenText), synNoNext, synSegAny(`(?mis)(?:[^<&]+)`, 0)),
 				synRule(synTok(TokenNameEntity), synNoNext, synSegAny(`(?mis)(?:&\S*?;)`, 0)),
 				synRule(synTok(TokenCommentPreproc), synNoNext, synSegAny(`(?mis)(?:<!\[CDATA\[.*?\]\]>)`, 0)),
@@ -4639,9 +4930,9 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 			},
 			`script-content`: {
 				synRule(synBy(synTok(TokenPunctuation), synTok(TokenText), synTok(TokenPunctuation), synTok(TokenText), synTok(TokenNameTag), synTok(TokenText), synTok(TokenPunctuation)), synPop(1), synSegAny(`(?mis)(?:(<)(\s*)(/)(\s*)(script)(\s*)(>))`, 7)),
-				synRule(synUse(`javascript`), synNoNext, synSegAny(`(?mis)(?:.+?)`, 0), synSegLookahead(true, `(?mis)(?:<\s*/\s*script\s*>)`)),
-				synRule(synUse(`javascript`), synPop(1), synSegAny(`(?mis)(?:.+?\n)`, 0)),
-				synRule(synUse(`javascript`), synPop(1), synSegAny(`(?mis)(?:.+)`, 0)),
+				synRule(synUse(synAliasJavaScript), synNoNext, synSegAny(`(?mis)(?:.+?)`, 0), synSegLookahead(true, `(?mis)(?:<\s*/\s*script\s*>)`)),
+				synRule(synUse(synAliasJavaScript), synPop(1), synSegAny(`(?mis)(?:.+?\n)`, 0)),
+				synRule(synUse(synAliasJavaScript), synPop(1), synSegAny(`(?mis)(?:.+)`, 0)),
 			},
 			`style-content`: {
 				synRule(synBy(synTok(TokenPunctuation), synTok(TokenText), synTok(TokenPunctuation), synTok(TokenText), synTok(TokenNameTag), synTok(TokenText), synTok(TokenPunctuation)), synPop(1), synSegAny(`(?mis)(?:(<)(\s*)(/)(\s*)(style)(\s*)(>))`, 7)),
@@ -4659,9 +4950,9 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 	`css`: {
 		Name:      `CSS`,
 		Aliases:   []string{`css`},
-		Filenames: []string{`*.css`},
+		Filenames: []string{synGlobCSS},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?m)(?:\s+)`, 0)),
 				synRule(synTok(TokenComment), synNoNext, synSegAny(`(?m)(?:/\*[\s\S]*?\*/)`, 0)),
 				synRule(synTok(TokenPunctuation), synPushList(`content`), synSegAny(`(?m)(?:\{)`, 0)),
@@ -4792,12 +5083,12 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 			},
 		},
 	},
-	`toml`: {
+	synAliasTOML: {
 		Name:      `TOML`,
-		Aliases:   []string{`toml`},
+		Aliases:   []string{synAliasTOML},
 		Filenames: []string{`*.toml`, `Pipfile`, `poetry.lock`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?m)(?:\s+)`, 0)),
 				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?m)(?:#.*)`, 0)),
 				synRule(synTok(TokenName), synNoNext, synSegAny(`(?m)(?:[A-Za-z0-9_-]+)`, 0)),
@@ -4890,11 +5181,11 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 		Aliases:   []string{`sql`},
 		Filenames: []string{`*.sql`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?mi)(?:\s+)`, 0)),
 				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?mi)(?:--.*\n?)`, 0)),
 				synRule(synTok(TokenCommentMultiline), synPushList(`multiline-comments`), synSegAny(`(?mi)(?:/\*)`, 0)),
-				synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?mi)(?:( TEMP|A(?:B(?:ORT|S(?:(?:OLUTE)?))|CCESS|D(?:MIN|[AD])|FTER|GGREGATE|L(?:IAS|L(?:(?:OCATE)?)|TER)|N(?:ALY(?:(?:[SZ])E)|[DY])|RE|S(?:C|ENSITIVE|S(?:ERTION|IGNMENT)|YMMETRIC)|TOMIC|UTHORIZATION|VG|[ST])|B(?:AWKWARD|E(?:FORE|(?:GI|TWEE)N)|IT(?:VAR|_LENGTH)|OTH|READTH|Y)|C(?:A(?:CHE|LL(?:(?:ED)?)|RDINALITY|S(?:CADE(?:(?:D)?)|[ET])|TALOG(?:(?:_NAME)?))|H(?:A(?:IN|R(?:ACTER(?:ISTICS|_(?:LENGTH|SET_(?:CATALOG|NAME|SCHEMA)))|_LENGTH))|ECK(?:(?:ED|POINT)?))|L(?:ASS(?:(?:_ORIGIN)?)|O(?:B|SE)|USTER)|O(?:ALESCE|BOL|L(?:LAT(?:E|ION(?:(?:_(?:CATALOG|NAME|SCHEMA))?))|UMN(?:(?:_NAME)?))|M(?:M(?:AND_FUNCTION(?:(?:_CODE)?)|ENT|IT(?:(?:TED)?))|PLETION)|N(?:DITION_NUMBER|NECT(?:(?:ION(?:(?:_NAME)?))?)|STR(?:AINT(?:(?:S|_(?:CATALOG|NAME|SCHEMA))?)|UCTOR)|T(?:AINS|INUE)|VER(?:SION|T))|PY|RRESPONDING|UNT)|R(?:EATE(?:(?:DB|USER)?)|OSS)|U(?:BE|R(?:RENT(?:(?:_(?:DATE|PATH|ROLE|TIME(?:(?:STAMP)?)|USER))?)|SOR(?:(?:_NAME)?)))|YCLE)|D(?:A(?:T(?:A(?:(?:BASE)?)|ETIME_INTERVAL_(?:CODE|PRECISION))|Y)|E(?:ALLOCATE|CLARE|F(?:AULT(?:(?:S)?)|ERR(?:ABLE|ED)|INE(?:[DR]))|L(?:ETE|IMITER(?:(?:S)?))|REF|S(?:C(?:(?:RI(?:BE|PTOR))?)|TR(?:OY|UCTOR))|TERMINISTIC)|I(?:AGNOSTICS|CTIONARY|S(?:CONNECT|PATCH|TINCT))|O(?:(?:MAIN)?)|ROP|YNAMIC(?:(?:_FUNCTION(?:(?:_CODE)?))?))|E(?:ACH|LS(?:E|IF)|N(?:C(?:ODING|RYPTED)|D(?:(?:-EXEC)?))|QUALS|SCAPE|VERY|X(?:C(?:EPT(?:(?:ION)?)|LU(?:DING|SIVE))|EC(?:(?:UTE)?)|IST(?:ING|S)|PLAIN|T(?:ERNAL|RACT)))|F(?:ELSE|ETCH|I(?:NAL|RST)|O(?:R(?:(?:CE|EIGN|TRAN|WARD)?)|UND)|R(?:EE(?:(?:ZE)?)|OM)|U(?:LL|NCTION))|G(?:E(?:NERA(?:L|TED)|T)|LOBAL|O(?:(?:TO)?)|R(?:ANT(?:(?:ED)?)|OUP(?:(?:ING)?)))|H(?:A(?:NDLER|VING)|IERARCHY|O(?:LD|ST))|I(?:DENTITY|GNORE|LIKE|M(?:M(?:EDIATE(?:(?:LY)?)|UTABLE)|PL(?:EMENTATION|ICIT))|N(?:C(?:LUDING|REMENT)|D(?:EX|ITCATOR)|FIX|HERITS|ITIAL(?:IZE|LY)|NER|OUT|PUT|S(?:E(?:NSITIVE|RT)|T(?:ANTIABLE|EAD))|T(?:ERSECT|O)|VOKER)|S(?:NULL|OLATION)|TERATE|[FNS])|JOIN|KEY(?:(?:_(?:MEMBER|TYPE))?)|L(?:A(?:N(?:COMPILER|GAUGE)|RGE|ST|TERAL)|E(?:ADING|FT|NGTH|SS|VEL)|I(?:KE|MIT|STEN)|O(?:AD|C(?:A(?:L(?:(?:TIME(?:(?:STAMP)?))?)|T(?:ION|OR))|K)|WER))|M(?:A(?:TCH|XVALUE|[PX])|E(?:SSAGE_(?:LENGTH|OCTET_LENGTH|TEXT)|THOD)|IN(?:(?:(?:UT|VALU)E)?)|O(?:D(?:(?:E|IF(?:IES|Y))?)|NTH|(?:[RV])E)|UMPS)|N(?:A(?:MES|T(?:(?:ION|UR)AL))|C(?:HAR|LOB)|E(?:W|XT)|O(?:(?:CREATE(?:DB|USER)|NE|T(?:(?:HING|IFY|NULL)?))?)|ULL(?:(?:ABLE|IF)?))|O(?:BJECT|CTET_LENGTH|FF(?:(?:SET)?)|IDS|LD|NLY|P(?:E(?:N|RAT(?:ION|OR))|TION(?:(?:S)?))|RD(?:ER|INALITY)|UT(?:(?:ER|PUT)?)|VER(?:LA(?:PS|Y)|RIDING)|WNER|[FNR])|P(?:A(?:D|R(?:AMETER(?:(?:S|_(?:MODE|NAME|ORDINAL_POSITION|SPECIFIC_(?:CATALOG|NAME|SCHEMA)))?)|TIAL)|SCAL)|E(?:NDANT|RIOD)|L(?:ACING|I)|OS(?:ITION|TFIX)|R(?:E(?:C(?:EEDS|ISION)|FIX|ORDER|(?:PAR|SERV)E)|I(?:MARY|OR|VILEGES)|OCEDUR(?:AL|E))|UBLIC)|R(?:E(?:AD(?:(?:S)?)|C(?:HECK|URSIVE)|F(?:(?:ERENC(?:ES|ING))?)|INDEX|LATIVE|NAME|P(?:(?:EATABL|LAC)E)|S(?:(?:E|T(?:AR|RIC)|UL)T)|TURN(?:(?:ED_(?:LENGTH|OCTET_LENGTH|SQLSTATE)|S)?)|VOKE)|IGHT|O(?:L(?:E|L(?:BACK|UP))|UTINE(?:(?:_(?:CATALOG|NAME|SCHEMA))?)|W(?:(?:S|_COUNT)?))|ULE)|S(?:AVE_POINT|C(?:ALE|HEMA(?:(?:_NAME)?)|OPE|ROLL)|E(?:ARCH|C(?:OND|URITY)|L(?:ETC|F)|NSITIVE|R(?:(?:IALIZABL|VER_NAM)E)|SSION(?:(?:_USER)?)|T(?:(?:OF|S)?))|H(?:ARE|OW)|I(?:M(?:ILAR|PLE)|ZE)|O(?:(?:M|URC)E)|P(?:ACE|ECIFIC(?:(?:(?:TYP|_NAM)E)?))|QL(?:(?:CODE|E(?:RROR|XCEPTION)|STATE|WARNINIG)?)|T(?:A(?:BLE|RT|T(?:E(?:(?:MENT)?)|I(?:C|STICS)))|D(?:IN|OUT)|ORAGE|R(?:ICT|UCTURE)|YPE)|U(?:B(?:CLASS_ORIGIN|LIST|STRING)|CCEEDS|M)|Y(?:MMETRIC|S(?:ID|TEM(?:(?:_USER)?))))|T(?:ABLE(?:(?:_NAME)?)|E(?:MP(?:LATE|ORARY)|RMINATE)|H(?:(?:[AE])N)|IME(?:(?:STAMP|ZONE_(?:HOUR|MINUTE))?)|O(?:(?:AST)?)|R(?:A(?:ILING|NS(?:ACTION(?:(?:S_(?:COMMITTED|ROLLED_BACK)|_ACTIVE)?)|FORM(?:(?:S)?)|LAT(?:E|ION)))|EAT|I(?:GGER(?:(?:_(?:CATALOG|NAME|SCHEMA))?)|M)|U(?:E|NCATE|STED))|YPE)|U(?:N(?:COMMITTED|DER|ENCRYPTED|I(?:ON|QUE)|KNOWN|LISTEN|N(?:AMED|EST)|TIL)|P(?:DATE|PER)|S(?:AGE|ER(?:(?:_DEFINED_TYPE_(?:CATALOG|NAME|SCHEMA))?)|ING))|V(?:A(?:CUUM|L(?:ID(?:(?:ATOR)?)|UES)|RIABLE)|ER(?:BOSE|SION(?:(?:ING|S)?))|IEW|OLATILE)|W(?:HE(?:N(?:(?:EVER)?)|RE)|ITH(?:(?:OUT)?)|ORK|RITE)|YEAR|ZONE|[CG])\b)`, 1)),
+				synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?mi)(?:( TEMP|A(?:B(?:ORT|S(?:(?:OLUTE)?))|CCESS|D(?:MIN|[AD])|FTER|GGREGATE|L(?:IAS|L(?:(?:OCATE)?)|TER)|N(?:ALY(?:(?:[SZ])E)|[DY])|RE|S(?:C|ENSITIVE|S(?:ERTION|IGNMENT)|YMMETRIC)|TOMIC|UTHORIZATION|VG|[ST])|B(?:A(?:CKWARD)|E(?:FORE|(?:GI|TWEE)N)|IT(?:VAR|_LENGTH)|OTH|READTH|Y)|C(?:A(?:CHE|LL(?:(?:ED)?)|RDINALITY|S(?:CADE(?:(?:D)?)|[ET])|TALOG(?:(?:_NAME)?))|H(?:A(?:IN|R(?:ACTER(?:ISTICS|_(?:LENGTH|SET_(?:CATALOG|NAME|SCHEMA)))|_LENGTH))|ECK(?:(?:ED|POINT)?))|L(?:ASS(?:(?:_ORIGIN)?)|O(?:B|SE)|USTER)|O(?:ALESCE|BOL|L(?:LAT(?:E|ION(?:(?:_(?:CATALOG|NAME|SCHEMA))?))|UMN(?:(?:_NAME)?))|M(?:M(?:AND_FUNCTION(?:(?:_CODE)?)|ENT|IT(?:(?:TED)?))|PLETION)|N(?:DITION_NUMBER|NECT(?:(?:ION(?:(?:_NAME)?))?)|STR(?:AINT(?:(?:S|_(?:CATALOG|NAME|SCHEMA))?)|UCTOR)|T(?:AINS|INUE)|VER(?:SION|T))|PY|RRESPONDING|UNT)|R(?:EATE(?:(?:DB|USER)?)|OSS)|U(?:BE|R(?:RENT(?:(?:_(?:DATE|PATH|ROLE|TIME(?:(?:STAMP)?)|USER))?)|SOR(?:(?:_NAME)?)))|YCLE)|D(?:A(?:T(?:A(?:(?:BASE)?)|ETIME_INTERVAL_(?:CODE|PRECISION))|Y)|E(?:ALLOCATE|CLARE|F(?:AULT(?:(?:S)?)|ERR(?:ABLE|ED)|INE(?:[DR]))|L(?:ETE|IMITER(?:(?:S)?))|REF|S(?:C(?:(?:RI(?:BE|PTOR))?)|TR(?:OY|UCTOR))|TERMINISTIC)|I(?:AGNOSTICS|CTIONARY|S(?:CONNECT|PATCH|TINCT))|O(?:(?:MAIN)?)|ROP|YNAMIC(?:(?:_FUNCTION(?:(?:_CODE)?))?))|E(?:ACH|LS(?:E|IF)|N(?:C(?:ODING|RYPTED)|D(?:(?:-EXEC)?))|QUALS|SCAPE|VERY|X(?:C(?:EPT(?:(?:ION)?)|LU(?:DING|SIVE))|EC(?:(?:UTE)?)|IST(?:ING|S)|PLAIN|T(?:ERNAL|RACT)))|F(?:A(?:LSE)|ETCH|I(?:NAL|RST)|O(?:R(?:(?:CE|EIGN|TRAN|WARD)?)|UND)|R(?:EE(?:(?:ZE)?)|OM)|U(?:LL|NCTION))|G(?:E(?:NERA(?:L|TED)|T)|LOBAL|O(?:(?:TO)?)|R(?:ANT(?:(?:ED)?)|OUP(?:(?:ING)?)))|H(?:A(?:NDLER|VING)|IERARCHY|O(?:LD|ST))|I(?:DENTITY|GNORE|LIKE|M(?:M(?:EDIATE(?:(?:LY)?)|UTABLE)|PL(?:EMENTATION|ICIT))|N(?:C(?:LUDING|REMENT)|D(?:EX|ITCATOR)|FIX|HERITS|ITIAL(?:IZE|LY)|NER|OUT|PUT|S(?:E(?:NSITIVE|RT)|T(?:ANTIABLE|EAD))|T(?:ERSECT|O)|VOKER)|S(?:NULL|OLATION)|TERATE|[FNS])|JOIN|KEY(?:(?:_(?:MEMBER|TYPE))?)|L(?:A(?:N(?:COMPILER|G(?:UAGE))|RGE|ST|TERAL)|E(?:ADING|FT|NGTH|SS|VEL)|I(?:KE|MIT|STEN)|O(?:AD|C(?:A(?:L(?:(?:TIME(?:(?:STAMP)?))?)|T(?:ION|OR))|K)|WER))|M(?:A(?:TCH|XVALUE|[PX])|E(?:SSAGE_(?:LENGTH|OCTET_LENGTH|TEXT)|THOD)|IN(?:(?:(?:UT|VALU)E)?)|O(?:D(?:(?:E|IF(?:IES|Y))?)|NTH|(?:[RV])E)|UMPS)|N(?:A(?:MES|T(?:(?:ION|UR)AL))|C(?:HAR|LOB)|E(?:W|XT)|O(?:(?:CREATE(?:DB|USER)|NE|T(?:(?:HING|IFY|NULL)?))?)|ULL(?:(?:ABLE|IF)?))|O(?:BJECT|CTET_LENGTH|FF(?:(?:SET)?)|IDS|LD|NLY|P(?:E(?:N|RAT(?:ION|OR))|TION(?:(?:S)?))|RD(?:ER|INALITY)|UT(?:(?:ER|PUT)?)|VER(?:LA(?:PS|Y)|RIDING)|WNER|[FNR])|P(?:A(?:D|R(?:AMETER(?:(?:S|_(?:MODE|NAME|ORDINAL_POSITION|SPECIFIC_(?:CATALOG|NAME|SCHEMA)))?)|TIAL)|SCAL)|E(?:NDANT|RIOD)|L(?:ACING|I)|OS(?:ITION|TFIX)|R(?:E(?:C(?:EEDS|ISION)|FIX|ORDER|(?:PAR|SERV)E)|I(?:MARY|OR|VILEGES)|OCEDUR(?:AL|E))|UBLIC)|R(?:E(?:AD(?:(?:S)?)|C(?:HECK|URSIVE)|F(?:(?:ERENC(?:ES|ING))?)|INDEX|LATIVE|NAME|P(?:(?:EATABL|LAC)E)|S(?:(?:E|T(?:AR|RIC)|UL)T)|TURN(?:(?:ED_(?:LENGTH|OCTET_LENGTH|SQLSTATE)|S)?)|VOKE)|IGHT|O(?:L(?:E|L(?:BACK|UP))|UTINE(?:(?:_(?:CATALOG|NAME|SCHEMA))?)|W(?:(?:S|_COUNT)?))|ULE)|S(?:AVE_POINT|C(?:ALE|HEMA(?:(?:_NAME)?)|OPE|ROLL)|E(?:ARCH|C(?:OND|URITY)|L(?:E(?:CT)|F)|NSITIVE|R(?:(?:IALIZABL|VER_NAM)E)|SSION(?:(?:_USER)?)|T(?:(?:OF|S)?))|H(?:ARE|OW)|I(?:M(?:ILAR|PLE)|ZE)|O(?:(?:M|URC)E)|P(?:ACE|ECIFIC(?:(?:(?:TYP|_NAM)E)?))|QL(?:(?:CODE|E(?:RROR|XCEPTION)|STATE|WARNINIG)?)|T(?:A(?:BLE|RT|T(?:E(?:(?:MENT)?)|I(?:C|STICS)))|D(?:IN|OUT)|ORAGE|R(?:ICT|UCTURE)|YPE)|U(?:B(?:CLASS_ORIGIN|LIST|STRING)|CCEEDS|M)|Y(?:MMETRIC|S(?:ID|TEM(?:(?:_USER)?))))|T(?:ABLE(?:(?:_NAME)?)|E(?:MP(?:LATE|ORARY)|RMINATE)|H(?:(?:[AE])N)|IME(?:(?:STAMP|ZONE_(?:HOUR|MINUTE))?)|O(?:(?:AST)?)|R(?:A(?:ILING|NS(?:ACTION(?:(?:S_(?:COMMITTED|ROLLED_BACK)|_ACTIVE)?)|FORM(?:(?:S)?)|LAT(?:E|ION)))|EAT|I(?:GGER(?:(?:_(?:CATALOG|NAME|SCHEMA))?)|M)|U(?:E|NCATE|STED))|YPE)|U(?:N(?:COMMITTED|DER|ENCRYPTED|I(?:ON|QUE)|KNOWN|LISTEN|N(?:AMED|EST)|TIL)|P(?:DATE|PER)|S(?:AGE|ER(?:(?:_DEFINED_TYPE_(?:CATALOG|NAME|SCHEMA))?)|ING))|V(?:A(?:CUUM|L(?:ID(?:(?:ATOR)?)|UES)|RIABLE)|ER(?:BOSE|SION(?:(?:ING|S)?))|IEW|OLATILE)|W(?:HE(?:N(?:(?:EVER)?)|RE)|ITH(?:(?:OUT)?)|ORK|RITE)|YEAR|ZONE|[CG])\b)`, 1)),
 				synRule(synTok(TokenNameBuiltin), synNoNext, synSegAny(`(?mi)(?:(ARRAY|B(?:I(?:GINT|NARY|T)|LOB|OOLEAN)|CHAR(?:(?:ACTER)?)|D(?:ATE|EC(?:(?:IMAL)?))|FLOAT|INT(?:(?:8|E(?:GER|RVAL))?)|NUM(?:BER|ERIC)|REAL|S(?:ERIAL(?:(?:8)?)|MALLINT)|TEXT|VAR(?:CHAR|YING))\b)`, 1)),
 				synRule(synTok(TokenOperator), synNoNext, synSegAny("(?mi)(?:[+*/<>=~!@#%^&|`?-])", 0)),
 				synRule(synTok(TokenNumberInteger), synNoNext, synSegAny(`(?mi)(?:[0-9]+)`, 0)),
@@ -4911,12 +5202,12 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 			},
 		},
 	},
-	`java`: {
+	synAliasJava: {
 		Name:      `Java`,
-		Aliases:   []string{`java`},
+		Aliases:   []string{synAliasJava},
 		Filenames: []string{`*.java`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synBy(synTok(TokenWhitespace), synUseSelf(), synTok(TokenKeywordDeclaration)), synPushList(`class`), synSegAnchored(`(?ms)(?:(\s*)((?:(?:public|private|protected|static|strictfp)(?:\s+))*)(record)\b)`, `(?ms)(?:(\s*)((?:(?:public|private|protected|static|strictfp)(?:\s+))*)(record)\b)`, `(?ms)(?:([^\x00-\x{10FFFF}]\s*)((?:(?:public|private|protected|static|strictfp)(?:\s+))*)(record)\b)`, 3)),
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?ms)(?:[^\S\n]+)`, 0)),
 				synRule(synBy(synTok(TokenCommentSingle), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?ms)(?:(//.*?)(\n))`, 2)),
@@ -4933,7 +5224,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synBy(synTok(TokenKeywordDeclaration), synTok(TokenWhitespace)), synPushList(`var`), synSegAny(`(?ms)(?:(var)(\s+))`, 2)),
 				synRule(synBy(synTok(TokenKeywordNamespace), synTok(TokenWhitespace)), synPushList(`import`), synSegAny(`(?ms)(?:(import(?:\s+(?:static|module))?)(\s+))`, 2)),
 				synRule(synTok(TokenString), synPushList(`multiline_string`), synSegAny(`(?ms)(?:"""\n)`, 0)),
-				synRule(synTok(TokenString), synPushList(`string`), synSegAny(`(?ms)(?:")`, 0)),
+				synRule(synTok(TokenString), synPushList(synStateString), synSegAny(`(?ms)(?:")`, 0)),
 				synRule(synTok(TokenStringChar), synNoNext, synSegAny(`(?ms)(?:'\\.'|'[^\\]'|'\\u[0-9a-fA-F]{4}')`, 0)),
 				synRule(synBy(synTok(TokenPunctuation), synTok(TokenNameAttribute)), synNoNext, synSegAny(`(?ms)(?:(\.)((?:[^\W\d]|\$)[\w$]*))`, 2)),
 				synRule(synBy(synTok(TokenWhitespace), synTok(TokenKeyword), synTok(TokenPunctuation)), synNoNext, synSegAnchored(`(?ms)(?:(\s*)(default)(:))`, `(?ms)(?:(\s*)(default)(:))`, `(?ms)(?:[^\x00-\x{10FFFF}](\s*)(default)(:))`, 3)),
@@ -4971,7 +5262,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenString), synNoNext, synSegAny(`(?ms)(?:\\)`, 0)),
 				synRule(synTok(TokenString), synPop(1), synSegAny(`(?ms)(?:")`, 0)),
 			},
-			`string`: {
+			synStateString: {
 				synRule(synTok(TokenString), synNoNext, synSegAny(`(?ms)(?:[^\\"]+)`, 0)),
 				synRule(synTok(TokenString), synNoNext, synSegAny(`(?ms)(?:\\\\)`, 0)),
 				synRule(synTok(TokenString), synNoNext, synSegAny(`(?ms)(?:\\")`, 0)),
@@ -4980,19 +5271,19 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 			},
 		},
 	},
-	`markdown`: {
+	synAliasMarkdown: {
 		Name:      `Markdown`,
-		Aliases:   []string{`markdown`, `md`},
+		Aliases:   []string{synAliasMarkdown, `md`},
 		Filenames: []string{`*.md`, `*.markdown`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synBy(synTok(TokenGenericHeading), synTok(TokenText)), synNoNext, synSegAnchored(`(?m)(?:(#[^#].+)(\n))`, `(?m)(?:(#[^#].+)(\n))`, `(?m)(?:([^\x00-\x{10FFFF}]#[^#].+)(\n))`, 2)),
 				synRule(synBy(synTok(TokenGenericSubheading), synTok(TokenText)), synNoNext, synSegAnchored(`(?m)(?:(#{2,6}[^#].+)(\n))`, `(?m)(?:(#{2,6}[^#].+)(\n))`, `(?m)(?:([^\x00-\x{10FFFF}]#{2,6}[^#].+)(\n))`, 2)),
 				synRule(synBy(synTok(TokenGenericHeading), synTok(TokenText), synTok(TokenGenericHeading), synTok(TokenText)), synNoNext, synSegAnchored(`(?m)(?:(.+)(\n)(=+)(\n))`, `(?m)(?:(.+)(\n)(=+)(\n))`, `(?m)(?:[^\x00-\x{10FFFF}](.+)(\n)(=+)(\n))`, 4)),
 				synRule(synBy(synTok(TokenGenericSubheading), synTok(TokenText), synTok(TokenGenericSubheading), synTok(TokenText)), synNoNext, synSegAnchored(`(?m)(?:(.+)(\n)(-+)(\n))`, `(?m)(?:(.+)(\n)(-+)(\n))`, `(?m)(?:[^\x00-\x{10FFFF}](.+)(\n)(-+)(\n))`, 4)),
-				synRule(synBy(synTok(TokenWhitespace), synTok(TokenKeyword), synTok(TokenKeyword), synUseSelfStack(`root`, `inline`)), synNoNext, synSegAnchored(`(?m)(?:(\s*)([*-] )(\[[ xX]\])( .+\n))`, `(?m)(?:(\s*)([*-] )(\[[ xX]\])( .+\n))`, `(?m)(?:[^\x00-\x{10FFFF}](\s*)([*-] )(\[[ xX]\])( .+\n))`, 4)),
-				synRule(synBy(synTok(TokenWhitespace), synTok(TokenKeyword), synTok(TokenWhitespace), synUseSelfStack(`root`, `inline`)), synNoNext, synSegAnchored(`(?m)(?:(\s*)([*-])(\s)(.+\n))`, `(?m)(?:(\s*)([*-])(\s)(.+\n))`, `(?m)(?:[^\x00-\x{10FFFF}](\s*)([*-])(\s)(.+\n))`, 4)),
-				synRule(synBy(synTok(TokenWhitespace), synTok(TokenKeyword), synUseSelfStack(`root`, `inline`)), synNoNext, synSegAnchored(`(?m)(?:(\s*)([0-9]+\.)( .+\n))`, `(?m)(?:(\s*)([0-9]+\.)( .+\n))`, `(?m)(?:[^\x00-\x{10FFFF}](\s*)([0-9]+\.)( .+\n))`, 3)),
+				synRule(synBy(synTok(TokenWhitespace), synTok(TokenKeyword), synTok(TokenKeyword), synUseSelfStack(synStateRoot, `inline`)), synNoNext, synSegAnchored(`(?m)(?:(\s*)([*-] )(\[[ xX]\])( .+\n))`, `(?m)(?:(\s*)([*-] )(\[[ xX]\])( .+\n))`, `(?m)(?:[^\x00-\x{10FFFF}](\s*)([*-] )(\[[ xX]\])( .+\n))`, 4)),
+				synRule(synBy(synTok(TokenWhitespace), synTok(TokenKeyword), synTok(TokenWhitespace), synUseSelfStack(synStateRoot, `inline`)), synNoNext, synSegAnchored(`(?m)(?:(\s*)([*-])(\s)(.+\n))`, `(?m)(?:(\s*)([*-])(\s)(.+\n))`, `(?m)(?:[^\x00-\x{10FFFF}](\s*)([*-])(\s)(.+\n))`, 4)),
+				synRule(synBy(synTok(TokenWhitespace), synTok(TokenKeyword), synUseSelfStack(synStateRoot, `inline`)), synNoNext, synSegAnchored(`(?m)(?:(\s*)([0-9]+\.)( .+\n))`, `(?m)(?:(\s*)([0-9]+\.)( .+\n))`, `(?m)(?:[^\x00-\x{10FFFF}](\s*)([0-9]+\.)( .+\n))`, 3)),
 				synRule(synBy(synTok(TokenKeyword), synTok(TokenGenericEmph)), synNoNext, synSegAnchored(`(?m)(?:(\s*>\s)(.+\n))`, `(?m)(?:(\s*>\s)(.+\n))`, `(?m)(?:[^\x00-\x{10FFFF}](\s*>\s)(.+\n))`, 2)),
 				synRule(synTok(TokenStringBacktick), synNoNext, synSegAnchored("(?m)(?:(\\s*```\\n[\\w\\W]*?^\\s*```$\\n))", "(?m)(?:(\\s*```\\n[\\w\\W]*?^\\s*```$\\n))", "(?m)(?:[^\\x00-\\x{10FFFF}](\\s*```\\n[\\w\\W]*?^\\s*```$\\n))", 1)),
 				synRule(synMarkdownCodeBlock(), synNoNext, synSegAnchored("(?m)(?:(?P<initial>\\s*```)(?P<lang>[\\w\\-]+)(?P<afterlang>(?P<whitespace>[^\\S\\n]+)(?P<extra>.*))?(?P<newline>\\n)(?P<code>([\\s\\S])*?)(?P<terminator>^\\s*```$\\n))", "(?m)(?:(?P<initial>\\s*```)(?P<lang>[\\w\\-]+)(?P<afterlang>(?P<whitespace>[^\\S\\n]+)(?P<extra>.*))?(?P<newline>\\n)(?P<code>([\\s\\S])*?)(?P<terminator>^\\s*```$\\n))", "(?m)(?:[^\\x00-\\x{10FFFF}](?P<initial>\\s*```)(?P<lang>[\\w\\-]+)(?P<afterlang>(?P<whitespace>[^\\S\\n]+)(?P<extra>.*))?(?P<newline>\\n)(?P<code>([\\s\\S])*?)(?P<terminator>^\\s*```$\\n))", 9)),
@@ -5034,9 +5325,9 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 	`xml`: {
 		Name:      `XML`,
 		Aliases:   []string{`xml`},
-		Filenames: []string{`*.xml`, `*.xsl`, `*.rss`, `*.xslt`, `*.xsd`, `*.wsdl`, `*.wsf`, `*.xbrl`, `*.pom`, `*.svg`},
+		Filenames: []string{synGlobXML, `*.xsl`, `*.rss`, synGlobXSLT, `*.xsd`, `*.wsdl`, `*.wsf`, `*.xbrl`, `*.pom`, `*.svg`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenText), synNoNext, synSegAny(`(?ms)(?:[^<&\s]+)`, 0)),
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?ms)(?:[^<&\S]+)`, 0)),
 				synRule(synTok(TokenNameEntity), synNoNext, synSegAny(`(?ms)(?:&\S*?;)`, 0)),
@@ -5065,7 +5356,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 		Aliases:   []string{`ini`, `cfg`, `dosini`},
 		Filenames: []string{`*.ini`, `*.cfg`, `*.inf`, `.editorconfig`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenWhitespace), synNoNext, synSegAny(`(?m)(?:\s+)`, 0)),
 				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?m)(?:[;#].*)`, 0)),
 				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?m)(?:(\[.*?\])([ \t]*)$)`, 2)),
@@ -5086,12 +5377,12 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 			},
 		},
 	},
-	`diff`: {
+	synAliasDiff: {
 		Name:      `Diff`,
-		Aliases:   []string{`diff`, `udiff`},
+		Aliases:   []string{synAliasDiff, `udiff`},
 		Filenames: []string{`*.diff`, `*.patch`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synBy(synTok(TokenWhitespace), synTok(TokenText), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?m)(?:( )(.*)(\n))`, 3)),
 				synRule(synBy(synTok(TokenGenericStrong), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?m)(?:(!.*|---)(\n))`, 2)),
 				synRule(synBy(synTok(TokenGenericDeleted), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?m)(?:((?:< |-).*)(\n))`, 2)),
@@ -5103,30 +5394,30 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 			},
 		},
 	},
-	`docker`: {
+	synAliasDocker: {
 		Name:      `Docker`,
-		Aliases:   []string{`docker`, `dockerfile`},
+		Aliases:   []string{synAliasDocker, `dockerfile`},
 		Filenames: []string{`Dockerfile`, `*.docker`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenComment), synNoNext, synSegAny(`(?mi)(?:#.*)`, 0)),
 				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace), synTok(TokenString), synTok(TokenWhitespace), synTok(TokenKeyword), synTok(TokenWhitespace), synTok(TokenString)), synNoNext, synSegAny(`(?mi)(?:(FROM)([ \t]*)(\S*)([ \t]*)(?:(AS)([ \t]*)(\S*))?)`, 7)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace), synUse(`bash`)), synNoNext, synSegAny(`(?mi)(?:(ONBUILD)(\s+)((?:\s*\\?\s*)))`, 3)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace), synUse(`bash`)), synNoNext, synSegAny(`(?mi)(?:(HEALTHCHECK)(\s+)(((?:\s*\\?\s*)--\w+=\w+(?:\s*\\?\s*))*))`, 4)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace), synUse(`bash`), synUse(`json`)), synNoNext, synSegAny(`(?mi)(?:(VOLUME|ENTRYPOINT|CMD|SHELL)(\s+)((?:\s*\\?\s*))(\[.*?\]))`, 4)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace), synUse(`bash`)), synNoNext, synSegAny(`(?mi)(?:(LABEL|ENV|ARG)(\s+)(((?:\s*\\?\s*)\w+=\w+(?:\s*\\?\s*))*))`, 4)),
+				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace), synUse(synAliasBash)), synNoNext, synSegAny(`(?mi)(?:(ONBUILD)(\s+)((?:\s*\\?\s*)))`, 3)),
+				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace), synUse(synAliasBash)), synNoNext, synSegAny(`(?mi)(?:(HEALTHCHECK)(\s+)(((?:\s*\\?\s*)--\w+=\w+(?:\s*\\?\s*))*))`, 4)),
+				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace), synUse(synAliasBash), synUse(synAliasJSON)), synNoNext, synSegAny(`(?mi)(?:(VOLUME|ENTRYPOINT|CMD|SHELL)(\s+)((?:\s*\\?\s*))(\[.*?\]))`, 4)),
+				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace), synUse(synAliasBash)), synNoNext, synSegAny(`(?mi)(?:(LABEL|ENV|ARG)(\s+)(((?:\s*\\?\s*)\w+=\w+(?:\s*\\?\s*))*))`, 4)),
 				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace), synTok(TokenString)), synNoNext, synSegAny(`(?mi)(?:((?:MAINTAINER|EXPOSE|WORKDIR|USER|STOPSIGNAL)|VOLUME)\b(\s+)(.*))`, 3)),
 				synRule(synBy(synTok(TokenKeyword), synTok(TokenWhitespace)), synNoNext, synSegAny(`(?mi)(?:((?:RUN|CMD|ENTRYPOINT|ENV|ARG|LABEL|ADD|COPY))(\s+))`, 2)),
-				synRule(synUse(`bash`), synNoNext, synSegAny(`(?mi)(?:(.*\\\n)*.+)`, 1)),
+				synRule(synUse(synAliasBash), synNoNext, synSegAny(`(?mi)(?:(.*\\\n)*.+)`, 1)),
 			},
 		},
 	},
-	`powershell`: {
+	synAliasPowerShell: {
 		Name:      `PowerShell`,
-		Aliases:   []string{`powershell`, `pwsh`, `posh`, `ps1`, `psm1`},
+		Aliases:   []string{synAliasPowerShell, `pwsh`, `posh`, `ps1`, `psm1`},
 		Filenames: []string{`*.ps1`, `*.psm1`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenPunctuation), synPushList(`child`), synSegAny(`(?mis)(?:\()`, 0)),
 				synRule(synTok(TokenText), synNoNext, synSegAny(`(?mis)(?:\s+)`, 0)),
 				synRule(synBy(synTok(TokenComment), synTok(TokenStringDoc), synTok(TokenComment)), synNoNext, synSegAnchored(`(?mis)(?:(\s*#[#\s]*)(\.(?:component|description|example|externalhelp|forwardhelpcategory|forwardhelptargetname|functionality|inputs|link|notes|outputs|parameter|remotehelprunspace|role|synopsis))([^\n]*$))`, `(?mis)(?:(\s*#[#\s]*)(\.(?:component|description|example|externalhelp|forwardhelpcategory|forwardhelptargetname|functionality|inputs|link|notes|outputs|parameter|remotehelprunspace|role|synopsis))([^\n]*$))`, `(?mis)(?:[^\x00-\x{10FFFF}](\s*#[#\s]*)(\.(?:component|description|example|externalhelp|forwardhelpcategory|forwardhelptargetname|functionality|inputs|link|notes|outputs|parameter|remotehelprunspace|role|synopsis))([^\n]*$))`, 3)),
@@ -5135,7 +5426,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenStringHeredoc), synPushList(`heredoc-double`), synSegAny(`(?mis)(?:@"\n)`, 0)),
 				synRule(synTok(TokenStringHeredoc), synNoNext, synSegAny(`(?mis)(?:@'\n.*?\n'@)`, 0)),
 				synRule(synTok(TokenPunctuation), synNoNext, synSegAny("(?mis)(?:`[\\'\"$@-])", 0)),
-				synRule(synTok(TokenStringDouble), synPushList(`string`), synSegAny(`(?mis)(?:")`, 0)),
+				synRule(synTok(TokenStringDouble), synPushList(synStateString), synSegAny(`(?mis)(?:")`, 0)),
 				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?mis)(?:'([^']|'')*')`, 1)),
 				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?mis)(?:(\$|@@|@)((global|script|private|env):)?\w+)`, 3)),
 				synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?mis)(?:(while|validateset|validaterange|validatepattern|validatelength|validatecount|until|trap|switch|return|ref|process|param|parameter|in|if|global:|local:|function|foreach|for|finally|filter|end|elseif|else|dynamicparam|do|default|continue|cmdletbinding|break|begin|alias|\?|%|#script|#private|#local|#global|mandatory|parametersetname|position|valuefrompipeline|valuefrompipelinebypropertyname|valuefromremainingarguments|helpmessage|try|catch|throw)\b)`, 1)),
@@ -5157,7 +5448,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenStringHeredoc), synPushList(`heredoc-double`), synSegAny(`(?mis)(?:@"\n)`, 0)),
 				synRule(synTok(TokenStringHeredoc), synNoNext, synSegAny(`(?mis)(?:@'\n.*?\n'@)`, 0)),
 				synRule(synTok(TokenPunctuation), synNoNext, synSegAny("(?mis)(?:`[\\'\"$@-])", 0)),
-				synRule(synTok(TokenStringDouble), synPushList(`string`), synSegAny(`(?mis)(?:")`, 0)),
+				synRule(synTok(TokenStringDouble), synPushList(synStateString), synSegAny(`(?mis)(?:")`, 0)),
 				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?mis)(?:'([^']|'')*')`, 1)),
 				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?mis)(?:(\$|@@|@)((global|script|private|env):)?\w+)`, 3)),
 				synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?mis)(?:(while|validateset|validaterange|validatepattern|validatelength|validatecount|until|trap|switch|return|ref|process|param|parameter|in|if|global:|local:|function|foreach|for|finally|filter|end|elseif|else|dynamicparam|do|default|continue|cmdletbinding|break|begin|alias|\?|%|#script|#private|#local|#global|mandatory|parametersetname|position|valuefrompipeline|valuefrompipelinebypropertyname|valuefromremainingarguments|helpmessage|try|catch|throw)\b)`, 1)),
@@ -5175,7 +5466,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenStringDoc), synNoNext, synSegAny(`(?mis)(?:\.(component|description|example|externalhelp|forwardhelpcategory|forwardhelptargetname|functionality|inputs|link|notes|outputs|parameter|remotehelprunspace|role|synopsis))`, 1)),
 				synRule(synTok(TokenCommentMultiline), synNoNext, synSegAny(`(?mis)(?:[#&.])`, 0)),
 			},
-			`string`: {
+			synStateString: {
 				synRule(synTok(TokenStringEscape), synNoNext, synSegAny("(?mis)(?:`[0abfnrtv'\\\"$`])", 0)),
 				synRule(synTok(TokenStringDouble), synNoNext, synSegAny("(?mis)(?:[^$`\"]+)", 0)),
 				synRule(synTok(TokenPunctuation), synPushList(`child`), synSegAny(`(?mis)(?:\$\()`, 0)),
@@ -5196,7 +5487,7 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 		Aliases:   []string{`lua`},
 		Filenames: []string{`*.lua`, `*.wlua`},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenCommentPreproc), synNoNext, synSegAny(`(?m)(?:#!.*)`, 0)),
 				synRule(synNoAction, synPushList(`base`)),
 			},
@@ -5298,86 +5589,24 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 	`php`: {
 		Name:      `PHP`,
 		Aliases:   []string{`php`, `php3`, `php4`, `php5`},
-		Filenames: []string{`*.php`, `*.php[345]`, `*.inc`},
+		Filenames: []string{`*.php`, `*.php[345]`, synGlobInc},
 		States: map[string][]synRuleSpec{
-			`root`: {
+			synStateRoot: {
 				synRule(synTok(TokenCommentPreproc), synPushList(`php`), synSegAny(`(?mis)(?:<\?(php)?)`, 1)),
 				synRule(synTok(TokenOther), synNoNext, synSegAny(`(?mis)(?:[^<]+)`, 0)),
 				synRule(synTok(TokenOther), synNoNext, synSegAny(`(?mis)(?:<)`, 0)),
 			},
-			`php`: {
+			`php`: append([]synRuleSpec{
 				synRule(synTok(TokenCommentPreproc), synPop(1), synSegAny(`(?mis)(?:\?>)`, 0)),
 				synRule(synBy(synTok(TokenString), synTok(TokenString), synTok(TokenStringDelimiter), synTok(TokenString), synTok(TokenStringDelimiter), synTok(TokenPunctuation), synTok(TokenText)), synNoNext, synSegPHPHeredocSpec()),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?mis)(?:\s+)`, 0)),
-				synRule(synTok(TokenPunctuation), synPushList(`attribute`), synSegAny(`(?mis)(?:#\[)`, 0)),
-				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?mis)(?:#.*?\n)`, 0)),
-				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?mis)(?://.*?\n)`, 0)),
-				synRule(synTok(TokenCommentMultiline), synNoNext, synSegAny(`(?mis)(?:/\*\*/)`, 0)),
-				synRule(synTok(TokenStringDoc), synNoNext, synSegAny(`(?mis)(?:/\*\*.*?\*/)`, 0)),
-				synRule(synTok(TokenCommentMultiline), synNoNext, synSegAny(`(?mis)(?:/\*.*?\*/)`, 0)),
-				synRule(synBy(synTok(TokenOperator), synTok(TokenText), synTok(TokenNameAttribute)), synNoNext, synSegAny(`(?mis)(?:(->|::)(\s*)((?:[_a-z]|[^\x00-\x7f])(?:\w|[^\x00-\x7f])*))`, 3)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?mis)(?:[~!%^&*+=|:.<>/@-]+)`, 0)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?mis)(?:\?)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?mis)(?:[\[\]{}();,]+)`, 0)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenKeyword)), synNoNext, synSegAny(`(?mis)(?:(new)(\s+)(class)\b)`, 3)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText)), synPushList(`classname`), synSegAny(`(?mis)(?:(class)(\s+))`, 2)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText)), synNoNext, synSegAny(`(?mis)(?:(function)(\s*))`, 2), synSegLookahead(true, `(?mis)(?:\()`)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenOperator), synTok(TokenText)), synPushList(`functionname`), synSegAny(`(?mis)(?:(function)(\s+)(&?)(\s*))`, 4)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenNameConstant)), synNoNext, synSegAny(`(?mis)(?:(const)(\s+)((?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*))`, 3)),
-				synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?mis)(?:(and|E_PARSE|old_function|E_ERROR|or|as|E_WARNING|parent|eval|PHP_OS|break|exit|case|extends|PHP_VERSION|cfunction|FALSE|print|for|require|continue|foreach|require_once|declare|return|default|static|do|switch|die|stdClass|echo|else|TRUE|elseif|var|empty|if|xor|enddeclare|include|virtual|endfor|include_once|while|endforeach|global|endif|list|endswitch|new|endwhile|not|array|E_ALL|NULL|final|php_user_filter|interface|implements|public|private|protected|abstract|clone|try|catch|throw|this|use|namespace|trait|yield( from)?|finally|match|readonly)\b)`, 2)),
-				synRule(synTok(TokenKeywordConstant), synNoNext, synSegAny(`(?mis)(?:(true|false|null)\b)`, 1)),
-				synRule(synTok(TokenNameConstant), synNoNext, synSegAny(`(?mis)(?:(__(?:(?:CLASS|DIR|F(?:ILE|UNCTION)|LINE|METHOD|NAMESPACE|PROPERTY|TRAIT)__))\b)`, 1)),
-				synRule(synTok(TokenNameVariable), synPushList(`variablevariable`), synSegAny(`(?mis)(?:\$\{)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?mis)(?:\$+(?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*)`, 0)),
-				synRule(synTok(TokenNameOther), synNoNext, synSegAny(`(?mis)(?:(?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*)`, 0)),
-				synRule(synTok(TokenNumberFloat), synNoNext, synSegAny(`(?mis)(?:(\d+\.\d*|\d*\.\d+)(e[+-]?[0-9]+)?)`, 2)),
-				synRule(synTok(TokenNumberFloat), synNoNext, synSegAny(`(?mis)(?:\d+e[+-]?[0-9]+)`, 0)),
-				synRule(synTok(TokenNumberOct), synNoNext, synSegAny(`(?mis)(?:0[0-7]+)`, 0)),
-				synRule(synTok(TokenNumberHex), synNoNext, synSegAny(`(?mis)(?:0x[a-f0-9]+)`, 0)),
-				synRule(synTok(TokenNumberInteger), synNoNext, synSegAny(`(?mis)(?:\d+)`, 0)),
-				synRule(synTok(TokenNumberBin), synNoNext, synSegAny(`(?mis)(?:0b[01]+)`, 0)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?mis)(?:'([^'\\]*(?:\\.[^'\\]*)*)')`, 1)),
-				synRule(synTok(TokenStringBacktick), synNoNext, synSegAny("(?mis)(?:`([^`\\\\]*(?:\\\\.[^`\\\\]*)*)`)", 1)),
-				synRule(synTok(TokenStringDouble), synPushList(`string`), synSegAny(`(?mis)(?:")`, 0)),
-			},
+			}, synPHPCommonStateRules...),
 			`magicconstants`: {
 				synRule(synTok(TokenNameConstant), synNoNext, synSegAny(`(?mis)(?:(__(?:(?:CLASS|DIR|F(?:ILE|UNCTION)|LINE|METHOD|NAMESPACE|PROPERTY|TRAIT)__))\b)`, 1)),
 			},
-			`variablevariable`: {
+			`variablevariable`: append([]synRuleSpec{
 				synRule(synTok(TokenNameVariable), synPop(1), synSegAny(`(?mis)(?:\})`, 0)),
 				synRule(synTok(TokenCommentPreproc), synPop(1), synSegAny(`(?mis)(?:\?>)`, 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?mis)(?:\s+)`, 0)),
-				synRule(synTok(TokenPunctuation), synPushList(`attribute`), synSegAny(`(?mis)(?:#\[)`, 0)),
-				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?mis)(?:#.*?\n)`, 0)),
-				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?mis)(?://.*?\n)`, 0)),
-				synRule(synTok(TokenCommentMultiline), synNoNext, synSegAny(`(?mis)(?:/\*\*/)`, 0)),
-				synRule(synTok(TokenStringDoc), synNoNext, synSegAny(`(?mis)(?:/\*\*.*?\*/)`, 0)),
-				synRule(synTok(TokenCommentMultiline), synNoNext, synSegAny(`(?mis)(?:/\*.*?\*/)`, 0)),
-				synRule(synBy(synTok(TokenOperator), synTok(TokenText), synTok(TokenNameAttribute)), synNoNext, synSegAny(`(?mis)(?:(->|::)(\s*)((?:[_a-z]|[^\x00-\x7f])(?:\w|[^\x00-\x7f])*))`, 3)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?mis)(?:[~!%^&*+=|:.<>/@-]+)`, 0)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?mis)(?:\?)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?mis)(?:[\[\]{}();,]+)`, 0)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenKeyword)), synNoNext, synSegAny(`(?mis)(?:(new)(\s+)(class)\b)`, 3)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText)), synPushList(`classname`), synSegAny(`(?mis)(?:(class)(\s+))`, 2)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText)), synNoNext, synSegAny(`(?mis)(?:(function)(\s*))`, 2), synSegLookahead(true, `(?mis)(?:\()`)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenOperator), synTok(TokenText)), synPushList(`functionname`), synSegAny(`(?mis)(?:(function)(\s+)(&?)(\s*))`, 4)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenNameConstant)), synNoNext, synSegAny(`(?mis)(?:(const)(\s+)((?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*))`, 3)),
-				synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?mis)(?:(and|E_PARSE|old_function|E_ERROR|or|as|E_WARNING|parent|eval|PHP_OS|break|exit|case|extends|PHP_VERSION|cfunction|FALSE|print|for|require|continue|foreach|require_once|declare|return|default|static|do|switch|die|stdClass|echo|else|TRUE|elseif|var|empty|if|xor|enddeclare|include|virtual|endfor|include_once|while|endforeach|global|endif|list|endswitch|new|endwhile|not|array|E_ALL|NULL|final|php_user_filter|interface|implements|public|private|protected|abstract|clone|try|catch|throw|this|use|namespace|trait|yield( from)?|finally|match|readonly)\b)`, 2)),
-				synRule(synTok(TokenKeywordConstant), synNoNext, synSegAny(`(?mis)(?:(true|false|null)\b)`, 1)),
-				synRule(synTok(TokenNameConstant), synNoNext, synSegAny(`(?mis)(?:(__(?:(?:CLASS|DIR|F(?:ILE|UNCTION)|LINE|METHOD|NAMESPACE|PROPERTY|TRAIT)__))\b)`, 1)),
-				synRule(synTok(TokenNameVariable), synPushList(`variablevariable`), synSegAny(`(?mis)(?:\$\{)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?mis)(?:\$+(?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*)`, 0)),
-				synRule(synTok(TokenNameOther), synNoNext, synSegAny(`(?mis)(?:(?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*)`, 0)),
-				synRule(synTok(TokenNumberFloat), synNoNext, synSegAny(`(?mis)(?:(\d+\.\d*|\d*\.\d+)(e[+-]?[0-9]+)?)`, 2)),
-				synRule(synTok(TokenNumberFloat), synNoNext, synSegAny(`(?mis)(?:\d+e[+-]?[0-9]+)`, 0)),
-				synRule(synTok(TokenNumberOct), synNoNext, synSegAny(`(?mis)(?:0[0-7]+)`, 0)),
-				synRule(synTok(TokenNumberHex), synNoNext, synSegAny(`(?mis)(?:0x[a-f0-9]+)`, 0)),
-				synRule(synTok(TokenNumberInteger), synNoNext, synSegAny(`(?mis)(?:\d+)`, 0)),
-				synRule(synTok(TokenNumberBin), synNoNext, synSegAny(`(?mis)(?:0b[01]+)`, 0)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?mis)(?:'([^'\\]*(?:\\.[^'\\]*)*)')`, 1)),
-				synRule(synTok(TokenStringBacktick), synNoNext, synSegAny("(?mis)(?:`([^`\\\\]*(?:\\\\.[^`\\\\]*)*)`)", 1)),
-				synRule(synTok(TokenStringDouble), synPushList(`string`), synSegAny(`(?mis)(?:")`, 0)),
-			},
+			}, synPHPCommonStateRules...),
 			`magicfuncs`: {
 				synRule(synTok(TokenNameFunctionMagic), synNoNext, synSegAny(`(?mis)(?:(__(?:c(?:all(?:(?:Static)?)|lone|onstruct)|de(?:bugInfo|struct)|get|i(?:nvoke|sset)|s(?:et(?:(?:_state)?)|leep)|toString|unset|wakeup))\b)`, 1)),
 			},
@@ -5389,88 +5618,26 @@ var syntaxLexerSpecs = map[string]*syntaxLexerSpec{
 				synRule(synTok(TokenNameFunction), synPop(1), synSegAny(`(?mis)(?:(?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*)`, 0)),
 				synRule(synNoAction, synPop(1)),
 			},
-			`string`: {
+			synStateString: {
 				synRule(synTok(TokenStringDouble), synPop(1), synSegAny(`(?mis)(?:")`, 0)),
 				synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?mis)(?:[^{$"\\]+)`, 0)),
 				synRule(synTok(TokenStringEscape), synNoNext, synSegAny(`(?mis)(?:\\([nrt"$\\]|[0-7]{1,3}|x[0-9a-f]{1,2}))`, 1)),
 				synRule(synTok(TokenStringInterpol), synNoNext, synSegAny(`(?mis)(?:\$(?:[_a-z]|[^\x00-\x7f])(?:\w|[^\x00-\x7f])*(\[\S+?\]|->(?:[_a-z]|[^\x00-\x7f])(?:\w|[^\x00-\x7f])*)?)`, 1)),
-				synRule(synBy(synTok(TokenStringInterpol), synUseSelfStack(`root`, `php`), synTok(TokenStringInterpol)), synNoNext, synSegAny(`(?mis)(?:(\{\$\{)(.*?)(\}\}))`, 3)),
-				synRule(synBy(synTok(TokenStringInterpol), synUseSelfStack(`root`, `php`), synTok(TokenStringInterpol)), synNoNext, synSegAny(`(?mis)(?:(\{)(\$.*?)(\}))`, 3)),
+				synRule(synBy(synTok(TokenStringInterpol), synUseSelfStack(synStateRoot, `php`), synTok(TokenStringInterpol)), synNoNext, synSegAny(`(?mis)(?:(\{\$\{)(.*?)(\}\}))`, 3)),
+				synRule(synBy(synTok(TokenStringInterpol), synUseSelfStack(synStateRoot, `php`), synTok(TokenStringInterpol)), synNoNext, synSegAny(`(?mis)(?:(\{)(\$.*?)(\}))`, 3)),
 				synRule(synBy(synTok(TokenStringInterpol), synTok(TokenNameVariable), synTok(TokenStringInterpol)), synNoNext, synSegAny(`(?mis)(?:(\$\{)(\S+)(\}))`, 3)),
 				synRule(synTok(TokenStringDouble), synNoNext, synSegAny(`(?mis)(?:[${\\])`, 0)),
 			},
-			`attribute`: {
+			`attribute`: append([]synRuleSpec{
 				synRule(synTok(TokenPunctuation), synPop(1), synSegAny(`(?mis)(?:\])`, 0)),
 				synRule(synTok(TokenPunctuation), synPushList(`attributeparams`), synSegAny(`(?mis)(?:\()`, 0)),
 				synRule(synTok(TokenNameDecorator), synNoNext, synSegAny(`(?mis)(?:(?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*)`, 0)),
 				synRule(synTok(TokenCommentPreproc), synPop(1), synSegAny(`(?mis)(?:\?>)`, 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?mis)(?:\s+)`, 0)),
-				synRule(synTok(TokenPunctuation), synPushList(`attribute`), synSegAny(`(?mis)(?:#\[)`, 0)),
-				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?mis)(?:#.*?\n)`, 0)),
-				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?mis)(?://.*?\n)`, 0)),
-				synRule(synTok(TokenCommentMultiline), synNoNext, synSegAny(`(?mis)(?:/\*\*/)`, 0)),
-				synRule(synTok(TokenStringDoc), synNoNext, synSegAny(`(?mis)(?:/\*\*.*?\*/)`, 0)),
-				synRule(synTok(TokenCommentMultiline), synNoNext, synSegAny(`(?mis)(?:/\*.*?\*/)`, 0)),
-				synRule(synBy(synTok(TokenOperator), synTok(TokenText), synTok(TokenNameAttribute)), synNoNext, synSegAny(`(?mis)(?:(->|::)(\s*)((?:[_a-z]|[^\x00-\x7f])(?:\w|[^\x00-\x7f])*))`, 3)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?mis)(?:[~!%^&*+=|:.<>/@-]+)`, 0)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?mis)(?:\?)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?mis)(?:[\[\]{}();,]+)`, 0)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenKeyword)), synNoNext, synSegAny(`(?mis)(?:(new)(\s+)(class)\b)`, 3)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText)), synPushList(`classname`), synSegAny(`(?mis)(?:(class)(\s+))`, 2)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText)), synNoNext, synSegAny(`(?mis)(?:(function)(\s*))`, 2), synSegLookahead(true, `(?mis)(?:\()`)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenOperator), synTok(TokenText)), synPushList(`functionname`), synSegAny(`(?mis)(?:(function)(\s+)(&?)(\s*))`, 4)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenNameConstant)), synNoNext, synSegAny(`(?mis)(?:(const)(\s+)((?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*))`, 3)),
-				synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?mis)(?:(and|E_PARSE|old_function|E_ERROR|or|as|E_WARNING|parent|eval|PHP_OS|break|exit|case|extends|PHP_VERSION|cfunction|FALSE|print|for|require|continue|foreach|require_once|declare|return|default|static|do|switch|die|stdClass|echo|else|TRUE|elseif|var|empty|if|xor|enddeclare|include|virtual|endfor|include_once|while|endforeach|global|endif|list|endswitch|new|endwhile|not|array|E_ALL|NULL|final|php_user_filter|interface|implements|public|private|protected|abstract|clone|try|catch|throw|this|use|namespace|trait|yield( from)?|finally|match|readonly)\b)`, 2)),
-				synRule(synTok(TokenKeywordConstant), synNoNext, synSegAny(`(?mis)(?:(true|false|null)\b)`, 1)),
-				synRule(synTok(TokenNameConstant), synNoNext, synSegAny(`(?mis)(?:(__(?:(?:CLASS|DIR|F(?:ILE|UNCTION)|LINE|METHOD|NAMESPACE|PROPERTY|TRAIT)__))\b)`, 1)),
-				synRule(synTok(TokenNameVariable), synPushList(`variablevariable`), synSegAny(`(?mis)(?:\$\{)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?mis)(?:\$+(?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*)`, 0)),
-				synRule(synTok(TokenNameOther), synNoNext, synSegAny(`(?mis)(?:(?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*)`, 0)),
-				synRule(synTok(TokenNumberFloat), synNoNext, synSegAny(`(?mis)(?:(\d+\.\d*|\d*\.\d+)(e[+-]?[0-9]+)?)`, 2)),
-				synRule(synTok(TokenNumberFloat), synNoNext, synSegAny(`(?mis)(?:\d+e[+-]?[0-9]+)`, 0)),
-				synRule(synTok(TokenNumberOct), synNoNext, synSegAny(`(?mis)(?:0[0-7]+)`, 0)),
-				synRule(synTok(TokenNumberHex), synNoNext, synSegAny(`(?mis)(?:0x[a-f0-9]+)`, 0)),
-				synRule(synTok(TokenNumberInteger), synNoNext, synSegAny(`(?mis)(?:\d+)`, 0)),
-				synRule(synTok(TokenNumberBin), synNoNext, synSegAny(`(?mis)(?:0b[01]+)`, 0)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?mis)(?:'([^'\\]*(?:\\.[^'\\]*)*)')`, 1)),
-				synRule(synTok(TokenStringBacktick), synNoNext, synSegAny("(?mis)(?:`([^`\\\\]*(?:\\\\.[^`\\\\]*)*)`)", 1)),
-				synRule(synTok(TokenStringDouble), synPushList(`string`), synSegAny(`(?mis)(?:")`, 0)),
-			},
-			`attributeparams`: {
+			}, synPHPCommonStateRules...),
+			`attributeparams`: append([]synRuleSpec{
 				synRule(synTok(TokenPunctuation), synPop(1), synSegAny(`(?mis)(?:\))`, 0)),
 				synRule(synTok(TokenCommentPreproc), synPop(1), synSegAny(`(?mis)(?:\?>)`, 0)),
-				synRule(synTok(TokenText), synNoNext, synSegAny(`(?mis)(?:\s+)`, 0)),
-				synRule(synTok(TokenPunctuation), synPushList(`attribute`), synSegAny(`(?mis)(?:#\[)`, 0)),
-				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?mis)(?:#.*?\n)`, 0)),
-				synRule(synTok(TokenCommentSingle), synNoNext, synSegAny(`(?mis)(?://.*?\n)`, 0)),
-				synRule(synTok(TokenCommentMultiline), synNoNext, synSegAny(`(?mis)(?:/\*\*/)`, 0)),
-				synRule(synTok(TokenStringDoc), synNoNext, synSegAny(`(?mis)(?:/\*\*.*?\*/)`, 0)),
-				synRule(synTok(TokenCommentMultiline), synNoNext, synSegAny(`(?mis)(?:/\*.*?\*/)`, 0)),
-				synRule(synBy(synTok(TokenOperator), synTok(TokenText), synTok(TokenNameAttribute)), synNoNext, synSegAny(`(?mis)(?:(->|::)(\s*)((?:[_a-z]|[^\x00-\x7f])(?:\w|[^\x00-\x7f])*))`, 3)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?mis)(?:[~!%^&*+=|:.<>/@-]+)`, 0)),
-				synRule(synTok(TokenOperator), synNoNext, synSegAny(`(?mis)(?:\?)`, 0)),
-				synRule(synTok(TokenPunctuation), synNoNext, synSegAny(`(?mis)(?:[\[\]{}();,]+)`, 0)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenKeyword)), synNoNext, synSegAny(`(?mis)(?:(new)(\s+)(class)\b)`, 3)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText)), synPushList(`classname`), synSegAny(`(?mis)(?:(class)(\s+))`, 2)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText)), synNoNext, synSegAny(`(?mis)(?:(function)(\s*))`, 2), synSegLookahead(true, `(?mis)(?:\()`)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenOperator), synTok(TokenText)), synPushList(`functionname`), synSegAny(`(?mis)(?:(function)(\s+)(&?)(\s*))`, 4)),
-				synRule(synBy(synTok(TokenKeyword), synTok(TokenText), synTok(TokenNameConstant)), synNoNext, synSegAny(`(?mis)(?:(const)(\s+)((?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*))`, 3)),
-				synRule(synTok(TokenKeyword), synNoNext, synSegAny(`(?mis)(?:(and|E_PARSE|old_function|E_ERROR|or|as|E_WARNING|parent|eval|PHP_OS|break|exit|case|extends|PHP_VERSION|cfunction|FALSE|print|for|require|continue|foreach|require_once|declare|return|default|static|do|switch|die|stdClass|echo|else|TRUE|elseif|var|empty|if|xor|enddeclare|include|virtual|endfor|include_once|while|endforeach|global|endif|list|endswitch|new|endwhile|not|array|E_ALL|NULL|final|php_user_filter|interface|implements|public|private|protected|abstract|clone|try|catch|throw|this|use|namespace|trait|yield( from)?|finally|match|readonly)\b)`, 2)),
-				synRule(synTok(TokenKeywordConstant), synNoNext, synSegAny(`(?mis)(?:(true|false|null)\b)`, 1)),
-				synRule(synTok(TokenNameConstant), synNoNext, synSegAny(`(?mis)(?:(__(?:(?:CLASS|DIR|F(?:ILE|UNCTION)|LINE|METHOD|NAMESPACE|PROPERTY|TRAIT)__))\b)`, 1)),
-				synRule(synTok(TokenNameVariable), synPushList(`variablevariable`), synSegAny(`(?mis)(?:\$\{)`, 0)),
-				synRule(synTok(TokenNameVariable), synNoNext, synSegAny(`(?mis)(?:\$+(?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*)`, 0)),
-				synRule(synTok(TokenNameOther), synNoNext, synSegAny(`(?mis)(?:(?:[\\_a-z]|[^\x00-\x7f])(?:[\\\w]|[^\x00-\x7f])*)`, 0)),
-				synRule(synTok(TokenNumberFloat), synNoNext, synSegAny(`(?mis)(?:(\d+\.\d*|\d*\.\d+)(e[+-]?[0-9]+)?)`, 2)),
-				synRule(synTok(TokenNumberFloat), synNoNext, synSegAny(`(?mis)(?:\d+e[+-]?[0-9]+)`, 0)),
-				synRule(synTok(TokenNumberOct), synNoNext, synSegAny(`(?mis)(?:0[0-7]+)`, 0)),
-				synRule(synTok(TokenNumberHex), synNoNext, synSegAny(`(?mis)(?:0x[a-f0-9]+)`, 0)),
-				synRule(synTok(TokenNumberInteger), synNoNext, synSegAny(`(?mis)(?:\d+)`, 0)),
-				synRule(synTok(TokenNumberBin), synNoNext, synSegAny(`(?mis)(?:0b[01]+)`, 0)),
-				synRule(synTok(TokenStringSingle), synNoNext, synSegAny(`(?mis)(?:'([^'\\]*(?:\\.[^'\\]*)*)')`, 1)),
-				synRule(synTok(TokenStringBacktick), synNoNext, synSegAny("(?mis)(?:`([^`\\\\]*(?:\\\\.[^`\\\\]*)*)`)", 1)),
-				synRule(synTok(TokenStringDouble), synPushList(`string`), synSegAny(`(?mis)(?:")`, 0)),
-			},
+			}, synPHPCommonStateRules...),
 		},
 	},
 }
@@ -5567,16 +5734,18 @@ var synStandardTokenPaths = []TokenType{
 // Pygments style (Pygments 2.21). Each entry is
 // "Token.Path|color|bgcolor|flags" where flags is a subset of "biu".
 // Tokens not listed have no color, no background and no attributes.
+//
+//nolint:gosec // G101 false positive: Pygments theme token tables are not credentials.
 var pygmentsStyleData = map[string]pygmentsStyleDataEntry{
-	`abap`:               {Background: `#ffffff`, Tokens: `Token|||;Token.Comment|888888||i;Token.Comment.Special|888888||i;Token.Keyword|0000ff||;Token.Operator|||;Token.Operator.Word|0000ff||;Token.Name|000000||;Token.Literal|||;Token.Literal.Number|33aaff||;Token.Literal.String|55aa22||;Token.Error|FF0000||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|0000ff||;Token.Keyword.Declaration|0000ff||;Token.Keyword.Namespace|0000ff||;Token.Keyword.Pseudo|0000ff||;Token.Keyword.Reserved|0000ff||;Token.Keyword.Type|0000ff||;Token.Name.Attribute|000000||;Token.Name.Builtin|000000||;Token.Name.Builtin.Pseudo|000000||;Token.Name.Class|000000||;Token.Name.Constant|000000||;Token.Name.Decorator|000000||;Token.Name.Entity|000000||;Token.Name.Exception|000000||;Token.Name.Function|000000||;Token.Name.Function.Magic|000000||;Token.Name.Property|000000||;Token.Name.Label|000000||;Token.Name.Namespace|000000||;Token.Name.Other|000000||;Token.Name.Tag|000000||;Token.Name.Variable|000000||;Token.Name.Variable.Class|000000||;Token.Name.Variable.Global|000000||;Token.Name.Variable.Instance|000000||;Token.Name.Variable.Magic|000000||;Token.Literal.Date|||;Token.Literal.String.Affix|55aa22||;Token.Literal.String.Backtick|55aa22||;Token.Literal.String.Char|55aa22||;Token.Literal.String.Delimiter|55aa22||;Token.Literal.String.Doc|55aa22||;Token.Literal.String.Double|55aa22||;Token.Literal.String.Escape|55aa22||;Token.Literal.String.Heredoc|55aa22||;Token.Literal.String.Interpol|55aa22||;Token.Literal.String.Other|55aa22||;Token.Literal.String.Regex|55aa22||;Token.Literal.String.Single|55aa22||;Token.Literal.String.Symbol|55aa22||;Token.Literal.Number.Bin|33aaff||;Token.Literal.Number.Float|33aaff||;Token.Literal.Number.Hex|33aaff||;Token.Literal.Number.Integer|33aaff||;Token.Literal.Number.Integer.Long|33aaff||;Token.Literal.Number.Oct|33aaff||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|888888||i;Token.Comment.Multiline|888888||i;Token.Comment.Preproc|888888||i;Token.Comment.PreprocFile|888888||i;Token.Comment.Single|888888||i;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
-	`algol`:              {Background: `#ffffff`, Tokens: `Token|||;Token.Comment|888888||i;Token.Comment.Preproc|888888||b;Token.Comment.Special|888888||b;Token.Keyword|||bu;Token.Keyword.Declaration|||biu;Token.Name|||;Token.Name.Builtin|||bi;Token.Name.Builtin.Pseudo|||bi;Token.Name.Namespace|666666||bi;Token.Name.Class|666666||bi;Token.Name.Function|666666||bi;Token.Name.Variable|666666||bi;Token.Name.Constant|666666||bi;Token.Operator|||;Token.Operator.Word|||b;Token.Literal|||;Token.Literal.String|666666||i;Token.Error|||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|||bu;Token.Keyword.Namespace|||bu;Token.Keyword.Pseudo|||bu;Token.Keyword.Reserved|||bu;Token.Keyword.Type|||bu;Token.Name.Attribute|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function.Magic|666666||bi;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Other|||;Token.Name.Tag|||;Token.Name.Variable.Class|666666||bi;Token.Name.Variable.Global|666666||bi;Token.Name.Variable.Instance|666666||bi;Token.Name.Variable.Magic|666666||bi;Token.Literal.Date|||;Token.Literal.String.Affix|666666||i;Token.Literal.String.Backtick|666666||i;Token.Literal.String.Char|666666||i;Token.Literal.String.Delimiter|666666||i;Token.Literal.String.Doc|666666||i;Token.Literal.String.Double|666666||i;Token.Literal.String.Escape|666666||i;Token.Literal.String.Heredoc|666666||i;Token.Literal.String.Interpol|666666||i;Token.Literal.String.Other|666666||i;Token.Literal.String.Regex|666666||i;Token.Literal.String.Single|666666||i;Token.Literal.String.Symbol|666666||i;Token.Literal.Number|||;Token.Literal.Number.Bin|||;Token.Literal.Number.Float|||;Token.Literal.Number.Hex|||;Token.Literal.Number.Integer|||;Token.Literal.Number.Integer.Long|||;Token.Literal.Number.Oct|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|888888||i;Token.Comment.Multiline|888888||i;Token.Comment.PreprocFile|888888||i;Token.Comment.Single|888888||i;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
-	`algol_nu`:           {Background: `#ffffff`, Tokens: `Token|||;Token.Comment|888888||i;Token.Comment.Preproc|888888||b;Token.Comment.Special|888888||b;Token.Keyword|||b;Token.Keyword.Declaration|||bi;Token.Name|||;Token.Name.Builtin|||bi;Token.Name.Builtin.Pseudo|||bi;Token.Name.Namespace|666666||bi;Token.Name.Class|666666||bi;Token.Name.Function|666666||bi;Token.Name.Variable|666666||bi;Token.Name.Constant|666666||bi;Token.Operator|||;Token.Operator.Word|||b;Token.Literal|||;Token.Literal.String|666666||i;Token.Error|||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|||b;Token.Keyword.Namespace|||b;Token.Keyword.Pseudo|||b;Token.Keyword.Reserved|||b;Token.Keyword.Type|||b;Token.Name.Attribute|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function.Magic|666666||bi;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Other|||;Token.Name.Tag|||;Token.Name.Variable.Class|666666||bi;Token.Name.Variable.Global|666666||bi;Token.Name.Variable.Instance|666666||bi;Token.Name.Variable.Magic|666666||bi;Token.Literal.Date|||;Token.Literal.String.Affix|666666||i;Token.Literal.String.Backtick|666666||i;Token.Literal.String.Char|666666||i;Token.Literal.String.Delimiter|666666||i;Token.Literal.String.Doc|666666||i;Token.Literal.String.Double|666666||i;Token.Literal.String.Escape|666666||i;Token.Literal.String.Heredoc|666666||i;Token.Literal.String.Interpol|666666||i;Token.Literal.String.Other|666666||i;Token.Literal.String.Regex|666666||i;Token.Literal.String.Single|666666||i;Token.Literal.String.Symbol|666666||i;Token.Literal.Number|||;Token.Literal.Number.Bin|||;Token.Literal.Number.Float|||;Token.Literal.Number.Hex|||;Token.Literal.Number.Integer|||;Token.Literal.Number.Integer.Long|||;Token.Literal.Number.Oct|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|888888||i;Token.Comment.Multiline|888888||i;Token.Comment.PreprocFile|888888||i;Token.Comment.Single|888888||i;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
-	`arduino`:            {Background: `#ffffff`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|||;Token.Error|a61717||;Token.Comment|95a5a6||;Token.Comment.Multiline|95a5a6||;Token.Comment.Preproc|728E00||;Token.Comment.Single|95a5a6||;Token.Comment.Special|95a5a6||;Token.Keyword|728E00||;Token.Keyword.Constant|00979D||;Token.Keyword.Declaration|728E00||;Token.Keyword.Namespace|728E00||;Token.Keyword.Pseudo|00979D||;Token.Keyword.Reserved|00979D||;Token.Keyword.Type|00979D||;Token.Operator|728E00||;Token.Operator.Word|728E00||;Token.Name|434f54||;Token.Name.Attribute|434f54||;Token.Name.Builtin|728E00||;Token.Name.Builtin.Pseudo|728E00||;Token.Name.Class|434f54||;Token.Name.Constant|434f54||;Token.Name.Decorator|434f54||;Token.Name.Entity|434f54||;Token.Name.Exception|434f54||;Token.Name.Function|D35400||;Token.Name.Property|434f54||;Token.Name.Label|434f54||;Token.Name.Namespace|434f54||;Token.Name.Other|728E00||;Token.Name.Tag|434f54||;Token.Name.Variable|434f54||;Token.Name.Variable.Class|434f54||;Token.Name.Variable.Global|434f54||;Token.Name.Variable.Instance|434f54||;Token.Literal|||;Token.Literal.Number|8A7B52||;Token.Literal.Number.Float|8A7B52||;Token.Literal.Number.Hex|8A7B52||;Token.Literal.Number.Integer|8A7B52||;Token.Literal.Number.Integer.Long|8A7B52||;Token.Literal.Number.Oct|8A7B52||;Token.Literal.String|7F8C8D||;Token.Literal.String.Backtick|7F8C8D||;Token.Literal.String.Char|7F8C8D||;Token.Literal.String.Doc|7F8C8D||;Token.Literal.String.Double|7F8C8D||;Token.Literal.String.Escape|7F8C8D||;Token.Literal.String.Heredoc|7F8C8D||;Token.Literal.String.Interpol|7F8C8D||;Token.Literal.String.Other|7F8C8D||;Token.Literal.String.Regex|7F8C8D||;Token.Literal.String.Single|7F8C8D||;Token.Literal.String.Symbol|7F8C8D||;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.Traceback|||;Token.Escape|||;Token.Other|||;Token.Name.Function.Magic|D35400||;Token.Name.Variable.Magic|434f54||;Token.Literal.Date|||;Token.Literal.String.Affix|7F8C8D||;Token.Literal.String.Delimiter|7F8C8D||;Token.Literal.Number.Bin|8A7B52||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|95a5a6||;Token.Comment.PreprocFile|95a5a6||;Token.Generic.EmphStrong|||`},
-	`autumn`:             {Background: `#ffffff`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|aaaaaa||i;Token.Comment.Preproc|4c8317||;Token.Comment.Special|0000aa||i;Token.Keyword|0000aa||;Token.Keyword.Type|00aaaa||;Token.Operator|||;Token.Operator.Word|0000aa||;Token.Name|||;Token.Name.Builtin|00aaaa||;Token.Name.Function|00aa00||;Token.Name.Class|00aa00||u;Token.Name.Namespace|00aaaa||u;Token.Name.Variable|aa0000||;Token.Name.Constant|aa0000||;Token.Name.Entity|880000||b;Token.Name.Attribute|1e90ff||;Token.Name.Tag|1e90ff||b;Token.Name.Decorator|888888||;Token.Literal|||;Token.Literal.String|aa5500||;Token.Literal.String.Symbol|0000aa||;Token.Literal.String.Regex|009999||;Token.Literal.Number|009999||;Token.Generic|||;Token.Generic.Heading|000080||b;Token.Generic.Subheading|800080||b;Token.Generic.Deleted|aa0000||;Token.Generic.Inserted|00aa00||;Token.Generic.Error|aa0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|555555||;Token.Generic.Output|888888||;Token.Generic.Traceback|aa0000||;Token.Error|FF0000|FFAAAA|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|0000aa||;Token.Keyword.Declaration|0000aa||;Token.Keyword.Namespace|0000aa||;Token.Keyword.Pseudo|0000aa||;Token.Keyword.Reserved|0000aa||;Token.Name.Builtin.Pseudo|00aaaa||;Token.Name.Exception|||;Token.Name.Function.Magic|00aa00||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Other|||;Token.Name.Variable.Class|aa0000||;Token.Name.Variable.Global|aa0000||;Token.Name.Variable.Instance|aa0000||;Token.Name.Variable.Magic|aa0000||;Token.Literal.Date|||;Token.Literal.String.Affix|aa5500||;Token.Literal.String.Backtick|aa5500||;Token.Literal.String.Char|aa5500||;Token.Literal.String.Delimiter|aa5500||;Token.Literal.String.Doc|aa5500||;Token.Literal.String.Double|aa5500||;Token.Literal.String.Escape|aa5500||;Token.Literal.String.Heredoc|aa5500||;Token.Literal.String.Interpol|aa5500||;Token.Literal.String.Other|aa5500||;Token.Literal.String.Single|aa5500||;Token.Literal.Number.Bin|009999||;Token.Literal.Number.Float|009999||;Token.Literal.Number.Hex|009999||;Token.Literal.Number.Integer|009999||;Token.Literal.Number.Integer.Long|009999||;Token.Literal.Number.Oct|009999||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|aaaaaa||i;Token.Comment.Multiline|aaaaaa||i;Token.Comment.PreprocFile|aaaaaa||i;Token.Comment.Single|aaaaaa||i`},
-	`borland`:            {Background: `#ffffff`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|008800||i;Token.Comment.Preproc|008080||;Token.Comment.Special|008800||b;Token.Literal|||;Token.Literal.String|0000FF||;Token.Literal.String.Char|800080||;Token.Literal.Number|0000FF||;Token.Keyword|000080||b;Token.Operator|||;Token.Operator.Word|||b;Token.Name|||;Token.Name.Tag|000080||b;Token.Name.Attribute|FF0000||;Token.Generic|||;Token.Generic.Heading|999999||;Token.Generic.Subheading|aaaaaa||;Token.Generic.Deleted|000000|ffdddd|;Token.Generic.Inserted|000000|ddffdd|;Token.Generic.Error|aa0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|555555||;Token.Generic.Output|888888||;Token.Generic.Traceback|aa0000||;Token.Error|a61717|e3d2d2|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|000080||b;Token.Keyword.Declaration|000080||b;Token.Keyword.Namespace|000080||b;Token.Keyword.Pseudo|000080||b;Token.Keyword.Reserved|000080||b;Token.Keyword.Type|000080||b;Token.Name.Builtin|||;Token.Name.Builtin.Pseudo|||;Token.Name.Class|||;Token.Name.Constant|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function|||;Token.Name.Function.Magic|||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Other|||;Token.Name.Variable|||;Token.Name.Variable.Class|||;Token.Name.Variable.Global|||;Token.Name.Variable.Instance|||;Token.Name.Variable.Magic|||;Token.Literal.Date|||;Token.Literal.String.Affix|0000FF||;Token.Literal.String.Backtick|0000FF||;Token.Literal.String.Delimiter|0000FF||;Token.Literal.String.Doc|0000FF||;Token.Literal.String.Double|0000FF||;Token.Literal.String.Escape|0000FF||;Token.Literal.String.Heredoc|0000FF||;Token.Literal.String.Interpol|0000FF||;Token.Literal.String.Other|0000FF||;Token.Literal.String.Regex|0000FF||;Token.Literal.String.Single|0000FF||;Token.Literal.String.Symbol|0000FF||;Token.Literal.Number.Bin|0000FF||;Token.Literal.Number.Float|0000FF||;Token.Literal.Number.Hex|0000FF||;Token.Literal.Number.Integer|0000FF||;Token.Literal.Number.Integer.Long|0000FF||;Token.Literal.Number.Oct|0000FF||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|008800||i;Token.Comment.Multiline|008800||i;Token.Comment.PreprocFile|008800||i;Token.Comment.Single|008800||i`},
-	`bw`:                 {Background: `#ffffff`, Tokens: `Token|||;Token.Comment|||i;Token.Comment.Preproc|||;Token.Keyword|||b;Token.Keyword.Pseudo|||;Token.Keyword.Type|||;Token.Operator|||;Token.Operator.Word|||b;Token.Name|||;Token.Name.Class|||b;Token.Name.Namespace|||b;Token.Name.Exception|||b;Token.Name.Entity|||b;Token.Name.Tag|||b;Token.Literal|||;Token.Literal.String|||i;Token.Literal.String.Interpol|||bi;Token.Literal.String.Escape|||bi;Token.Generic|||;Token.Generic.Heading|||b;Token.Generic.Subheading|||b;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|||b;Token.Error|||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|||b;Token.Keyword.Declaration|||b;Token.Keyword.Namespace|||b;Token.Keyword.Reserved|||b;Token.Name.Attribute|||;Token.Name.Builtin|||;Token.Name.Builtin.Pseudo|||;Token.Name.Constant|||;Token.Name.Decorator|||;Token.Name.Function|||;Token.Name.Function.Magic|||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Other|||;Token.Name.Variable|||;Token.Name.Variable.Class|||;Token.Name.Variable.Global|||;Token.Name.Variable.Instance|||;Token.Name.Variable.Magic|||;Token.Literal.Date|||;Token.Literal.String.Affix|||i;Token.Literal.String.Backtick|||i;Token.Literal.String.Char|||i;Token.Literal.String.Delimiter|||i;Token.Literal.String.Doc|||i;Token.Literal.String.Double|||i;Token.Literal.String.Heredoc|||i;Token.Literal.String.Other|||i;Token.Literal.String.Regex|||i;Token.Literal.String.Single|||i;Token.Literal.String.Symbol|||i;Token.Literal.Number|||;Token.Literal.Number.Bin|||;Token.Literal.Number.Float|||;Token.Literal.Number.Hex|||;Token.Literal.Number.Integer|||;Token.Literal.Number.Integer.Long|||;Token.Literal.Number.Oct|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|||i;Token.Comment.Multiline|||i;Token.Comment.PreprocFile|||i;Token.Comment.Single|||i;Token.Comment.Special|||i;Token.Generic.Deleted|||;Token.Generic.Error|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Traceback|||`},
+	`abap`:               {Background: synColorWhite, Tokens: `Token|||;Token.Comment|888888||i;Token.Comment.Special|888888||i;Token.Keyword|0000ff||;Token.Operator|||;Token.Operator.Word|0000ff||;Token.Name|000000||;Token.Literal|||;Token.Literal.Number|33aaff||;Token.Literal.String|55aa22||;Token.Error|FF0000||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|0000ff||;Token.Keyword.Declaration|0000ff||;Token.Keyword.Namespace|0000ff||;Token.Keyword.Pseudo|0000ff||;Token.Keyword.Reserved|0000ff||;Token.Keyword.Type|0000ff||;Token.Name.Attribute|000000||;Token.Name.Builtin|000000||;Token.Name.Builtin.Pseudo|000000||;Token.Name.Class|000000||;Token.Name.Constant|000000||;Token.Name.Decorator|000000||;Token.Name.Entity|000000||;Token.Name.Exception|000000||;Token.Name.Function|000000||;Token.Name.Function.Magic|000000||;Token.Name.Property|000000||;Token.Name.Label|000000||;Token.Name.Namespace|000000||;Token.Name.Other|000000||;Token.Name.Tag|000000||;Token.Name.Variable|000000||;Token.Name.Variable.Class|000000||;Token.Name.Variable.Global|000000||;Token.Name.Variable.Instance|000000||;Token.Name.Variable.Magic|000000||;Token.Literal.Date|||;Token.Literal.String.Affix|55aa22||;Token.Literal.String.Backtick|55aa22||;Token.Literal.String.Char|55aa22||;Token.Literal.String.Delimiter|55aa22||;Token.Literal.String.Doc|55aa22||;Token.Literal.String.Double|55aa22||;Token.Literal.String.Escape|55aa22||;Token.Literal.String.Heredoc|55aa22||;Token.Literal.String.Interpol|55aa22||;Token.Literal.String.Other|55aa22||;Token.Literal.String.Regex|55aa22||;Token.Literal.String.Single|55aa22||;Token.Literal.String.Symbol|55aa22||;Token.Literal.Number.Bin|33aaff||;Token.Literal.Number.Float|33aaff||;Token.Literal.Number.Hex|33aaff||;Token.Literal.Number.Integer|33aaff||;Token.Literal.Number.Integer.Long|33aaff||;Token.Literal.Number.Oct|33aaff||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|888888||i;Token.Comment.Multiline|888888||i;Token.Comment.Preproc|888888||i;Token.Comment.PreprocFile|888888||i;Token.Comment.Single|888888||i;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
+	`algol`:              {Background: synColorWhite, Tokens: `Token|||;Token.Comment|888888||i;Token.Comment.Preproc|888888||b;Token.Comment.Special|888888||b;Token.Keyword|||bu;Token.Keyword.Declaration|||biu;Token.Name|||;Token.Name.Builtin|||bi;Token.Name.Builtin.Pseudo|||bi;Token.Name.Namespace|666666||bi;Token.Name.Class|666666||bi;Token.Name.Function|666666||bi;Token.Name.Variable|666666||bi;Token.Name.Constant|666666||bi;Token.Operator|||;Token.Operator.Word|||b;Token.Literal|||;Token.Literal.String|666666||i;Token.Error|||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|||bu;Token.Keyword.Namespace|||bu;Token.Keyword.Pseudo|||bu;Token.Keyword.Reserved|||bu;Token.Keyword.Type|||bu;Token.Name.Attribute|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function.Magic|666666||bi;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Other|||;Token.Name.Tag|||;Token.Name.Variable.Class|666666||bi;Token.Name.Variable.Global|666666||bi;Token.Name.Variable.Instance|666666||bi;Token.Name.Variable.Magic|666666||bi;Token.Literal.Date|||;Token.Literal.String.Affix|666666||i;Token.Literal.String.Backtick|666666||i;Token.Literal.String.Char|666666||i;Token.Literal.String.Delimiter|666666||i;Token.Literal.String.Doc|666666||i;Token.Literal.String.Double|666666||i;Token.Literal.String.Escape|666666||i;Token.Literal.String.Heredoc|666666||i;Token.Literal.String.Interpol|666666||i;Token.Literal.String.Other|666666||i;Token.Literal.String.Regex|666666||i;Token.Literal.String.Single|666666||i;Token.Literal.String.Symbol|666666||i;Token.Literal.Number|||;Token.Literal.Number.Bin|||;Token.Literal.Number.Float|||;Token.Literal.Number.Hex|||;Token.Literal.Number.Integer|||;Token.Literal.Number.Integer.Long|||;Token.Literal.Number.Oct|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|888888||i;Token.Comment.Multiline|888888||i;Token.Comment.PreprocFile|888888||i;Token.Comment.Single|888888||i;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
+	`algol_nu`:           {Background: synColorWhite, Tokens: `Token|||;Token.Comment|888888||i;Token.Comment.Preproc|888888||b;Token.Comment.Special|888888||b;Token.Keyword|||b;Token.Keyword.Declaration|||bi;Token.Name|||;Token.Name.Builtin|||bi;Token.Name.Builtin.Pseudo|||bi;Token.Name.Namespace|666666||bi;Token.Name.Class|666666||bi;Token.Name.Function|666666||bi;Token.Name.Variable|666666||bi;Token.Name.Constant|666666||bi;Token.Operator|||;Token.Operator.Word|||b;Token.Literal|||;Token.Literal.String|666666||i;Token.Error|||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|||b;Token.Keyword.Namespace|||b;Token.Keyword.Pseudo|||b;Token.Keyword.Reserved|||b;Token.Keyword.Type|||b;Token.Name.Attribute|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function.Magic|666666||bi;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Other|||;Token.Name.Tag|||;Token.Name.Variable.Class|666666||bi;Token.Name.Variable.Global|666666||bi;Token.Name.Variable.Instance|666666||bi;Token.Name.Variable.Magic|666666||bi;Token.Literal.Date|||;Token.Literal.String.Affix|666666||i;Token.Literal.String.Backtick|666666||i;Token.Literal.String.Char|666666||i;Token.Literal.String.Delimiter|666666||i;Token.Literal.String.Doc|666666||i;Token.Literal.String.Double|666666||i;Token.Literal.String.Escape|666666||i;Token.Literal.String.Heredoc|666666||i;Token.Literal.String.Interpol|666666||i;Token.Literal.String.Other|666666||i;Token.Literal.String.Regex|666666||i;Token.Literal.String.Single|666666||i;Token.Literal.String.Symbol|666666||i;Token.Literal.Number|||;Token.Literal.Number.Bin|||;Token.Literal.Number.Float|||;Token.Literal.Number.Hex|||;Token.Literal.Number.Integer|||;Token.Literal.Number.Integer.Long|||;Token.Literal.Number.Oct|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|888888||i;Token.Comment.Multiline|888888||i;Token.Comment.PreprocFile|888888||i;Token.Comment.Single|888888||i;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
+	`arduino`:            {Background: synColorWhite, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|||;Token.Error|a61717||;Token.Comment|95a5a6||;Token.Comment.Multiline|95a5a6||;Token.Comment.Preproc|728E00||;Token.Comment.Single|95a5a6||;Token.Comment.Special|95a5a6||;Token.Keyword|728E00||;Token.Keyword.Constant|00979D||;Token.Keyword.Declaration|728E00||;Token.Keyword.Namespace|728E00||;Token.Keyword.Pseudo|00979D||;Token.Keyword.Reserved|00979D||;Token.Keyword.Type|00979D||;Token.Operator|728E00||;Token.Operator.Word|728E00||;Token.Name|434f54||;Token.Name.Attribute|434f54||;Token.Name.Builtin|728E00||;Token.Name.Builtin.Pseudo|728E00||;Token.Name.Class|434f54||;Token.Name.Constant|434f54||;Token.Name.Decorator|434f54||;Token.Name.Entity|434f54||;Token.Name.Exception|434f54||;Token.Name.Function|D35400||;Token.Name.Property|434f54||;Token.Name.Label|434f54||;Token.Name.Namespace|434f54||;Token.Name.Other|728E00||;Token.Name.Tag|434f54||;Token.Name.Variable|434f54||;Token.Name.Variable.Class|434f54||;Token.Name.Variable.Global|434f54||;Token.Name.Variable.Instance|434f54||;Token.Literal|||;Token.Literal.Number|8A7B52||;Token.Literal.Number.Float|8A7B52||;Token.Literal.Number.Hex|8A7B52||;Token.Literal.Number.Integer|8A7B52||;Token.Literal.Number.Integer.Long|8A7B52||;Token.Literal.Number.Oct|8A7B52||;Token.Literal.String|7F8C8D||;Token.Literal.String.Backtick|7F8C8D||;Token.Literal.String.Char|7F8C8D||;Token.Literal.String.Doc|7F8C8D||;Token.Literal.String.Double|7F8C8D||;Token.Literal.String.Escape|7F8C8D||;Token.Literal.String.Heredoc|7F8C8D||;Token.Literal.String.Interpol|7F8C8D||;Token.Literal.String.Other|7F8C8D||;Token.Literal.String.Regex|7F8C8D||;Token.Literal.String.Single|7F8C8D||;Token.Literal.String.Symbol|7F8C8D||;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.Traceback|||;Token.Escape|||;Token.Other|||;Token.Name.Function.Magic|D35400||;Token.Name.Variable.Magic|434f54||;Token.Literal.Date|||;Token.Literal.String.Affix|7F8C8D||;Token.Literal.String.Delimiter|7F8C8D||;Token.Literal.Number.Bin|8A7B52||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|95a5a6||;Token.Comment.PreprocFile|95a5a6||;Token.Generic.EmphStrong|||`},
+	`autumn`:             {Background: synColorWhite, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|aaaaaa||i;Token.Comment.Preproc|4c8317||;Token.Comment.Special|0000aa||i;Token.Keyword|0000aa||;Token.Keyword.Type|00aaaa||;Token.Operator|||;Token.Operator.Word|0000aa||;Token.Name|||;Token.Name.Builtin|00aaaa||;Token.Name.Function|00aa00||;Token.Name.Class|00aa00||u;Token.Name.Namespace|00aaaa||u;Token.Name.Variable|aa0000||;Token.Name.Constant|aa0000||;Token.Name.Entity|880000||b;Token.Name.Attribute|1e90ff||;Token.Name.Tag|1e90ff||b;Token.Name.Decorator|888888||;Token.Literal|||;Token.Literal.String|aa5500||;Token.Literal.String.Symbol|0000aa||;Token.Literal.String.Regex|009999||;Token.Literal.Number|009999||;Token.Generic|||;Token.Generic.Heading|000080||b;Token.Generic.Subheading|800080||b;Token.Generic.Deleted|aa0000||;Token.Generic.Inserted|00aa00||;Token.Generic.Error|aa0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|555555||;Token.Generic.Output|888888||;Token.Generic.Traceback|aa0000||;Token.Error|FF0000|FFAAAA|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|0000aa||;Token.Keyword.Declaration|0000aa||;Token.Keyword.Namespace|0000aa||;Token.Keyword.Pseudo|0000aa||;Token.Keyword.Reserved|0000aa||;Token.Name.Builtin.Pseudo|00aaaa||;Token.Name.Exception|||;Token.Name.Function.Magic|00aa00||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Other|||;Token.Name.Variable.Class|aa0000||;Token.Name.Variable.Global|aa0000||;Token.Name.Variable.Instance|aa0000||;Token.Name.Variable.Magic|aa0000||;Token.Literal.Date|||;Token.Literal.String.Affix|aa5500||;Token.Literal.String.Backtick|aa5500||;Token.Literal.String.Char|aa5500||;Token.Literal.String.Delimiter|aa5500||;Token.Literal.String.Doc|aa5500||;Token.Literal.String.Double|aa5500||;Token.Literal.String.Escape|aa5500||;Token.Literal.String.Heredoc|aa5500||;Token.Literal.String.Interpol|aa5500||;Token.Literal.String.Other|aa5500||;Token.Literal.String.Single|aa5500||;Token.Literal.Number.Bin|009999||;Token.Literal.Number.Float|009999||;Token.Literal.Number.Hex|009999||;Token.Literal.Number.Integer|009999||;Token.Literal.Number.Integer.Long|009999||;Token.Literal.Number.Oct|009999||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|aaaaaa||i;Token.Comment.Multiline|aaaaaa||i;Token.Comment.PreprocFile|aaaaaa||i;Token.Comment.Single|aaaaaa||i`},
+	`borland`:            {Background: synColorWhite, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|008800||i;Token.Comment.Preproc|008080||;Token.Comment.Special|008800||b;Token.Literal|||;Token.Literal.String|0000FF||;Token.Literal.String.Char|800080||;Token.Literal.Number|0000FF||;Token.Keyword|000080||b;Token.Operator|||;Token.Operator.Word|||b;Token.Name|||;Token.Name.Tag|000080||b;Token.Name.Attribute|FF0000||;Token.Generic|||;Token.Generic.Heading|999999||;Token.Generic.Subheading|aaaaaa||;Token.Generic.Deleted|000000|ffdddd|;Token.Generic.Inserted|000000|ddffdd|;Token.Generic.Error|aa0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|555555||;Token.Generic.Output|888888||;Token.Generic.Traceback|aa0000||;Token.Error|a61717|e3d2d2|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|000080||b;Token.Keyword.Declaration|000080||b;Token.Keyword.Namespace|000080||b;Token.Keyword.Pseudo|000080||b;Token.Keyword.Reserved|000080||b;Token.Keyword.Type|000080||b;Token.Name.Builtin|||;Token.Name.Builtin.Pseudo|||;Token.Name.Class|||;Token.Name.Constant|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function|||;Token.Name.Function.Magic|||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Other|||;Token.Name.Variable|||;Token.Name.Variable.Class|||;Token.Name.Variable.Global|||;Token.Name.Variable.Instance|||;Token.Name.Variable.Magic|||;Token.Literal.Date|||;Token.Literal.String.Affix|0000FF||;Token.Literal.String.Backtick|0000FF||;Token.Literal.String.Delimiter|0000FF||;Token.Literal.String.Doc|0000FF||;Token.Literal.String.Double|0000FF||;Token.Literal.String.Escape|0000FF||;Token.Literal.String.Heredoc|0000FF||;Token.Literal.String.Interpol|0000FF||;Token.Literal.String.Other|0000FF||;Token.Literal.String.Regex|0000FF||;Token.Literal.String.Single|0000FF||;Token.Literal.String.Symbol|0000FF||;Token.Literal.Number.Bin|0000FF||;Token.Literal.Number.Float|0000FF||;Token.Literal.Number.Hex|0000FF||;Token.Literal.Number.Integer|0000FF||;Token.Literal.Number.Integer.Long|0000FF||;Token.Literal.Number.Oct|0000FF||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|008800||i;Token.Comment.Multiline|008800||i;Token.Comment.PreprocFile|008800||i;Token.Comment.Single|008800||i`},
+	`bw`:                 {Background: synColorWhite, Tokens: `Token|||;Token.Comment|||i;Token.Comment.Preproc|||;Token.Keyword|||b;Token.Keyword.Pseudo|||;Token.Keyword.Type|||;Token.Operator|||;Token.Operator.Word|||b;Token.Name|||;Token.Name.Class|||b;Token.Name.Namespace|||b;Token.Name.Exception|||b;Token.Name.Entity|||b;Token.Name.Tag|||b;Token.Literal|||;Token.Literal.String|||i;Token.Literal.String.Interpol|||bi;Token.Literal.String.Escape|||bi;Token.Generic|||;Token.Generic.Heading|||b;Token.Generic.Subheading|||b;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|||b;Token.Error|||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|||b;Token.Keyword.Declaration|||b;Token.Keyword.Namespace|||b;Token.Keyword.Reserved|||b;Token.Name.Attribute|||;Token.Name.Builtin|||;Token.Name.Builtin.Pseudo|||;Token.Name.Constant|||;Token.Name.Decorator|||;Token.Name.Function|||;Token.Name.Function.Magic|||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Other|||;Token.Name.Variable|||;Token.Name.Variable.Class|||;Token.Name.Variable.Global|||;Token.Name.Variable.Instance|||;Token.Name.Variable.Magic|||;Token.Literal.Date|||;Token.Literal.String.Affix|||i;Token.Literal.String.Backtick|||i;Token.Literal.String.Char|||i;Token.Literal.String.Delimiter|||i;Token.Literal.String.Doc|||i;Token.Literal.String.Double|||i;Token.Literal.String.Heredoc|||i;Token.Literal.String.Other|||i;Token.Literal.String.Regex|||i;Token.Literal.String.Single|||i;Token.Literal.String.Symbol|||i;Token.Literal.Number|||;Token.Literal.Number.Bin|||;Token.Literal.Number.Float|||;Token.Literal.Number.Hex|||;Token.Literal.Number.Integer|||;Token.Literal.Number.Integer.Long|||;Token.Literal.Number.Oct|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|||i;Token.Comment.Multiline|||i;Token.Comment.PreprocFile|||i;Token.Comment.Single|||i;Token.Comment.Special|||i;Token.Generic.Deleted|||;Token.Generic.Error|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Traceback|||`},
 	`coffee`:             {Background: `#262220`, Tokens: `Token|ddd0c0||;Token.Comment|70757A||;Token.Comment.Hashbang|8f9f9f||;Token.Comment.Preproc|fdd0c0||;Token.Comment.PreprocFile|c9b98f||;Token.Comment.Special|af5f5f||;Token.Error|af5f5f||;Token.Generic|ddd0c0||;Token.Generic.Deleted|bb6868||;Token.Generic.Emph|ddd0c0||i;Token.Generic.Error|af5f5f||;Token.Generic.Inserted|849155||;Token.Generic.Output|ddd0c0||;Token.Generic.Strong|ddd0c0||b;Token.Generic.Traceback|af5f5f||;Token.Keyword|919191||;Token.Keyword.Constant|875f5f||;Token.Keyword.Declaration|875f5f||;Token.Keyword.Namespace|875f5f||;Token.Keyword.Reserved|b46276||;Token.Keyword.Type|af875f||;Token.Literal|af875f||;Token.Name|ddd0c0||;Token.Name.Attribute|ddd0c0||;Token.Name.Builtin|ddd0c0||;Token.Name.Builtin.Pseudo|87afaf||;Token.Name.Class|875f5f||;Token.Name.Constant|af8787||;Token.Name.Decorator|fdd0c0||;Token.Name.Entity|ddd0c0||;Token.Name.Exception|877575||;Token.Name.Function|fdd0c0||;Token.Name.Function.Magic|fdd0c0||;Token.Name.Other|ddd0c0||;Token.Name.Property|dfaf87||;Token.Name.Tag|87afaf||;Token.Name.Variable|ddd0c0||;Token.Literal.Number|87afaf||;Token.Operator|878787||;Token.Operator.Word|878787||;Token.Punctuation|ddd0c0||;Token.Literal.String|c9b98f||;Token.Literal.String.Affix|dfaf87||;Token.Literal.String.Doc|878787||;Token.Literal.String.Escape|af5f5f||;Token.Literal.String.Interpol|af5f5f||;Token.Literal.String.Other|fdd0c0||;Token.Literal.String.Regex|af5f5f||;Token.Literal.String.Symbol|af5f5f||;Token.Text|ddd0c0||;Token.Text.Whitespace|ddd0c0||;Token.Escape|ddd0c0||;Token.Other|ddd0c0||;Token.Keyword.Pseudo|919191||;Token.Name.Label|ddd0c0||;Token.Name.Namespace|ddd0c0||;Token.Name.Variable.Class|ddd0c0||;Token.Name.Variable.Global|ddd0c0||;Token.Name.Variable.Instance|ddd0c0||;Token.Name.Variable.Magic|ddd0c0||;Token.Literal.Date|af875f||;Token.Literal.String.Backtick|c9b98f||;Token.Literal.String.Char|c9b98f||;Token.Literal.String.Delimiter|c9b98f||;Token.Literal.String.Double|c9b98f||;Token.Literal.String.Heredoc|c9b98f||;Token.Literal.String.Single|c9b98f||;Token.Literal.Number.Bin|87afaf||;Token.Literal.Number.Float|87afaf||;Token.Literal.Number.Hex|87afaf||;Token.Literal.Number.Integer|87afaf||;Token.Literal.Number.Integer.Long|87afaf||;Token.Literal.Number.Oct|87afaf||;Token.Punctuation.Marker|ddd0c0||;Token.Comment.Multiline|70757A||;Token.Comment.Single|70757A||;Token.Generic.Heading|ddd0c0||;Token.Generic.Prompt|ddd0c0||;Token.Generic.Subheading|ddd0c0||;Token.Generic.EmphStrong|ddd0c0||`},
-	`colorful`:           {Background: `#ffffff`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|888888||;Token.Comment.Preproc|557799||;Token.Comment.Special|cc0000||b;Token.Keyword|008800||b;Token.Keyword.Pseudo|003388||b;Token.Keyword.Type|333399||b;Token.Operator|333333||;Token.Operator.Word|000000||b;Token.Name|||;Token.Name.Builtin|007020||;Token.Name.Function|0066BB||b;Token.Name.Class|BB0066||b;Token.Name.Namespace|0e84b5||b;Token.Name.Exception|FF0000||b;Token.Name.Variable|996633||;Token.Name.Variable.Instance|3333BB||;Token.Name.Variable.Class|336699||;Token.Name.Variable.Global|dd7700||b;Token.Name.Constant|003366||b;Token.Name.Label|997700||b;Token.Name.Entity|880000||b;Token.Name.Attribute|0000CC||;Token.Name.Tag|007700||;Token.Name.Decorator|555555||b;Token.Literal|||;Token.Literal.String||fff0f0|;Token.Literal.String.Char|0044DD||;Token.Literal.String.Doc|DD4422||;Token.Literal.String.Interpol||eeeeee|;Token.Literal.String.Escape|666666|fff0f0|b;Token.Literal.String.Regex|000000|fff0ff|;Token.Literal.String.Symbol|AA6600||;Token.Literal.String.Other|DD2200|fff0f0|;Token.Literal.Number|6600EE||b;Token.Literal.Number.Integer|0000DD||b;Token.Literal.Number.Float|6600EE||b;Token.Literal.Number.Hex|005588||b;Token.Literal.Number.Oct|4400EE||b;Token.Generic|||;Token.Generic.Heading|000080||b;Token.Generic.Subheading|800080||b;Token.Generic.Deleted|A00000||;Token.Generic.Inserted|00A000||;Token.Generic.Error|FF0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|c65d09||b;Token.Generic.Output|888888||;Token.Generic.Traceback|0044DD||;Token.Error|FF0000|FFAAAA|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|008800||b;Token.Keyword.Declaration|008800||b;Token.Keyword.Namespace|008800||b;Token.Keyword.Reserved|008800||b;Token.Name.Builtin.Pseudo|007020||;Token.Name.Function.Magic|0066BB||b;Token.Name.Property|||;Token.Name.Other|||;Token.Name.Variable.Magic|996633||;Token.Literal.Date|||;Token.Literal.String.Affix||fff0f0|;Token.Literal.String.Backtick||fff0f0|;Token.Literal.String.Delimiter||fff0f0|;Token.Literal.String.Double||fff0f0|;Token.Literal.String.Heredoc||fff0f0|;Token.Literal.String.Single||fff0f0|;Token.Literal.Number.Bin|6600EE||b;Token.Literal.Number.Integer.Long|0000DD||b;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|888888||;Token.Comment.Multiline|888888||;Token.Comment.PreprocFile|888888||;Token.Comment.Single|888888||`},
+	`colorful`:           {Background: synColorWhite, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|888888||;Token.Comment.Preproc|557799||;Token.Comment.Special|cc0000||b;Token.Keyword|008800||b;Token.Keyword.Pseudo|003388||b;Token.Keyword.Type|333399||b;Token.Operator|333333||;Token.Operator.Word|000000||b;Token.Name|||;Token.Name.Builtin|007020||;Token.Name.Function|0066BB||b;Token.Name.Class|BB0066||b;Token.Name.Namespace|0e84b5||b;Token.Name.Exception|FF0000||b;Token.Name.Variable|996633||;Token.Name.Variable.Instance|3333BB||;Token.Name.Variable.Class|336699||;Token.Name.Variable.Global|dd7700||b;Token.Name.Constant|003366||b;Token.Name.Label|997700||b;Token.Name.Entity|880000||b;Token.Name.Attribute|0000CC||;Token.Name.Tag|007700||;Token.Name.Decorator|555555||b;Token.Literal|||;Token.Literal.String||fff0f0|;Token.Literal.String.Char|0044DD||;Token.Literal.String.Doc|DD4422||;Token.Literal.String.Interpol||eeeeee|;Token.Literal.String.Escape|666666|fff0f0|b;Token.Literal.String.Regex|000000|fff0ff|;Token.Literal.String.Symbol|AA6600||;Token.Literal.String.Other|DD2200|fff0f0|;Token.Literal.Number|6600EE||b;Token.Literal.Number.Integer|0000DD||b;Token.Literal.Number.Float|6600EE||b;Token.Literal.Number.Hex|005588||b;Token.Literal.Number.Oct|4400EE||b;Token.Generic|||;Token.Generic.Heading|000080||b;Token.Generic.Subheading|800080||b;Token.Generic.Deleted|A00000||;Token.Generic.Inserted|00A000||;Token.Generic.Error|FF0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|c65d09||b;Token.Generic.Output|888888||;Token.Generic.Traceback|0044DD||;Token.Error|FF0000|FFAAAA|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|008800||b;Token.Keyword.Declaration|008800||b;Token.Keyword.Namespace|008800||b;Token.Keyword.Reserved|008800||b;Token.Name.Builtin.Pseudo|007020||;Token.Name.Function.Magic|0066BB||b;Token.Name.Property|||;Token.Name.Other|||;Token.Name.Variable.Magic|996633||;Token.Literal.Date|||;Token.Literal.String.Affix||fff0f0|;Token.Literal.String.Backtick||fff0f0|;Token.Literal.String.Delimiter||fff0f0|;Token.Literal.String.Double||fff0f0|;Token.Literal.String.Heredoc||fff0f0|;Token.Literal.String.Single||fff0f0|;Token.Literal.Number.Bin|6600EE||b;Token.Literal.Number.Integer.Long|0000DD||b;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|888888||;Token.Comment.Multiline|888888||;Token.Comment.PreprocFile|888888||;Token.Comment.Single|888888||`},
 	`default`:            {Background: `#f8f8f8`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|3D7B7B||i;Token.Comment.Preproc|9C6500||;Token.Keyword|008000||b;Token.Keyword.Pseudo|008000||;Token.Keyword.Type|B00040||;Token.Operator|666666||;Token.Operator.Word|AA22FF||b;Token.Name|||;Token.Name.Builtin|008000||;Token.Name.Function|0000FF||;Token.Name.Class|0000FF||b;Token.Name.Namespace|0000FF||b;Token.Name.Exception|CB3F38||b;Token.Name.Variable|19177C||;Token.Name.Constant|880000||;Token.Name.Label|767600||;Token.Name.Entity|717171||b;Token.Name.Attribute|687822||;Token.Name.Tag|008000||b;Token.Name.Decorator|AA22FF||;Token.Literal|||;Token.Literal.String|BA2121||;Token.Literal.String.Doc|BA2121||i;Token.Literal.String.Interpol|A45A77||b;Token.Literal.String.Escape|AA5D1F||b;Token.Literal.String.Regex|A45A77||;Token.Literal.String.Symbol|19177C||;Token.Literal.String.Other|008000||;Token.Literal.Number|666666||;Token.Generic|||;Token.Generic.Heading|000080||b;Token.Generic.Subheading|800080||b;Token.Generic.Deleted|A00000||;Token.Generic.Inserted|008400||;Token.Generic.Error|E40000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|000080||b;Token.Generic.Output|717171||;Token.Generic.Traceback|0044DD||;Token.Error|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|008000||b;Token.Keyword.Declaration|008000||b;Token.Keyword.Namespace|008000||b;Token.Keyword.Reserved|008000||b;Token.Name.Builtin.Pseudo|008000||;Token.Name.Function.Magic|0000FF||;Token.Name.Property|||;Token.Name.Other|||;Token.Name.Variable.Class|19177C||;Token.Name.Variable.Global|19177C||;Token.Name.Variable.Instance|19177C||;Token.Name.Variable.Magic|19177C||;Token.Literal.Date|||;Token.Literal.String.Affix|BA2121||;Token.Literal.String.Backtick|BA2121||;Token.Literal.String.Char|BA2121||;Token.Literal.String.Delimiter|BA2121||;Token.Literal.String.Double|BA2121||;Token.Literal.String.Heredoc|BA2121||;Token.Literal.String.Single|BA2121||;Token.Literal.Number.Bin|666666||;Token.Literal.Number.Float|666666||;Token.Literal.Number.Hex|666666||;Token.Literal.Number.Integer|666666||;Token.Literal.Number.Integer.Long|666666||;Token.Literal.Number.Oct|666666||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|3D7B7B||i;Token.Comment.Multiline|3D7B7B||i;Token.Comment.PreprocFile|3D7B7B||i;Token.Comment.Single|3D7B7B||i;Token.Comment.Special|3D7B7B||i`},
 	`dracula`:            {Background: `#282a36`, Tokens: `Token|||;Token.Text|f8f8f2||;Token.Text.Whitespace|f8f8f2||;Token.Comment|6272a4||;Token.Comment.Preproc|ff79c6||;Token.Generic|f8f8f2||;Token.Generic.Deleted|8b080b||;Token.Generic.Emph|f8f8f2||u;Token.Generic.Heading|f8f8f2||b;Token.Generic.Inserted|f8f8f2||b;Token.Generic.Output|44475a||;Token.Generic.EmphStrong|f8f8f2||u;Token.Generic.Subheading|f8f8f2||b;Token.Error|f8f8f2||;Token.Keyword|ff79c6||;Token.Keyword.Constant|ff79c6||;Token.Keyword.Declaration|8be9fd||i;Token.Keyword.Type|8be9fd||;Token.Literal|f8f8f2||;Token.Name|f8f8f2||;Token.Name.Attribute|50fa7b||;Token.Name.Builtin|8be9fd||i;Token.Name.Builtin.Pseudo|f8f8f2||i;Token.Name.Class|50fa7b||;Token.Name.Function|50fa7b||;Token.Name.Label|8be9fd||i;Token.Name.Tag|ff79c6||;Token.Name.Variable|8be9fd||i;Token.Literal.Number|ffb86c||;Token.Operator|ff79c6||;Token.Other|f8f8f2||;Token.Punctuation|f8f8f2||;Token.Literal.String|bd93f9||;Token.Escape|||;Token.Keyword.Namespace|ff79c6||;Token.Keyword.Pseudo|ff79c6||;Token.Keyword.Reserved|ff79c6||;Token.Name.Constant|f8f8f2||;Token.Name.Decorator|f8f8f2||;Token.Name.Entity|f8f8f2||;Token.Name.Exception|f8f8f2||;Token.Name.Function.Magic|50fa7b||;Token.Name.Property|f8f8f2||;Token.Name.Namespace|f8f8f2||;Token.Name.Other|f8f8f2||;Token.Name.Variable.Class|8be9fd||i;Token.Name.Variable.Global|8be9fd||i;Token.Name.Variable.Instance|8be9fd||i;Token.Name.Variable.Magic|8be9fd||i;Token.Literal.Date|f8f8f2||;Token.Literal.String.Affix|bd93f9||;Token.Literal.String.Backtick|bd93f9||;Token.Literal.String.Char|bd93f9||;Token.Literal.String.Delimiter|bd93f9||;Token.Literal.String.Doc|bd93f9||;Token.Literal.String.Double|bd93f9||;Token.Literal.String.Escape|bd93f9||;Token.Literal.String.Heredoc|bd93f9||;Token.Literal.String.Interpol|bd93f9||;Token.Literal.String.Other|bd93f9||;Token.Literal.String.Regex|bd93f9||;Token.Literal.String.Single|bd93f9||;Token.Literal.String.Symbol|bd93f9||;Token.Literal.Number.Bin|ffb86c||;Token.Literal.Number.Float|ffb86c||;Token.Literal.Number.Hex|ffb86c||;Token.Literal.Number.Integer|ffb86c||;Token.Literal.Number.Integer.Long|ffb86c||;Token.Literal.Number.Oct|ffb86c||;Token.Operator.Word|ff79c6||;Token.Punctuation.Marker|f8f8f2||;Token.Comment.Hashbang|6272a4||;Token.Comment.Multiline|6272a4||;Token.Comment.PreprocFile|6272a4||;Token.Comment.Single|6272a4||;Token.Comment.Special|6272a4||;Token.Generic.Error|f8f8f2||;Token.Generic.Prompt|f8f8f2||;Token.Generic.Strong|f8f8f2||;Token.Generic.Traceback|f8f8f2||`},
 	`emacs`:              {Background: `#f8f8f8`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|008800||i;Token.Comment.Preproc|008800||;Token.Comment.Special|008800||b;Token.Keyword|AA22FF||b;Token.Keyword.Pseudo|AA22FF||;Token.Keyword.Type|00BB00||b;Token.Operator|666666||;Token.Operator.Word|AA22FF||b;Token.Name|||;Token.Name.Builtin|AA22FF||;Token.Name.Function|00A000||;Token.Name.Class|0000FF||;Token.Name.Namespace|0000FF||b;Token.Name.Exception|D2413A||b;Token.Name.Variable|B8860B||;Token.Name.Constant|880000||;Token.Name.Label|A0A000||;Token.Name.Entity|999999||b;Token.Name.Attribute|BB4444||;Token.Name.Tag|008000||b;Token.Name.Decorator|AA22FF||;Token.Literal|||;Token.Literal.String|BB4444||;Token.Literal.String.Doc|BB4444||i;Token.Literal.String.Interpol|BB6688||b;Token.Literal.String.Escape|BB6622||b;Token.Literal.String.Regex|BB6688||;Token.Literal.String.Symbol|B8860B||;Token.Literal.String.Other|008000||;Token.Literal.Number|666666||;Token.Generic|||;Token.Generic.Heading|000080||b;Token.Generic.Subheading|800080||b;Token.Generic.Deleted|A00000||;Token.Generic.Inserted|00A000||;Token.Generic.Error|FF0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|000080||b;Token.Generic.Output|888888||;Token.Generic.Traceback|0044DD||;Token.Error|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|AA22FF||b;Token.Keyword.Declaration|AA22FF||b;Token.Keyword.Namespace|AA22FF||b;Token.Keyword.Reserved|AA22FF||b;Token.Name.Builtin.Pseudo|AA22FF||;Token.Name.Function.Magic|00A000||;Token.Name.Property|||;Token.Name.Other|||;Token.Name.Variable.Class|B8860B||;Token.Name.Variable.Global|B8860B||;Token.Name.Variable.Instance|B8860B||;Token.Name.Variable.Magic|B8860B||;Token.Literal.Date|||;Token.Literal.String.Affix|BB4444||;Token.Literal.String.Backtick|BB4444||;Token.Literal.String.Char|BB4444||;Token.Literal.String.Delimiter|BB4444||;Token.Literal.String.Double|BB4444||;Token.Literal.String.Heredoc|BB4444||;Token.Literal.String.Single|BB4444||;Token.Literal.Number.Bin|666666||;Token.Literal.Number.Float|666666||;Token.Literal.Number.Hex|666666||;Token.Literal.Number.Integer|666666||;Token.Literal.Number.Integer.Long|666666||;Token.Literal.Number.Oct|666666||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|008800||i;Token.Comment.Multiline|008800||i;Token.Comment.PreprocFile|008800||i;Token.Comment.Single|008800||i`},
@@ -5586,15 +5755,15 @@ var pygmentsStyleData = map[string]pygmentsStyleDataEntry{
 	`github-dark`:        {Background: `#0d1117`, Tokens: `Token|e6edf3||;Token.Error|f85149||;Token.Keyword|ff7b72||;Token.Keyword.Constant|79c0ff||;Token.Keyword.Pseudo|79c0ff||;Token.Name|e6edf3||;Token.Name.Class|f0883e||b;Token.Name.Constant|79c0ff||b;Token.Name.Decorator|d2a8ff||b;Token.Name.Entity|ffa657||;Token.Name.Exception|f0883e||b;Token.Name.Function|d2a8ff||b;Token.Name.Label|79c0ff||b;Token.Name.Namespace|ff7b72||;Token.Name.Property|79c0ff||;Token.Name.Tag|7ee787||;Token.Name.Variable|79c0ff||;Token.Literal|a5d6ff||;Token.Literal.Date|79c0ff||;Token.Literal.String|a5d6ff||;Token.Literal.String.Affix|79c0ff||;Token.Literal.String.Delimiter|79c0ff||;Token.Literal.String.Escape|79c0ff||;Token.Literal.String.Heredoc|79c0ff||;Token.Literal.String.Regex|79c0ff||;Token.Literal.Number|a5d6ff||;Token.Comment|8b949e||i;Token.Comment.Preproc|8b949e||bi;Token.Comment.Special|8b949e||bi;Token.Operator|ff7b72||b;Token.Generic|e6edf3||;Token.Generic.Deleted|ffa198|490202|;Token.Generic.Emph|e6edf3||i;Token.Generic.Error|ffa198||;Token.Generic.Heading|79c0ff||b;Token.Generic.Inserted|56d364|0f5323|;Token.Generic.Output|8b949e||;Token.Generic.Prompt|8b949e||;Token.Generic.Strong|e6edf3||b;Token.Generic.EmphStrong|e6edf3||bi;Token.Generic.Subheading|79c0ff||;Token.Generic.Traceback|ff7b72||;Token.Generic.Underline|e6edf3||u;Token.Text|e6edf3||;Token.Text.Whitespace|6e7681||;Token.Escape|e6edf3||;Token.Other|e6edf3||;Token.Keyword.Declaration|ff7b72||;Token.Keyword.Namespace|ff7b72||;Token.Keyword.Reserved|ff7b72||;Token.Keyword.Type|ff7b72||;Token.Name.Attribute|e6edf3||;Token.Name.Builtin|e6edf3||;Token.Name.Builtin.Pseudo|e6edf3||;Token.Name.Function.Magic|d2a8ff||b;Token.Name.Other|e6edf3||;Token.Name.Variable.Class|79c0ff||;Token.Name.Variable.Global|79c0ff||;Token.Name.Variable.Instance|79c0ff||;Token.Name.Variable.Magic|79c0ff||;Token.Literal.String.Backtick|a5d6ff||;Token.Literal.String.Char|a5d6ff||;Token.Literal.String.Doc|a5d6ff||;Token.Literal.String.Double|a5d6ff||;Token.Literal.String.Interpol|a5d6ff||;Token.Literal.String.Other|a5d6ff||;Token.Literal.String.Single|a5d6ff||;Token.Literal.String.Symbol|a5d6ff||;Token.Literal.Number.Bin|a5d6ff||;Token.Literal.Number.Float|a5d6ff||;Token.Literal.Number.Hex|a5d6ff||;Token.Literal.Number.Integer|a5d6ff||;Token.Literal.Number.Integer.Long|a5d6ff||;Token.Literal.Number.Oct|a5d6ff||;Token.Operator.Word|ff7b72||b;Token.Punctuation|e6edf3||;Token.Punctuation.Marker|e6edf3||;Token.Comment.Hashbang|8b949e||i;Token.Comment.Multiline|8b949e||i;Token.Comment.PreprocFile|8b949e||i;Token.Comment.Single|8b949e||i`},
 	`gruvbox-dark`:       {Background: `#282828`, Tokens: `Token|dddddd||;Token.Comment|928374||i;Token.Comment.PreProc|8ec07c||i;Token.Comment.Special|ebdbb2||bi;Token.Keyword|fb4934||;Token.Operator|dddddd||;Token.Operator.Word|fb4934||;Token.Literal|dddddd||;Token.Literal.String|b8bb26||;Token.Literal.String.Escape|fe8019||;Token.Literal.Number|d3869b||;Token.Name|dddddd||;Token.Name.Builtin|fe8019||;Token.Name.Variable|83a598||;Token.Name.Constant|d3869b||;Token.Name.Class|8ec07c||;Token.Name.Function|8ec07c||;Token.Name.Namespace|8ec07c||;Token.Name.Exception|fb4934||;Token.Name.Tag|8ec07c||;Token.Name.Attribute|fabd2f||;Token.Name.Decorator|fb4934||;Token.Generic|dddddd||;Token.Generic.Heading|ebdbb2||b;Token.Generic.Subheading|ebdbb2||u;Token.Generic.Deleted|282828|fb4934|;Token.Generic.Inserted|282828|b8bb26|;Token.Generic.Error|fb4934||;Token.Generic.Emph|dddddd||i;Token.Generic.Strong|dddddd||b;Token.Generic.EmphStrong|dddddd||bi;Token.Generic.Prompt|a89984||;Token.Generic.Output|f2e5bc||;Token.Generic.Traceback|fb4934||;Token.Error|282828|fb4934|;Token.Text|dddddd||;Token.Text.Whitespace|dddddd||;Token.Escape|dddddd||;Token.Other|dddddd||;Token.Keyword.Constant|fb4934||;Token.Keyword.Declaration|fb4934||;Token.Keyword.Namespace|fb4934||;Token.Keyword.Pseudo|fb4934||;Token.Keyword.Reserved|fb4934||;Token.Keyword.Type|fb4934||;Token.Name.Builtin.Pseudo|fe8019||;Token.Name.Entity|dddddd||;Token.Name.Function.Magic|8ec07c||;Token.Name.Property|dddddd||;Token.Name.Label|dddddd||;Token.Name.Other|dddddd||;Token.Name.Variable.Class|83a598||;Token.Name.Variable.Global|83a598||;Token.Name.Variable.Instance|83a598||;Token.Name.Variable.Magic|83a598||;Token.Literal.Date|dddddd||;Token.Literal.String.Affix|b8bb26||;Token.Literal.String.Backtick|b8bb26||;Token.Literal.String.Char|b8bb26||;Token.Literal.String.Delimiter|b8bb26||;Token.Literal.String.Doc|b8bb26||;Token.Literal.String.Double|b8bb26||;Token.Literal.String.Heredoc|b8bb26||;Token.Literal.String.Interpol|b8bb26||;Token.Literal.String.Other|b8bb26||;Token.Literal.String.Regex|b8bb26||;Token.Literal.String.Single|b8bb26||;Token.Literal.String.Symbol|b8bb26||;Token.Literal.Number.Bin|d3869b||;Token.Literal.Number.Float|d3869b||;Token.Literal.Number.Hex|d3869b||;Token.Literal.Number.Integer|d3869b||;Token.Literal.Number.Integer.Long|d3869b||;Token.Literal.Number.Oct|d3869b||;Token.Punctuation|dddddd||;Token.Punctuation.Marker|dddddd||;Token.Comment.Hashbang|928374||i;Token.Comment.Multiline|928374||i;Token.Comment.Preproc|928374||i;Token.Comment.PreprocFile|928374||i;Token.Comment.Single|928374||i`},
 	`gruvbox-light`:      {Background: `#fbf1c7`, Tokens: `Token|||;Token.Comment|928374||i;Token.Comment.PreProc|427b58||i;Token.Comment.Special|3c3836||bi;Token.Keyword|9d0006||;Token.Operator|||;Token.Operator.Word|9d0006||;Token.Literal|||;Token.Literal.String|79740e||;Token.Literal.String.Escape|af3a03||;Token.Literal.Number|8f3f71||;Token.Name|||;Token.Name.Builtin|af3a03||;Token.Name.Variable|076678||;Token.Name.Constant|8f3f71||;Token.Name.Class|427b58||;Token.Name.Function|427b58||;Token.Name.Namespace|427b58||;Token.Name.Exception|9d0006||;Token.Name.Tag|427b58||;Token.Name.Attribute|b57614||;Token.Name.Decorator|9d0006||;Token.Generic|||;Token.Generic.Heading|3c3836||b;Token.Generic.Subheading|3c3836||u;Token.Generic.Deleted|fbf1c7|9d0006|;Token.Generic.Inserted|fbf1c7|79740e|;Token.Generic.Error|9d0006||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.Prompt|7c6f64||;Token.Generic.Output|32302f||;Token.Generic.Traceback|9d0006||;Token.Error|fbf1c7|9d0006|;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|9d0006||;Token.Keyword.Declaration|9d0006||;Token.Keyword.Namespace|9d0006||;Token.Keyword.Pseudo|9d0006||;Token.Keyword.Reserved|9d0006||;Token.Keyword.Type|9d0006||;Token.Name.Builtin.Pseudo|af3a03||;Token.Name.Entity|||;Token.Name.Function.Magic|427b58||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Other|||;Token.Name.Variable.Class|076678||;Token.Name.Variable.Global|076678||;Token.Name.Variable.Instance|076678||;Token.Name.Variable.Magic|076678||;Token.Literal.Date|||;Token.Literal.String.Affix|79740e||;Token.Literal.String.Backtick|79740e||;Token.Literal.String.Char|79740e||;Token.Literal.String.Delimiter|79740e||;Token.Literal.String.Doc|79740e||;Token.Literal.String.Double|79740e||;Token.Literal.String.Heredoc|79740e||;Token.Literal.String.Interpol|79740e||;Token.Literal.String.Other|79740e||;Token.Literal.String.Regex|79740e||;Token.Literal.String.Single|79740e||;Token.Literal.String.Symbol|79740e||;Token.Literal.Number.Bin|8f3f71||;Token.Literal.Number.Float|8f3f71||;Token.Literal.Number.Hex|8f3f71||;Token.Literal.Number.Integer|8f3f71||;Token.Literal.Number.Integer.Long|8f3f71||;Token.Literal.Number.Oct|8f3f71||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|928374||i;Token.Comment.Multiline|928374||i;Token.Comment.Preproc|928374||i;Token.Comment.PreprocFile|928374||i;Token.Comment.Single|928374||i;Token.Generic.EmphStrong|||`},
-	`igor`:               {Background: `#ffffff`, Tokens: `Token|||;Token.Comment|FF0000||i;Token.Keyword|0000FF||;Token.Name|||;Token.Name.Function|C34E00||;Token.Name.Decorator|CC00A3||;Token.Name.Class|007575||;Token.Literal|||;Token.Literal.String|009C00||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Error|||;Token.Other|||;Token.Keyword.Constant|0000FF||;Token.Keyword.Declaration|0000FF||;Token.Keyword.Namespace|0000FF||;Token.Keyword.Pseudo|0000FF||;Token.Keyword.Reserved|0000FF||;Token.Keyword.Type|0000FF||;Token.Name.Attribute|||;Token.Name.Builtin|||;Token.Name.Builtin.Pseudo|||;Token.Name.Constant|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function.Magic|C34E00||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Other|||;Token.Name.Tag|||;Token.Name.Variable|||;Token.Name.Variable.Class|||;Token.Name.Variable.Global|||;Token.Name.Variable.Instance|||;Token.Name.Variable.Magic|||;Token.Literal.Date|||;Token.Literal.String.Affix|009C00||;Token.Literal.String.Backtick|009C00||;Token.Literal.String.Char|009C00||;Token.Literal.String.Delimiter|009C00||;Token.Literal.String.Doc|009C00||;Token.Literal.String.Double|009C00||;Token.Literal.String.Escape|009C00||;Token.Literal.String.Heredoc|009C00||;Token.Literal.String.Interpol|009C00||;Token.Literal.String.Other|009C00||;Token.Literal.String.Regex|009C00||;Token.Literal.String.Single|009C00||;Token.Literal.String.Symbol|009C00||;Token.Literal.Number|||;Token.Literal.Number.Bin|||;Token.Literal.Number.Float|||;Token.Literal.Number.Hex|||;Token.Literal.Number.Integer|||;Token.Literal.Number.Integer.Long|||;Token.Literal.Number.Oct|||;Token.Operator|||;Token.Operator.Word|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|FF0000||i;Token.Comment.Multiline|FF0000||i;Token.Comment.Preproc|FF0000||i;Token.Comment.PreprocFile|FF0000||i;Token.Comment.Single|FF0000||i;Token.Comment.Special|FF0000||i;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
+	synAliasIgor:         {Background: synColorWhite, Tokens: `Token|||;Token.Comment|FF0000||i;Token.Keyword|0000FF||;Token.Name|||;Token.Name.Function|C34E00||;Token.Name.Decorator|CC00A3||;Token.Name.Class|007575||;Token.Literal|||;Token.Literal.String|009C00||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Error|||;Token.Other|||;Token.Keyword.Constant|0000FF||;Token.Keyword.Declaration|0000FF||;Token.Keyword.Namespace|0000FF||;Token.Keyword.Pseudo|0000FF||;Token.Keyword.Reserved|0000FF||;Token.Keyword.Type|0000FF||;Token.Name.Attribute|||;Token.Name.Builtin|||;Token.Name.Builtin.Pseudo|||;Token.Name.Constant|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function.Magic|C34E00||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Other|||;Token.Name.Tag|||;Token.Name.Variable|||;Token.Name.Variable.Class|||;Token.Name.Variable.Global|||;Token.Name.Variable.Instance|||;Token.Name.Variable.Magic|||;Token.Literal.Date|||;Token.Literal.String.Affix|009C00||;Token.Literal.String.Backtick|009C00||;Token.Literal.String.Char|009C00||;Token.Literal.String.Delimiter|009C00||;Token.Literal.String.Doc|009C00||;Token.Literal.String.Double|009C00||;Token.Literal.String.Escape|009C00||;Token.Literal.String.Heredoc|009C00||;Token.Literal.String.Interpol|009C00||;Token.Literal.String.Other|009C00||;Token.Literal.String.Regex|009C00||;Token.Literal.String.Single|009C00||;Token.Literal.String.Symbol|009C00||;Token.Literal.Number|||;Token.Literal.Number.Bin|||;Token.Literal.Number.Float|||;Token.Literal.Number.Hex|||;Token.Literal.Number.Integer|||;Token.Literal.Number.Integer.Long|||;Token.Literal.Number.Oct|||;Token.Operator|||;Token.Operator.Word|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|FF0000||i;Token.Comment.Multiline|FF0000||i;Token.Comment.Preproc|FF0000||i;Token.Comment.PreprocFile|FF0000||i;Token.Comment.Single|FF0000||i;Token.Comment.Special|FF0000||i;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
 	`inkpot`:             {Background: `#1e1e27`, Tokens: `Token|||;Token.Text|cfbfad||;Token.Other|cfbfad||;Token.Text.Whitespace|434357||;Token.Comment|cd8b00||;Token.Comment.Preproc|409090||;Token.Comment.PreprocFile|ffcd8b|404040|;Token.Comment.Special|808bed||;Token.Keyword|808bed||;Token.Keyword.Pseudo|808bed||;Token.Keyword.Type|ff8bff||;Token.Operator|666666||;Token.Punctuation|cfbfad||;Token.Name|cfbfad||;Token.Name.Attribute|cfbfad||;Token.Name.Builtin|808bed||;Token.Name.Builtin.Pseudo|ffff00||;Token.Name.Class|ff8bff||;Token.Name.Constant|409090||;Token.Name.Decorator|409090||;Token.Name.Exception|ff0000||;Token.Name.Function|c080d0||;Token.Name.Label|808bed||;Token.Name.Namespace|ff0000||;Token.Name.Variable|cfbfad||;Token.Literal|||;Token.Literal.String|ffcd8b|404040|;Token.Literal.String.Doc|808bed|404040|;Token.Literal.Number|f0ad6d||;Token.Generic|||;Token.Generic.Heading|000080||b;Token.Generic.Subheading|800080||b;Token.Generic.Deleted|A00000||;Token.Generic.Inserted|00A000||;Token.Generic.Error|FF0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|000080||b;Token.Generic.Output|888888||;Token.Generic.Traceback|0044DD||;Token.Error|ffffff|6e2e2e|;Token.Escape|||;Token.Keyword.Constant|808bed||;Token.Keyword.Declaration|808bed||;Token.Keyword.Namespace|808bed||;Token.Keyword.Reserved|808bed||;Token.Name.Entity|cfbfad||;Token.Name.Function.Magic|c080d0||;Token.Name.Property|cfbfad||;Token.Name.Other|cfbfad||;Token.Name.Tag|cfbfad||;Token.Name.Variable.Class|cfbfad||;Token.Name.Variable.Global|cfbfad||;Token.Name.Variable.Instance|cfbfad||;Token.Name.Variable.Magic|cfbfad||;Token.Literal.Date|||;Token.Literal.String.Affix|ffcd8b|404040|;Token.Literal.String.Backtick|ffcd8b|404040|;Token.Literal.String.Char|ffcd8b|404040|;Token.Literal.String.Delimiter|ffcd8b|404040|;Token.Literal.String.Double|ffcd8b|404040|;Token.Literal.String.Escape|ffcd8b|404040|;Token.Literal.String.Heredoc|ffcd8b|404040|;Token.Literal.String.Interpol|ffcd8b|404040|;Token.Literal.String.Other|ffcd8b|404040|;Token.Literal.String.Regex|ffcd8b|404040|;Token.Literal.String.Single|ffcd8b|404040|;Token.Literal.String.Symbol|ffcd8b|404040|;Token.Literal.Number.Bin|f0ad6d||;Token.Literal.Number.Float|f0ad6d||;Token.Literal.Number.Hex|f0ad6d||;Token.Literal.Number.Integer|f0ad6d||;Token.Literal.Number.Integer.Long|f0ad6d||;Token.Literal.Number.Oct|f0ad6d||;Token.Operator.Word|666666||;Token.Punctuation.Marker|cfbfad||;Token.Comment.Hashbang|cd8b00||;Token.Comment.Multiline|cd8b00||;Token.Comment.Single|cd8b00||`},
 	`lightbulb`:          {Background: `#1d2331`, Tokens: `Token|d4d2c8||;Token.Comment|7e8aa1||;Token.Comment.Hashbang|f88f7f||i;Token.Comment.Preproc|FFAD66||b;Token.Comment.Special|7e8aa1||i;Token.Error|f88f7f||;Token.Generic|d4d2c8||;Token.Generic.Deleted|f88f7f|3d1e20|;Token.Generic.Emph|d4d2c8||i;Token.Generic.Error|f88f7f||;Token.Generic.Inserted|6ad4af|19362c|;Token.Generic.Output|7e8aa1||;Token.Generic.Strong|d4d2c8||b;Token.Generic.Traceback|f88f7f||;Token.Keyword|FFAD66||;Token.Keyword.Constant|FFAD66||;Token.Keyword.Declaration|FFAD66||;Token.Keyword.Namespace|FFAD66||;Token.Keyword.Reserved|FFAD66||;Token.Keyword.Type|73D0FF||;Token.Literal|D5FF80||;Token.Name|d4d2c8||;Token.Name.Attribute|FFD173||;Token.Name.Builtin|FFD173||;Token.Name.Builtin.Pseudo|5CCFE6||;Token.Name.Class|73D0FF||;Token.Name.Constant|FFD173||;Token.Name.Decorator|7e8aa1||bi;Token.Name.Entity|95E6CB||;Token.Name.Exception|73D0FF||;Token.Name.Function|FFD173||;Token.Name.Function.Magic|FFD173||;Token.Name.Other|d4d2c8||;Token.Name.Property|FFD173||;Token.Name.Tag|5CCFE6||;Token.Name.Variable|d4d2c8||;Token.Literal.Number|DFBFFF||;Token.Operator|FFAD66||;Token.Operator.Word|FFAD66||;Token.Punctuation|d4d2c8||;Token.Literal.String|D5FF80||;Token.Literal.String.Affix|F29E74||;Token.Literal.String.Doc|7e8aa1||;Token.Literal.String.Escape|95E6CB||;Token.Literal.String.Interpol|95E6CB||;Token.Literal.String.Other|95E6CB||;Token.Literal.String.Regex|95E6CB||;Token.Literal.String.Symbol|DFBFFF||;Token.Text|d4d2c8||;Token.Text.Whitespace|d4d2c8||;Token.Escape|d4d2c8||;Token.Other|d4d2c8||;Token.Keyword.Pseudo|FFAD66||;Token.Name.Label|d4d2c8||;Token.Name.Namespace|d4d2c8||;Token.Name.Variable.Class|d4d2c8||;Token.Name.Variable.Global|d4d2c8||;Token.Name.Variable.Instance|d4d2c8||;Token.Name.Variable.Magic|d4d2c8||;Token.Literal.Date|D5FF80||;Token.Literal.String.Backtick|D5FF80||;Token.Literal.String.Char|D5FF80||;Token.Literal.String.Delimiter|D5FF80||;Token.Literal.String.Double|D5FF80||;Token.Literal.String.Heredoc|D5FF80||;Token.Literal.String.Single|D5FF80||;Token.Literal.Number.Bin|DFBFFF||;Token.Literal.Number.Float|DFBFFF||;Token.Literal.Number.Hex|DFBFFF||;Token.Literal.Number.Integer|DFBFFF||;Token.Literal.Number.Integer.Long|DFBFFF||;Token.Literal.Number.Oct|DFBFFF||;Token.Punctuation.Marker|d4d2c8||;Token.Comment.Multiline|7e8aa1||;Token.Comment.PreprocFile|7e8aa1||;Token.Comment.Single|7e8aa1||;Token.Generic.Heading|d4d2c8||;Token.Generic.Prompt|d4d2c8||;Token.Generic.Subheading|d4d2c8||;Token.Generic.EmphStrong|d4d2c8||`},
-	`lilypond`:           {Background: `#ffffff`, Tokens: `Token|||;Token.Text|||;Token.Keyword|||b;Token.Comment|A3AAB2||i;Token.Literal|||;Token.Literal.String|AB0909||;Token.Literal.String.Escape|C46C6C||;Token.Literal.String.Symbol|||;Token.Pitch|||;Token.Literal.Number|976806||;Token.ChordModifier|976806||;Token.Name|||;Token.Name.Lvalue|08547A||;Token.Name.BackslashReference|08547A||;Token.Name.Builtin|||;Token.Name.Builtin.MusicCommand|08547A||b;Token.Name.Builtin.PaperVariable|6C5A05||b;Token.Name.Builtin.HeaderVariable|6C5A05||b;Token.Name.Builtin.MusicFunction|08547A||b;Token.Name.Builtin.Clef|08547A||b;Token.Name.Builtin.Scale|08547A||b;Token.Name.Builtin.RepeatType|08547A||;Token.Name.Builtin.Dynamic|68175A||;Token.Name.Builtin.Articulation|68175A||;Token.Name.Builtin.SchemeFunction|A83401||b;Token.Name.Builtin.SchemeBuiltin|||b;Token.Name.Builtin.MarkupCommand|831E71||b;Token.Name.Builtin.Context|038B8B||b;Token.Name.Builtin.ContextProperty|038B8B||;Token.Name.Builtin.Grob|0C7441||b;Token.Name.Builtin.GrobProperty|0C7441||;Token.Name.Builtin.Translator|6200A4||b;Token.Text.Whitespace|||;Token.Escape|||;Token.Error|||;Token.Other|||;Token.Keyword.Constant|||b;Token.Keyword.Declaration|||b;Token.Keyword.Namespace|||b;Token.Keyword.Pseudo|||b;Token.Keyword.Reserved|||b;Token.Keyword.Type|||b;Token.Name.Attribute|||;Token.Name.Builtin.Pseudo|||;Token.Name.Class|||;Token.Name.Constant|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function|||;Token.Name.Function.Magic|||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Other|||;Token.Name.Tag|||;Token.Name.Variable|||;Token.Name.Variable.Class|||;Token.Name.Variable.Global|||;Token.Name.Variable.Instance|||;Token.Name.Variable.Magic|||;Token.Literal.Date|||;Token.Literal.String.Affix|AB0909||;Token.Literal.String.Backtick|AB0909||;Token.Literal.String.Char|AB0909||;Token.Literal.String.Delimiter|AB0909||;Token.Literal.String.Doc|AB0909||;Token.Literal.String.Double|AB0909||;Token.Literal.String.Heredoc|AB0909||;Token.Literal.String.Interpol|AB0909||;Token.Literal.String.Other|AB0909||;Token.Literal.String.Regex|AB0909||;Token.Literal.String.Single|AB0909||;Token.Literal.Number.Bin|976806||;Token.Literal.Number.Float|976806||;Token.Literal.Number.Hex|976806||;Token.Literal.Number.Integer|976806||;Token.Literal.Number.Integer.Long|976806||;Token.Literal.Number.Oct|976806||;Token.Operator|||;Token.Operator.Word|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|A3AAB2||i;Token.Comment.Multiline|A3AAB2||i;Token.Comment.Preproc|A3AAB2||i;Token.Comment.PreprocFile|A3AAB2||i;Token.Comment.Single|A3AAB2||i;Token.Comment.Special|A3AAB2||i;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
-	`lovelace`:           {Background: `#ffffff`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|a89028||;Token.Comment|888888||i;Token.Comment.Hashbang|287088||i;Token.Comment.Multiline|888888||i;Token.Comment.Preproc|289870||;Token.Keyword|2838b0||;Token.Keyword.Constant|444444||i;Token.Keyword.Declaration|2838b0||i;Token.Keyword.Type|2838b0||i;Token.Operator|666666||;Token.Operator.Word|a848a8||;Token.Punctuation|888888||;Token.Name|||;Token.Name.Attribute|388038||;Token.Name.Builtin|388038||;Token.Name.Builtin.Pseudo|388038||i;Token.Name.Class|287088||;Token.Name.Constant|b85820||;Token.Name.Decorator|287088||;Token.Name.Entity|709030||;Token.Name.Exception|908828||;Token.Name.Function|785840||;Token.Name.Function.Magic|b85820||;Token.Name.Label|289870||;Token.Name.Namespace|289870||;Token.Name.Tag|2838b0||;Token.Name.Variable|b04040||;Token.Name.Variable.Global|908828||;Token.Name.Variable.Magic|b85820||;Token.Literal|||;Token.Literal.String|b83838||;Token.Literal.String.Affix|444444||;Token.Literal.String.Char|a848a8||;Token.Literal.String.Delimiter|b85820||;Token.Literal.String.Doc|b85820||i;Token.Literal.String.Escape|709030||;Token.Literal.String.Interpol|b83838||u;Token.Literal.String.Other|a848a8||;Token.Literal.String.Regex|a848a8||;Token.Literal.Number|444444||;Token.Generic|||;Token.Generic.Deleted|c02828||;Token.Generic.Emph|||i;Token.Generic.Error|c02828||;Token.Generic.Heading|666666||;Token.Generic.Subheading|444444||;Token.Generic.Inserted|388038||;Token.Generic.Output|666666||;Token.Generic.Prompt|444444||;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Traceback|2838b0||;Token.Error||a848a8|;Token.Escape|||;Token.Other|||;Token.Keyword.Namespace|2838b0||;Token.Keyword.Pseudo|2838b0||;Token.Keyword.Reserved|2838b0||;Token.Name.Property|||;Token.Name.Other|||;Token.Name.Variable.Class|b04040||;Token.Name.Variable.Instance|b04040||;Token.Literal.Date|||;Token.Literal.String.Backtick|b83838||;Token.Literal.String.Double|b83838||;Token.Literal.String.Heredoc|b83838||;Token.Literal.String.Single|b83838||;Token.Literal.String.Symbol|b83838||;Token.Literal.Number.Bin|444444||;Token.Literal.Number.Float|444444||;Token.Literal.Number.Hex|444444||;Token.Literal.Number.Integer|444444||;Token.Literal.Number.Integer.Long|444444||;Token.Literal.Number.Oct|444444||;Token.Punctuation.Marker|888888||;Token.Comment.PreprocFile|888888||i;Token.Comment.Single|888888||i;Token.Comment.Special|888888||i`},
+	`lilypond`:           {Background: synColorWhite, Tokens: `Token|||;Token.Text|||;Token.Keyword|||b;Token.Comment|A3AAB2||i;Token.Literal|||;Token.Literal.String|AB0909||;Token.Literal.String.Escape|C46C6C||;Token.Literal.String.Symbol|||;Token.Pitch|||;Token.Literal.Number|976806||;Token.ChordModifier|976806||;Token.Name|||;Token.Name.Lvalue|08547A||;Token.Name.BackslashReference|08547A||;Token.Name.Builtin|||;Token.Name.Builtin.MusicCommand|08547A||b;Token.Name.Builtin.PaperVariable|6C5A05||b;Token.Name.Builtin.HeaderVariable|6C5A05||b;Token.Name.Builtin.MusicFunction|08547A||b;Token.Name.Builtin.Clef|08547A||b;Token.Name.Builtin.Scale|08547A||b;Token.Name.Builtin.RepeatType|08547A||;Token.Name.Builtin.Dynamic|68175A||;Token.Name.Builtin.Articulation|68175A||;Token.Name.Builtin.SchemeFunction|A83401||b;Token.Name.Builtin.SchemeBuiltin|||b;Token.Name.Builtin.MarkupCommand|831E71||b;Token.Name.Builtin.Context|038B8B||b;Token.Name.Builtin.ContextProperty|038B8B||;Token.Name.Builtin.Grob|0C7441||b;Token.Name.Builtin.GrobProperty|0C7441||;Token.Name.Builtin.Translator|6200A4||b;Token.Text.Whitespace|||;Token.Escape|||;Token.Error|||;Token.Other|||;Token.Keyword.Constant|||b;Token.Keyword.Declaration|||b;Token.Keyword.Namespace|||b;Token.Keyword.Pseudo|||b;Token.Keyword.Reserved|||b;Token.Keyword.Type|||b;Token.Name.Attribute|||;Token.Name.Builtin.Pseudo|||;Token.Name.Class|||;Token.Name.Constant|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function|||;Token.Name.Function.Magic|||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Other|||;Token.Name.Tag|||;Token.Name.Variable|||;Token.Name.Variable.Class|||;Token.Name.Variable.Global|||;Token.Name.Variable.Instance|||;Token.Name.Variable.Magic|||;Token.Literal.Date|||;Token.Literal.String.Affix|AB0909||;Token.Literal.String.Backtick|AB0909||;Token.Literal.String.Char|AB0909||;Token.Literal.String.Delimiter|AB0909||;Token.Literal.String.Doc|AB0909||;Token.Literal.String.Double|AB0909||;Token.Literal.String.Heredoc|AB0909||;Token.Literal.String.Interpol|AB0909||;Token.Literal.String.Other|AB0909||;Token.Literal.String.Regex|AB0909||;Token.Literal.String.Single|AB0909||;Token.Literal.Number.Bin|976806||;Token.Literal.Number.Float|976806||;Token.Literal.Number.Hex|976806||;Token.Literal.Number.Integer|976806||;Token.Literal.Number.Integer.Long|976806||;Token.Literal.Number.Oct|976806||;Token.Operator|||;Token.Operator.Word|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|A3AAB2||i;Token.Comment.Multiline|A3AAB2||i;Token.Comment.Preproc|A3AAB2||i;Token.Comment.PreprocFile|A3AAB2||i;Token.Comment.Single|A3AAB2||i;Token.Comment.Special|A3AAB2||i;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
+	`lovelace`:           {Background: synColorWhite, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|a89028||;Token.Comment|888888||i;Token.Comment.Hashbang|287088||i;Token.Comment.Multiline|888888||i;Token.Comment.Preproc|289870||;Token.Keyword|2838b0||;Token.Keyword.Constant|444444||i;Token.Keyword.Declaration|2838b0||i;Token.Keyword.Type|2838b0||i;Token.Operator|666666||;Token.Operator.Word|a848a8||;Token.Punctuation|888888||;Token.Name|||;Token.Name.Attribute|388038||;Token.Name.Builtin|388038||;Token.Name.Builtin.Pseudo|388038||i;Token.Name.Class|287088||;Token.Name.Constant|b85820||;Token.Name.Decorator|287088||;Token.Name.Entity|709030||;Token.Name.Exception|908828||;Token.Name.Function|785840||;Token.Name.Function.Magic|b85820||;Token.Name.Label|289870||;Token.Name.Namespace|289870||;Token.Name.Tag|2838b0||;Token.Name.Variable|b04040||;Token.Name.Variable.Global|908828||;Token.Name.Variable.Magic|b85820||;Token.Literal|||;Token.Literal.String|b83838||;Token.Literal.String.Affix|444444||;Token.Literal.String.Char|a848a8||;Token.Literal.String.Delimiter|b85820||;Token.Literal.String.Doc|b85820||i;Token.Literal.String.Escape|709030||;Token.Literal.String.Interpol|b83838||u;Token.Literal.String.Other|a848a8||;Token.Literal.String.Regex|a848a8||;Token.Literal.Number|444444||;Token.Generic|||;Token.Generic.Deleted|c02828||;Token.Generic.Emph|||i;Token.Generic.Error|c02828||;Token.Generic.Heading|666666||;Token.Generic.Subheading|444444||;Token.Generic.Inserted|388038||;Token.Generic.Output|666666||;Token.Generic.Prompt|444444||;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Traceback|2838b0||;Token.Error||a848a8|;Token.Escape|||;Token.Other|||;Token.Keyword.Namespace|2838b0||;Token.Keyword.Pseudo|2838b0||;Token.Keyword.Reserved|2838b0||;Token.Name.Property|||;Token.Name.Other|||;Token.Name.Variable.Class|b04040||;Token.Name.Variable.Instance|b04040||;Token.Literal.Date|||;Token.Literal.String.Backtick|b83838||;Token.Literal.String.Double|b83838||;Token.Literal.String.Heredoc|b83838||;Token.Literal.String.Single|b83838||;Token.Literal.String.Symbol|b83838||;Token.Literal.Number.Bin|444444||;Token.Literal.Number.Float|444444||;Token.Literal.Number.Hex|444444||;Token.Literal.Number.Integer|444444||;Token.Literal.Number.Integer.Long|444444||;Token.Literal.Number.Oct|444444||;Token.Punctuation.Marker|888888||;Token.Comment.PreprocFile|888888||i;Token.Comment.Single|888888||i;Token.Comment.Special|888888||i`},
 	`manni`:              {Background: `#f0f3f3`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|0099FF||i;Token.Comment.Preproc|009999||;Token.Comment.Special|0099FF||bi;Token.Keyword|006699||b;Token.Keyword.Pseudo|006699||;Token.Keyword.Type|007788||b;Token.Operator|555555||;Token.Operator.Word|000000||b;Token.Name|||;Token.Name.Builtin|336666||;Token.Name.Function|CC00FF||;Token.Name.Class|00AA88||b;Token.Name.Namespace|00CCFF||b;Token.Name.Exception|CC0000||b;Token.Name.Variable|003333||;Token.Name.Constant|336600||;Token.Name.Label|9999FF||;Token.Name.Entity|999999||b;Token.Name.Attribute|330099||;Token.Name.Tag|330099||b;Token.Name.Decorator|9999FF||;Token.Literal|||;Token.Literal.String|CC3300||;Token.Literal.String.Doc|CC3300||i;Token.Literal.String.Interpol|AA0000||;Token.Literal.String.Escape|CC3300||b;Token.Literal.String.Regex|33AAAA||;Token.Literal.String.Symbol|FFCC33||;Token.Literal.String.Other|CC3300||;Token.Literal.Number|FF6600||;Token.Generic|||;Token.Generic.Heading|003300||b;Token.Generic.Subheading|003300||b;Token.Generic.Deleted||FFCCCC|;Token.Generic.Inserted||CCFFCC|;Token.Generic.Error|FF0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|000099||b;Token.Generic.Output|AAAAAA||;Token.Generic.Traceback|99CC66||;Token.Error|AA0000|FFAAAA|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|006699||b;Token.Keyword.Declaration|006699||b;Token.Keyword.Namespace|006699||b;Token.Keyword.Reserved|006699||b;Token.Name.Builtin.Pseudo|336666||;Token.Name.Function.Magic|CC00FF||;Token.Name.Property|||;Token.Name.Other|||;Token.Name.Variable.Class|003333||;Token.Name.Variable.Global|003333||;Token.Name.Variable.Instance|003333||;Token.Name.Variable.Magic|003333||;Token.Literal.Date|||;Token.Literal.String.Affix|CC3300||;Token.Literal.String.Backtick|CC3300||;Token.Literal.String.Char|CC3300||;Token.Literal.String.Delimiter|CC3300||;Token.Literal.String.Double|CC3300||;Token.Literal.String.Heredoc|CC3300||;Token.Literal.String.Single|CC3300||;Token.Literal.Number.Bin|FF6600||;Token.Literal.Number.Float|FF6600||;Token.Literal.Number.Hex|FF6600||;Token.Literal.Number.Integer|FF6600||;Token.Literal.Number.Integer.Long|FF6600||;Token.Literal.Number.Oct|FF6600||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|0099FF||i;Token.Comment.Multiline|0099FF||i;Token.Comment.PreprocFile|0099FF||i;Token.Comment.Single|0099FF||i`},
 	`material`:           {Background: `#263238`, Tokens: `Token|||;Token.Text|EEFFFF||;Token.Escape|89DDFF||;Token.Error|FF5370||;Token.Keyword|BB80B3||;Token.Keyword.Constant|89DDFF||;Token.Keyword.Declaration|BB80B3||;Token.Keyword.Namespace|89DDFF||i;Token.Keyword.Pseudo|89DDFF||;Token.Keyword.Type|BB80B3||;Token.Name|EEFFFF||;Token.Name.Attribute|BB80B3||;Token.Name.Builtin|82AAFF||;Token.Name.Builtin.Pseudo|89DDFF||;Token.Name.Class|FFCB6B||;Token.Name.Constant|EEFFFF||;Token.Name.Decorator|82AAFF||;Token.Name.Entity|89DDFF||;Token.Name.Exception|FFCB6B||;Token.Name.Function|82AAFF||;Token.Name.Function.Magic|82AAFF||;Token.Name.Label|82AAFF||;Token.Name.Property|FFCB6B||;Token.Name.Namespace|FFCB6B||;Token.Name.Other|EEFFFF||;Token.Name.Tag|FF5370||;Token.Name.Variable|89DDFF||;Token.Name.Variable.Class|89DDFF||;Token.Name.Variable.Global|89DDFF||;Token.Name.Variable.Instance|89DDFF||;Token.Name.Variable.Magic|82AAFF||;Token.Literal|C3E88D||;Token.Literal.Date|C3E88D||;Token.Literal.String|C3E88D||;Token.Literal.String.Affix|BB80B3||;Token.Literal.String.Backtick|C3E88D||;Token.Literal.String.Char|C3E88D||;Token.Literal.String.Delimiter|EEFFFF||;Token.Literal.String.Doc|546E7A||i;Token.Literal.String.Double|C3E88D||;Token.Literal.String.Escape|EEFFFF||;Token.Literal.String.Heredoc|C3E88D||;Token.Literal.String.Interpol|89DDFF||;Token.Literal.String.Other|C3E88D||;Token.Literal.String.Regex|89DDFF||;Token.Literal.String.Single|C3E88D||;Token.Literal.String.Symbol|89DDFF||;Token.Literal.Number|F78C6C||;Token.Operator|89DDFF||;Token.Operator.Word|89DDFF||i;Token.Punctuation|89DDFF||;Token.Comment|546E7A||i;Token.Generic|EEFFFF||;Token.Generic.Deleted|FF5370||;Token.Generic.Emph|89DDFF||;Token.Generic.Error|FF5370||;Token.Generic.Heading|C3E88D||;Token.Generic.Inserted|C3E88D||;Token.Generic.Output|546E7A||;Token.Generic.Prompt|FFCB6B||;Token.Generic.Strong|FF5370||;Token.Generic.EmphStrong|FFCB6B||;Token.Generic.Subheading|89DDFF||;Token.Generic.Traceback|FF5370||;Token.Text.Whitespace|EEFFFF||;Token.Other|||;Token.Keyword.Reserved|BB80B3||;Token.Literal.Number.Bin|F78C6C||;Token.Literal.Number.Float|F78C6C||;Token.Literal.Number.Hex|F78C6C||;Token.Literal.Number.Integer|F78C6C||;Token.Literal.Number.Integer.Long|F78C6C||;Token.Literal.Number.Oct|F78C6C||;Token.Punctuation.Marker|89DDFF||;Token.Comment.Hashbang|546E7A||i;Token.Comment.Multiline|546E7A||i;Token.Comment.Preproc|546E7A||i;Token.Comment.PreprocFile|546E7A||i;Token.Comment.Single|546E7A||i;Token.Comment.Special|546E7A||i`},
 	`monokai`:            {Background: `#272822`, Tokens: `Token|f8f8f2||;Token.Text|f8f8f2||;Token.Text.Whitespace|f8f8f2||;Token.Error|ed007e|1e0010|;Token.Other|f8f8f2||;Token.Comment|959077||;Token.Comment.Multiline|959077||;Token.Comment.Preproc|959077||;Token.Comment.Single|959077||;Token.Comment.Special|959077||;Token.Keyword|66d9ef||;Token.Keyword.Constant|66d9ef||;Token.Keyword.Declaration|66d9ef||;Token.Keyword.Namespace|ff4689||;Token.Keyword.Pseudo|66d9ef||;Token.Keyword.Reserved|66d9ef||;Token.Keyword.Type|66d9ef||;Token.Operator|ff4689||;Token.Operator.Word|ff4689||;Token.Punctuation|f8f8f2||;Token.Name|f8f8f2||;Token.Name.Attribute|a6e22e||;Token.Name.Builtin|a6e22e||;Token.Name.Builtin.Pseudo|a6e22e||;Token.Name.Class|a6e22e||;Token.Name.Constant|66d9ef||;Token.Name.Decorator|a6e22e||;Token.Name.Entity|f8f8f2||;Token.Name.Exception|a6e22e||;Token.Name.Function|a6e22e||;Token.Name.Property|f8f8f2||;Token.Name.Label|f8f8f2||;Token.Name.Namespace|f8f8f2||;Token.Name.Other|a6e22e||;Token.Name.Tag|ff4689||;Token.Name.Variable|f8f8f2||;Token.Name.Variable.Class|f8f8f2||;Token.Name.Variable.Global|f8f8f2||;Token.Name.Variable.Instance|f8f8f2||;Token.Literal|ae81ff||;Token.Literal.Number|ae81ff||;Token.Literal.Number.Float|ae81ff||;Token.Literal.Number.Hex|ae81ff||;Token.Literal.Number.Integer|ae81ff||;Token.Literal.Number.Integer.Long|ae81ff||;Token.Literal.Number.Oct|ae81ff||;Token.Literal.Date|e6db74||;Token.Literal.String|e6db74||;Token.Literal.String.Backtick|e6db74||;Token.Literal.String.Char|e6db74||;Token.Literal.String.Doc|e6db74||;Token.Literal.String.Double|e6db74||;Token.Literal.String.Escape|ae81ff||;Token.Literal.String.Heredoc|e6db74||;Token.Literal.String.Interpol|e6db74||;Token.Literal.String.Other|e6db74||;Token.Literal.String.Regex|e6db74||;Token.Literal.String.Single|e6db74||;Token.Literal.String.Symbol|e6db74||;Token.Generic|f8f8f2||;Token.Generic.Deleted|ff4689||;Token.Generic.Emph|f8f8f2||i;Token.Generic.Error|ff4689||;Token.Generic.Heading|f8f8f2||;Token.Generic.Inserted|a6e22e||;Token.Generic.Output|66d9ef||;Token.Generic.Prompt|ff4689||b;Token.Generic.Strong|f8f8f2||b;Token.Generic.EmphStrong|f8f8f2||bi;Token.Generic.Subheading|959077||;Token.Generic.Traceback|66d9ef||;Token.Escape|f8f8f2||;Token.Name.Function.Magic|a6e22e||;Token.Name.Variable.Magic|f8f8f2||;Token.Literal.String.Affix|e6db74||;Token.Literal.String.Delimiter|e6db74||;Token.Literal.Number.Bin|ae81ff||;Token.Punctuation.Marker|f8f8f2||;Token.Comment.Hashbang|959077||;Token.Comment.PreprocFile|959077||`},
-	`murphy`:             {Background: `#ffffff`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|666666||i;Token.Comment.Preproc|557799||;Token.Comment.Special|cc0000||bi;Token.Keyword|228899||b;Token.Keyword.Pseudo|0088ff||b;Token.Keyword.Type|6666ff||b;Token.Operator|333333||;Token.Operator.Word|000000||b;Token.Name|||;Token.Name.Builtin|007722||;Token.Name.Function|55eedd||b;Token.Name.Class|ee99ee||b;Token.Name.Namespace|0e84b5||b;Token.Name.Exception|FF0000||b;Token.Name.Variable|003366||;Token.Name.Variable.Instance|aaaaff||;Token.Name.Variable.Class|ccccff||;Token.Name.Variable.Global|ff8844||;Token.Name.Constant|55eedd||b;Token.Name.Label|997700||b;Token.Name.Entity|880000||;Token.Name.Attribute|000077||;Token.Name.Tag|007700||;Token.Name.Decorator|555555||b;Token.Literal|||;Token.Literal.String||e0e0ff|;Token.Literal.String.Char|8888FF||;Token.Literal.String.Doc|DD4422||;Token.Literal.String.Interpol||eeeeee|;Token.Literal.String.Escape|666666|e0e0ff|b;Token.Literal.String.Regex|000000|e0e0ff|;Token.Literal.String.Symbol|ffcc88||;Token.Literal.String.Other|ff8888|e0e0ff|;Token.Literal.Number|6600EE||b;Token.Literal.Number.Integer|6666ff||b;Token.Literal.Number.Float|6600EE||b;Token.Literal.Number.Hex|005588||b;Token.Literal.Number.Oct|4400EE||b;Token.Generic|||;Token.Generic.Heading|000080||b;Token.Generic.Subheading|800080||b;Token.Generic.Deleted|A00000||;Token.Generic.Inserted|00A000||;Token.Generic.Error|FF0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|c65d09||b;Token.Generic.Output|888888||;Token.Generic.Traceback|0044DD||;Token.Error|FF0000|FFAAAA|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|228899||b;Token.Keyword.Declaration|228899||b;Token.Keyword.Namespace|228899||b;Token.Keyword.Reserved|228899||b;Token.Name.Builtin.Pseudo|007722||;Token.Name.Function.Magic|55eedd||b;Token.Name.Property|||;Token.Name.Other|||;Token.Name.Variable.Magic|003366||;Token.Literal.Date|||;Token.Literal.String.Affix||e0e0ff|;Token.Literal.String.Backtick||e0e0ff|;Token.Literal.String.Delimiter||e0e0ff|;Token.Literal.String.Double||e0e0ff|;Token.Literal.String.Heredoc||e0e0ff|;Token.Literal.String.Single||e0e0ff|;Token.Literal.Number.Bin|6600EE||b;Token.Literal.Number.Integer.Long|6666ff||b;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|666666||i;Token.Comment.Multiline|666666||i;Token.Comment.PreprocFile|666666||i;Token.Comment.Single|666666||i`},
+	`murphy`:             {Background: synColorWhite, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|666666||i;Token.Comment.Preproc|557799||;Token.Comment.Special|cc0000||bi;Token.Keyword|228899||b;Token.Keyword.Pseudo|0088ff||b;Token.Keyword.Type|6666ff||b;Token.Operator|333333||;Token.Operator.Word|000000||b;Token.Name|||;Token.Name.Builtin|007722||;Token.Name.Function|55eedd||b;Token.Name.Class|ee99ee||b;Token.Name.Namespace|0e84b5||b;Token.Name.Exception|FF0000||b;Token.Name.Variable|003366||;Token.Name.Variable.Instance|aaaaff||;Token.Name.Variable.Class|ccccff||;Token.Name.Variable.Global|ff8844||;Token.Name.Constant|55eedd||b;Token.Name.Label|997700||b;Token.Name.Entity|880000||;Token.Name.Attribute|000077||;Token.Name.Tag|007700||;Token.Name.Decorator|555555||b;Token.Literal|||;Token.Literal.String||e0e0ff|;Token.Literal.String.Char|8888FF||;Token.Literal.String.Doc|DD4422||;Token.Literal.String.Interpol||eeeeee|;Token.Literal.String.Escape|666666|e0e0ff|b;Token.Literal.String.Regex|000000|e0e0ff|;Token.Literal.String.Symbol|ffcc88||;Token.Literal.String.Other|ff8888|e0e0ff|;Token.Literal.Number|6600EE||b;Token.Literal.Number.Integer|6666ff||b;Token.Literal.Number.Float|6600EE||b;Token.Literal.Number.Hex|005588||b;Token.Literal.Number.Oct|4400EE||b;Token.Generic|||;Token.Generic.Heading|000080||b;Token.Generic.Subheading|800080||b;Token.Generic.Deleted|A00000||;Token.Generic.Inserted|00A000||;Token.Generic.Error|FF0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|c65d09||b;Token.Generic.Output|888888||;Token.Generic.Traceback|0044DD||;Token.Error|FF0000|FFAAAA|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|228899||b;Token.Keyword.Declaration|228899||b;Token.Keyword.Namespace|228899||b;Token.Keyword.Reserved|228899||b;Token.Name.Builtin.Pseudo|007722||;Token.Name.Function.Magic|55eedd||b;Token.Name.Property|||;Token.Name.Other|||;Token.Name.Variable.Magic|003366||;Token.Literal.Date|||;Token.Literal.String.Affix||e0e0ff|;Token.Literal.String.Backtick||e0e0ff|;Token.Literal.String.Delimiter||e0e0ff|;Token.Literal.String.Double||e0e0ff|;Token.Literal.String.Heredoc||e0e0ff|;Token.Literal.String.Single||e0e0ff|;Token.Literal.Number.Bin|6600EE||b;Token.Literal.Number.Integer.Long|6666ff||b;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|666666||i;Token.Comment.Multiline|666666||i;Token.Comment.PreprocFile|666666||i;Token.Comment.Single|666666||i`},
 	`native`:             {Background: `#202020`, Tokens: `Token|d0d0d0||;Token.Text|d0d0d0||;Token.Text.Whitespace|666666||;Token.Comment|ababab||i;Token.Comment.Preproc|ff3a3a||b;Token.Comment.Special|e50808|520000|b;Token.Keyword|6ebf26||b;Token.Keyword.Pseudo|6ebf26||;Token.Operator|d0d0d0||;Token.Operator.Word|6ebf26||b;Token.Literal|d0d0d0||;Token.Literal.String|ed9d13||;Token.Literal.String.Other|ffa500||;Token.Literal.Number|51b2fd||;Token.Name|d0d0d0||;Token.Name.Builtin|2fbccd||;Token.Name.Variable|40ffff||;Token.Name.Constant|40ffff||;Token.Name.Class|71adff||u;Token.Name.Function|71adff||;Token.Name.Namespace|71adff||u;Token.Name.Exception|bbbbbb||;Token.Name.Tag|6ebf26||b;Token.Name.Attribute|bbbbbb||;Token.Name.Decorator|ffa500||;Token.Generic|d0d0d0||;Token.Generic.Heading|ffffff||b;Token.Generic.Subheading|ffffff||u;Token.Generic.Deleted|ff3a3a||;Token.Generic.Inserted|589819||;Token.Generic.Error|ff3a3a||;Token.Generic.Emph|d0d0d0||i;Token.Generic.Strong|d0d0d0||b;Token.Generic.EmphStrong|d0d0d0||bi;Token.Generic.Prompt|aaaaaa||;Token.Generic.Output|cccccc||;Token.Generic.Traceback|ff3a3a||;Token.Error|a61717|e3d2d2|;Token.Escape|d0d0d0||;Token.Other|d0d0d0||;Token.Keyword.Constant|6ebf26||b;Token.Keyword.Declaration|6ebf26||b;Token.Keyword.Namespace|6ebf26||b;Token.Keyword.Reserved|6ebf26||b;Token.Keyword.Type|6ebf26||b;Token.Name.Builtin.Pseudo|2fbccd||;Token.Name.Entity|d0d0d0||;Token.Name.Function.Magic|71adff||;Token.Name.Property|d0d0d0||;Token.Name.Label|d0d0d0||;Token.Name.Other|d0d0d0||;Token.Name.Variable.Class|40ffff||;Token.Name.Variable.Global|40ffff||;Token.Name.Variable.Instance|40ffff||;Token.Name.Variable.Magic|40ffff||;Token.Literal.Date|d0d0d0||;Token.Literal.String.Affix|ed9d13||;Token.Literal.String.Backtick|ed9d13||;Token.Literal.String.Char|ed9d13||;Token.Literal.String.Delimiter|ed9d13||;Token.Literal.String.Doc|ed9d13||;Token.Literal.String.Double|ed9d13||;Token.Literal.String.Escape|ed9d13||;Token.Literal.String.Heredoc|ed9d13||;Token.Literal.String.Interpol|ed9d13||;Token.Literal.String.Regex|ed9d13||;Token.Literal.String.Single|ed9d13||;Token.Literal.String.Symbol|ed9d13||;Token.Literal.Number.Bin|51b2fd||;Token.Literal.Number.Float|51b2fd||;Token.Literal.Number.Hex|51b2fd||;Token.Literal.Number.Integer|51b2fd||;Token.Literal.Number.Integer.Long|51b2fd||;Token.Literal.Number.Oct|51b2fd||;Token.Punctuation|d0d0d0||;Token.Punctuation.Marker|d0d0d0||;Token.Comment.Hashbang|ababab||i;Token.Comment.Multiline|ababab||i;Token.Comment.PreprocFile|ababab||i;Token.Comment.Single|ababab||i`},
 	`night-owl`:          {Background: `#011627`, Tokens: `Token|d6deeb||;Token.Text|d6deeb||;Token.Text.Whitespace|d6deeb||;Token.Comment|637777||i;Token.Comment.Multiline|637777||i;Token.Comment.Preproc|7fdbca||i;Token.Comment.Single|637777||i;Token.Comment.Special|637777||i;Token.Keyword|c792ea||i;Token.Keyword.Constant|c792ea||i;Token.Keyword.Declaration|c792ea||i;Token.Keyword.Namespace|c792ea||i;Token.Keyword.Reserved|c792ea||i;Token.Keyword.Type|7fdbca||i;Token.Name|d6deeb||;Token.Name.Attribute|ecc48d||;Token.Name.Builtin|7fdbca||;Token.Name.Builtin.Pseudo|82aaff||i;Token.Name.Class|ecc48d||;Token.Name.Constant|f78c6c||;Token.Name.Decorator|82aaff||;Token.Name.Entity|f78c6c||;Token.Name.Exception|ef5350||;Token.Name.Function|82aaff||;Token.Name.Function.Magic|7fdbca||;Token.Name.Label|d6deeb||;Token.Name.Namespace|d6deeb||;Token.Name.Other|d6deeb||;Token.Name.Property|7fdbca||;Token.Name.Tag|ff869a||;Token.Name.Variable|d6deeb||;Token.Name.Variable.Class|ecc48d||;Token.Name.Variable.Global|f78c6c||;Token.Name.Variable.Instance|ecc48d||;Token.Literal|d6deeb||;Token.Literal.Number|f78c6c||;Token.Literal.Number.Float|f78c6c||;Token.Literal.Number.Hex|f78c6c||;Token.Literal.Number.Integer|f78c6c||;Token.Literal.Number.Oct|f78c6c||;Token.Literal.String|addb67||;Token.Literal.String.Affix|7fdbca||;Token.Literal.String.Char|addb67||;Token.Literal.String.Doc|637777||i;Token.Literal.String.Escape|ecc48d||;Token.Literal.String.Heredoc|addb67||;Token.Literal.String.Interpol|7fdbca||;Token.Literal.String.Other|addb67||;Token.Literal.String.Regex|7fdbca||;Token.Literal.String.Symbol|7fdbca||;Token.Operator|7fdbca||;Token.Operator.Word|c792ea||i;Token.Punctuation|d6deeb||;Token.Error|ef5350||;Token.Generic|d6deeb||;Token.Generic.Deleted|ef5350||;Token.Generic.Emph|d6deeb||i;Token.Generic.Error|ef5350||;Token.Generic.Heading|82aaff||b;Token.Generic.Inserted|addb67||;Token.Generic.Output|637777||;Token.Generic.Prompt|7fdbca||b;Token.Generic.Strong|d6deeb||b;Token.Generic.EmphStrong|d6deeb||bi;Token.Generic.Subheading|7fdbca||b;Token.Generic.Traceback|ef5350||;Token.Escape|d6deeb||;Token.Other|d6deeb||;Token.Keyword.Pseudo|c792ea||i;Token.Name.Variable.Magic|d6deeb||;Token.Literal.Date|d6deeb||;Token.Literal.String.Backtick|addb67||;Token.Literal.String.Delimiter|addb67||;Token.Literal.String.Double|addb67||;Token.Literal.String.Single|addb67||;Token.Literal.Number.Bin|f78c6c||;Token.Literal.Number.Integer.Long|f78c6c||;Token.Punctuation.Marker|d6deeb||;Token.Comment.Hashbang|637777||i;Token.Comment.PreprocFile|637777||i`},
 	`nord`:               {Background: `#2E3440`, Tokens: `Token|d8dee9||;Token.Text|d8dee9||;Token.Text.Whitespace|d8dee9||;Token.Punctuation|eceff4||;Token.Comment|616e87||i;Token.Comment.Preproc|5e81ac||i;Token.Keyword|81a1c1||b;Token.Keyword.Pseudo|81a1c1||;Token.Keyword.Type|81a1c1||;Token.Operator|81a1c1||b;Token.Operator.Word|81a1c1||b;Token.Name|d8dee9||;Token.Name.Builtin|81a1c1||;Token.Name.Function|88c0d0||;Token.Name.Class|8fbcbb||;Token.Name.Namespace|8fbcbb||;Token.Name.Exception|bf616a||;Token.Name.Variable|d8dee9||;Token.Name.Constant|8fbcbb||;Token.Name.Entity|d08770||;Token.Name.Attribute|8fbcbb||;Token.Name.Tag|81a1c1||;Token.Name.Decorator|d08770||;Token.Literal|d8dee9||;Token.Literal.String|a3be8c||;Token.Literal.String.Doc|616e87||;Token.Literal.String.Interpol|a3be8c||;Token.Literal.String.Escape|ebcb8b||;Token.Literal.String.Regex|ebcb8b||;Token.Literal.String.Symbol|a3be8c||;Token.Literal.String.Other|a3be8c||;Token.Literal.Number|b48ead||;Token.Generic|d8dee9||;Token.Generic.Heading|88c0d0||b;Token.Generic.Subheading|88c0d0||b;Token.Generic.Deleted|bf616a||;Token.Generic.Inserted|a3be8c||;Token.Generic.Error|bf616a||;Token.Generic.Emph|d8dee9||i;Token.Generic.Strong|d8dee9||b;Token.Generic.EmphStrong|d8dee9||bi;Token.Generic.Prompt|616e88||b;Token.Generic.Output|d8dee9||;Token.Generic.Traceback|bf616a||;Token.Error|bf616a||;Token.Escape|d8dee9||;Token.Other|d8dee9||;Token.Keyword.Constant|81a1c1||b;Token.Keyword.Declaration|81a1c1||b;Token.Keyword.Namespace|81a1c1||b;Token.Keyword.Reserved|81a1c1||b;Token.Name.Builtin.Pseudo|81a1c1||;Token.Name.Function.Magic|88c0d0||;Token.Name.Property|d8dee9||;Token.Name.Label|d8dee9||;Token.Name.Other|d8dee9||;Token.Name.Variable.Class|d8dee9||;Token.Name.Variable.Global|d8dee9||;Token.Name.Variable.Instance|d8dee9||;Token.Name.Variable.Magic|d8dee9||;Token.Literal.Date|d8dee9||;Token.Literal.String.Affix|a3be8c||;Token.Literal.String.Backtick|a3be8c||;Token.Literal.String.Char|a3be8c||;Token.Literal.String.Delimiter|a3be8c||;Token.Literal.String.Double|a3be8c||;Token.Literal.String.Heredoc|a3be8c||;Token.Literal.String.Single|a3be8c||;Token.Literal.Number.Bin|b48ead||;Token.Literal.Number.Float|b48ead||;Token.Literal.Number.Hex|b48ead||;Token.Literal.Number.Integer|b48ead||;Token.Literal.Number.Integer.Long|b48ead||;Token.Literal.Number.Oct|b48ead||;Token.Punctuation.Marker|eceff4||;Token.Comment.Hashbang|616e87||i;Token.Comment.Multiline|616e87||i;Token.Comment.PreprocFile|616e87||i;Token.Comment.Single|616e87||i;Token.Comment.Special|616e87||i`},
@@ -5602,21 +5771,21 @@ var pygmentsStyleData = map[string]pygmentsStyleDataEntry{
 	`one-dark`:           {Background: `#282C34`, Tokens: `Token|ABB2BF||;Token.Punctuation|ABB2BF||;Token.Punctuation.Marker|ABB2BF||;Token.Keyword|C678DD||;Token.Keyword.Constant|E5C07B||;Token.Keyword.Declaration|C678DD||;Token.Keyword.Namespace|C678DD||;Token.Keyword.Reserved|C678DD||;Token.Keyword.Type|E5C07B||;Token.Name|E06C75||;Token.Name.Attribute|E06C75||;Token.Name.Builtin|E5C07B||;Token.Name.Class|E5C07B||;Token.Name.Function|61AFEF||b;Token.Name.Function.Magic|56B6C2||b;Token.Name.Other|E06C75||;Token.Name.Tag|E06C75||;Token.Name.Decorator|61AFEF||;Token.Name.Variable|E06C75||;Token.Name.Variable.Class|E06C75||;Token.Literal|ABB2BF||;Token.Literal.String|98C379||;Token.Literal.Number|D19A66||;Token.Operator|56B6C2||;Token.Comment|7F848E||;Token.Generic|ABB2BF||;Token.Generic.Heading|ABB2BF||b;Token.Generic.Subheading|ABB2BF||b;Token.Generic.Deleted|E06C75||;Token.Generic.Inserted|98C379||;Token.Generic.Error|E06C75||;Token.Generic.Emph|ABB2BF||i;Token.Generic.Strong|ABB2BF||b;Token.Generic.Output|E06C75||;Token.Generic.Traceback|E06C75||;Token.Text|ABB2BF||;Token.Text.Whitespace|ABB2BF||;Token.Escape|ABB2BF||;Token.Error|ABB2BF||;Token.Other|ABB2BF||;Token.Keyword.Pseudo|C678DD||;Token.Name.Builtin.Pseudo|E5C07B||;Token.Name.Constant|E06C75||;Token.Name.Entity|E06C75||;Token.Name.Exception|E06C75||;Token.Name.Property|E06C75||;Token.Name.Label|E06C75||;Token.Name.Namespace|E06C75||;Token.Name.Variable.Global|E06C75||;Token.Name.Variable.Instance|E06C75||;Token.Name.Variable.Magic|E06C75||;Token.Literal.Date|ABB2BF||;Token.Literal.String.Affix|98C379||;Token.Literal.String.Backtick|98C379||;Token.Literal.String.Char|98C379||;Token.Literal.String.Delimiter|98C379||;Token.Literal.String.Doc|98C379||;Token.Literal.String.Double|98C379||;Token.Literal.String.Escape|98C379||;Token.Literal.String.Heredoc|98C379||;Token.Literal.String.Interpol|98C379||;Token.Literal.String.Other|98C379||;Token.Literal.String.Regex|98C379||;Token.Literal.String.Single|98C379||;Token.Literal.String.Symbol|98C379||;Token.Literal.Number.Bin|D19A66||;Token.Literal.Number.Float|D19A66||;Token.Literal.Number.Hex|D19A66||;Token.Literal.Number.Integer|D19A66||;Token.Literal.Number.Integer.Long|D19A66||;Token.Literal.Number.Oct|D19A66||;Token.Operator.Word|56B6C2||;Token.Comment.Hashbang|7F848E||;Token.Comment.Multiline|7F848E||;Token.Comment.Preproc|7F848E||;Token.Comment.PreprocFile|7F848E||;Token.Comment.Single|7F848E||;Token.Comment.Special|7F848E||;Token.Generic.Prompt|ABB2BF||;Token.Generic.EmphStrong|ABB2BF||`},
 	`paraiso-dark`:       {Background: `#2f1e2e`, Tokens: `Token|||;Token.Text|e7e9db||;Token.Text.Whitespace|e7e9db||;Token.Error|ef6155||;Token.Other|||;Token.Comment|776e71||;Token.Comment.Multiline|776e71||;Token.Comment.Preproc|776e71||;Token.Comment.Single|776e71||;Token.Comment.Special|776e71||;Token.Keyword|815ba4||;Token.Keyword.Constant|815ba4||;Token.Keyword.Declaration|815ba4||;Token.Keyword.Namespace|5bc4bf||;Token.Keyword.Pseudo|815ba4||;Token.Keyword.Reserved|815ba4||;Token.Keyword.Type|fec418||;Token.Operator|5bc4bf||;Token.Operator.Word|5bc4bf||;Token.Punctuation|e7e9db||;Token.Name|e7e9db||;Token.Name.Attribute|06b6ef||;Token.Name.Builtin|e7e9db||;Token.Name.Builtin.Pseudo|e7e9db||;Token.Name.Class|fec418||;Token.Name.Constant|ef6155||;Token.Name.Decorator|5bc4bf||;Token.Name.Entity|e7e9db||;Token.Name.Exception|ef6155||;Token.Name.Function|06b6ef||;Token.Name.Property|e7e9db||;Token.Name.Label|e7e9db||;Token.Name.Namespace|fec418||;Token.Name.Other|06b6ef||;Token.Name.Tag|5bc4bf||;Token.Name.Variable|ef6155||;Token.Name.Variable.Class|ef6155||;Token.Name.Variable.Global|ef6155||;Token.Name.Variable.Instance|ef6155||;Token.Literal|f99b15||;Token.Literal.Number|f99b15||;Token.Literal.Number.Float|f99b15||;Token.Literal.Number.Hex|f99b15||;Token.Literal.Number.Integer|f99b15||;Token.Literal.Number.Integer.Long|f99b15||;Token.Literal.Number.Oct|f99b15||;Token.Literal.Date|48b685||;Token.Literal.String|48b685||;Token.Literal.String.Backtick|48b685||;Token.Literal.String.Char|e7e9db||;Token.Literal.String.Doc|776e71||;Token.Literal.String.Double|48b685||;Token.Literal.String.Escape|f99b15||;Token.Literal.String.Heredoc|48b685||;Token.Literal.String.Interpol|f99b15||;Token.Literal.String.Other|48b685||;Token.Literal.String.Regex|48b685||;Token.Literal.String.Single|48b685||;Token.Literal.String.Symbol|48b685||;Token.Generic|||;Token.Generic.Deleted|ef6155||;Token.Generic.Emph|||i;Token.Generic.Error|||;Token.Generic.Heading|e7e9db||b;Token.Generic.Inserted|48b685||;Token.Generic.Output|||;Token.Generic.Prompt|776e71||b;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Subheading|5bc4bf||b;Token.Generic.Traceback|||;Token.Escape|||;Token.Name.Function.Magic|06b6ef||;Token.Name.Variable.Magic|ef6155||;Token.Literal.String.Affix|48b685||;Token.Literal.String.Delimiter|48b685||;Token.Literal.Number.Bin|f99b15||;Token.Punctuation.Marker|e7e9db||;Token.Comment.Hashbang|776e71||;Token.Comment.PreprocFile|776e71||`},
 	`paraiso-light`:      {Background: `#e7e9db`, Tokens: `Token|||;Token.Text|2f1e2e||;Token.Text.Whitespace|2f1e2e||;Token.Error|ef6155||;Token.Other|||;Token.Comment|8d8687||;Token.Comment.Multiline|8d8687||;Token.Comment.Preproc|8d8687||;Token.Comment.Single|8d8687||;Token.Comment.Special|8d8687||;Token.Keyword|815ba4||;Token.Keyword.Constant|815ba4||;Token.Keyword.Declaration|815ba4||;Token.Keyword.Namespace|5bc4bf||;Token.Keyword.Pseudo|815ba4||;Token.Keyword.Reserved|815ba4||;Token.Keyword.Type|fec418||;Token.Operator|5bc4bf||;Token.Operator.Word|5bc4bf||;Token.Punctuation|2f1e2e||;Token.Name|2f1e2e||;Token.Name.Attribute|06b6ef||;Token.Name.Builtin|2f1e2e||;Token.Name.Builtin.Pseudo|2f1e2e||;Token.Name.Class|fec418||;Token.Name.Constant|ef6155||;Token.Name.Decorator|5bc4bf||;Token.Name.Entity|2f1e2e||;Token.Name.Exception|ef6155||;Token.Name.Function|06b6ef||;Token.Name.Property|2f1e2e||;Token.Name.Label|2f1e2e||;Token.Name.Namespace|fec418||;Token.Name.Other|06b6ef||;Token.Name.Tag|5bc4bf||;Token.Name.Variable|ef6155||;Token.Name.Variable.Class|ef6155||;Token.Name.Variable.Global|ef6155||;Token.Name.Variable.Instance|ef6155||;Token.Literal|f99b15||;Token.Literal.Number|f99b15||;Token.Literal.Number.Float|f99b15||;Token.Literal.Number.Hex|f99b15||;Token.Literal.Number.Integer|f99b15||;Token.Literal.Number.Integer.Long|f99b15||;Token.Literal.Number.Oct|f99b15||;Token.Literal.Date|48b685||;Token.Literal.String|48b685||;Token.Literal.String.Backtick|48b685||;Token.Literal.String.Char|2f1e2e||;Token.Literal.String.Doc|8d8687||;Token.Literal.String.Double|48b685||;Token.Literal.String.Escape|f99b15||;Token.Literal.String.Heredoc|48b685||;Token.Literal.String.Interpol|f99b15||;Token.Literal.String.Other|48b685||;Token.Literal.String.Regex|48b685||;Token.Literal.String.Single|48b685||;Token.Literal.String.Symbol|48b685||;Token.Generic|||;Token.Generic.Deleted|ef6155||;Token.Generic.Emph|||i;Token.Generic.Error|||;Token.Generic.Heading|2f1e2e||b;Token.Generic.Inserted|48b685||;Token.Generic.Output|||;Token.Generic.Prompt|8d8687||b;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Subheading|5bc4bf||b;Token.Generic.Traceback|||;Token.Escape|||;Token.Name.Function.Magic|06b6ef||;Token.Name.Variable.Magic|ef6155||;Token.Literal.String.Affix|48b685||;Token.Literal.String.Delimiter|48b685||;Token.Literal.Number.Bin|f99b15||;Token.Punctuation.Marker|2f1e2e||;Token.Comment.Hashbang|8d8687||;Token.Comment.PreprocFile|8d8687||`},
-	`pastie`:             {Background: `#ffffff`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|888888||;Token.Comment.Preproc|cc0000||b;Token.Comment.Special|cc0000|fff0f0|b;Token.Literal|||;Token.Literal.String|dd2200|fff0f0|;Token.Literal.String.Regex|008800|fff0ff|;Token.Literal.String.Other|22bb22|f0fff0|;Token.Literal.String.Symbol|aa6600|fff0f0|;Token.Literal.String.Interpol|3333bb|fff0f0|;Token.Literal.String.Escape|0044dd|fff0f0|;Token.Operator|||;Token.Operator.Word|008800||;Token.Keyword|008800||b;Token.Keyword.Pseudo|008800||;Token.Keyword.Type|888888||b;Token.Name|||;Token.Name.Class|bb0066||b;Token.Name.Exception|bb0066||b;Token.Name.Function|0066bb||b;Token.Name.Property|336699||b;Token.Name.Namespace|bb0066||b;Token.Name.Builtin|003388||;Token.Name.Variable|336699||;Token.Name.Variable.Class|336699||;Token.Name.Variable.Instance|3333bb||;Token.Name.Variable.Global|dd7700||;Token.Name.Constant|003366||b;Token.Name.Tag|bb0066||b;Token.Name.Attribute|336699||;Token.Name.Decorator|555555||;Token.Name.Label|336699||i;Token.Literal.Number|0000DD||b;Token.Generic|||;Token.Generic.Heading|333333||;Token.Generic.Subheading|666666||;Token.Generic.Deleted|000000|ffdddd|;Token.Generic.Inserted|000000|ddffdd|;Token.Generic.Error|aa0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|555555||;Token.Generic.Output|888888||;Token.Generic.Traceback|aa0000||;Token.Error|a61717|e3d2d2|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|008800||b;Token.Keyword.Declaration|008800||b;Token.Keyword.Namespace|008800||b;Token.Keyword.Reserved|008800||b;Token.Name.Builtin.Pseudo|003388||;Token.Name.Entity|||;Token.Name.Function.Magic|0066bb||b;Token.Name.Other|||;Token.Name.Variable.Magic|336699||;Token.Literal.Date|||;Token.Literal.String.Affix|dd2200|fff0f0|;Token.Literal.String.Backtick|dd2200|fff0f0|;Token.Literal.String.Char|dd2200|fff0f0|;Token.Literal.String.Delimiter|dd2200|fff0f0|;Token.Literal.String.Doc|dd2200|fff0f0|;Token.Literal.String.Double|dd2200|fff0f0|;Token.Literal.String.Heredoc|dd2200|fff0f0|;Token.Literal.String.Single|dd2200|fff0f0|;Token.Literal.Number.Bin|0000DD||b;Token.Literal.Number.Float|0000DD||b;Token.Literal.Number.Hex|0000DD||b;Token.Literal.Number.Integer|0000DD||b;Token.Literal.Number.Integer.Long|0000DD||b;Token.Literal.Number.Oct|0000DD||b;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|888888||;Token.Comment.Multiline|888888||;Token.Comment.PreprocFile|888888||;Token.Comment.Single|888888||`},
+	`pastie`:             {Background: synColorWhite, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|888888||;Token.Comment.Preproc|cc0000||b;Token.Comment.Special|cc0000|fff0f0|b;Token.Literal|||;Token.Literal.String|dd2200|fff0f0|;Token.Literal.String.Regex|008800|fff0ff|;Token.Literal.String.Other|22bb22|f0fff0|;Token.Literal.String.Symbol|aa6600|fff0f0|;Token.Literal.String.Interpol|3333bb|fff0f0|;Token.Literal.String.Escape|0044dd|fff0f0|;Token.Operator|||;Token.Operator.Word|008800||;Token.Keyword|008800||b;Token.Keyword.Pseudo|008800||;Token.Keyword.Type|888888||b;Token.Name|||;Token.Name.Class|bb0066||b;Token.Name.Exception|bb0066||b;Token.Name.Function|0066bb||b;Token.Name.Property|336699||b;Token.Name.Namespace|bb0066||b;Token.Name.Builtin|003388||;Token.Name.Variable|336699||;Token.Name.Variable.Class|336699||;Token.Name.Variable.Instance|3333bb||;Token.Name.Variable.Global|dd7700||;Token.Name.Constant|003366||b;Token.Name.Tag|bb0066||b;Token.Name.Attribute|336699||;Token.Name.Decorator|555555||;Token.Name.Label|336699||i;Token.Literal.Number|0000DD||b;Token.Generic|||;Token.Generic.Heading|333333||;Token.Generic.Subheading|666666||;Token.Generic.Deleted|000000|ffdddd|;Token.Generic.Inserted|000000|ddffdd|;Token.Generic.Error|aa0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|555555||;Token.Generic.Output|888888||;Token.Generic.Traceback|aa0000||;Token.Error|a61717|e3d2d2|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|008800||b;Token.Keyword.Declaration|008800||b;Token.Keyword.Namespace|008800||b;Token.Keyword.Reserved|008800||b;Token.Name.Builtin.Pseudo|003388||;Token.Name.Entity|||;Token.Name.Function.Magic|0066bb||b;Token.Name.Other|||;Token.Name.Variable.Magic|336699||;Token.Literal.Date|||;Token.Literal.String.Affix|dd2200|fff0f0|;Token.Literal.String.Backtick|dd2200|fff0f0|;Token.Literal.String.Char|dd2200|fff0f0|;Token.Literal.String.Delimiter|dd2200|fff0f0|;Token.Literal.String.Doc|dd2200|fff0f0|;Token.Literal.String.Double|dd2200|fff0f0|;Token.Literal.String.Heredoc|dd2200|fff0f0|;Token.Literal.String.Single|dd2200|fff0f0|;Token.Literal.Number.Bin|0000DD||b;Token.Literal.Number.Float|0000DD||b;Token.Literal.Number.Hex|0000DD||b;Token.Literal.Number.Integer|0000DD||b;Token.Literal.Number.Integer.Long|0000DD||b;Token.Literal.Number.Oct|0000DD||b;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|888888||;Token.Comment.Multiline|888888||;Token.Comment.PreprocFile|888888||;Token.Comment.Single|888888||`},
 	`perldoc`:            {Background: `#eeeedd`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|228B22||;Token.Comment.Preproc|1e889b||;Token.Comment.Special|8B008B||b;Token.Literal|||;Token.Literal.String|CD5555||;Token.Literal.String.Heredoc|1c7e71||i;Token.Literal.String.Regex|1c7e71||;Token.Literal.String.Other|cb6c20||;Token.Literal.Number|B452CD||;Token.Operator|||;Token.Operator.Word|8B008B||;Token.Keyword|8B008B||b;Token.Keyword.Type|00688B||b;Token.Name|||;Token.Name.Class|008b45||b;Token.Name.Exception|008b45||b;Token.Name.Function|008b45||;Token.Name.Namespace|008b45||u;Token.Name.Variable|00688B||;Token.Name.Constant|00688B||;Token.Name.Decorator|707a7c||;Token.Name.Tag|8B008B||b;Token.Name.Attribute|658b00||;Token.Name.Builtin|658b00||;Token.Generic|||;Token.Generic.Heading|000080||b;Token.Generic.Subheading|800080||b;Token.Generic.Deleted|aa0000||;Token.Generic.Inserted|00aa00||;Token.Generic.Error|aa0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|555555||;Token.Generic.Output|888888||;Token.Generic.Traceback|aa0000||;Token.Error|a61717|e3d2d2|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|8B008B||b;Token.Keyword.Declaration|8B008B||b;Token.Keyword.Namespace|8B008B||b;Token.Keyword.Pseudo|8B008B||b;Token.Keyword.Reserved|8B008B||b;Token.Name.Builtin.Pseudo|658b00||;Token.Name.Entity|||;Token.Name.Function.Magic|008b45||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Other|||;Token.Name.Variable.Class|00688B||;Token.Name.Variable.Global|00688B||;Token.Name.Variable.Instance|00688B||;Token.Name.Variable.Magic|00688B||;Token.Literal.Date|||;Token.Literal.String.Affix|CD5555||;Token.Literal.String.Backtick|CD5555||;Token.Literal.String.Char|CD5555||;Token.Literal.String.Delimiter|CD5555||;Token.Literal.String.Doc|CD5555||;Token.Literal.String.Double|CD5555||;Token.Literal.String.Escape|CD5555||;Token.Literal.String.Interpol|CD5555||;Token.Literal.String.Single|CD5555||;Token.Literal.String.Symbol|CD5555||;Token.Literal.Number.Bin|B452CD||;Token.Literal.Number.Float|B452CD||;Token.Literal.Number.Hex|B452CD||;Token.Literal.Number.Integer|B452CD||;Token.Literal.Number.Integer.Long|B452CD||;Token.Literal.Number.Oct|B452CD||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|228B22||;Token.Comment.Multiline|228B22||;Token.Comment.PreprocFile|228B22||;Token.Comment.Single|228B22||`},
-	`rainbow_dash`:       {Background: `#ffffff`, Tokens: `Token|||;Token.Comment|0080ff||i;Token.Comment.Preproc|0080ff||;Token.Comment.Special|0080ff||bi;Token.Error|ffffff|cc0000|;Token.Generic|||;Token.Generic.Deleted||ffcccc|;Token.Generic.Emph|||i;Token.Generic.Error|ff0000||;Token.Generic.Heading|2c5dcd||b;Token.Generic.Inserted||ccffcc|;Token.Generic.Output|aaaaaa||;Token.Generic.Prompt|2c5dcd||b;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Subheading|2c5dcd||b;Token.Generic.Traceback|c5060b||;Token.Keyword|2c5dcd||b;Token.Keyword.Pseudo|2c5dcd||;Token.Keyword.Type|5918bb||b;Token.Name|||;Token.Name.Attribute|2c5dcd||i;Token.Name.Builtin|5918bb||b;Token.Name.Class|||u;Token.Name.Constant|318495||;Token.Name.Decorator|ff8000||b;Token.Name.Entity|5918bb||b;Token.Name.Exception|5918bb||b;Token.Name.Function|ff8000||b;Token.Name.Tag|2c5dcd||b;Token.Literal|||;Token.Literal.Number|5918bb||b;Token.Operator|2c5dcd||;Token.Operator.Word|2c5dcd||b;Token.Literal.String|00cc66||;Token.Literal.String.Doc|00cc66||i;Token.Literal.String.Escape|c5060b||b;Token.Literal.String.Other|318495||;Token.Literal.String.Symbol|c5060b||b;Token.Text|4d4d4d||;Token.Text.Whitespace|cbcbcb||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|2c5dcd||b;Token.Keyword.Declaration|2c5dcd||b;Token.Keyword.Namespace|2c5dcd||b;Token.Keyword.Reserved|2c5dcd||b;Token.Name.Builtin.Pseudo|5918bb||b;Token.Name.Function.Magic|ff8000||b;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Other|||;Token.Name.Variable|||;Token.Name.Variable.Class|||;Token.Name.Variable.Global|||;Token.Name.Variable.Instance|||;Token.Name.Variable.Magic|||;Token.Literal.Date|||;Token.Literal.String.Affix|00cc66||;Token.Literal.String.Backtick|00cc66||;Token.Literal.String.Char|00cc66||;Token.Literal.String.Delimiter|00cc66||;Token.Literal.String.Double|00cc66||;Token.Literal.String.Heredoc|00cc66||;Token.Literal.String.Interpol|00cc66||;Token.Literal.String.Regex|00cc66||;Token.Literal.String.Single|00cc66||;Token.Literal.Number.Bin|5918bb||b;Token.Literal.Number.Float|5918bb||b;Token.Literal.Number.Hex|5918bb||b;Token.Literal.Number.Integer|5918bb||b;Token.Literal.Number.Integer.Long|5918bb||b;Token.Literal.Number.Oct|5918bb||b;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|0080ff||i;Token.Comment.Multiline|0080ff||i;Token.Comment.PreprocFile|0080ff||i;Token.Comment.Single|0080ff||i`},
+	`rainbow_dash`:       {Background: synColorWhite, Tokens: `Token|||;Token.Comment|0080ff||i;Token.Comment.Preproc|0080ff||;Token.Comment.Special|0080ff||bi;Token.Error|ffffff|cc0000|;Token.Generic|||;Token.Generic.Deleted||ffcccc|;Token.Generic.Emph|||i;Token.Generic.Error|ff0000||;Token.Generic.Heading|2c5dcd||b;Token.Generic.Inserted||ccffcc|;Token.Generic.Output|aaaaaa||;Token.Generic.Prompt|2c5dcd||b;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Subheading|2c5dcd||b;Token.Generic.Traceback|c5060b||;Token.Keyword|2c5dcd||b;Token.Keyword.Pseudo|2c5dcd||;Token.Keyword.Type|5918bb||b;Token.Name|||;Token.Name.Attribute|2c5dcd||i;Token.Name.Builtin|5918bb||b;Token.Name.Class|||u;Token.Name.Constant|318495||;Token.Name.Decorator|ff8000||b;Token.Name.Entity|5918bb||b;Token.Name.Exception|5918bb||b;Token.Name.Function|ff8000||b;Token.Name.Tag|2c5dcd||b;Token.Literal|||;Token.Literal.Number|5918bb||b;Token.Operator|2c5dcd||;Token.Operator.Word|2c5dcd||b;Token.Literal.String|00cc66||;Token.Literal.String.Doc|00cc66||i;Token.Literal.String.Escape|c5060b||b;Token.Literal.String.Other|318495||;Token.Literal.String.Symbol|c5060b||b;Token.Text|4d4d4d||;Token.Text.Whitespace|cbcbcb||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|2c5dcd||b;Token.Keyword.Declaration|2c5dcd||b;Token.Keyword.Namespace|2c5dcd||b;Token.Keyword.Reserved|2c5dcd||b;Token.Name.Builtin.Pseudo|5918bb||b;Token.Name.Function.Magic|ff8000||b;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Other|||;Token.Name.Variable|||;Token.Name.Variable.Class|||;Token.Name.Variable.Global|||;Token.Name.Variable.Instance|||;Token.Name.Variable.Magic|||;Token.Literal.Date|||;Token.Literal.String.Affix|00cc66||;Token.Literal.String.Backtick|00cc66||;Token.Literal.String.Char|00cc66||;Token.Literal.String.Delimiter|00cc66||;Token.Literal.String.Double|00cc66||;Token.Literal.String.Heredoc|00cc66||;Token.Literal.String.Interpol|00cc66||;Token.Literal.String.Regex|00cc66||;Token.Literal.String.Single|00cc66||;Token.Literal.Number.Bin|5918bb||b;Token.Literal.Number.Float|5918bb||b;Token.Literal.Number.Hex|5918bb||b;Token.Literal.Number.Integer|5918bb||b;Token.Literal.Number.Integer.Long|5918bb||b;Token.Literal.Number.Oct|5918bb||b;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|0080ff||i;Token.Comment.Multiline|0080ff||i;Token.Comment.PreprocFile|0080ff||i;Token.Comment.Single|0080ff||i`},
 	`rrt`:                {Background: `#000000`, Tokens: `Token|dddddd||;Token.Comment|00ff00||;Token.Generic|dddddd||;Token.Generic.Emph|ffffff||;Token.Generic.Heading|ffff00||;Token.Generic.Subheading|ffff00||;Token.Generic.Strong|ffffff||;Token.Name|dddddd||;Token.Name.Entity|eedd82||;Token.Name.Function|ffff00||;Token.Name.Variable|eedd82||;Token.Name.Tag|7fffd4||;Token.Name.Constant|7fffd4||;Token.Keyword|ff0000||;Token.Operator|dddddd||;Token.Operator.Word|ff0000||;Token.Comment.Preproc|e5e5e5||;Token.Literal|dddddd||;Token.Literal.String|87ceeb||;Token.Keyword.Type|ee82ee||;Token.Literal.Number|ff00ff||;Token.Text|dddddd||;Token.Text.Whitespace|dddddd||;Token.Escape|dddddd||;Token.Error|dddddd||;Token.Other|dddddd||;Token.Keyword.Constant|ff0000||;Token.Keyword.Declaration|ff0000||;Token.Keyword.Namespace|ff0000||;Token.Keyword.Pseudo|ff0000||;Token.Keyword.Reserved|ff0000||;Token.Name.Attribute|dddddd||;Token.Name.Builtin|dddddd||;Token.Name.Builtin.Pseudo|dddddd||;Token.Name.Class|dddddd||;Token.Name.Decorator|dddddd||;Token.Name.Exception|dddddd||;Token.Name.Function.Magic|ffff00||;Token.Name.Property|dddddd||;Token.Name.Label|dddddd||;Token.Name.Namespace|dddddd||;Token.Name.Other|dddddd||;Token.Name.Variable.Class|eedd82||;Token.Name.Variable.Global|eedd82||;Token.Name.Variable.Instance|eedd82||;Token.Name.Variable.Magic|eedd82||;Token.Literal.Date|dddddd||;Token.Literal.String.Affix|87ceeb||;Token.Literal.String.Backtick|87ceeb||;Token.Literal.String.Char|87ceeb||;Token.Literal.String.Delimiter|87ceeb||;Token.Literal.String.Doc|87ceeb||;Token.Literal.String.Double|87ceeb||;Token.Literal.String.Escape|87ceeb||;Token.Literal.String.Heredoc|87ceeb||;Token.Literal.String.Interpol|87ceeb||;Token.Literal.String.Other|87ceeb||;Token.Literal.String.Regex|87ceeb||;Token.Literal.String.Single|87ceeb||;Token.Literal.String.Symbol|87ceeb||;Token.Literal.Number.Bin|ff00ff||;Token.Literal.Number.Float|ff00ff||;Token.Literal.Number.Hex|ff00ff||;Token.Literal.Number.Integer|ff00ff||;Token.Literal.Number.Integer.Long|ff00ff||;Token.Literal.Number.Oct|ff00ff||;Token.Punctuation|dddddd||;Token.Punctuation.Marker|dddddd||;Token.Comment.Hashbang|00ff00||;Token.Comment.Multiline|00ff00||;Token.Comment.PreprocFile|00ff00||;Token.Comment.Single|00ff00||;Token.Comment.Special|00ff00||;Token.Generic.Deleted|dddddd||;Token.Generic.Error|dddddd||;Token.Generic.Inserted|dddddd||;Token.Generic.Output|dddddd||;Token.Generic.Prompt|dddddd||;Token.Generic.EmphStrong|dddddd||;Token.Generic.Traceback|dddddd||`},
-	`sas`:                {Background: `#ffffff`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|008800||i;Token.Literal|||;Token.Literal.String|800080||;Token.Literal.Number|2c8553||b;Token.Other||ffffe0|;Token.Keyword|2c2cff||;Token.Keyword.Reserved|353580||b;Token.Keyword.Constant|2c2cff||b;Token.Name|||;Token.Name.Builtin|2c2cff||;Token.Name.Function|||bi;Token.Name.Variable|2c2cff||b;Token.Generic|2c2cff||;Token.Generic.Emph|008800||;Token.Generic.Error|d30202||;Token.Error|a61717|e3d2d2|;Token.Escape|||;Token.Keyword.Declaration|2c2cff||;Token.Keyword.Namespace|2c2cff||;Token.Keyword.Pseudo|2c2cff||;Token.Keyword.Type|2c2cff||;Token.Name.Attribute|||;Token.Name.Builtin.Pseudo|2c2cff||;Token.Name.Class|||;Token.Name.Constant|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function.Magic|||bi;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Other|||;Token.Name.Tag|||;Token.Name.Variable.Class|2c2cff||b;Token.Name.Variable.Global|2c2cff||b;Token.Name.Variable.Instance|2c2cff||b;Token.Name.Variable.Magic|2c2cff||b;Token.Literal.Date|||;Token.Literal.String.Affix|800080||;Token.Literal.String.Backtick|800080||;Token.Literal.String.Char|800080||;Token.Literal.String.Delimiter|800080||;Token.Literal.String.Doc|800080||;Token.Literal.String.Double|800080||;Token.Literal.String.Escape|800080||;Token.Literal.String.Heredoc|800080||;Token.Literal.String.Interpol|800080||;Token.Literal.String.Other|800080||;Token.Literal.String.Regex|800080||;Token.Literal.String.Single|800080||;Token.Literal.String.Symbol|800080||;Token.Literal.Number.Bin|2c8553||b;Token.Literal.Number.Float|2c8553||b;Token.Literal.Number.Hex|2c8553||b;Token.Literal.Number.Integer|2c8553||b;Token.Literal.Number.Integer.Long|2c8553||b;Token.Literal.Number.Oct|2c8553||b;Token.Operator|||;Token.Operator.Word|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|008800||i;Token.Comment.Multiline|008800||i;Token.Comment.Preproc|008800||i;Token.Comment.PreprocFile|008800||i;Token.Comment.Single|008800||i;Token.Comment.Special|008800||i;Token.Generic.Deleted|2c2cff||;Token.Generic.Heading|2c2cff||;Token.Generic.Inserted|2c2cff||;Token.Generic.Output|2c2cff||;Token.Generic.Prompt|2c2cff||;Token.Generic.Strong|2c2cff||;Token.Generic.Subheading|2c2cff||;Token.Generic.EmphStrong|2c2cff||;Token.Generic.Traceback|2c2cff||`},
+	`sas`:                {Background: synColorWhite, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|008800||i;Token.Literal|||;Token.Literal.String|800080||;Token.Literal.Number|2c8553||b;Token.Other||ffffe0|;Token.Keyword|2c2cff||;Token.Keyword.Reserved|353580||b;Token.Keyword.Constant|2c2cff||b;Token.Name|||;Token.Name.Builtin|2c2cff||;Token.Name.Function|||bi;Token.Name.Variable|2c2cff||b;Token.Generic|2c2cff||;Token.Generic.Emph|008800||;Token.Generic.Error|d30202||;Token.Error|a61717|e3d2d2|;Token.Escape|||;Token.Keyword.Declaration|2c2cff||;Token.Keyword.Namespace|2c2cff||;Token.Keyword.Pseudo|2c2cff||;Token.Keyword.Type|2c2cff||;Token.Name.Attribute|||;Token.Name.Builtin.Pseudo|2c2cff||;Token.Name.Class|||;Token.Name.Constant|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function.Magic|||bi;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Other|||;Token.Name.Tag|||;Token.Name.Variable.Class|2c2cff||b;Token.Name.Variable.Global|2c2cff||b;Token.Name.Variable.Instance|2c2cff||b;Token.Name.Variable.Magic|2c2cff||b;Token.Literal.Date|||;Token.Literal.String.Affix|800080||;Token.Literal.String.Backtick|800080||;Token.Literal.String.Char|800080||;Token.Literal.String.Delimiter|800080||;Token.Literal.String.Doc|800080||;Token.Literal.String.Double|800080||;Token.Literal.String.Escape|800080||;Token.Literal.String.Heredoc|800080||;Token.Literal.String.Interpol|800080||;Token.Literal.String.Other|800080||;Token.Literal.String.Regex|800080||;Token.Literal.String.Single|800080||;Token.Literal.String.Symbol|800080||;Token.Literal.Number.Bin|2c8553||b;Token.Literal.Number.Float|2c8553||b;Token.Literal.Number.Hex|2c8553||b;Token.Literal.Number.Integer|2c8553||b;Token.Literal.Number.Integer.Long|2c8553||b;Token.Literal.Number.Oct|2c8553||b;Token.Operator|||;Token.Operator.Word|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|008800||i;Token.Comment.Multiline|008800||i;Token.Comment.Preproc|008800||i;Token.Comment.PreprocFile|008800||i;Token.Comment.Single|008800||i;Token.Comment.Special|008800||i;Token.Generic.Deleted|2c2cff||;Token.Generic.Heading|2c2cff||;Token.Generic.Inserted|2c2cff||;Token.Generic.Output|2c2cff||;Token.Generic.Prompt|2c2cff||;Token.Generic.Strong|2c2cff||;Token.Generic.Subheading|2c2cff||;Token.Generic.EmphStrong|2c2cff||;Token.Generic.Traceback|2c2cff||`},
 	`solarized-dark`:     {Background: `#002b36`, Tokens: `Token|839496||;Token.Comment|586e75||i;Token.Comment.Hashbang|586e75||i;Token.Comment.Multiline|586e75||i;Token.Comment.Preproc|d33682||;Token.Comment.PreprocFile|586e75||;Token.Keyword|859900||;Token.Keyword.Constant|2aa198||;Token.Keyword.Declaration|2aa198||;Token.Keyword.Namespace|cb4b16||;Token.Keyword.Type|b58900||;Token.Operator|586e75||;Token.Operator.Word|859900||;Token.Name|839496||;Token.Name.Builtin|268bd2||;Token.Name.Builtin.Pseudo|268bd2||;Token.Name.Class|268bd2||;Token.Name.Constant|268bd2||;Token.Name.Decorator|268bd2||;Token.Name.Entity|268bd2||;Token.Name.Exception|268bd2||;Token.Name.Function|268bd2||;Token.Name.Function.Magic|268bd2||;Token.Name.Label|268bd2||;Token.Name.Namespace|268bd2||;Token.Name.Tag|268bd2||;Token.Name.Variable|268bd2||;Token.Name.Variable.Global|268bd2||;Token.Name.Variable.Magic|268bd2||;Token.Literal|839496||;Token.Literal.String|2aa198||;Token.Literal.String.Doc|586e75||;Token.Literal.String.Regex|cb4b16||;Token.Literal.Number|2aa198||;Token.Generic|839496||;Token.Generic.Deleted|dc322f||;Token.Generic.Emph|839496||i;Token.Generic.Error|dc322f||;Token.Generic.Heading|839496||b;Token.Generic.Subheading|839496||u;Token.Generic.Inserted|859900||;Token.Generic.Output|839496||;Token.Generic.Prompt|268bd2||b;Token.Generic.Strong|839496||b;Token.Generic.EmphStrong|839496||bi;Token.Generic.Traceback|268bd2||;Token.Error|839496|dc322f|;Token.Text|839496||;Token.Text.Whitespace|839496||;Token.Escape|839496||;Token.Other|839496||;Token.Keyword.Pseudo|859900||;Token.Keyword.Reserved|859900||;Token.Name.Attribute|839496||;Token.Name.Property|839496||;Token.Name.Other|839496||;Token.Name.Variable.Class|268bd2||;Token.Name.Variable.Instance|268bd2||;Token.Literal.Date|839496||;Token.Literal.String.Affix|2aa198||;Token.Literal.String.Backtick|2aa198||;Token.Literal.String.Char|2aa198||;Token.Literal.String.Delimiter|2aa198||;Token.Literal.String.Double|2aa198||;Token.Literal.String.Escape|2aa198||;Token.Literal.String.Heredoc|2aa198||;Token.Literal.String.Interpol|2aa198||;Token.Literal.String.Other|2aa198||;Token.Literal.String.Single|2aa198||;Token.Literal.String.Symbol|2aa198||;Token.Literal.Number.Bin|2aa198||;Token.Literal.Number.Float|2aa198||;Token.Literal.Number.Hex|2aa198||;Token.Literal.Number.Integer|2aa198||;Token.Literal.Number.Integer.Long|2aa198||;Token.Literal.Number.Oct|2aa198||;Token.Punctuation|839496||;Token.Punctuation.Marker|839496||;Token.Comment.Single|586e75||i;Token.Comment.Special|586e75||i`},
 	`solarized-light`:    {Background: `#fdf6e3`, Tokens: `Token|657b83||;Token.Comment|93a1a1||i;Token.Comment.Hashbang|93a1a1||i;Token.Comment.Multiline|93a1a1||i;Token.Comment.Preproc|d33682||;Token.Comment.PreprocFile|93a1a1||;Token.Keyword|859900||;Token.Keyword.Constant|2aa198||;Token.Keyword.Declaration|2aa198||;Token.Keyword.Namespace|cb4b16||;Token.Keyword.Type|b58900||;Token.Operator|93a1a1||;Token.Operator.Word|859900||;Token.Name|657b83||;Token.Name.Builtin|268bd2||;Token.Name.Builtin.Pseudo|268bd2||;Token.Name.Class|268bd2||;Token.Name.Constant|268bd2||;Token.Name.Decorator|268bd2||;Token.Name.Entity|268bd2||;Token.Name.Exception|268bd2||;Token.Name.Function|268bd2||;Token.Name.Function.Magic|268bd2||;Token.Name.Label|268bd2||;Token.Name.Namespace|268bd2||;Token.Name.Tag|268bd2||;Token.Name.Variable|268bd2||;Token.Name.Variable.Global|268bd2||;Token.Name.Variable.Magic|268bd2||;Token.Literal|657b83||;Token.Literal.String|2aa198||;Token.Literal.String.Doc|93a1a1||;Token.Literal.String.Regex|cb4b16||;Token.Literal.Number|2aa198||;Token.Generic|657b83||;Token.Generic.Deleted|dc322f||;Token.Generic.Emph|657b83||i;Token.Generic.Error|dc322f||;Token.Generic.Heading|657b83||b;Token.Generic.Subheading|657b83||u;Token.Generic.Inserted|859900||;Token.Generic.Output|657b83||;Token.Generic.Prompt|268bd2||b;Token.Generic.Strong|657b83||b;Token.Generic.EmphStrong|657b83||bi;Token.Generic.Traceback|268bd2||;Token.Error|657b83|dc322f|;Token.Text|657b83||;Token.Text.Whitespace|657b83||;Token.Escape|657b83||;Token.Other|657b83||;Token.Keyword.Pseudo|859900||;Token.Keyword.Reserved|859900||;Token.Name.Attribute|657b83||;Token.Name.Property|657b83||;Token.Name.Other|657b83||;Token.Name.Variable.Class|268bd2||;Token.Name.Variable.Instance|268bd2||;Token.Literal.Date|657b83||;Token.Literal.String.Affix|2aa198||;Token.Literal.String.Backtick|2aa198||;Token.Literal.String.Char|2aa198||;Token.Literal.String.Delimiter|2aa198||;Token.Literal.String.Double|2aa198||;Token.Literal.String.Escape|2aa198||;Token.Literal.String.Heredoc|2aa198||;Token.Literal.String.Interpol|2aa198||;Token.Literal.String.Other|2aa198||;Token.Literal.String.Single|2aa198||;Token.Literal.String.Symbol|2aa198||;Token.Literal.Number.Bin|2aa198||;Token.Literal.Number.Float|2aa198||;Token.Literal.Number.Hex|2aa198||;Token.Literal.Number.Integer|2aa198||;Token.Literal.Number.Integer.Long|2aa198||;Token.Literal.Number.Oct|2aa198||;Token.Punctuation|657b83||;Token.Punctuation.Marker|657b83||;Token.Comment.Single|93a1a1||i;Token.Comment.Special|93a1a1||i`},
-	`staroffice`:         {Background: `#ffffff`, Tokens: `Token|000080||;Token.Comment|696969||;Token.Error|800000||;Token.Literal|EE0000||;Token.Name|008000||;Token.Text|000080||;Token.Text.Whitespace|000080||;Token.Escape|000080||;Token.Other|000080||;Token.Keyword|000080||;Token.Keyword.Constant|000080||;Token.Keyword.Declaration|000080||;Token.Keyword.Namespace|000080||;Token.Keyword.Pseudo|000080||;Token.Keyword.Reserved|000080||;Token.Keyword.Type|000080||;Token.Name.Attribute|008000||;Token.Name.Builtin|008000||;Token.Name.Builtin.Pseudo|008000||;Token.Name.Class|008000||;Token.Name.Constant|008000||;Token.Name.Decorator|008000||;Token.Name.Entity|008000||;Token.Name.Exception|008000||;Token.Name.Function|008000||;Token.Name.Function.Magic|008000||;Token.Name.Property|008000||;Token.Name.Label|008000||;Token.Name.Namespace|008000||;Token.Name.Other|008000||;Token.Name.Tag|008000||;Token.Name.Variable|008000||;Token.Name.Variable.Class|008000||;Token.Name.Variable.Global|008000||;Token.Name.Variable.Instance|008000||;Token.Name.Variable.Magic|008000||;Token.Literal.Date|EE0000||;Token.Literal.String|EE0000||;Token.Literal.String.Affix|EE0000||;Token.Literal.String.Backtick|EE0000||;Token.Literal.String.Char|EE0000||;Token.Literal.String.Delimiter|EE0000||;Token.Literal.String.Doc|EE0000||;Token.Literal.String.Double|EE0000||;Token.Literal.String.Escape|EE0000||;Token.Literal.String.Heredoc|EE0000||;Token.Literal.String.Interpol|EE0000||;Token.Literal.String.Other|EE0000||;Token.Literal.String.Regex|EE0000||;Token.Literal.String.Single|EE0000||;Token.Literal.String.Symbol|EE0000||;Token.Literal.Number|EE0000||;Token.Literal.Number.Bin|EE0000||;Token.Literal.Number.Float|EE0000||;Token.Literal.Number.Hex|EE0000||;Token.Literal.Number.Integer|EE0000||;Token.Literal.Number.Integer.Long|EE0000||;Token.Literal.Number.Oct|EE0000||;Token.Operator|000080||;Token.Operator.Word|000080||;Token.Punctuation|000080||;Token.Punctuation.Marker|000080||;Token.Comment.Hashbang|696969||;Token.Comment.Multiline|696969||;Token.Comment.Preproc|696969||;Token.Comment.PreprocFile|696969||;Token.Comment.Single|696969||;Token.Comment.Special|696969||;Token.Generic|000080||;Token.Generic.Deleted|000080||;Token.Generic.Emph|000080||;Token.Generic.Error|000080||;Token.Generic.Heading|000080||;Token.Generic.Inserted|000080||;Token.Generic.Output|000080||;Token.Generic.Prompt|000080||;Token.Generic.Strong|000080||;Token.Generic.Subheading|000080||;Token.Generic.EmphStrong|000080||;Token.Generic.Traceback|000080||`},
+	`staroffice`:         {Background: synColorWhite, Tokens: `Token|000080||;Token.Comment|696969||;Token.Error|800000||;Token.Literal|EE0000||;Token.Name|008000||;Token.Text|000080||;Token.Text.Whitespace|000080||;Token.Escape|000080||;Token.Other|000080||;Token.Keyword|000080||;Token.Keyword.Constant|000080||;Token.Keyword.Declaration|000080||;Token.Keyword.Namespace|000080||;Token.Keyword.Pseudo|000080||;Token.Keyword.Reserved|000080||;Token.Keyword.Type|000080||;Token.Name.Attribute|008000||;Token.Name.Builtin|008000||;Token.Name.Builtin.Pseudo|008000||;Token.Name.Class|008000||;Token.Name.Constant|008000||;Token.Name.Decorator|008000||;Token.Name.Entity|008000||;Token.Name.Exception|008000||;Token.Name.Function|008000||;Token.Name.Function.Magic|008000||;Token.Name.Property|008000||;Token.Name.Label|008000||;Token.Name.Namespace|008000||;Token.Name.Other|008000||;Token.Name.Tag|008000||;Token.Name.Variable|008000||;Token.Name.Variable.Class|008000||;Token.Name.Variable.Global|008000||;Token.Name.Variable.Instance|008000||;Token.Name.Variable.Magic|008000||;Token.Literal.Date|EE0000||;Token.Literal.String|EE0000||;Token.Literal.String.Affix|EE0000||;Token.Literal.String.Backtick|EE0000||;Token.Literal.String.Char|EE0000||;Token.Literal.String.Delimiter|EE0000||;Token.Literal.String.Doc|EE0000||;Token.Literal.String.Double|EE0000||;Token.Literal.String.Escape|EE0000||;Token.Literal.String.Heredoc|EE0000||;Token.Literal.String.Interpol|EE0000||;Token.Literal.String.Other|EE0000||;Token.Literal.String.Regex|EE0000||;Token.Literal.String.Single|EE0000||;Token.Literal.String.Symbol|EE0000||;Token.Literal.Number|EE0000||;Token.Literal.Number.Bin|EE0000||;Token.Literal.Number.Float|EE0000||;Token.Literal.Number.Hex|EE0000||;Token.Literal.Number.Integer|EE0000||;Token.Literal.Number.Integer.Long|EE0000||;Token.Literal.Number.Oct|EE0000||;Token.Operator|000080||;Token.Operator.Word|000080||;Token.Punctuation|000080||;Token.Punctuation.Marker|000080||;Token.Comment.Hashbang|696969||;Token.Comment.Multiline|696969||;Token.Comment.Preproc|696969||;Token.Comment.PreprocFile|696969||;Token.Comment.Single|696969||;Token.Comment.Special|696969||;Token.Generic|000080||;Token.Generic.Deleted|000080||;Token.Generic.Emph|000080||;Token.Generic.Error|000080||;Token.Generic.Heading|000080||;Token.Generic.Inserted|000080||;Token.Generic.Output|000080||;Token.Generic.Prompt|000080||;Token.Generic.Strong|000080||;Token.Generic.Subheading|000080||;Token.Generic.EmphStrong|000080||;Token.Generic.Traceback|000080||`},
 	`stata-dark`:         {Background: `#232629`, Tokens: `Token|cccccc||;Token.Text|cccccc||;Token.Text.Whitespace|bbbbbb||;Token.Error|a61717|e3d2d2|;Token.Literal|cccccc||;Token.Literal.String|51cc99||;Token.Literal.Number|4FB8CC||;Token.Operator|cccccc||;Token.Name|cccccc||;Token.Name.Function|6a6aff||;Token.Name.Other|e2828e||;Token.Keyword|7686bb||b;Token.Keyword.Constant|7686bb||b;Token.Comment|777777||i;Token.Name.Variable|7AB4DB||b;Token.Name.Variable.Global|BE646C||b;Token.Generic|cccccc||;Token.Generic.Prompt|ffffff||;Token.Escape|cccccc||;Token.Other|cccccc||;Token.Keyword.Declaration|7686bb||b;Token.Keyword.Namespace|7686bb||b;Token.Keyword.Pseudo|7686bb||b;Token.Keyword.Reserved|7686bb||b;Token.Keyword.Type|7686bb||b;Token.Name.Attribute|cccccc||;Token.Name.Builtin|cccccc||;Token.Name.Builtin.Pseudo|cccccc||;Token.Name.Class|cccccc||;Token.Name.Constant|cccccc||;Token.Name.Decorator|cccccc||;Token.Name.Entity|cccccc||;Token.Name.Exception|cccccc||;Token.Name.Function.Magic|6a6aff||;Token.Name.Property|cccccc||;Token.Name.Label|cccccc||;Token.Name.Namespace|cccccc||;Token.Name.Tag|cccccc||;Token.Name.Variable.Class|7AB4DB||b;Token.Name.Variable.Instance|7AB4DB||b;Token.Name.Variable.Magic|7AB4DB||b;Token.Literal.Date|cccccc||;Token.Literal.String.Affix|51cc99||;Token.Literal.String.Backtick|51cc99||;Token.Literal.String.Char|51cc99||;Token.Literal.String.Delimiter|51cc99||;Token.Literal.String.Doc|51cc99||;Token.Literal.String.Double|51cc99||;Token.Literal.String.Escape|51cc99||;Token.Literal.String.Heredoc|51cc99||;Token.Literal.String.Interpol|51cc99||;Token.Literal.String.Other|51cc99||;Token.Literal.String.Regex|51cc99||;Token.Literal.String.Single|51cc99||;Token.Literal.String.Symbol|51cc99||;Token.Literal.Number.Bin|4FB8CC||;Token.Literal.Number.Float|4FB8CC||;Token.Literal.Number.Hex|4FB8CC||;Token.Literal.Number.Integer|4FB8CC||;Token.Literal.Number.Integer.Long|4FB8CC||;Token.Literal.Number.Oct|4FB8CC||;Token.Operator.Word|cccccc||;Token.Punctuation|cccccc||;Token.Punctuation.Marker|cccccc||;Token.Comment.Hashbang|777777||i;Token.Comment.Multiline|777777||i;Token.Comment.Preproc|777777||i;Token.Comment.PreprocFile|777777||i;Token.Comment.Single|777777||i;Token.Comment.Special|777777||i;Token.Generic.Deleted|cccccc||;Token.Generic.Emph|cccccc||;Token.Generic.Error|cccccc||;Token.Generic.Heading|cccccc||;Token.Generic.Inserted|cccccc||;Token.Generic.Output|cccccc||;Token.Generic.Strong|cccccc||;Token.Generic.Subheading|cccccc||;Token.Generic.EmphStrong|cccccc||;Token.Generic.Traceback|cccccc||`},
-	`stata-light`:        {Background: `#ffffff`, Tokens: `Token|||;Token.Text|111111||;Token.Text.Whitespace|bbbbbb||;Token.Error|a61717|e3d2d2|;Token.Literal|||;Token.Literal.String|7a2424||;Token.Literal.Number|2c2cff||;Token.Operator|||;Token.Name|||;Token.Name.Function|2c2cff||;Token.Name.Other|be646c||;Token.Keyword|353580||b;Token.Keyword.Constant|353580||b;Token.Comment|008800||i;Token.Name.Variable|35baba||b;Token.Name.Variable.Global|b5565e||b;Token.Escape|||;Token.Other|||;Token.Keyword.Declaration|353580||b;Token.Keyword.Namespace|353580||b;Token.Keyword.Pseudo|353580||b;Token.Keyword.Reserved|353580||b;Token.Keyword.Type|353580||b;Token.Name.Attribute|||;Token.Name.Builtin|||;Token.Name.Builtin.Pseudo|||;Token.Name.Class|||;Token.Name.Constant|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function.Magic|2c2cff||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Tag|||;Token.Name.Variable.Class|35baba||b;Token.Name.Variable.Instance|35baba||b;Token.Name.Variable.Magic|35baba||b;Token.Literal.Date|||;Token.Literal.String.Affix|7a2424||;Token.Literal.String.Backtick|7a2424||;Token.Literal.String.Char|7a2424||;Token.Literal.String.Delimiter|7a2424||;Token.Literal.String.Doc|7a2424||;Token.Literal.String.Double|7a2424||;Token.Literal.String.Escape|7a2424||;Token.Literal.String.Heredoc|7a2424||;Token.Literal.String.Interpol|7a2424||;Token.Literal.String.Other|7a2424||;Token.Literal.String.Regex|7a2424||;Token.Literal.String.Single|7a2424||;Token.Literal.String.Symbol|7a2424||;Token.Literal.Number.Bin|2c2cff||;Token.Literal.Number.Float|2c2cff||;Token.Literal.Number.Hex|2c2cff||;Token.Literal.Number.Integer|2c2cff||;Token.Literal.Number.Integer.Long|2c2cff||;Token.Literal.Number.Oct|2c2cff||;Token.Operator.Word|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|008800||i;Token.Comment.Multiline|008800||i;Token.Comment.Preproc|008800||i;Token.Comment.PreprocFile|008800||i;Token.Comment.Single|008800||i;Token.Comment.Special|008800||i;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
+	`stata-light`:        {Background: synColorWhite, Tokens: `Token|||;Token.Text|111111||;Token.Text.Whitespace|bbbbbb||;Token.Error|a61717|e3d2d2|;Token.Literal|||;Token.Literal.String|7a2424||;Token.Literal.Number|2c2cff||;Token.Operator|||;Token.Name|||;Token.Name.Function|2c2cff||;Token.Name.Other|be646c||;Token.Keyword|353580||b;Token.Keyword.Constant|353580||b;Token.Comment|008800||i;Token.Name.Variable|35baba||b;Token.Name.Variable.Global|b5565e||b;Token.Escape|||;Token.Other|||;Token.Keyword.Declaration|353580||b;Token.Keyword.Namespace|353580||b;Token.Keyword.Pseudo|353580||b;Token.Keyword.Reserved|353580||b;Token.Keyword.Type|353580||b;Token.Name.Attribute|||;Token.Name.Builtin|||;Token.Name.Builtin.Pseudo|||;Token.Name.Class|||;Token.Name.Constant|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function.Magic|2c2cff||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Tag|||;Token.Name.Variable.Class|35baba||b;Token.Name.Variable.Instance|35baba||b;Token.Name.Variable.Magic|35baba||b;Token.Literal.Date|||;Token.Literal.String.Affix|7a2424||;Token.Literal.String.Backtick|7a2424||;Token.Literal.String.Char|7a2424||;Token.Literal.String.Delimiter|7a2424||;Token.Literal.String.Doc|7a2424||;Token.Literal.String.Double|7a2424||;Token.Literal.String.Escape|7a2424||;Token.Literal.String.Heredoc|7a2424||;Token.Literal.String.Interpol|7a2424||;Token.Literal.String.Other|7a2424||;Token.Literal.String.Regex|7a2424||;Token.Literal.String.Single|7a2424||;Token.Literal.String.Symbol|7a2424||;Token.Literal.Number.Bin|2c2cff||;Token.Literal.Number.Float|2c2cff||;Token.Literal.Number.Hex|2c2cff||;Token.Literal.Number.Integer|2c2cff||;Token.Literal.Number.Integer.Long|2c2cff||;Token.Literal.Number.Oct|2c2cff||;Token.Operator.Word|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|008800||i;Token.Comment.Multiline|008800||i;Token.Comment.Preproc|008800||i;Token.Comment.PreprocFile|008800||i;Token.Comment.Single|008800||i;Token.Comment.Special|008800||i;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
 	`tango`:              {Background: `#f8f8f8`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|f8f8f8||;Token.Error|a40000||;Token.Other|000000||;Token.Comment|8f5902||i;Token.Comment.Multiline|8f5902||i;Token.Comment.Preproc|8f5902||i;Token.Comment.Single|8f5902||i;Token.Comment.Special|8f5902||i;Token.Keyword|204a87||b;Token.Keyword.Constant|204a87||b;Token.Keyword.Declaration|204a87||b;Token.Keyword.Namespace|204a87||b;Token.Keyword.Pseudo|204a87||b;Token.Keyword.Reserved|204a87||b;Token.Keyword.Type|204a87||b;Token.Operator|ce5c00||b;Token.Operator.Word|204a87||b;Token.Punctuation|000000||b;Token.Name|000000||;Token.Name.Attribute|c4a000||;Token.Name.Builtin|204a87||;Token.Name.Builtin.Pseudo|3465a4||;Token.Name.Class|000000||;Token.Name.Constant|000000||;Token.Name.Decorator|5c35cc||b;Token.Name.Entity|ce5c00||;Token.Name.Exception|cc0000||b;Token.Name.Function|000000||;Token.Name.Property|000000||;Token.Name.Label|f57900||;Token.Name.Namespace|000000||;Token.Name.Other|000000||;Token.Name.Tag|204a87||b;Token.Name.Variable|000000||;Token.Name.Variable.Class|000000||;Token.Name.Variable.Global|000000||;Token.Name.Variable.Instance|000000||;Token.Literal|000000||;Token.Literal.Number|0000cf||b;Token.Literal.Number.Float|0000cf||b;Token.Literal.Number.Hex|0000cf||b;Token.Literal.Number.Integer|0000cf||b;Token.Literal.Number.Integer.Long|0000cf||b;Token.Literal.Number.Oct|0000cf||b;Token.Literal.Date|000000||;Token.Literal.String|4e9a06||;Token.Literal.String.Backtick|4e9a06||;Token.Literal.String.Char|4e9a06||;Token.Literal.String.Doc|8f5902||i;Token.Literal.String.Double|4e9a06||;Token.Literal.String.Escape|4e9a06||;Token.Literal.String.Heredoc|4e9a06||;Token.Literal.String.Interpol|4e9a06||;Token.Literal.String.Other|4e9a06||;Token.Literal.String.Regex|4e9a06||;Token.Literal.String.Single|4e9a06||;Token.Literal.String.Symbol|4e9a06||;Token.Generic|000000||;Token.Generic.Deleted|a40000||;Token.Generic.Emph|000000||i;Token.Generic.Error|ef2929||;Token.Generic.Heading|000080||b;Token.Generic.Inserted|00A000||;Token.Generic.Output|000000||i;Token.Generic.Prompt|8f5902||;Token.Generic.Strong|000000||b;Token.Generic.EmphStrong|000000||bi;Token.Generic.Subheading|800080||b;Token.Generic.Traceback|a40000||b;Token.Escape|||;Token.Name.Function.Magic|000000||;Token.Name.Variable.Magic|000000||;Token.Literal.String.Affix|4e9a06||;Token.Literal.String.Delimiter|4e9a06||;Token.Literal.Number.Bin|0000cf||b;Token.Punctuation.Marker|000000||b;Token.Comment.Hashbang|8f5902||i;Token.Comment.PreprocFile|8f5902||i`},
-	`trac`:               {Background: `#ffffff`, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|999988||i;Token.Comment.Preproc|999999||b;Token.Comment.Special|999999||bi;Token.Operator|||b;Token.Literal|||;Token.Literal.String|bb8844||;Token.Literal.String.Regex|808000||;Token.Literal.Number|009999||;Token.Keyword|||b;Token.Keyword.Type|445588||b;Token.Name|||;Token.Name.Builtin|999999||;Token.Name.Function|990000||b;Token.Name.Class|445588||b;Token.Name.Exception|990000||b;Token.Name.Namespace|555555||;Token.Name.Variable|008080||;Token.Name.Constant|008080||;Token.Name.Tag|000080||;Token.Name.Attribute|008080||;Token.Name.Entity|800080||;Token.Generic|||;Token.Generic.Heading|999999||;Token.Generic.Subheading|aaaaaa||;Token.Generic.Deleted|000000|ffdddd|;Token.Generic.Inserted|000000|ddffdd|;Token.Generic.Error|aa0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|555555||;Token.Generic.Output|888888||;Token.Generic.Traceback|aa0000||;Token.Error|a61717|e3d2d2|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|||b;Token.Keyword.Declaration|||b;Token.Keyword.Namespace|||b;Token.Keyword.Pseudo|||b;Token.Keyword.Reserved|||b;Token.Name.Builtin.Pseudo|999999||;Token.Name.Decorator|||;Token.Name.Function.Magic|990000||b;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Other|||;Token.Name.Variable.Class|008080||;Token.Name.Variable.Global|008080||;Token.Name.Variable.Instance|008080||;Token.Name.Variable.Magic|008080||;Token.Literal.Date|||;Token.Literal.String.Affix|bb8844||;Token.Literal.String.Backtick|bb8844||;Token.Literal.String.Char|bb8844||;Token.Literal.String.Delimiter|bb8844||;Token.Literal.String.Doc|bb8844||;Token.Literal.String.Double|bb8844||;Token.Literal.String.Escape|bb8844||;Token.Literal.String.Heredoc|bb8844||;Token.Literal.String.Interpol|bb8844||;Token.Literal.String.Other|bb8844||;Token.Literal.String.Single|bb8844||;Token.Literal.String.Symbol|bb8844||;Token.Literal.Number.Bin|009999||;Token.Literal.Number.Float|009999||;Token.Literal.Number.Hex|009999||;Token.Literal.Number.Integer|009999||;Token.Literal.Number.Integer.Long|009999||;Token.Literal.Number.Oct|009999||;Token.Operator.Word|||b;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|999988||i;Token.Comment.Multiline|999988||i;Token.Comment.PreprocFile|999988||i;Token.Comment.Single|999988||i`},
+	`trac`:               {Background: synColorWhite, Tokens: `Token|||;Token.Text|||;Token.Text.Whitespace|bbbbbb||;Token.Comment|999988||i;Token.Comment.Preproc|999999||b;Token.Comment.Special|999999||bi;Token.Operator|||b;Token.Literal|||;Token.Literal.String|bb8844||;Token.Literal.String.Regex|808000||;Token.Literal.Number|009999||;Token.Keyword|||b;Token.Keyword.Type|445588||b;Token.Name|||;Token.Name.Builtin|999999||;Token.Name.Function|990000||b;Token.Name.Class|445588||b;Token.Name.Exception|990000||b;Token.Name.Namespace|555555||;Token.Name.Variable|008080||;Token.Name.Constant|008080||;Token.Name.Tag|000080||;Token.Name.Attribute|008080||;Token.Name.Entity|800080||;Token.Generic|||;Token.Generic.Heading|999999||;Token.Generic.Subheading|aaaaaa||;Token.Generic.Deleted|000000|ffdddd|;Token.Generic.Inserted|000000|ddffdd|;Token.Generic.Error|aa0000||;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|555555||;Token.Generic.Output|888888||;Token.Generic.Traceback|aa0000||;Token.Error|a61717|e3d2d2|;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|||b;Token.Keyword.Declaration|||b;Token.Keyword.Namespace|||b;Token.Keyword.Pseudo|||b;Token.Keyword.Reserved|||b;Token.Name.Builtin.Pseudo|999999||;Token.Name.Decorator|||;Token.Name.Function.Magic|990000||b;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Other|||;Token.Name.Variable.Class|008080||;Token.Name.Variable.Global|008080||;Token.Name.Variable.Instance|008080||;Token.Name.Variable.Magic|008080||;Token.Literal.Date|||;Token.Literal.String.Affix|bb8844||;Token.Literal.String.Backtick|bb8844||;Token.Literal.String.Char|bb8844||;Token.Literal.String.Delimiter|bb8844||;Token.Literal.String.Doc|bb8844||;Token.Literal.String.Double|bb8844||;Token.Literal.String.Escape|bb8844||;Token.Literal.String.Heredoc|bb8844||;Token.Literal.String.Interpol|bb8844||;Token.Literal.String.Other|bb8844||;Token.Literal.String.Single|bb8844||;Token.Literal.String.Symbol|bb8844||;Token.Literal.Number.Bin|009999||;Token.Literal.Number.Float|009999||;Token.Literal.Number.Hex|009999||;Token.Literal.Number.Integer|009999||;Token.Literal.Number.Integer.Long|009999||;Token.Literal.Number.Oct|009999||;Token.Operator.Word|||b;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|999988||i;Token.Comment.Multiline|999988||i;Token.Comment.PreprocFile|999988||i;Token.Comment.Single|999988||i`},
 	`vim`:                {Background: `#000000`, Tokens: `Token|cccccc||;Token.Text|cccccc||;Token.Text.Whitespace|cccccc||;Token.Comment|000080||;Token.Comment.Preproc|000080||;Token.Comment.Special|cd0000||b;Token.Keyword|cdcd00||;Token.Keyword.Declaration|00cd00||;Token.Keyword.Namespace|cd00cd||;Token.Keyword.Pseudo|cdcd00||;Token.Keyword.Type|00cd00||;Token.Operator|3399cc||;Token.Operator.Word|cdcd00||;Token.Name|cccccc||;Token.Name.Class|00cdcd||;Token.Name.Builtin|cd00cd||;Token.Name.Exception|666699||b;Token.Name.Variable|00cdcd||;Token.Literal|cccccc||;Token.Literal.String|cd0000||;Token.Literal.Number|cd00cd||;Token.Generic|cccccc||;Token.Generic.Heading|000080||b;Token.Generic.Subheading|800080||b;Token.Generic.Deleted|cd0000||;Token.Generic.Inserted|00cd00||;Token.Generic.Error|FF0000||;Token.Generic.Emph|cccccc||i;Token.Generic.Strong|cccccc||b;Token.Generic.EmphStrong|cccccc||bi;Token.Generic.Prompt|000080||b;Token.Generic.Output|888888||;Token.Generic.Traceback|0044DD||;Token.Error|cccccc||;Token.Escape|cccccc||;Token.Other|cccccc||;Token.Keyword.Constant|cdcd00||;Token.Keyword.Reserved|cdcd00||;Token.Name.Attribute|cccccc||;Token.Name.Builtin.Pseudo|cd00cd||;Token.Name.Constant|cccccc||;Token.Name.Decorator|cccccc||;Token.Name.Entity|cccccc||;Token.Name.Function|cccccc||;Token.Name.Function.Magic|cccccc||;Token.Name.Property|cccccc||;Token.Name.Label|cccccc||;Token.Name.Namespace|cccccc||;Token.Name.Other|cccccc||;Token.Name.Tag|cccccc||;Token.Name.Variable.Class|00cdcd||;Token.Name.Variable.Global|00cdcd||;Token.Name.Variable.Instance|00cdcd||;Token.Name.Variable.Magic|00cdcd||;Token.Literal.Date|cccccc||;Token.Literal.String.Affix|cd0000||;Token.Literal.String.Backtick|cd0000||;Token.Literal.String.Char|cd0000||;Token.Literal.String.Delimiter|cd0000||;Token.Literal.String.Doc|cd0000||;Token.Literal.String.Double|cd0000||;Token.Literal.String.Escape|cd0000||;Token.Literal.String.Heredoc|cd0000||;Token.Literal.String.Interpol|cd0000||;Token.Literal.String.Other|cd0000||;Token.Literal.String.Regex|cd0000||;Token.Literal.String.Single|cd0000||;Token.Literal.String.Symbol|cd0000||;Token.Literal.Number.Bin|cd00cd||;Token.Literal.Number.Float|cd00cd||;Token.Literal.Number.Hex|cd00cd||;Token.Literal.Number.Integer|cd00cd||;Token.Literal.Number.Integer.Long|cd00cd||;Token.Literal.Number.Oct|cd00cd||;Token.Punctuation|cccccc||;Token.Punctuation.Marker|cccccc||;Token.Comment.Hashbang|000080||;Token.Comment.Multiline|000080||;Token.Comment.PreprocFile|000080||;Token.Comment.Single|000080||`},
-	`vs`:                 {Background: `#ffffff`, Tokens: `Token|||;Token.Comment|008000||;Token.Comment.Preproc|0000ff||;Token.Keyword|0000ff||;Token.Operator|||;Token.Operator.Word|0000ff||;Token.Keyword.Type|2b91af||;Token.Name|||;Token.Name.Class|2b91af||;Token.Literal|||;Token.Literal.String|a31515||;Token.Generic|||;Token.Generic.Heading|||b;Token.Generic.Subheading|||b;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|||b;Token.Error|||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|0000ff||;Token.Keyword.Declaration|0000ff||;Token.Keyword.Namespace|0000ff||;Token.Keyword.Pseudo|0000ff||;Token.Keyword.Reserved|0000ff||;Token.Name.Attribute|||;Token.Name.Builtin|||;Token.Name.Builtin.Pseudo|||;Token.Name.Constant|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function|||;Token.Name.Function.Magic|||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Other|||;Token.Name.Tag|||;Token.Name.Variable|||;Token.Name.Variable.Class|||;Token.Name.Variable.Global|||;Token.Name.Variable.Instance|||;Token.Name.Variable.Magic|||;Token.Literal.Date|||;Token.Literal.String.Affix|a31515||;Token.Literal.String.Backtick|a31515||;Token.Literal.String.Char|a31515||;Token.Literal.String.Delimiter|a31515||;Token.Literal.String.Doc|a31515||;Token.Literal.String.Double|a31515||;Token.Literal.String.Escape|a31515||;Token.Literal.String.Heredoc|a31515||;Token.Literal.String.Interpol|a31515||;Token.Literal.String.Other|a31515||;Token.Literal.String.Regex|a31515||;Token.Literal.String.Single|a31515||;Token.Literal.String.Symbol|a31515||;Token.Literal.Number|||;Token.Literal.Number.Bin|||;Token.Literal.Number.Float|||;Token.Literal.Number.Hex|||;Token.Literal.Number.Integer|||;Token.Literal.Number.Integer.Long|||;Token.Literal.Number.Oct|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|008000||;Token.Comment.Multiline|008000||;Token.Comment.PreprocFile|008000||;Token.Comment.Single|008000||;Token.Comment.Special|008000||;Token.Generic.Deleted|||;Token.Generic.Error|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Traceback|||`},
-	`xcode`:              {Background: `#ffffff`, Tokens: `Token|||;Token.Comment|177500||;Token.Comment.Preproc|633820||;Token.Literal|1C01CE||;Token.Literal.String|C41A16||;Token.Literal.String.Char|2300CE||;Token.Operator|000000||;Token.Keyword|A90D91||;Token.Name|000000||;Token.Name.Attribute|836C28||;Token.Name.Class|3F6E75||;Token.Name.Function|000000||;Token.Name.Builtin|A90D91||;Token.Name.Builtin.Pseudo|5B269A||;Token.Name.Variable|000000||;Token.Name.Tag|000000||;Token.Name.Decorator|000000||;Token.Name.Label|000000||;Token.Literal.Number|1C01CE||;Token.Error|000000||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|A90D91||;Token.Keyword.Declaration|A90D91||;Token.Keyword.Namespace|A90D91||;Token.Keyword.Pseudo|A90D91||;Token.Keyword.Reserved|A90D91||;Token.Keyword.Type|A90D91||;Token.Name.Constant|000000||;Token.Name.Entity|000000||;Token.Name.Exception|000000||;Token.Name.Function.Magic|000000||;Token.Name.Property|000000||;Token.Name.Namespace|000000||;Token.Name.Other|000000||;Token.Name.Variable.Class|000000||;Token.Name.Variable.Global|000000||;Token.Name.Variable.Instance|000000||;Token.Name.Variable.Magic|000000||;Token.Literal.Date|1C01CE||;Token.Literal.String.Affix|C41A16||;Token.Literal.String.Backtick|C41A16||;Token.Literal.String.Delimiter|C41A16||;Token.Literal.String.Doc|C41A16||;Token.Literal.String.Double|C41A16||;Token.Literal.String.Escape|C41A16||;Token.Literal.String.Heredoc|C41A16||;Token.Literal.String.Interpol|C41A16||;Token.Literal.String.Other|C41A16||;Token.Literal.String.Regex|C41A16||;Token.Literal.String.Single|C41A16||;Token.Literal.String.Symbol|C41A16||;Token.Literal.Number.Bin|1C01CE||;Token.Literal.Number.Float|1C01CE||;Token.Literal.Number.Hex|1C01CE||;Token.Literal.Number.Integer|1C01CE||;Token.Literal.Number.Integer.Long|1C01CE||;Token.Literal.Number.Oct|1C01CE||;Token.Operator.Word|000000||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|177500||;Token.Comment.Multiline|177500||;Token.Comment.PreprocFile|177500||;Token.Comment.Single|177500||;Token.Comment.Special|177500||;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
+	`vs`:                 {Background: synColorWhite, Tokens: `Token|||;Token.Comment|008000||;Token.Comment.Preproc|0000ff||;Token.Keyword|0000ff||;Token.Operator|||;Token.Operator.Word|0000ff||;Token.Keyword.Type|2b91af||;Token.Name|||;Token.Name.Class|2b91af||;Token.Literal|||;Token.Literal.String|a31515||;Token.Generic|||;Token.Generic.Heading|||b;Token.Generic.Subheading|||b;Token.Generic.Emph|||i;Token.Generic.Strong|||b;Token.Generic.EmphStrong|||bi;Token.Generic.Prompt|||b;Token.Error|||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|0000ff||;Token.Keyword.Declaration|0000ff||;Token.Keyword.Namespace|0000ff||;Token.Keyword.Pseudo|0000ff||;Token.Keyword.Reserved|0000ff||;Token.Name.Attribute|||;Token.Name.Builtin|||;Token.Name.Builtin.Pseudo|||;Token.Name.Constant|||;Token.Name.Decorator|||;Token.Name.Entity|||;Token.Name.Exception|||;Token.Name.Function|||;Token.Name.Function.Magic|||;Token.Name.Property|||;Token.Name.Label|||;Token.Name.Namespace|||;Token.Name.Other|||;Token.Name.Tag|||;Token.Name.Variable|||;Token.Name.Variable.Class|||;Token.Name.Variable.Global|||;Token.Name.Variable.Instance|||;Token.Name.Variable.Magic|||;Token.Literal.Date|||;Token.Literal.String.Affix|a31515||;Token.Literal.String.Backtick|a31515||;Token.Literal.String.Char|a31515||;Token.Literal.String.Delimiter|a31515||;Token.Literal.String.Doc|a31515||;Token.Literal.String.Double|a31515||;Token.Literal.String.Escape|a31515||;Token.Literal.String.Heredoc|a31515||;Token.Literal.String.Interpol|a31515||;Token.Literal.String.Other|a31515||;Token.Literal.String.Regex|a31515||;Token.Literal.String.Single|a31515||;Token.Literal.String.Symbol|a31515||;Token.Literal.Number|||;Token.Literal.Number.Bin|||;Token.Literal.Number.Float|||;Token.Literal.Number.Hex|||;Token.Literal.Number.Integer|||;Token.Literal.Number.Integer.Long|||;Token.Literal.Number.Oct|||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|008000||;Token.Comment.Multiline|008000||;Token.Comment.PreprocFile|008000||;Token.Comment.Single|008000||;Token.Comment.Special|008000||;Token.Generic.Deleted|||;Token.Generic.Error|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Traceback|||`},
+	`xcode`:              {Background: synColorWhite, Tokens: `Token|||;Token.Comment|177500||;Token.Comment.Preproc|633820||;Token.Literal|1C01CE||;Token.Literal.String|C41A16||;Token.Literal.String.Char|2300CE||;Token.Operator|000000||;Token.Keyword|A90D91||;Token.Name|000000||;Token.Name.Attribute|836C28||;Token.Name.Class|3F6E75||;Token.Name.Function|000000||;Token.Name.Builtin|A90D91||;Token.Name.Builtin.Pseudo|5B269A||;Token.Name.Variable|000000||;Token.Name.Tag|000000||;Token.Name.Decorator|000000||;Token.Name.Label|000000||;Token.Literal.Number|1C01CE||;Token.Error|000000||;Token.Text|||;Token.Text.Whitespace|||;Token.Escape|||;Token.Other|||;Token.Keyword.Constant|A90D91||;Token.Keyword.Declaration|A90D91||;Token.Keyword.Namespace|A90D91||;Token.Keyword.Pseudo|A90D91||;Token.Keyword.Reserved|A90D91||;Token.Keyword.Type|A90D91||;Token.Name.Constant|000000||;Token.Name.Entity|000000||;Token.Name.Exception|000000||;Token.Name.Function.Magic|000000||;Token.Name.Property|000000||;Token.Name.Namespace|000000||;Token.Name.Other|000000||;Token.Name.Variable.Class|000000||;Token.Name.Variable.Global|000000||;Token.Name.Variable.Instance|000000||;Token.Name.Variable.Magic|000000||;Token.Literal.Date|1C01CE||;Token.Literal.String.Affix|C41A16||;Token.Literal.String.Backtick|C41A16||;Token.Literal.String.Delimiter|C41A16||;Token.Literal.String.Doc|C41A16||;Token.Literal.String.Double|C41A16||;Token.Literal.String.Escape|C41A16||;Token.Literal.String.Heredoc|C41A16||;Token.Literal.String.Interpol|C41A16||;Token.Literal.String.Other|C41A16||;Token.Literal.String.Regex|C41A16||;Token.Literal.String.Single|C41A16||;Token.Literal.String.Symbol|C41A16||;Token.Literal.Number.Bin|1C01CE||;Token.Literal.Number.Float|1C01CE||;Token.Literal.Number.Hex|1C01CE||;Token.Literal.Number.Integer|1C01CE||;Token.Literal.Number.Integer.Long|1C01CE||;Token.Literal.Number.Oct|1C01CE||;Token.Operator.Word|000000||;Token.Punctuation|||;Token.Punctuation.Marker|||;Token.Comment.Hashbang|177500||;Token.Comment.Multiline|177500||;Token.Comment.PreprocFile|177500||;Token.Comment.Single|177500||;Token.Comment.Special|177500||;Token.Generic|||;Token.Generic.Deleted|||;Token.Generic.Emph|||;Token.Generic.Error|||;Token.Generic.Heading|||;Token.Generic.Inserted|||;Token.Generic.Output|||;Token.Generic.Prompt|||;Token.Generic.Strong|||;Token.Generic.Subheading|||;Token.Generic.EmphStrong|||;Token.Generic.Traceback|||`},
 	`zenburn`:            {Background: `#3f3f3f`, Tokens: `Token|dcdccc||;Token.Error|e37170||b;Token.Keyword|efdcbc||;Token.Keyword.Type|dfdfbf||b;Token.Keyword.Constant|dca3a3||;Token.Keyword.Declaration|f0dfaf||;Token.Keyword.Namespace|f0dfaf||;Token.Name|dcdccc||;Token.Name.Tag|e89393||b;Token.Name.Entity|cfbfaf||;Token.Name.Constant|dca3a3||;Token.Name.Class|efef8f||;Token.Name.Function|efef8f||;Token.Name.Builtin|efef8f||;Token.Name.Builtin.Pseudo|dcdccc||;Token.Name.Attribute|efef8f||;Token.Name.Exception|c3bf9f||b;Token.Literal|9fafaf||;Token.Literal.String|cc9393||;Token.Literal.String.Doc|7f9f7f||;Token.Literal.String.Interpol|dca3a3||b;Token.Literal.Number|8cd0d3||;Token.Literal.Number.Float|c0bed1||;Token.Operator|f0efd0||;Token.Punctuation|f0efd0||;Token.Comment|7f9f7f||i;Token.Comment.Preproc|dfaf8f||bi;Token.Comment.PreprocFile|cc9393||i;Token.Comment.Special|dfdfdf||bi;Token.Generic|ecbcbc||b;Token.Generic.Emph|ffffff||b;Token.Generic.Output|5b605e||b;Token.Generic.Heading|efefef||b;Token.Generic.Deleted|c3bf9f|313c36|b;Token.Generic.Inserted|709080|313c36|b;Token.Generic.Traceback|80d4aa|2f2f2f|b;Token.Generic.Subheading|efefef||b;Token.Text|dcdccc||;Token.Text.Whitespace|dcdccc||;Token.Escape|dcdccc||;Token.Other|dcdccc||;Token.Keyword.Pseudo|efdcbc||;Token.Keyword.Reserved|efdcbc||;Token.Name.Decorator|dcdccc||;Token.Name.Function.Magic|efef8f||;Token.Name.Property|dcdccc||;Token.Name.Label|dcdccc||;Token.Name.Namespace|dcdccc||;Token.Name.Other|dcdccc||;Token.Name.Variable|dcdccc||;Token.Name.Variable.Class|dcdccc||;Token.Name.Variable.Global|dcdccc||;Token.Name.Variable.Instance|dcdccc||;Token.Name.Variable.Magic|dcdccc||;Token.Literal.Date|9fafaf||;Token.Literal.String.Affix|cc9393||;Token.Literal.String.Backtick|cc9393||;Token.Literal.String.Char|cc9393||;Token.Literal.String.Delimiter|cc9393||;Token.Literal.String.Double|cc9393||;Token.Literal.String.Escape|cc9393||;Token.Literal.String.Heredoc|cc9393||;Token.Literal.String.Other|cc9393||;Token.Literal.String.Regex|cc9393||;Token.Literal.String.Single|cc9393||;Token.Literal.String.Symbol|cc9393||;Token.Literal.Number.Bin|8cd0d3||;Token.Literal.Number.Hex|8cd0d3||;Token.Literal.Number.Integer|8cd0d3||;Token.Literal.Number.Integer.Long|8cd0d3||;Token.Literal.Number.Oct|8cd0d3||;Token.Operator.Word|f0efd0||;Token.Punctuation.Marker|f0efd0||;Token.Comment.Hashbang|7f9f7f||i;Token.Comment.Multiline|7f9f7f||i;Token.Comment.Single|7f9f7f||i;Token.Generic.Error|ecbcbc||b;Token.Generic.Prompt|ecbcbc||b;Token.Generic.Strong|ecbcbc||b;Token.Generic.EmphStrong|ecbcbc||b`},
 }
 
@@ -5640,7 +5809,7 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `AgdaLexer`, Alias: `agda`, Filenames: []string{`*.agda`}},
 	{ClassName: `AheuiLexer`, Alias: `aheui`, Filenames: []string{`*.aheui`}},
 	{ClassName: `AlloyLexer`, Alias: `alloy`, Filenames: []string{`*.als`}},
-	{ClassName: `AmbientTalkLexer`, Alias: `ambienttalk`, Filenames: []string{`*.at`}},
+	{ClassName: `AmbientTalkLexer`, Alias: synAliasAmbientTalk, Filenames: []string{`*.at`}},
 	{ClassName: `AmplLexer`, Alias: `ampl`, Filenames: []string{`*.run`}},
 	{ClassName: `Angular2HtmlLexer`, Alias: `html+ng2`, Filenames: []string{`*.ng2`}},
 	{ClassName: `AntlrActionScriptLexer`, Alias: `antlr-actionscript`, Filenames: []string{`*.G`, `*.g`}},
@@ -5651,7 +5820,7 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `AntlrPerlLexer`, Alias: `antlr-perl`, Filenames: []string{`*.G`, `*.g`}},
 	{ClassName: `AntlrPythonLexer`, Alias: `antlr-python`, Filenames: []string{`*.G`, `*.g`}},
 	{ClassName: `AntlrRubyLexer`, Alias: `antlr-ruby`, Filenames: []string{`*.G`, `*.g`}},
-	{ClassName: `ApacheConfLexer`, Alias: `apacheconf`, Filenames: []string{`.htaccess`, `apache.conf`, `apache2.conf`}},
+	{ClassName: `ApacheConfLexer`, Alias: synAliasApacheConf, Filenames: []string{`.htaccess`, `apache.conf`, `apache2.conf`}},
 	{ClassName: `AppleScriptLexer`, Alias: `applescript`, Filenames: []string{`*.applescript`}},
 	{ClassName: `ArduinoLexer`, Alias: `arduino`, Priority: 0.1, Filenames: []string{`*.ino`}},
 	{ClassName: `ArrowLexer`, Alias: `arrow`, Filenames: []string{`*.arw`}},
@@ -5669,15 +5838,15 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `BQNLexer`, Alias: `bqn`, Filenames: []string{`*.bqn`}},
 	{ClassName: `BSTLexer`, Alias: `bst`, Filenames: []string{`*.bst`}},
 	{ClassName: `BareLexer`, Alias: `bare`, Filenames: []string{`*.bare`}},
-	{ClassName: `BashLexer`, Alias: `bash`, Filenames: []string{`*.sh`, `*.ksh`, `*.bash`, `*.ebuild`, `*.eclass`, `*.exheres-0`, `*.exlib`, `*.zsh`, `.bashrc`, `bashrc`, `.bash_*`, `bash_*`, `zshrc`, `.zshrc`, `.kshrc`, `kshrc`, `PKGBUILD`}},
+	{ClassName: `BashLexer`, Alias: synAliasBash, Filenames: []string{`*.sh`, `*.ksh`, `*.bash`, `*.ebuild`, `*.eclass`, `*.exheres-0`, `*.exlib`, `*.zsh`, `.bashrc`, `bashrc`, `.bash_*`, `bash_*`, `zshrc`, `.zshrc`, `.kshrc`, `kshrc`, `PKGBUILD`}},
 	{ClassName: `BashSessionLexer`, Alias: `console`, Filenames: []string{`*.sh-session`, `*.shell-session`}},
-	{ClassName: `BatchLexer`, Alias: `batch`, Filenames: []string{`*.bat`, `*.cmd`}},
+	{ClassName: `BatchLexer`, Alias: synAliasBatch, Filenames: []string{`*.bat`, `*.cmd`}},
 	{ClassName: `BddLexer`, Alias: `bdd`, Filenames: []string{`*.feature`}},
 	{ClassName: `BefungeLexer`, Alias: `befunge`, Filenames: []string{`*.befunge`}},
 	{ClassName: `BerryLexer`, Alias: `berry`, Filenames: []string{`*.be`}},
 	{ClassName: `BibTeXLexer`, Alias: `bibtex`, Filenames: []string{`*.bib`}},
 	{ClassName: `BitBakeLexer`, Alias: `bitbake`, Filenames: []string{`*.bbclass`, `*.bbappend`}},
-	{ClassName: `BlitzBasicLexer`, Alias: `blitzbasic`, Filenames: []string{`*.bb`, `*.decls`}},
+	{ClassName: `BlitzBasicLexer`, Alias: synAliasBlitzBasic, Filenames: []string{`*.bb`, `*.decls`}},
 	{ClassName: `BlitzMaxLexer`, Alias: `blitzmax`, Filenames: []string{`*.bmx`}},
 	{ClassName: `BlueprintLexer`, Alias: `blueprint`, Filenames: []string{`*.blp`}},
 	{ClassName: `BnfLexer`, Alias: `bnf`, Filenames: []string{`*.bnf`}},
@@ -5685,7 +5854,7 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `BooLexer`, Alias: `boo`, Filenames: []string{`*.boo`}},
 	{ClassName: `BoogieLexer`, Alias: `boogie`, Filenames: []string{`*.bpl`}},
 	{ClassName: `BrainfuckLexer`, Alias: `brainfuck`, Filenames: []string{`*.bf`, `*.b`}},
-	{ClassName: `BugsLexer`, Alias: `bugs`, Filenames: []string{`*.bug`}},
+	{ClassName: `BugsLexer`, Alias: synAliasBugs, Filenames: []string{`*.bug`}},
 	{ClassName: `CAmkESLexer`, Alias: `camkes`, Filenames: []string{`*.camkes`, `*.idl4`}},
 	{ClassName: `CELLexer`, Alias: `cel`, Filenames: []string{`*.cel`}},
 	{ClassName: `CLexer`, Alias: `c`, Priority: 0.1, Filenames: []string{`*.c`, `*.h`, `*.idc`, `*.x[bp]m`}},
@@ -5694,7 +5863,7 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `CPSALexer`, Alias: `cpsa`, Filenames: []string{`*.cpsa`}},
 	{ClassName: `CSSUL4Lexer`, Alias: `css+ul4`, Filenames: []string{`*.cssul4`}},
 	{ClassName: `CSharpAspxLexer`, Alias: `aspx-cs`, Filenames: []string{`*.aspx`, `*.asax`, `*.ascx`, `*.ashx`, `*.asmx`, `*.axd`}},
-	{ClassName: `CSharpLexer`, Alias: `csharp`, Filenames: []string{`*.cs`}},
+	{ClassName: `CSharpLexer`, Alias: synAliasCSharp, Filenames: []string{`*.cs`}},
 	{ClassName: `Ca65Lexer`, Alias: `ca65`, Filenames: []string{`*.s`}},
 	{ClassName: `CaddyfileLexer`, Alias: `caddyfile`, Filenames: []string{`Caddyfile`}},
 	{ClassName: `CadlLexer`, Alias: `cadl`, Filenames: []string{`*.cadl`}},
@@ -5717,15 +5886,15 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `CobolFreeformatLexer`, Alias: `cobolfree`, Filenames: []string{`*.cbl`, `*.CBL`}},
 	{ClassName: `CobolLexer`, Alias: `cobol`, Filenames: []string{`*.cob`, `*.COB`, `*.cpy`, `*.CPY`}},
 	{ClassName: `CodeQLLexer`, Alias: `codeql`, Filenames: []string{`*.ql`, `*.qll`}},
-	{ClassName: `CoffeeScriptLexer`, Alias: `coffeescript`, Filenames: []string{`*.coffee`}},
+	{ClassName: `CoffeeScriptLexer`, Alias: synAliasCoffeeScript, Filenames: []string{`*.coffee`}},
 	{ClassName: `ColdfusionCFCLexer`, Alias: `cfc`, Filenames: []string{`*.cfc`}},
 	{ClassName: `ColdfusionHtmlLexer`, Alias: `cfm`, Filenames: []string{`*.cfm`, `*.cfml`}},
 	{ClassName: `Comal80Lexer`, Alias: `comal`, Filenames: []string{`*.cml`, `*.comal`}},
-	{ClassName: `CommonLispLexer`, Alias: `common-lisp`, Filenames: []string{`*.cl`, `*.lisp`}},
+	{ClassName: `CommonLispLexer`, Alias: synAliasCommonLisp, Filenames: []string{`*.cl`, `*.lisp`}},
 	{ClassName: `ComponentPascalLexer`, Alias: `componentpascal`, Filenames: []string{`*.cp`, `*.cps`}},
 	{ClassName: `CplintLexer`, Alias: `cplint`, Filenames: []string{`*.ecl`, `*.prolog`, `*.pro`, `*.pl`, `*.P`, `*.lpad`, `*.cpl`}},
 	{ClassName: `CppLexer`, Alias: `cpp`, Priority: 0.1, Filenames: []string{`*.cpp`, `*.hpp`, `*.c++`, `*.h++`, `*.cc`, `*.hh`, `*.cxx`, `*.hxx`, `*.C`, `*.H`, `*.cp`, `*.CPP`, `*.tpp`, `*.cppm`, `*.ixx`, `*.mxx`, `*.ipp`}},
-	{ClassName: `CppObjdumpLexer`, Alias: `cpp-objdump`, Filenames: []string{`*.cpp-objdump`, `*.c++-objdump`, `*.cxx-objdump`}},
+	{ClassName: `CppObjdumpLexer`, Alias: synAliasCPPObjdump, Filenames: []string{`*.cpp-objdump`, `*.c++-objdump`, `*.cxx-objdump`}},
 	{ClassName: `CrmshLexer`, Alias: `crmsh`, Filenames: []string{`*.crmsh`, `*.pcmk`}},
 	{ClassName: `CrocLexer`, Alias: `croc`, Filenames: []string{`*.croc`}},
 	{ClassName: `CryptolLexer`, Alias: `cryptol`, Filenames: []string{`*.cry`}},
@@ -5733,15 +5902,15 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `CsoundDocumentLexer`, Alias: `csound-document`, Filenames: []string{`*.csd`}},
 	{ClassName: `CsoundOrchestraLexer`, Alias: `csound`, Filenames: []string{`*.orc`, `*.udo`}},
 	{ClassName: `CsoundScoreLexer`, Alias: `csound-score`, Filenames: []string{`*.sco`}},
-	{ClassName: `CssDjangoLexer`, Alias: `css+django`, Filenames: []string{`*.css.j2`, `*.css.jinja2`}, AliasFilenames: []string{`*.css`}},
-	{ClassName: `CssErbLexer`, Alias: `css+ruby`, AliasFilenames: []string{`*.css`}},
-	{ClassName: `CssGenshiLexer`, Alias: `css+genshitext`, AliasFilenames: []string{`*.css`}},
-	{ClassName: `CssLexer`, Alias: `css`, Filenames: []string{`*.css`}},
-	{ClassName: `CssPhpLexer`, Alias: `css+php`, AliasFilenames: []string{`*.css`}},
-	{ClassName: `CssSmartyLexer`, Alias: `css+smarty`, AliasFilenames: []string{`*.css`, `*.tpl`}},
+	{ClassName: `CssDjangoLexer`, Alias: synAliasCSSDjango, Filenames: []string{`*.css.j2`, `*.css.jinja2`}, AliasFilenames: []string{synGlobCSS}},
+	{ClassName: `CssErbLexer`, Alias: synAliasCSSRuby, AliasFilenames: []string{synGlobCSS}},
+	{ClassName: `CssGenshiLexer`, Alias: synAliasCSSGenshiText, AliasFilenames: []string{synGlobCSS}},
+	{ClassName: `CssLexer`, Alias: `css`, Filenames: []string{synGlobCSS}},
+	{ClassName: `CssPhpLexer`, Alias: `css+php`, AliasFilenames: []string{synGlobCSS}},
+	{ClassName: `CssSmartyLexer`, Alias: `css+smarty`, AliasFilenames: []string{synGlobCSS, synGlobTPL}},
 	{ClassName: `CudaLexer`, Alias: `cuda`, Priority: 0.1, Filenames: []string{`*.cu`, `*.cuh`}},
 	{ClassName: `CypherLexer`, Alias: `cypher`, Filenames: []string{`*.cyp`, `*.cypher`}},
-	{ClassName: `CythonLexer`, Alias: `cython`, Filenames: []string{`*.pyx`, `*.pxd`, `*.pxi`}},
+	{ClassName: `CythonLexer`, Alias: synAliasCython, Filenames: []string{`*.pyx`, `*.pxd`, `*.pxi`}},
 	{ClassName: `DLexer`, Alias: `d`, Filenames: []string{`*.d`, `*.di`}},
 	{ClassName: `DObjdumpLexer`, Alias: `d-objdump`, Filenames: []string{`*.d-objdump`}},
 	{ClassName: `DarcsPatchLexer`, Alias: `dpatch`, Filenames: []string{`*.dpatch`, `*.darcspatch`}},
@@ -5750,34 +5919,34 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `DaxLexer`, Alias: `dax`, Filenames: []string{`*.dax`}},
 	{ClassName: `DebianControlLexer`, Alias: `debcontrol`, Filenames: []string{`control`}},
 	{ClassName: `DebianSourcesLexer`, Alias: `debian.sources`, Filenames: []string{`*.sources`}},
-	{ClassName: `DelphiLexer`, Alias: `delphi`, Filenames: []string{`*.pas`, `*.dpr`}},
+	{ClassName: `DelphiLexer`, Alias: synAliasDelphi, Filenames: []string{`*.pas`, `*.dpr`}},
 	{ClassName: `DesktopLexer`, Alias: `desktop`, Filenames: []string{`*.desktop`}},
 	{ClassName: `DevicetreeLexer`, Alias: `devicetree`, Filenames: []string{`*.dts`, `*.dtsi`}},
 	{ClassName: `DgLexer`, Alias: `dg`, Filenames: []string{`*.dg`}},
-	{ClassName: `DiffLexer`, Alias: `diff`, Filenames: []string{`*.diff`, `*.patch`}},
+	{ClassName: `DiffLexer`, Alias: synAliasDiff, Filenames: []string{`*.diff`, `*.patch`}},
 	{ClassName: `DnsZoneLexer`, Alias: `zone`, Filenames: []string{`*.zone`}},
-	{ClassName: `DockerLexer`, Alias: `docker`, Filenames: []string{`Dockerfile`, `*.docker`}},
+	{ClassName: `DockerLexer`, Alias: synAliasDocker, Filenames: []string{`Dockerfile`, `*.docker`}},
 	{ClassName: `DtdLexer`, Alias: `dtd`, Filenames: []string{`*.dtd`}},
-	{ClassName: `DuelLexer`, Alias: `duel`, Filenames: []string{`*.duel`, `*.jbst`}},
+	{ClassName: `DuelLexer`, Alias: synAliasDuel, Filenames: []string{`*.duel`, `*.jbst`}},
 	{ClassName: `DylanConsoleLexer`, Alias: `dylan-console`, Filenames: []string{`*.dylan-console`}},
 	{ClassName: `DylanLexer`, Alias: `dylan`, Filenames: []string{`*.dylan`, `*.dyl`, `*.intr`}},
 	{ClassName: `DylanLidLexer`, Alias: `dylan-lid`, Filenames: []string{`*.lid`, `*.hdp`}},
 	{ClassName: `ECLLexer`, Alias: `ecl`, Filenames: []string{`*.ecl`}},
 	{ClassName: `ECLexer`, Alias: `ec`, Priority: 0.1, Filenames: []string{`*.ec`, `*.eh`}},
-	{ClassName: `EarlGreyLexer`, Alias: `earl-grey`, Filenames: []string{`*.eg`}},
+	{ClassName: `EarlGreyLexer`, Alias: synAliasEarlGrey, Filenames: []string{`*.eg`}},
 	{ClassName: `EasytrieveLexer`, Alias: `easytrieve`, Filenames: []string{`*.ezt`, `*.mac`}},
 	{ClassName: `EbnfLexer`, Alias: `ebnf`, Filenames: []string{`*.ebnf`}},
 	{ClassName: `EiffelLexer`, Alias: `eiffel`, Filenames: []string{`*.e`}},
-	{ClassName: `ElixirLexer`, Alias: `elixir`, Filenames: []string{`*.ex`, `*.eex`, `*.exs`, `*.leex`}},
+	{ClassName: `ElixirLexer`, Alias: synAliasElixir, Filenames: []string{`*.ex`, `*.eex`, `*.exs`, `*.leex`}},
 	{ClassName: `ElmLexer`, Alias: `elm`, Filenames: []string{`*.elm`}},
 	{ClassName: `ElpiLexer`, Alias: `elpi`, Filenames: []string{`*.elpi`}},
-	{ClassName: `EmacsLispLexer`, Alias: `emacs-lisp`, Filenames: []string{`*.el`}},
+	{ClassName: `EmacsLispLexer`, Alias: synAliasEmacsLisp, Filenames: []string{`*.el`}},
 	{ClassName: `EmailLexer`, Alias: `email`, Filenames: []string{`*.eml`}},
 	{ClassName: `ErlangLexer`, Alias: `erlang`, Filenames: []string{`*.erl`, `*.hrl`, `*.es`, `*.escript`}},
 	{ClassName: `ErlangShellLexer`, Alias: `erl`, Filenames: []string{`*.erl-sh`}},
-	{ClassName: `EvoqueHtmlLexer`, Alias: `html+evoque`, AliasFilenames: []string{`*.html`}},
+	{ClassName: `EvoqueHtmlLexer`, Alias: `html+evoque`, AliasFilenames: []string{synGlobHTML}},
 	{ClassName: `EvoqueLexer`, Alias: `evoque`, Filenames: []string{`*.evoque`}},
-	{ClassName: `EvoqueXmlLexer`, Alias: `xml+evoque`, AliasFilenames: []string{`*.xml`}},
+	{ClassName: `EvoqueXmlLexer`, Alias: `xml+evoque`, AliasFilenames: []string{synGlobXML}},
 	{ClassName: `ExeclineLexer`, Alias: `execline`, Filenames: []string{`*.exec`}},
 	{ClassName: `EzhilLexer`, Alias: `ezhil`, Filenames: []string{`*.n`}},
 	{ClassName: `FSharpLexer`, Alias: `fsharp`, Filenames: []string{`*.fs`, `*.fsi`, `*.fsx`}},
@@ -5793,7 +5962,7 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `ForthLexer`, Alias: `forth`, Filenames: []string{`*.frt`, `*.fs`}},
 	{ClassName: `FortranFixedLexer`, Alias: `fortranfixed`, Filenames: []string{`*.f`, `*.F`}},
 	{ClassName: `FortranLexer`, Alias: `fortran`, Filenames: []string{`*.f03`, `*.f90`, `*.F03`, `*.F90`}},
-	{ClassName: `FoxProLexer`, Alias: `foxpro`, Filenames: []string{`*.PRG`, `*.prg`}},
+	{ClassName: `FoxProLexer`, Alias: synAliasFoxPro, Filenames: []string{`*.PRG`, `*.prg`}},
 	{ClassName: `FreeFemLexer`, Alias: `freefem`, Priority: 0.1, Filenames: []string{`*.edp`}},
 	{ClassName: `FuncLexer`, Alias: `func`, Filenames: []string{`*.fc`, `*.func`}},
 	{ClassName: `FutharkLexer`, Alias: `futhark`, Filenames: []string{`*.fut`}},
@@ -5804,7 +5973,7 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `GSQLLexer`, Alias: `gsql`, Filenames: []string{`*.gsql`}},
 	{ClassName: `GasLexer`, Alias: `gas`, Filenames: []string{`*.s`, `*.S`}},
 	{ClassName: `GcodeLexer`, Alias: `gcode`, Filenames: []string{`*.gcode`}},
-	{ClassName: `GenshiLexer`, Alias: `genshi`, Filenames: []string{`*.kid`}, AliasFilenames: []string{`*.xml`}},
+	{ClassName: `GenshiLexer`, Alias: synAliasGenshi, Filenames: []string{`*.kid`}, AliasFilenames: []string{synGlobXML}},
 	{ClassName: `GettextLexer`, Alias: `pot`, Filenames: []string{`*.pot`, `*.po`}},
 	{ClassName: `GherkinLexer`, Alias: `gherkin`, Filenames: []string{`*.feature`}},
 	{ClassName: `GleamLexer`, Alias: `gleam`, Filenames: []string{`*.gleam`}},
@@ -5817,7 +5986,7 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `GosuTemplateLexer`, Alias: `gst`, Filenames: []string{`*.gst`}},
 	{ClassName: `GraphQLLexer`, Alias: `graphql`, Filenames: []string{`*.graphql`}},
 	{ClassName: `GraphvizLexer`, Alias: `graphviz`, Filenames: []string{`*.gv`, `*.dot`}},
-	{ClassName: `GroffLexer`, Alias: `groff`, Filenames: []string{`*.[1-9]`, `*.man`, `*.1p`, `*.3pm`}},
+	{ClassName: `GroffLexer`, Alias: synAliasGroff, Filenames: []string{`*.[1-9]`, `*.man`, `*.1p`, `*.3pm`}},
 	{ClassName: `GroovyLexer`, Alias: `groovy`, Filenames: []string{`*.groovy`, `*.gradle`}},
 	{ClassName: `HLSLShaderLexer`, Alias: `hlsl`, Filenames: []string{`*.hlsl`, `*.hlsli`}},
 	{ClassName: `HTMLUL4Lexer`, Alias: `html+ul4`, Filenames: []string{`*.htmlul4`}},
@@ -5825,21 +5994,21 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `HandlebarsHtmlLexer`, Alias: `html+handlebars`, Filenames: []string{`*.handlebars`, `*.hbs`}},
 	{ClassName: `HareLexer`, Alias: `hare`, Filenames: []string{`*.ha`}},
 	{ClassName: `HaskellLexer`, Alias: `haskell`, Filenames: []string{`*.hs`}},
-	{ClassName: `HaxeLexer`, Alias: `haxe`, Filenames: []string{`*.hx`, `*.hxsl`}},
+	{ClassName: `HaxeLexer`, Alias: synAliasHaxe, Filenames: []string{`*.hx`, `*.hxsl`}},
 	{ClassName: `HsailLexer`, Alias: `hsail`, Filenames: []string{`*.hsail`}},
 	{ClassName: `HspecLexer`, Alias: `hspec`, Filenames: []string{`*Spec.hs`}},
-	{ClassName: `HtmlDjangoLexer`, Alias: `html+django`, Filenames: []string{`*.html.j2`, `*.htm.j2`, `*.xhtml.j2`, `*.html.jinja2`, `*.htm.jinja2`, `*.xhtml.jinja2`}, AliasFilenames: []string{`*.html`, `*.htm`, `*.xhtml`}},
-	{ClassName: `HtmlGenshiLexer`, Alias: `html+genshi`, AliasFilenames: []string{`*.html`, `*.htm`, `*.xhtml`}},
-	{ClassName: `HtmlLexer`, Alias: `html`, Filenames: []string{`*.html`, `*.htm`, `*.xhtml`, `*.xslt`}},
-	{ClassName: `HtmlPhpLexer`, Alias: `html+php`, Filenames: []string{`*.phtml`}, AliasFilenames: []string{`*.php`, `*.html`, `*.htm`, `*.xhtml`, `*.php[345]`}},
-	{ClassName: `HtmlSmartyLexer`, Alias: `html+smarty`, AliasFilenames: []string{`*.html`, `*.htm`, `*.xhtml`, `*.tpl`}},
+	{ClassName: `HtmlDjangoLexer`, Alias: synAliasHTMLDjango, Filenames: []string{`*.html.j2`, `*.htm.j2`, `*.xhtml.j2`, `*.html.jinja2`, `*.htm.jinja2`, `*.xhtml.jinja2`}, AliasFilenames: []string{synGlobHTML, synGlobHTM, synGlobXHTML}},
+	{ClassName: `HtmlGenshiLexer`, Alias: synAliasHTMLGenshi, AliasFilenames: []string{synGlobHTML, synGlobHTM, synGlobXHTML}},
+	{ClassName: `HtmlLexer`, Alias: synAliasHTML, Filenames: []string{synGlobHTML, synGlobHTM, synGlobXHTML, synGlobXSLT}},
+	{ClassName: `HtmlPhpLexer`, Alias: `html+php`, Filenames: []string{`*.phtml`}, AliasFilenames: []string{`*.php`, synGlobHTML, synGlobHTM, synGlobXHTML, `*.php[345]`}},
+	{ClassName: `HtmlSmartyLexer`, Alias: `html+smarty`, AliasFilenames: []string{synGlobHTML, synGlobHTM, synGlobXHTML, synGlobTPL}},
 	{ClassName: `HxmlLexer`, Alias: `haxeml`, Filenames: []string{`*.hxml`}},
 	{ClassName: `HyLexer`, Alias: `hylang`, Filenames: []string{`*.hy`}},
 	{ClassName: `HybrisLexer`, Alias: `hybris`, Filenames: []string{`*.hyb`}},
 	{ClassName: `IDLLexer`, Alias: `idl`, Filenames: []string{`*.pro`}},
 	{ClassName: `IconLexer`, Alias: `icon`, Filenames: []string{`*.icon`, `*.ICON`}},
 	{ClassName: `IdrisLexer`, Alias: `idris`, Filenames: []string{`*.idr`}},
-	{ClassName: `IgorLexer`, Alias: `igor`, Filenames: []string{`*.ipf`}},
+	{ClassName: `IgorLexer`, Alias: synAliasIgor, Filenames: []string{`*.ipf`}},
 	{ClassName: `Inform6Lexer`, Alias: `inform6`, Filenames: []string{`*.inf`}},
 	{ClassName: `Inform6TemplateLexer`, Alias: `i6t`, Filenames: []string{`*.i6t`}},
 	{ClassName: `Inform7Lexer`, Alias: `inform7`, Filenames: []string{`*.ni`, `*.i7x`}},
@@ -5854,19 +6023,19 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `JagsLexer`, Alias: `jags`, Filenames: []string{`*.jag`, `*.bug`}},
 	{ClassName: `JanetLexer`, Alias: `janet`, Filenames: []string{`*.janet`, `*.jdn`}},
 	{ClassName: `JasminLexer`, Alias: `jasmin`, Filenames: []string{`*.j`}},
-	{ClassName: `JavaLexer`, Alias: `java`, Filenames: []string{`*.java`}},
-	{ClassName: `JavascriptDjangoLexer`, Alias: `javascript+django`, Filenames: []string{`*.js.j2`, `*.js.jinja2`}, AliasFilenames: []string{`*.js`}},
-	{ClassName: `JavascriptErbLexer`, Alias: `javascript+ruby`, AliasFilenames: []string{`*.js`}},
-	{ClassName: `JavascriptGenshiLexer`, Alias: `js+genshitext`, AliasFilenames: []string{`*.js`}},
-	{ClassName: `JavascriptLexer`, Alias: `javascript`, Filenames: []string{`*.js`, `*.jsm`, `*.mjs`, `*.cjs`}},
-	{ClassName: `JavascriptPhpLexer`, Alias: `javascript+php`, AliasFilenames: []string{`*.js`}},
-	{ClassName: `JavascriptSmartyLexer`, Alias: `javascript+smarty`, AliasFilenames: []string{`*.js`, `*.tpl`}},
+	{ClassName: `JavaLexer`, Alias: synAliasJava, Filenames: []string{`*.java`}},
+	{ClassName: `JavascriptDjangoLexer`, Alias: synAliasJavaScriptDjango, Filenames: []string{`*.js.j2`, `*.js.jinja2`}, AliasFilenames: []string{synGlobJS}},
+	{ClassName: `JavascriptErbLexer`, Alias: synAliasJavaScriptRuby, AliasFilenames: []string{synGlobJS}},
+	{ClassName: `JavascriptGenshiLexer`, Alias: synAliasJSGenshiText, AliasFilenames: []string{synGlobJS}},
+	{ClassName: `JavascriptLexer`, Alias: synAliasJavaScript, Filenames: []string{synGlobJS, `*.jsm`, `*.mjs`, `*.cjs`}},
+	{ClassName: `JavascriptPhpLexer`, Alias: synAliasJavaScriptPHP, AliasFilenames: []string{synGlobJS}},
+	{ClassName: `JavascriptSmartyLexer`, Alias: synAliasJavaScriptSmarty, AliasFilenames: []string{synGlobJS, synGlobTPL}},
 	{ClassName: `JavascriptUL4Lexer`, Alias: `js+ul4`, Filenames: []string{`*.jsul4`}},
 	{ClassName: `JclLexer`, Alias: `jcl`, Filenames: []string{`*.jcl`}},
 	{ClassName: `JsgfLexer`, Alias: `jsgf`, Filenames: []string{`*.jsgf`}},
 	{ClassName: `Json5Lexer`, Alias: `json5`, Filenames: []string{`*.json5`}},
 	{ClassName: `JsonLdLexer`, Alias: `jsonld`, Filenames: []string{`*.jsonld`}},
-	{ClassName: `JsonLexer`, Alias: `json`, Filenames: []string{`*.json`, `*.jsonl`, `*.ndjson`, `Pipfile.lock`, `*.module`, `*.xc`}},
+	{ClassName: `JsonLexer`, Alias: synAliasJSON, Filenames: []string{`*.json`, `*.jsonl`, `*.ndjson`, `Pipfile.lock`, `*.module`, `*.xc`}},
 	{ClassName: `JsonnetLexer`, Alias: `jsonnet`, Filenames: []string{`*.jsonnet`, `*.libsonnet`}},
 	{ClassName: `JspLexer`, Alias: `jsp`, Filenames: []string{`*.jsp`}},
 	{ClassName: `JsxLexer`, Alias: `jsx`, Filenames: []string{`*.jsx`, `*.react`}},
@@ -5874,18 +6043,18 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `JuttleLexer`, Alias: `juttle`, Filenames: []string{`*.juttle`}},
 	{ClassName: `KLexer`, Alias: `k`, Filenames: []string{`*.k`}},
 	{ClassName: `KalLexer`, Alias: `kal`, Filenames: []string{`*.kal`}},
-	{ClassName: `KconfigLexer`, Alias: `kconfig`, Filenames: []string{`Kconfig*`, `*Config.in*`, `external.in*`, `standard-modules.in`}},
+	{ClassName: `KconfigLexer`, Alias: synAliasKConfig, Filenames: []string{`Kconfig*`, `*Config.in*`, `external.in*`, `standard-modules.in`}},
 	{ClassName: `KernelLogLexer`, Alias: `kmsg`, Filenames: []string{`*.kmsg`, `*.dmesg`}},
 	{ClassName: `KokaLexer`, Alias: `koka`, Filenames: []string{`*.kk`, `*.kki`}},
 	{ClassName: `KotlinLexer`, Alias: `kotlin`, Filenames: []string{`*.kt`, `*.kts`}},
 	{ClassName: `KuinLexer`, Alias: `kuin`, Filenames: []string{`*.kn`}},
 	{ClassName: `KustoLexer`, Alias: `kql`, Filenames: []string{`*.kql`, `*.kusto`, `.csl`}},
 	{ClassName: `LSLLexer`, Alias: `lsl`, Filenames: []string{`*.lsl`}},
-	{ClassName: `LassoCssLexer`, Alias: `css+lasso`, AliasFilenames: []string{`*.css`}},
-	{ClassName: `LassoHtmlLexer`, Alias: `html+lasso`, AliasFilenames: []string{`*.html`, `*.htm`, `*.xhtml`, `*.lasso`, `*.lasso[89]`, `*.incl`, `*.inc`, `*.las`}},
-	{ClassName: `LassoJavascriptLexer`, Alias: `javascript+lasso`, AliasFilenames: []string{`*.js`}},
-	{ClassName: `LassoLexer`, Alias: `lasso`, Filenames: []string{`*.lasso`, `*.lasso[89]`}, AliasFilenames: []string{`*.incl`, `*.inc`, `*.las`}},
-	{ClassName: `LassoXmlLexer`, Alias: `xml+lasso`, AliasFilenames: []string{`*.xml`, `*.lasso`, `*.lasso[89]`, `*.incl`, `*.inc`, `*.las`}},
+	{ClassName: `LassoCssLexer`, Alias: `css+lasso`, AliasFilenames: []string{synGlobCSS}},
+	{ClassName: `LassoHtmlLexer`, Alias: `html+lasso`, AliasFilenames: []string{synGlobHTML, synGlobHTM, synGlobXHTML, `*.lasso`, `*.lasso[89]`, `*.incl`, synGlobInc, `*.las`}},
+	{ClassName: `LassoJavascriptLexer`, Alias: synAliasJavaScriptLasso, AliasFilenames: []string{synGlobJS}},
+	{ClassName: `LassoLexer`, Alias: synAliasLasso, Filenames: []string{`*.lasso`, `*.lasso[89]`}, AliasFilenames: []string{`*.incl`, synGlobInc, `*.las`}},
+	{ClassName: `LassoXmlLexer`, Alias: `xml+lasso`, AliasFilenames: []string{synGlobXML, `*.lasso`, `*.lasso[89]`, `*.incl`, synGlobInc, `*.las`}},
 	{ClassName: `LdaprcLexer`, Alias: `ldapconf`, Filenames: []string{`.ldaprc`, `ldaprc`, `ldap.conf`}},
 	{ClassName: `LdifLexer`, Alias: `ldif`, Filenames: []string{`*.ldif`}},
 	{ClassName: `Lean3Lexer`, Alias: `lean`, Filenames: []string{`*.lean`}},
@@ -5896,9 +6065,9 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `LimboLexer`, Alias: `limbo`, Filenames: []string{`*.b`}},
 	{ClassName: `LiquidLexer`, Alias: `liquid`, Filenames: []string{`*.liquid`}},
 	{ClassName: `LiterateAgdaLexer`, Alias: `literate-agda`, Filenames: []string{`*.lagda`}},
-	{ClassName: `LiterateCryptolLexer`, Alias: `literate-cryptol`, Filenames: []string{`*.lcry`}},
-	{ClassName: `LiterateHaskellLexer`, Alias: `literate-haskell`, Filenames: []string{`*.lhs`}},
-	{ClassName: `LiterateIdrisLexer`, Alias: `literate-idris`, Filenames: []string{`*.lidr`}},
+	{ClassName: `LiterateCryptolLexer`, Alias: synAliasLiterateCryptol, Filenames: []string{`*.lcry`}},
+	{ClassName: `LiterateHaskellLexer`, Alias: synAliasLiterateHaskell, Filenames: []string{`*.lhs`}},
+	{ClassName: `LiterateIdrisLexer`, Alias: synAliasLiterateIdris, Filenames: []string{`*.lidr`}},
 	{ClassName: `LiveScriptLexer`, Alias: `livescript`, Filenames: []string{`*.ls`}},
 	{ClassName: `LlvmLexer`, Alias: `llvm`, Filenames: []string{`*.ll`}},
 	{ClassName: `LlvmMirLexer`, Alias: `llvm-mir`, Filenames: []string{`*.mir`}},
@@ -5911,14 +6080,14 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `MIPSLexer`, Alias: `mips`, Filenames: []string{`*.mips`, `*.MIPS`}},
 	{ClassName: `MOOCodeLexer`, Alias: `moocode`, Filenames: []string{`*.moo`}},
 	{ClassName: `Macaulay2Lexer`, Alias: `macaulay2`, Filenames: []string{`*.m2`}},
-	{ClassName: `MakefileLexer`, Alias: `make`, Filenames: []string{`*.mak`, `*.mk`, `Makefile`, `makefile`, `Makefile.*`, `GNUmakefile`}},
+	{ClassName: `MakefileLexer`, Alias: synAliasMake, Filenames: []string{`*.mak`, `*.mk`, `Makefile`, `makefile`, `Makefile.*`, `GNUmakefile`}},
 	{ClassName: `MakoLexer`, Alias: `mako`, Filenames: []string{`*.mao`}},
 	{ClassName: `MapleLexer`, Alias: `maple`, Filenames: []string{`*.mpl`, `*.mi`, `*.mm`}},
 	{ClassName: `MaqlLexer`, Alias: `maql`, Filenames: []string{`*.maql`}},
-	{ClassName: `MarkdownLexer`, Alias: `markdown`, Filenames: []string{`*.md`, `*.markdown`}},
+	{ClassName: `MarkdownLexer`, Alias: synAliasMarkdown, Filenames: []string{`*.md`, `*.markdown`}},
 	{ClassName: `MaskLexer`, Alias: `mask`, Filenames: []string{`*.mask`}},
 	{ClassName: `MasonLexer`, Alias: `mason`, Filenames: []string{`*.m`, `*.mhtml`, `*.mc`, `*.mi`, `autohandler`, `dhandler`}},
-	{ClassName: `MathematicaLexer`, Alias: `mathematica`, Filenames: []string{`*.nb`, `*.cdf`, `*.nbp`, `*.ma`, `*.wl`, `*.wls`}},
+	{ClassName: `MathematicaLexer`, Alias: synAliasMathematica, Filenames: []string{`*.nb`, `*.cdf`, `*.nbp`, `*.ma`, `*.wl`, `*.wls`}},
 	{ClassName: `MatlabLexer`, Alias: `matlab`, Filenames: []string{`*.m`}},
 	{ClassName: `MaximaLexer`, Alias: `maxima`, Filenames: []string{`*.mac`, `*.max`}},
 	{ClassName: `MesonLexer`, Alias: `meson`, Filenames: []string{`meson.build`, `meson.options`, `meson_options.txt`}},
@@ -5939,7 +6108,7 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `MxmlLexer`, Alias: `mxml`, Filenames: []string{`*.mxml`}},
 	{ClassName: `MyghtyLexer`, Alias: `myghty`, Filenames: []string{`*.myt`, `autodelegate`}},
 	{ClassName: `NCLLexer`, Alias: `ncl`, Filenames: []string{`*.ncl`}},
-	{ClassName: `NSISLexer`, Alias: `nsis`, Filenames: []string{`*.nsi`, `*.nsh`}},
+	{ClassName: `NSISLexer`, Alias: synAliasNSIS, Filenames: []string{`*.nsi`, `*.nsh`}},
 	{ClassName: `NasmLexer`, Alias: `nasm`, Priority: 1.0, Filenames: []string{`*.asm`, `*.ASM`, `*.nasm`}},
 	{ClassName: `NasmObjdumpLexer`, Alias: `objdump-nasm`, Filenames: []string{`*.objdump-intel`}},
 	{ClassName: `NemerleLexer`, Alias: `nemerle`, Filenames: []string{`*.n`}},
@@ -5954,28 +6123,28 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `NuSMVLexer`, Alias: `nusmv`, Filenames: []string{`*.smv`}},
 	{ClassName: `NumbaIRLexer`, Alias: `numba_ir`, Filenames: []string{`*.numba_ir`}},
 	{ClassName: `ObjdumpLexer`, Alias: `objdump`, Filenames: []string{`*.objdump`}},
-	{ClassName: `ObjectiveCLexer`, Alias: `objective-c`, Priority: 0.05, Filenames: []string{`*.m`, `*.h`}},
-	{ClassName: `ObjectiveCppLexer`, Alias: `objective-c++`, Priority: 0.05, Filenames: []string{`*.mm`, `*.hh`}},
-	{ClassName: `ObjectiveJLexer`, Alias: `objective-j`, Filenames: []string{`*.j`}},
+	{ClassName: `ObjectiveCLexer`, Alias: synAliasObjectiveC, Priority: 0.05, Filenames: []string{`*.m`, `*.h`}},
+	{ClassName: `ObjectiveCppLexer`, Alias: synAliasObjectiveCPlusPlus, Priority: 0.05, Filenames: []string{`*.mm`, `*.hh`}},
+	{ClassName: `ObjectiveJLexer`, Alias: synAliasObjectiveJ, Filenames: []string{`*.j`}},
 	{ClassName: `OcamlLexer`, Alias: `ocaml`, Filenames: []string{`*.ml`, `*.mli`, `*.mll`, `*.mly`}},
 	{ClassName: `OctaveLexer`, Alias: `octave`, Filenames: []string{`*.m`}},
 	{ClassName: `OdinLexer`, Alias: `odin`, Filenames: []string{`*.odin`}},
 	{ClassName: `OmgIdlLexer`, Alias: `omg-idl`, Priority: 0.1, Filenames: []string{`*.idl`, `*.pidl`}},
 	{ClassName: `OocLexer`, Alias: `ooc`, Filenames: []string{`*.ooc`}},
 	{ClassName: `OpaLexer`, Alias: `opa`, Filenames: []string{`*.opa`}},
-	{ClassName: `OpenEdgeLexer`, Alias: `openedge`, Filenames: []string{`*.p`, `*.cls`}},
+	{ClassName: `OpenEdgeLexer`, Alias: synAliasOpenEdge, Filenames: []string{`*.p`, `*.cls`}},
 	{ClassName: `OpenScadLexer`, Alias: `openscad`, Filenames: []string{`*.scad`}},
 	{ClassName: `OrgLexer`, Alias: `org`, Filenames: []string{`*.org`}},
 	{ClassName: `PacmanConfLexer`, Alias: `pacmanconf`, Filenames: []string{`pacman.conf`}},
 	{ClassName: `PanLexer`, Alias: `pan`, Filenames: []string{`*.pan`}},
 	{ClassName: `ParaSailLexer`, Alias: `parasail`, Filenames: []string{`*.psi`, `*.psl`}},
-	{ClassName: `PawnLexer`, Alias: `pawn`, Filenames: []string{`*.p`, `*.pwn`, `*.inc`}},
+	{ClassName: `PawnLexer`, Alias: `pawn`, Filenames: []string{`*.p`, `*.pwn`, synGlobInc}},
 	{ClassName: `PddlLexer`, Alias: `pddl`, Filenames: []string{`*.pddl`}},
 	{ClassName: `PegLexer`, Alias: `peg`, Filenames: []string{`*.peg`}},
-	{ClassName: `Perl6Lexer`, Alias: `perl6`, Filenames: []string{`*.pl`, `*.pm`, `*.nqp`, `*.p6`, `*.6pl`, `*.p6l`, `*.pl6`, `*.6pm`, `*.p6m`, `*.pm6`, `*.t`, `*.raku`, `*.rakumod`, `*.rakutest`, `*.rakudoc`}},
-	{ClassName: `PerlLexer`, Alias: `perl`, Filenames: []string{`*.pl`, `*.pm`, `*.t`, `*.perl`}},
+	{ClassName: `Perl6Lexer`, Alias: synAliasPerl6, Filenames: []string{`*.pl`, `*.pm`, `*.nqp`, `*.p6`, `*.6pl`, `*.p6l`, `*.pl6`, `*.6pm`, `*.p6m`, `*.pm6`, `*.t`, `*.raku`, `*.rakumod`, `*.rakutest`, `*.rakudoc`}},
+	{ClassName: `PerlLexer`, Alias: synAliasPerl, Filenames: []string{`*.pl`, `*.pm`, `*.t`, `*.perl`}},
 	{ClassName: `PhixLexer`, Alias: `phix`, Filenames: []string{`*.exw`}},
-	{ClassName: `PhpLexer`, Alias: `php`, Filenames: []string{`*.php`, `*.php[345]`, `*.inc`}},
+	{ClassName: `PhpLexer`, Alias: `php`, Filenames: []string{`*.php`, `*.php[345]`, synGlobInc}},
 	{ClassName: `PigLexer`, Alias: `pig`, Filenames: []string{`*.pig`}},
 	{ClassName: `PikeLexer`, Alias: `pike`, Priority: 0.1, Filenames: []string{`*.pike`, `*.pmod`}},
 	{ClassName: `PkgConfigLexer`, Alias: `pkgconfig`, Filenames: []string{`*.pc`}},
@@ -5984,8 +6153,8 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `PortugolLexer`, Alias: `portugol`, Filenames: []string{`*.alg`, `*.portugol`}},
 	{ClassName: `PostScriptLexer`, Alias: `postscript`, Filenames: []string{`*.ps`, `*.eps`}},
 	{ClassName: `PostgresExplainLexer`, Alias: `postgres-explain`, Filenames: []string{`*.explain`}},
-	{ClassName: `PovrayLexer`, Alias: `pov`, Filenames: []string{`*.pov`, `*.inc`}},
-	{ClassName: `PowerShellLexer`, Alias: `powershell`, Filenames: []string{`*.ps1`, `*.psm1`}},
+	{ClassName: `PovrayLexer`, Alias: `pov`, Filenames: []string{`*.pov`, synGlobInc}},
+	{ClassName: `PowerShellLexer`, Alias: synAliasPowerShell, Filenames: []string{`*.ps1`, `*.psm1`}},
 	{ClassName: `PraatLexer`, Alias: `praat`, Filenames: []string{`*.praat`, `*.proc`, `*.psc`}},
 	{ClassName: `ProcfileLexer`, Alias: `procfile`, Filenames: []string{`Procfile`}},
 	{ClassName: `PrologLexer`, Alias: `prolog`, Filenames: []string{`*.ecl`, `*.prolog`, `*.pro`, `*.pl`}},
@@ -6000,25 +6169,25 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `PureScriptLexer`, Alias: `purescript`, Filenames: []string{`*.purs`}},
 	{ClassName: `PyPyLogLexer`, Alias: `pypylog`, Filenames: []string{`*.pypylog`}},
 	{ClassName: `Python2TracebackLexer`, Alias: `py2tb`, Filenames: []string{`*.py2tb`}},
-	{ClassName: `PythonLexer`, Alias: `python`, Filenames: []string{`*.py`, `*.pyw`, `*.pyi`, `*.jy`, `*.sage`, `*.sc`, `SConstruct`, `SConscript`, `*.bzl`, `BUCK`, `BUILD`, `BUILD.bazel`, `WORKSPACE`, `*.tac`, `*.pye`}},
+	{ClassName: `PythonLexer`, Alias: synAliasPython, Filenames: []string{`*.py`, `*.pyw`, `*.pyi`, `*.jy`, `*.sage`, `*.sc`, `SConstruct`, `SConscript`, `*.bzl`, `BUCK`, `BUILD`, `BUILD.bazel`, `WORKSPACE`, `*.tac`, `*.pye`}},
 	{ClassName: `PythonTracebackLexer`, Alias: `pytb`, Filenames: []string{`*.pytb`, `*.py3tb`}},
 	{ClassName: `PythonUL4Lexer`, Alias: `py+ul4`, Filenames: []string{`*.pyul4`}},
 	{ClassName: `QBasicLexer`, Alias: `qbasic`, Filenames: []string{`*.BAS`, `*.bas`}},
 	{ClassName: `QLexer`, Alias: `q`, Filenames: []string{`*.q`}},
 	{ClassName: `QVToLexer`, Alias: `qvto`, Filenames: []string{`*.qvto`}},
-	{ClassName: `QlikLexer`, Alias: `qlik`, Filenames: []string{`*.qvs`, `*.qvw`}},
+	{ClassName: `QlikLexer`, Alias: synAliasQlik, Filenames: []string{`*.qvs`, `*.qvw`}},
 	{ClassName: `QmlLexer`, Alias: `qml`, Filenames: []string{`*.qml`, `*.qbs`}},
 	{ClassName: `RConsoleLexer`, Alias: `rconsole`, Filenames: []string{`*.Rout`}},
 	{ClassName: `RNCCompactLexer`, Alias: `rng-compact`, Filenames: []string{`*.rnc`}},
 	{ClassName: `RPMSpecLexer`, Alias: `spec`, Filenames: []string{`*.spec`}},
 	{ClassName: `RacketLexer`, Alias: `racket`, Filenames: []string{`*.rkt`, `*.rktd`, `*.rktl`}},
-	{ClassName: `RagelCLexer`, Alias: `ragel-c`, Filenames: []string{`*.rl`}},
-	{ClassName: `RagelCppLexer`, Alias: `ragel-cpp`, Filenames: []string{`*.rl`}},
-	{ClassName: `RagelDLexer`, Alias: `ragel-d`, Filenames: []string{`*.rl`}},
-	{ClassName: `RagelEmbeddedLexer`, Alias: `ragel-em`, Filenames: []string{`*.rl`}},
-	{ClassName: `RagelJavaLexer`, Alias: `ragel-java`, Filenames: []string{`*.rl`}},
-	{ClassName: `RagelObjectiveCLexer`, Alias: `ragel-objc`, Filenames: []string{`*.rl`}},
-	{ClassName: `RagelRubyLexer`, Alias: `ragel-ruby`, Filenames: []string{`*.rl`}},
+	{ClassName: `RagelCLexer`, Alias: `ragel-c`, Filenames: []string{synGlobRL}},
+	{ClassName: `RagelCppLexer`, Alias: `ragel-cpp`, Filenames: []string{synGlobRL}},
+	{ClassName: `RagelDLexer`, Alias: `ragel-d`, Filenames: []string{synGlobRL}},
+	{ClassName: `RagelEmbeddedLexer`, Alias: `ragel-em`, Filenames: []string{synGlobRL}},
+	{ClassName: `RagelJavaLexer`, Alias: `ragel-java`, Filenames: []string{synGlobRL}},
+	{ClassName: `RagelObjectiveCLexer`, Alias: `ragel-objc`, Filenames: []string{synGlobRL}},
+	{ClassName: `RagelRubyLexer`, Alias: `ragel-ruby`, Filenames: []string{synGlobRL}},
 	{ClassName: `RdLexer`, Alias: `rd`, Filenames: []string{`*.Rd`}},
 	{ClassName: `ReasonLexer`, Alias: `reasonml`, Filenames: []string{`*.re`, `*.rei`}},
 	{ClassName: `RebolLexer`, Alias: `rebol`, Filenames: []string{`*.r`, `*.r3`, `*.reb`}},
@@ -6028,7 +6197,7 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `RegoLexer`, Alias: `rego`, Filenames: []string{`*.rego`}},
 	{ClassName: `RellLexer`, Alias: `rell`, Filenames: []string{`*.rell`}},
 	{ClassName: `RexxLexer`, Alias: `rexx`, Filenames: []string{`*.rexx`, `*.rex`, `*.rx`, `*.arexx`}},
-	{ClassName: `RhtmlLexer`, Alias: `rhtml`, Filenames: []string{`*.rhtml`}, AliasFilenames: []string{`*.html`, `*.htm`, `*.xhtml`}},
+	{ClassName: `RhtmlLexer`, Alias: synAliasRHTML, Filenames: []string{`*.rhtml`}, AliasFilenames: []string{synGlobHTML, synGlobHTM, synGlobXHTML}},
 	{ClassName: `RideLexer`, Alias: `ride`, Filenames: []string{`*.ride`}},
 	{ClassName: `RitaLexer`, Alias: `rita`, Filenames: []string{`*.rita`}},
 	{ClassName: `RoboconfGraphLexer`, Alias: `roboconf-graph`, Filenames: []string{`*.graph`}},
@@ -6037,12 +6206,12 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `RocqLexer`, Alias: `coq`, Filenames: []string{`*.v`}},
 	{ClassName: `RqlLexer`, Alias: `rql`, Filenames: []string{`*.rql`}},
 	{ClassName: `RslLexer`, Alias: `rsl`, Filenames: []string{`*.rsl`}},
-	{ClassName: `RstLexer`, Alias: `restructuredtext`, Filenames: []string{`*.rst`, `*.rest`}},
+	{ClassName: `RstLexer`, Alias: synAliasReStructuredText, Filenames: []string{`*.rst`, `*.rest`}},
 	{ClassName: `RtsLexer`, Alias: `trafficscript`, Filenames: []string{`*.rts`}},
-	{ClassName: `RubyLexer`, Alias: `ruby`, Filenames: []string{`*.rb`, `*.rbw`, `Rakefile`, `*.rake`, `*.gemspec`, `*.rbx`, `*.duby`, `Gemfile`, `Vagrantfile`}},
-	{ClassName: `RustLexer`, Alias: `rust`, Filenames: []string{`*.rs`, `*.rs.in`}},
+	{ClassName: `RubyLexer`, Alias: synAliasRuby, Filenames: []string{`*.rb`, `*.rbw`, `Rakefile`, `*.rake`, `*.gemspec`, `*.rbx`, `*.duby`, `Gemfile`, `Vagrantfile`}},
+	{ClassName: `RustLexer`, Alias: synAliasRust, Filenames: []string{`*.rs`, `*.rs.in`}},
 	{ClassName: `SASLexer`, Alias: `sas`, Filenames: []string{`*.SAS`, `*.sas`}},
-	{ClassName: `SLexer`, Alias: `splus`, Filenames: []string{`*.S`, `*.R`, `.Rhistory`, `.Rprofile`, `.Renviron`}},
+	{ClassName: `SLexer`, Alias: synAliasSPlus, Filenames: []string{`*.S`, `*.R`, `.Rhistory`, `.Rprofile`, `.Renviron`}},
 	{ClassName: `SMLLexer`, Alias: `sml`, Filenames: []string{`*.sml`, `*.sig`, `*.fun`}},
 	{ClassName: `SNBTLexer`, Alias: `snbt`, Filenames: []string{`*.snbt`}},
 	{ClassName: `SarlLexer`, Alias: `sarl`, Filenames: []string{`*.sarl`}},
@@ -6064,23 +6233,23 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `SlimLexer`, Alias: `slim`, Filenames: []string{`*.slim`}},
 	{ClassName: `SlurmBashLexer`, Alias: `slurm`, Filenames: []string{`*.sl`}},
 	{ClassName: `SmaliLexer`, Alias: `smali`, Filenames: []string{`*.smali`}},
-	{ClassName: `SmalltalkLexer`, Alias: `smalltalk`, Filenames: []string{`*.st`}},
+	{ClassName: `SmalltalkLexer`, Alias: synAliasSmallTalk, Filenames: []string{`*.st`}},
 	{ClassName: `SmartGameFormatLexer`, Alias: `sgf`, Filenames: []string{`*.sgf`}},
-	{ClassName: `SmartyLexer`, Alias: `smarty`, Filenames: []string{`*.tpl`}},
+	{ClassName: `SmartyLexer`, Alias: `smarty`, Filenames: []string{synGlobTPL}},
 	{ClassName: `SmithyLexer`, Alias: `smithy`, Filenames: []string{`*.smithy`}},
 	{ClassName: `SnobolLexer`, Alias: `snobol`, Filenames: []string{`*.snobol`}},
 	{ClassName: `SnowballLexer`, Alias: `snowball`, Filenames: []string{`*.sbl`}},
 	{ClassName: `SolidityLexer`, Alias: `solidity`, Filenames: []string{`*.sol`}},
-	{ClassName: `SoongLexer`, Alias: `androidbp`, Filenames: []string{`Android.bp`}},
+	{ClassName: `SoongLexer`, Alias: synAliasAndroidBP, Filenames: []string{`Android.bp`}},
 	{ClassName: `SophiaLexer`, Alias: `sophia`, Filenames: []string{`*.aes`}},
 	{ClassName: `SourcePawnLexer`, Alias: `sp`, Filenames: []string{`*.sp`}},
-	{ClassName: `SourcesListLexer`, Alias: `debsources`, Filenames: []string{`sources.list`}},
+	{ClassName: `SourcesListLexer`, Alias: synAliasDebSources, Filenames: []string{`sources.list`}},
 	{ClassName: `SparqlLexer`, Alias: `sparql`, Filenames: []string{`*.rq`, `*.sparql`}},
 	{ClassName: `SpiceLexer`, Alias: `spice`, Filenames: []string{`*.spice`}},
 	{ClassName: `SqlJinjaLexer`, Alias: `sql+jinja`, Filenames: []string{`*.sql`, `*.sql.j2`, `*.sql.jinja2`}},
 	{ClassName: `SqlLexer`, Alias: `sql`, Filenames: []string{`*.sql`}},
 	{ClassName: `SqliteConsoleLexer`, Alias: `sqlite3`, Filenames: []string{`*.sqlite3-console`}},
-	{ClassName: `SquidConfLexer`, Alias: `squidconf`, Filenames: []string{`squid.conf`}},
+	{ClassName: `SquidConfLexer`, Alias: synAliasSquidConf, Filenames: []string{`squid.conf`}},
 	{ClassName: `SrcinfoLexer`, Alias: `srcinfo`, Filenames: []string{`.SRCINFO`}},
 	{ClassName: `SspLexer`, Alias: `ssp`, Filenames: []string{`*.ssp`}},
 	{ClassName: `StanLexer`, Alias: `stan`, Filenames: []string{`*.stan`}},
@@ -6092,7 +6261,7 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `SystemdLexer`, Alias: `systemd`, Filenames: []string{`*.service`, `*.socket`, `*.device`, `*.mount`, `*.automount`, `*.swap`, `*.target`, `*.path`, `*.timer`, `*.slice`, `*.scope`}},
 	{ClassName: `TAPLexer`, Alias: `tap`, Filenames: []string{`*.tap`}},
 	{ClassName: `TNTLexer`, Alias: `tnt`, Filenames: []string{`*.tnt`}},
-	{ClassName: `TOMLLexer`, Alias: `toml`, Filenames: []string{`*.toml`, `Pipfile`, `poetry.lock`}},
+	{ClassName: `TOMLLexer`, Alias: synAliasTOML, Filenames: []string{`*.toml`, `Pipfile`, `poetry.lock`}},
 	{ClassName: `TableGenLexer`, Alias: `tablegen`, Filenames: []string{`*.td`}},
 	{ClassName: `TactLexer`, Alias: `tact`, Filenames: []string{`*.tact`}},
 	{ClassName: `Tads3Lexer`, Alias: `tads3`, Filenames: []string{`*.t`}},
@@ -6102,23 +6271,23 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `TcshLexer`, Alias: `tcsh`, Filenames: []string{`*.tcsh`, `*.csh`}},
 	{ClassName: `TeaTemplateLexer`, Alias: `tea`, Filenames: []string{`*.tea`}},
 	{ClassName: `TealLexer`, Alias: `teal`, Filenames: []string{`*.teal`}},
-	{ClassName: `TeraTermLexer`, Alias: `teratermmacro`, Filenames: []string{`*.ttl`}},
+	{ClassName: `TeraTermLexer`, Alias: synAliasTeraTermMacro, Filenames: []string{`*.ttl`}},
 	{ClassName: `TermcapLexer`, Alias: `termcap`, Filenames: []string{`termcap`, `termcap.src`}},
 	{ClassName: `TerminfoLexer`, Alias: `terminfo`, Filenames: []string{`terminfo`, `terminfo.src`}},
-	{ClassName: `TerraformLexer`, Alias: `terraform`, Filenames: []string{`*.tf`, `*.hcl`}},
+	{ClassName: `TerraformLexer`, Alias: synAliasTerraform, Filenames: []string{`*.tf`, `*.hcl`}},
 	{ClassName: `TexLexer`, Alias: `tex`, Filenames: []string{`*.tex`, `*.aux`, `*.toc`}},
-	{ClassName: `TextLexer`, Alias: `text`, Priority: 0.01, Filenames: []string{`*.txt`}},
+	{ClassName: `TextLexer`, Alias: synAliasText, Priority: 0.01, Filenames: []string{`*.txt`}},
 	{ClassName: `ThingsDBLexer`, Alias: `ti`, Filenames: []string{`*.ti`}},
 	{ClassName: `ThriftLexer`, Alias: `thrift`, Filenames: []string{`*.thrift`}},
 	{ClassName: `TiddlyWiki5Lexer`, Alias: `tid`, Filenames: []string{`*.tid`}},
 	{ClassName: `TlbLexer`, Alias: `tlb`, Filenames: []string{`*.tlb`}},
 	{ClassName: `TodotxtLexer`, Alias: `todotxt`, Filenames: []string{`todo.txt`, `*.todotxt`}},
-	{ClassName: `TransactSqlLexer`, Alias: `tsql`, Filenames: []string{`*.sql`}},
+	{ClassName: `TransactSqlLexer`, Alias: synAliasTSQL, Filenames: []string{`*.sql`}},
 	{ClassName: `TreetopLexer`, Alias: `treetop`, Filenames: []string{`*.treetop`, `*.tt`}},
 	{ClassName: `TsxLexer`, Alias: `tsx`, Priority: 0.5, Filenames: []string{`*.tsx`}},
 	{ClassName: `TurtleLexer`, Alias: `turtle`, Filenames: []string{`*.ttl`}},
 	{ClassName: `TwigHtmlLexer`, Alias: `html+twig`, Filenames: []string{`*.twig`}},
-	{ClassName: `TypeScriptLexer`, Alias: `typescript`, Priority: 0.5, Filenames: []string{`*.ts`}},
+	{ClassName: `TypeScriptLexer`, Alias: synAliasTypeScript, Priority: 0.5, Filenames: []string{`*.ts`}},
 	{ClassName: `TypoScriptLexer`, Alias: `typoscript`, Filenames: []string{`*.typoscript`}},
 	{ClassName: `TypstLexer`, Alias: `typst`, Filenames: []string{`*.typ`}},
 	{ClassName: `UL4Lexer`, Alias: `ul4`, Filenames: []string{`*.ul4`}},
@@ -6131,10 +6300,10 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `VGLLexer`, Alias: `vgl`, Filenames: []string{`*.rpf`}},
 	{ClassName: `ValaLexer`, Alias: `vala`, Filenames: []string{`*.vala`, `*.vapi`}},
 	{ClassName: `VbNetAspxLexer`, Alias: `aspx-vb`, Filenames: []string{`*.aspx`, `*.asax`, `*.ascx`, `*.ashx`, `*.asmx`, `*.axd`}},
-	{ClassName: `VbNetLexer`, Alias: `vb.net`, Filenames: []string{`*.vb`, `*.bas`}},
-	{ClassName: `VelocityHtmlLexer`, Alias: `html+velocity`, AliasFilenames: []string{`*.html`, `*.fhtml`}},
+	{ClassName: `VbNetLexer`, Alias: synAliasVBNet, Filenames: []string{`*.vb`, `*.bas`}},
+	{ClassName: `VelocityHtmlLexer`, Alias: `html+velocity`, AliasFilenames: []string{synGlobHTML, `*.fhtml`}},
 	{ClassName: `VelocityLexer`, Alias: `velocity`, Filenames: []string{`*.vm`, `*.fhtml`}},
-	{ClassName: `VelocityXmlLexer`, Alias: `xml+velocity`, AliasFilenames: []string{`*.xml`, `*.vm`}},
+	{ClassName: `VelocityXmlLexer`, Alias: `xml+velocity`, AliasFilenames: []string{synGlobXML, `*.vm`}},
 	{ClassName: `VerifpalLexer`, Alias: `verifpal`, Filenames: []string{`*.vp`}},
 	{ClassName: `VerilogLexer`, Alias: `verilog`, Filenames: []string{`*.v`}},
 	{ClassName: `VhdlLexer`, Alias: `vhdl`, Filenames: []string{`*.vhdl`, `*.vhd`}},
@@ -6152,18 +6321,18 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `WrenLexer`, Alias: `wren`, Filenames: []string{`*.wren`}},
 	{ClassName: `X10Lexer`, Alias: `x10`, Filenames: []string{`*.x10`}},
 	{ClassName: `XMLUL4Lexer`, Alias: `xml+ul4`, Filenames: []string{`*.xmlul4`}},
-	{ClassName: `XQueryLexer`, Alias: `xquery`, Filenames: []string{`*.xqy`, `*.xquery`, `*.xq`, `*.xql`, `*.xqm`}},
-	{ClassName: `XmlDjangoLexer`, Alias: `xml+django`, Filenames: []string{`*.xml.j2`, `*.xml.jinja2`}, AliasFilenames: []string{`*.xml`}},
-	{ClassName: `XmlErbLexer`, Alias: `xml+ruby`, AliasFilenames: []string{`*.xml`}},
-	{ClassName: `XmlLexer`, Alias: `xml`, Filenames: []string{`*.xml`, `*.xsl`, `*.rss`, `*.xslt`, `*.xsd`, `*.wsdl`, `*.wsf`, `*.xbrl`, `*.pom`, `*.svg`}},
-	{ClassName: `XmlPhpLexer`, Alias: `xml+php`, AliasFilenames: []string{`*.xml`, `*.php`, `*.php[345]`}},
-	{ClassName: `XmlSmartyLexer`, Alias: `xml+smarty`, AliasFilenames: []string{`*.xml`, `*.tpl`}},
+	{ClassName: `XQueryLexer`, Alias: synAliasXQuery, Filenames: []string{`*.xqy`, `*.xquery`, `*.xq`, `*.xql`, `*.xqm`}},
+	{ClassName: `XmlDjangoLexer`, Alias: synAliasXMLDjango, Filenames: []string{`*.xml.j2`, `*.xml.jinja2`}, AliasFilenames: []string{synGlobXML}},
+	{ClassName: `XmlErbLexer`, Alias: synAliasXMLRuby, AliasFilenames: []string{synGlobXML}},
+	{ClassName: `XmlLexer`, Alias: `xml`, Filenames: []string{synGlobXML, `*.xsl`, `*.rss`, synGlobXSLT, `*.xsd`, `*.wsdl`, `*.wsf`, `*.xbrl`, `*.pom`, `*.svg`}},
+	{ClassName: `XmlPhpLexer`, Alias: `xml+php`, AliasFilenames: []string{synGlobXML, `*.php`, `*.php[345]`}},
+	{ClassName: `XmlSmartyLexer`, Alias: `xml+smarty`, AliasFilenames: []string{synGlobXML, synGlobTPL}},
 	{ClassName: `XorgLexer`, Alias: `xorg.conf`, Filenames: []string{`xorg.conf`}},
 	{ClassName: `XppLexer`, Alias: `xpp`, Filenames: []string{`*.xpp`}},
-	{ClassName: `XsltLexer`, Alias: `xslt`, Filenames: []string{`*.xsl`, `*.xslt`, `*.xpl`}},
+	{ClassName: `XsltLexer`, Alias: `xslt`, Filenames: []string{`*.xsl`, synGlobXSLT, `*.xpl`}},
 	{ClassName: `XtendLexer`, Alias: `xtend`, Filenames: []string{`*.xtend`}},
 	{ClassName: `XtlangLexer`, Alias: `extempore`, Filenames: []string{`*.xtm`}},
-	{ClassName: `YamlJinjaLexer`, Alias: `yaml+jinja`, Filenames: []string{`*.sls`, `*.yaml.j2`, `*.yml.j2`, `*.yaml.jinja2`, `*.yml.jinja2`}},
+	{ClassName: `YamlJinjaLexer`, Alias: synAliasYAMLJinja, Filenames: []string{`*.sls`, `*.yaml.j2`, `*.yml.j2`, `*.yaml.jinja2`, `*.yml.jinja2`}},
 	{ClassName: `YamlLexer`, Alias: `yaml`, Filenames: []string{`*.yaml`, `*.yml`}},
 	{ClassName: `YangLexer`, Alias: `yang`, Filenames: []string{`*.yang`}},
 	{ClassName: `YaraLexer`, Alias: `yara`, Filenames: []string{`*.yar`}},
@@ -6173,932 +6342,933 @@ var syntaxGuessLexers = []syntaxGuessLexerInfo{
 	{ClassName: `apdlexer`, Alias: `ansys`, Filenames: []string{`*.ans`}},
 }
 
+//nolint:gosec // G101 false positive: Pygments lexer alias table, not credentials.
 var syntaxGuessAliases = map[string]string{
-	`abap`:                  `abap`,
-	`abl`:                   `openedge`,
-	`abnf`:                  `abnf`,
-	`aconf`:                 `apacheconf`,
-	`actionscript`:          `actionscript`,
-	`actionscript3`:         `actionscript3`,
-	`ada`:                   `ada`,
-	`ada2005`:               `ada`,
-	`ada95`:                 `ada`,
-	`adl`:                   `adl`,
-	`agda`:                  `agda`,
-	`aheui`:                 `aheui`,
-	`ahk`:                   `autohotkey`,
-	`alloy`:                 `alloy`,
-	`ambienttalk`:           `ambienttalk`,
-	`ambienttalk/2`:         `ambienttalk`,
-	`amdgpu`:                `amdgpu`,
-	`ampl`:                  `ampl`,
-	`androidbp`:             `androidbp`,
-	`ansys`:                 `ansys`,
-	`antlr`:                 `antlr`,
-	`antlr-actionscript`:    `antlr-actionscript`,
-	`antlr-as`:              `antlr-actionscript`,
-	`antlr-c#`:              `antlr-csharp`,
-	`antlr-cpp`:             `antlr-cpp`,
-	`antlr-csharp`:          `antlr-csharp`,
-	`antlr-java`:            `antlr-java`,
-	`antlr-objc`:            `antlr-objc`,
-	`antlr-perl`:            `antlr-perl`,
-	`antlr-python`:          `antlr-python`,
-	`antlr-rb`:              `antlr-ruby`,
-	`antlr-ruby`:            `antlr-ruby`,
-	`apache`:                `apacheconf`,
-	`apacheconf`:            `apacheconf`,
-	`apdl`:                  `ansys`,
-	`apl`:                   `apl`,
-	`applescript`:           `applescript`,
-	`arduino`:               `arduino`,
-	`arexx`:                 `rexx`,
-	`arrow`:                 `arrow`,
-	`art`:                   `arturo`,
-	`arturo`:                `arturo`,
-	`as`:                    `actionscript`,
-	`as3`:                   `actionscript3`,
-	`asc`:                   `asc`,
-	`asm`:                   `gas`,
-	`asn1`:                  `asn1`,
-	`aspectj`:               `aspectj`,
-	`aspx-cs`:               `aspx-cs`,
-	`aspx-vb`:               `aspx-vb`,
-	`asy`:                   `asymptote`,
-	`asymptote`:             `asymptote`,
-	`at`:                    `ambienttalk`,
-	`augeas`:                `augeas`,
-	`autohotkey`:            `autohotkey`,
-	`autoit`:                `autoit`,
-	`awk`:                   `awk`,
-	`b3d`:                   `blitzbasic`,
-	`bare`:                  `bare`,
-	`basemake`:              `basemake`,
-	`bash`:                  `bash`,
-	`basic`:                 `qbasic`,
-	`bat`:                   `batch`,
-	`batch`:                 `batch`,
-	`bazel`:                 `python`,
-	`bbcbasic`:              `bbcbasic`,
-	`bbcode`:                `bbcode`,
-	`bc`:                    `bc`,
-	`bdd`:                   `bdd`,
-	`be`:                    `berry`,
-	`befunge`:               `befunge`,
-	`berry`:                 `berry`,
-	`bf`:                    `brainfuck`,
-	`bib`:                   `bibtex`,
-	`bibtex`:                `bibtex`,
-	`bitbake`:               `bitbake`,
-	`blitzbasic`:            `blitzbasic`,
-	`blitzmax`:              `blitzmax`,
-	`blueprint`:             `blueprint`,
-	`bmax`:                  `blitzmax`,
-	`bnf`:                   `bnf`,
-	`boa`:                   `boa`,
-	`boo`:                   `boo`,
-	`boogie`:                `boogie`,
-	`bp`:                    `androidbp`,
-	`bplus`:                 `blitzbasic`,
-	`bqn`:                   `bqn`,
-	`brainfuck`:             `brainfuck`,
-	`bro`:                   `zeek`,
-	`bsdmake`:               `make`,
-	`bst`:                   `bst`,
-	`bst-pybtex`:            `bst`,
-	`bugs`:                  `bugs`,
-	`c`:                     `c`,
-	`c#`:                    `csharp`,
-	`c++`:                   `cpp`,
-	`c++-objdumb`:           `cpp-objdump`,
-	`c-objdump`:             `c-objdump`,
-	`ca65`:                  `ca65`,
-	`caddy`:                 `caddyfile`,
-	`caddyfile`:             `caddyfile`,
-	`cadl`:                  `cadl`,
-	`camkes`:                `camkes`,
-	`capdl`:                 `capdl`,
-	`capnp`:                 `capnp`,
-	`carbon`:                `carbon`,
-	`cbmbas`:                `cbmbas`,
-	`cddl`:                  `cddl`,
-	`cel`:                   `cel`,
-	`ceylon`:                `ceylon`,
-	`cf3`:                   `cfengine3`,
-	`cfc`:                   `cfc`,
-	`cfengine3`:             `cfengine3`,
-	`cfg`:                   `ini`,
-	`cfm`:                   `cfm`,
-	`cfs`:                   `cfs`,
-	`chai`:                  `chaiscript`,
-	`chaiscript`:            `chaiscript`,
-	`chapel`:                `chapel`,
-	`charmci`:               `charmci`,
-	`cheetah`:               `cheetah`,
-	`chpl`:                  `chapel`,
-	`cirru`:                 `cirru`,
-	`cl`:                    `common-lisp`,
-	`clay`:                  `clay`,
-	`clean`:                 `clean`,
-	`clipper`:               `foxpro`,
-	`clj`:                   `clojure`,
-	`cljs`:                  `clojurescript`,
-	`clojure`:               `clojure`,
-	`clojurescript`:         `clojurescript`,
-	`cmake`:                 `cmake`,
-	`cobol`:                 `cobol`,
-	`cobolfree`:             `cobolfree`,
-	`codeql`:                `codeql`,
-	`coffee`:                `coffeescript`,
-	`coffee-script`:         `coffeescript`,
-	`coffeescript`:          `coffeescript`,
-	`comal`:                 `comal`,
-	`comal80`:               `comal`,
-	`common-lisp`:           `common-lisp`,
-	`componentpascal`:       `componentpascal`,
-	`console`:               `console`,
-	`control`:               `debcontrol`,
-	`coq`:                   `coq`,
-	`cp`:                    `componentpascal`,
-	`cplint`:                `cplint`,
-	`cpp`:                   `cpp`,
-	`cpp-objdump`:           `cpp-objdump`,
-	`cpsa`:                  `cpsa`,
-	`cr`:                    `cr`,
-	`crmsh`:                 `crmsh`,
-	`croc`:                  `croc`,
-	`cry`:                   `cryptol`,
-	`cryptol`:               `cryptol`,
-	`crystal`:               `cr`,
-	`cs`:                    `csharp`,
-	`csh`:                   `tcsh`,
-	`csharp`:                `csharp`,
-	`csound`:                `csound`,
-	`csound-csd`:            `csound-document`,
-	`csound-document`:       `csound-document`,
-	`csound-orc`:            `csound`,
-	`csound-sco`:            `csound-score`,
-	`csound-score`:          `csound-score`,
-	`css`:                   `css`,
-	`css+django`:            `css+django`,
-	`css+erb`:               `css+ruby`,
-	`css+genshi`:            `css+genshitext`,
-	`css+genshitext`:        `css+genshitext`,
-	`css+jinja`:             `css+django`,
-	`css+lasso`:             `css+lasso`,
-	`css+mako`:              `css+mako`,
-	`css+mozpreproc`:        `css+mozpreproc`,
-	`css+myghty`:            `css+myghty`,
-	`css+php`:               `css+php`,
-	`css+ruby`:              `css+ruby`,
-	`css+smarty`:            `css+smarty`,
-	`css+ul4`:               `css+ul4`,
-	`cu`:                    `cuda`,
-	`cucumber`:              `gherkin`,
-	`cuda`:                  `cuda`,
-	`cxx-objdump`:           `cpp-objdump`,
-	`cypher`:                `cypher`,
-	`cython`:                `cython`,
-	`d`:                     `d`,
-	`d-objdump`:             `d-objdump`,
-	`dart`:                  `dart`,
-	`dasm16`:                `dasm16`,
-	`dax`:                   `dax`,
-	`debcontrol`:            `debcontrol`,
-	`debian.sources`:        `debian.sources`,
-	`debsources`:            `debsources`,
-	`delphi`:                `delphi`,
-	`desktop`:               `desktop`,
-	`devicetree`:            `devicetree`,
-	`dg`:                    `dg`,
-	`diff`:                  `diff`,
-	`django`:                `django`,
-	`dmesg`:                 `kmsg`,
-	`do`:                    `stata`,
-	`docker`:                `docker`,
-	`dockerfile`:            `docker`,
-	`dosbatch`:              `batch`,
-	`doscon`:                `doscon`,
-	`dosini`:                `ini`,
-	`dot`:                   `graphviz`,
-	`dpatch`:                `dpatch`,
-	`dtd`:                   `dtd`,
-	`dts`:                   `devicetree`,
-	`duby`:                  `ruby`,
-	`duel`:                  `duel`,
-	`dylan`:                 `dylan`,
-	`dylan-console`:         `dylan-console`,
-	`dylan-lid`:             `dylan-lid`,
-	`dylan-repl`:            `dylan-console`,
-	`earl-grey`:             `earl-grey`,
-	`earlgrey`:              `earl-grey`,
-	`easytrieve`:            `easytrieve`,
-	`ebnf`:                  `ebnf`,
-	`ec`:                    `ec`,
-	`ecl`:                   `ecl`,
-	`eg`:                    `earl-grey`,
-	`eiffel`:                `eiffel`,
-	`elisp`:                 `emacs-lisp`,
-	`elixir`:                `elixir`,
-	`elm`:                   `elm`,
-	`elpi`:                  `elpi`,
-	`emacs`:                 `emacs-lisp`,
-	`emacs-lisp`:            `emacs-lisp`,
-	`email`:                 `email`,
-	`eml`:                   `email`,
-	`erb`:                   `erb`,
-	`erl`:                   `erl`,
-	`erlang`:                `erlang`,
-	`evoque`:                `evoque`,
-	`ex`:                    `elixir`,
-	`execline`:              `execline`,
-	`exs`:                   `elixir`,
-	`extempore`:             `extempore`,
-	`ezhil`:                 `ezhil`,
-	`f#`:                    `fsharp`,
-	`f90`:                   `fortran`,
-	`factor`:                `factor`,
-	`fan`:                   `fan`,
-	`fancy`:                 `fancy`,
-	`fc`:                    `func`,
-	`felix`:                 `felix`,
-	`fennel`:                `fennel`,
-	`fif`:                   `fift`,
-	`fift`:                  `fift`,
-	`fish`:                  `fish`,
-	`fishshell`:             `fish`,
-	`flatline`:              `flatline`,
-	`flo`:                   `floscript`,
-	`floscript`:             `floscript`,
-	`flx`:                   `felix`,
-	`fnl`:                   `fennel`,
-	`forth`:                 `forth`,
-	`fortran`:               `fortran`,
-	`fortranfixed`:          `fortranfixed`,
-	`foxpro`:                `foxpro`,
-	`freefem`:               `freefem`,
-	`fsharp`:                `fsharp`,
-	`fstar`:                 `fstar`,
-	`func`:                  `func`,
-	`futhark`:               `futhark`,
-	`fy`:                    `fancy`,
-	`gap`:                   `gap`,
-	`gap-console`:           `gap-console`,
-	`gap-repl`:              `gap-console`,
-	`gas`:                   `gas`,
-	`gawk`:                  `awk`,
-	`gcode`:                 `gcode`,
-	`gd`:                    `gdscript`,
-	`gdscript`:              `gdscript`,
-	`genshi`:                `genshi`,
-	`genshitext`:            `genshitext`,
-	`gherkin`:               `gherkin`,
-	`gleam`:                 `gleam`,
-	`glsl`:                  `glsl`,
-	`gnuplot`:               `gnuplot`,
-	`go`:                    `go`,
-	`golang`:                `go`,
-	`golo`:                  `golo`,
-	`gooddata-cl`:           `gooddata-cl`,
-	`googlesql`:             `googlesql`,
-	`gosu`:                  `gosu`,
-	`graphql`:               `graphql`,
-	`graphviz`:              `graphviz`,
-	`groff`:                 `groff`,
-	`groovy`:                `groovy`,
-	`gsed`:                  `sed`,
-	`gsql`:                  `gsql`,
-	`gst`:                   `gst`,
-	`haml`:                  `haml`,
-	`handlebars`:            `handlebars`,
-	`hare`:                  `hare`,
-	`haskell`:               `haskell`,
-	`haxe`:                  `haxe`,
-	`haxeml`:                `haxeml`,
-	`hcl`:                   `terraform`,
-	`hexdump`:               `hexdump`,
-	`hlsl`:                  `hlsl`,
-	`hs`:                    `haskell`,
-	`hsa`:                   `hsail`,
-	`hsail`:                 `hsail`,
-	`hspec`:                 `hspec`,
-	`html`:                  `html`,
-	`html+cheetah`:          `html+cheetah`,
-	`html+django`:           `html+django`,
-	`html+erb`:              `rhtml`,
-	`html+evoque`:           `html+evoque`,
-	`html+genshi`:           `html+genshi`,
-	`html+handlebars`:       `html+handlebars`,
-	`html+jinja`:            `html+django`,
-	`html+kid`:              `html+genshi`,
-	`html+lasso`:            `html+lasso`,
-	`html+mako`:             `html+mako`,
-	`html+myghty`:           `html+myghty`,
-	`html+ng2`:              `html+ng2`,
-	`html+php`:              `html+php`,
-	`html+ruby`:             `rhtml`,
-	`html+smarty`:           `html+smarty`,
-	`html+spitfire`:         `html+cheetah`,
-	`html+twig`:             `html+twig`,
-	`html+ul4`:              `html+ul4`,
-	`html+velocity`:         `html+velocity`,
-	`htmlcheetah`:           `html+cheetah`,
-	`htmldjango`:            `html+django`,
-	`http`:                  `http`,
-	`hx`:                    `haxe`,
-	`hxml`:                  `haxeml`,
-	`hxsl`:                  `haxe`,
-	`hy`:                    `hylang`,
-	`hybris`:                `hybris`,
-	`hylang`:                `hylang`,
-	`i6`:                    `inform6`,
-	`i6t`:                   `i6t`,
-	`i7`:                    `inform7`,
-	`icon`:                  `icon`,
-	`idl`:                   `idl`,
-	`idl4`:                  `camkes`,
-	`idr`:                   `idris`,
-	`idris`:                 `idris`,
-	`iex`:                   `iex`,
-	`igor`:                  `igor`,
-	`igorpro`:               `igor`,
-	`ik`:                    `ioke`,
-	`inform6`:               `inform6`,
-	`inform7`:               `inform7`,
-	`ini`:                   `ini`,
-	`io`:                    `io`,
-	`ioke`:                  `ioke`,
-	`irb`:                   `rbcon`,
-	`irc`:                   `irc`,
-	`isabelle`:              `isabelle`,
-	`j`:                     `j`,
-	`jade`:                  `pug`,
-	`jags`:                  `jags`,
-	`janet`:                 `janet`,
-	`jasmin`:                `jasmin`,
-	`jasminxt`:              `jasmin`,
-	`java`:                  `java`,
-	`javascript`:            `javascript`,
-	`javascript+cheetah`:    `javascript+cheetah`,
-	`javascript+django`:     `javascript+django`,
-	`javascript+erb`:        `javascript+ruby`,
-	`javascript+genshi`:     `js+genshitext`,
-	`javascript+genshitext`: `js+genshitext`,
-	`javascript+jinja`:      `javascript+django`,
-	`javascript+lasso`:      `javascript+lasso`,
-	`javascript+mako`:       `javascript+mako`,
-	`javascript+mozpreproc`: `javascript+mozpreproc`,
-	`javascript+myghty`:     `javascript+myghty`,
-	`javascript+php`:        `javascript+php`,
-	`javascript+ruby`:       `javascript+ruby`,
-	`javascript+smarty`:     `javascript+smarty`,
-	`javascript+spitfire`:   `javascript+cheetah`,
-	`jbst`:                  `duel`,
-	`jcl`:                   `jcl`,
-	`jinja`:                 `django`,
-	`jl`:                    `julia`,
-	`jlcon`:                 `jlcon`,
-	`jmespath`:              `jmespath`,
-	`jp`:                    `jmespath`,
-	`jproperties`:           `properties`,
-	`js`:                    `javascript`,
-	`js+cheetah`:            `javascript+cheetah`,
-	`js+django`:             `javascript+django`,
-	`js+erb`:                `javascript+ruby`,
-	`js+genshi`:             `js+genshitext`,
-	`js+genshitext`:         `js+genshitext`,
-	`js+jinja`:              `javascript+django`,
-	`js+lasso`:              `javascript+lasso`,
-	`js+mako`:               `javascript+mako`,
-	`js+myghty`:             `javascript+myghty`,
-	`js+php`:                `javascript+php`,
-	`js+ruby`:               `javascript+ruby`,
-	`js+smarty`:             `javascript+smarty`,
-	`js+spitfire`:           `javascript+cheetah`,
-	`js+ul4`:                `js+ul4`,
-	`jsgf`:                  `jsgf`,
-	`jslt`:                  `jslt`,
-	`json`:                  `json`,
-	`json-ld`:               `jsonld`,
-	`json-object`:           `json`,
-	`json5`:                 `json5`,
-	`jsonld`:                `jsonld`,
-	`jsonml+bst`:            `duel`,
-	`jsonnet`:               `jsonnet`,
-	`jsp`:                   `jsp`,
-	`jsx`:                   `jsx`,
-	`julia`:                 `julia`,
-	`julia-repl`:            `jlcon`,
-	`juttle`:                `juttle`,
-	`k`:                     `k`,
-	`kal`:                   `kal`,
-	`kconfig`:               `kconfig`,
-	`kernel-config`:         `kconfig`,
-	`kid`:                   `genshi`,
-	`kmsg`:                  `kmsg`,
-	`koka`:                  `koka`,
-	`kotlin`:                `kotlin`,
-	`kql`:                   `kql`,
-	`ksh`:                   `bash`,
-	`kuin`:                  `kuin`,
-	`kusto`:                 `kql`,
-	`lagda`:                 `literate-agda`,
-	`lasso`:                 `lasso`,
-	`lassoscript`:           `lasso`,
-	`latex`:                 `tex`,
-	`lcry`:                  `literate-cryptol`,
-	`lcryptol`:              `literate-cryptol`,
-	`ldapconf`:              `ldapconf`,
-	`ldaprc`:                `ldapconf`,
-	`ldif`:                  `ldif`,
-	`lean`:                  `lean`,
-	`lean3`:                 `lean`,
-	`lean4`:                 `lean4`,
-	`less`:                  `less`,
-	`lhaskell`:              `literate-haskell`,
-	`lhs`:                   `literate-haskell`,
-	`lid`:                   `dylan-lid`,
-	`lidr`:                  `literate-idris`,
-	`lidris`:                `literate-idris`,
-	`lighttpd`:              `lighttpd`,
-	`lighty`:                `lighttpd`,
-	`lilypond`:              `lilypond`,
-	`limbo`:                 `limbo`,
-	`linux-config`:          `kconfig`,
-	`linuxconfig`:           `unixconfig`,
-	`liquid`:                `liquid`,
-	`lisp`:                  `common-lisp`,
-	`literate-agda`:         `literate-agda`,
-	`literate-cryptol`:      `literate-cryptol`,
-	`literate-haskell`:      `literate-haskell`,
-	`literate-idris`:        `literate-idris`,
-	`live-script`:           `livescript`,
-	`livescript`:            `livescript`,
-	`llvm`:                  `llvm`,
-	`llvm-mir`:              `llvm-mir`,
-	`llvm-mir-body`:         `llvm-mir-body`,
-	`lobas`:                 `vb.net`,
-	`logos`:                 `logos`,
-	`logtalk`:               `logtalk`,
-	`lsl`:                   `lsl`,
-	`lua`:                   `lua`,
-	`luau`:                  `luau`,
-	`m2`:                    `modula2`,
-	`macaulay2`:             `macaulay2`,
-	`macsyma`:               `maxima`,
-	`make`:                  `make`,
-	`makefile`:              `make`,
-	`mako`:                  `mako`,
-	`man`:                   `groff`,
-	`maple`:                 `maple`,
-	`maql`:                  `maql`,
-	`markdown`:              `markdown`,
-	`mask`:                  `mask`,
-	`mason`:                 `mason`,
-	`mathematica`:           `mathematica`,
-	`matlab`:                `matlab`,
-	`matlabsession`:         `matlabsession`,
-	`mawk`:                  `awk`,
-	`maxima`:                `maxima`,
-	`mcf`:                   `mcfunction`,
-	`mcfunction`:            `mcfunction`,
-	`mcschema`:              `mcschema`,
-	`md`:                    `markdown`,
-	`mediawiki`:             `wikitext`,
-	`menuconfig`:            `kconfig`,
-	`meson`:                 `meson`,
-	`meson.build`:           `meson`,
-	`mf`:                    `make`,
-	`mime`:                  `mime`,
-	`minid`:                 `minid`,
-	`miniscript`:            `miniscript`,
-	`mips`:                  `mips`,
-	`mma`:                   `mathematica`,
-	`modelica`:              `modelica`,
-	`modula2`:               `modula2`,
-	`moin`:                  `trac-wiki`,
-	`mojo`:                  `mojo`,
-	`monkey`:                `monkey`,
-	`monte`:                 `monte`,
-	`moo`:                   `moocode`,
-	`moocode`:               `moocode`,
-	`moon`:                  `moonscript`,
-	`moonscript`:            `moonscript`,
-	`mosel`:                 `mosel`,
-	`mozhashpreproc`:        `mozhashpreproc`,
-	`mozpercentpreproc`:     `mozpercentpreproc`,
-	`mq4`:                   `mql`,
-	`mq5`:                   `mql`,
-	`mql`:                   `mql`,
-	`mql4`:                  `mql`,
-	`mql5`:                  `mql`,
-	`ms`:                    `miniscript`,
-	`msc`:                   `mscgen`,
-	`mscgen`:                `mscgen`,
-	`mupad`:                 `mupad`,
-	`mxml`:                  `mxml`,
-	`myghty`:                `myghty`,
-	`mysql`:                 `mysql`,
-	`nasm`:                  `nasm`,
-	`nawk`:                  `awk`,
-	`nb`:                    `mathematica`,
-	`ncl`:                   `ncl`,
-	`nemerle`:               `nemerle`,
-	`nesc`:                  `nesc`,
-	`nestedtext`:            `nestedtext`,
-	`newlisp`:               `newlisp`,
-	`newspeak`:              `newspeak`,
-	`ng2`:                   `ng2`,
-	`nginx`:                 `nginx`,
-	`nim`:                   `nimrod`,
-	`nimrod`:                `nimrod`,
-	`nit`:                   `nit`,
-	`nix`:                   `nixos`,
-	`nixos`:                 `nixos`,
-	`nodejsrepl`:            `nodejsrepl`,
-	`notmuch`:               `notmuch`,
-	`nroff`:                 `groff`,
-	`nsh`:                   `nsis`,
-	`nsi`:                   `nsis`,
-	`nsis`:                  `nsis`,
-	`nt`:                    `nestedtext`,
-	`numba_ir`:              `numba_ir`,
-	`numbair`:               `numba_ir`,
-	`numpy`:                 `numpy`,
-	`nusmv`:                 `nusmv`,
-	`obj-c`:                 `objective-c`,
-	`obj-c++`:               `objective-c++`,
-	`obj-j`:                 `objective-j`,
-	`objc`:                  `objective-c`,
-	`objc++`:                `objective-c++`,
-	`objdump`:               `objdump`,
-	`objdump-nasm`:          `objdump-nasm`,
-	`objective-c`:           `objective-c`,
-	`objective-c++`:         `objective-c++`,
-	`objective-j`:           `objective-j`,
-	`objectivec`:            `objective-c`,
-	`objectivec++`:          `objective-c++`,
-	`objectivej`:            `objective-j`,
-	`objectpascal`:          `delphi`,
-	`objj`:                  `objective-j`,
-	`ocaml`:                 `ocaml`,
-	`octave`:                `octave`,
-	`odin`:                  `odin`,
-	`omg-idl`:               `omg-idl`,
-	`oobas`:                 `vb.net`,
-	`ooc`:                   `ooc`,
-	`opa`:                   `opa`,
-	`openbugs`:              `bugs`,
-	`openedge`:              `openedge`,
-	`openrc`:                `bash`,
-	`openscad`:              `openscad`,
-	`org`:                   `org`,
-	`org-mode`:              `org`,
-	`orgmode`:               `org`,
-	`output`:                `output`,
-	`pacmanconf`:            `pacmanconf`,
-	`pan`:                   `pan`,
-	`parasail`:              `parasail`,
-	`pas`:                   `delphi`,
-	`pascal`:                `delphi`,
-	`pawn`:                  `pawn`,
-	`pcmk`:                  `crmsh`,
-	`pddl`:                  `pddl`,
-	`peg`:                   `peg`,
-	`pem`:                   `asc`,
-	`perl`:                  `perl`,
-	`perl6`:                 `perl6`,
-	`phix`:                  `phix`,
-	`php`:                   `php`,
-	`php3`:                  `php`,
-	`php4`:                  `php`,
-	`php5`:                  `php`,
-	`pig`:                   `pig`,
-	`pike`:                  `pike`,
-	`pkgconfig`:             `pkgconfig`,
-	`pl`:                    `perl`,
-	`pl6`:                   `perl6`,
-	`plpgsql`:               `plpgsql`,
-	`po`:                    `pot`,
-	`pointless`:             `pointless`,
-	`pony`:                  `pony`,
-	`portugol`:              `portugol`,
-	`posh`:                  `powershell`,
-	`postgres`:              `postgresql`,
-	`postgres-console`:      `psql`,
-	`postgres-explain`:      `postgres-explain`,
-	`postgresql`:            `postgresql`,
-	`postgresql-console`:    `psql`,
-	`postscr`:               `postscript`,
-	`postscript`:            `postscript`,
-	`pot`:                   `pot`,
-	`pov`:                   `pov`,
-	`powershell`:            `powershell`,
-	`praat`:                 `praat`,
-	`procfile`:              `procfile`,
-	`progress`:              `openedge`,
-	`prolog`:                `prolog`,
-	`promela`:               `promela`,
-	`promql`:                `promql`,
-	`properties`:            `properties`,
-	`proto`:                 `protobuf`,
-	`protobuf`:              `protobuf`,
-	`prql`:                  `prql`,
-	`ps1`:                   `powershell`,
-	`ps1con`:                `pwsh-session`,
-	`psm1`:                  `powershell`,
-	`psql`:                  `psql`,
-	`psysh`:                 `psysh`,
-	`ptx`:                   `ptx`,
-	`pug`:                   `pug`,
-	`puppet`:                `puppet`,
-	`purescript`:            `purescript`,
-	`purs`:                  `purescript`,
-	`pwsh`:                  `powershell`,
-	`pwsh-session`:          `pwsh-session`,
-	`py`:                    `python`,
-	`py+ul4`:                `py+ul4`,
-	`py2`:                   `python2`,
-	`py2tb`:                 `py2tb`,
-	`py3`:                   `python`,
-	`py3tb`:                 `pytb`,
-	`pycon`:                 `pycon`,
-	`pyi`:                   `python`,
-	`pypy`:                  `pypylog`,
-	`pypylog`:               `pypylog`,
-	`pyrex`:                 `cython`,
-	`pytb`:                  `pytb`,
-	`python`:                `python`,
-	`python-console`:        `pycon`,
-	`python2`:               `python2`,
-	`python3`:               `python`,
-	`pyx`:                   `cython`,
-	`q`:                     `q`,
-	`qbasic`:                `qbasic`,
-	`qbs`:                   `qml`,
-	`ql`:                    `codeql`,
-	`qlik`:                  `qlik`,
-	`qlikscript`:            `qlik`,
-	`qliksense`:             `qlik`,
-	`qlikview`:              `qlik`,
-	`qml`:                   `qml`,
-	`qvt`:                   `qvto`,
-	`qvto`:                  `qvto`,
-	`r`:                     `splus`,
-	`racket`:                `racket`,
-	`ragel`:                 `ragel`,
-	`ragel-c`:               `ragel-c`,
-	`ragel-cpp`:             `ragel-cpp`,
-	`ragel-d`:               `ragel-d`,
-	`ragel-em`:              `ragel-em`,
-	`ragel-java`:            `ragel-java`,
-	`ragel-objc`:            `ragel-objc`,
-	`ragel-rb`:              `ragel-ruby`,
-	`ragel-ruby`:            `ragel-ruby`,
-	`raku`:                  `perl6`,
-	`rb`:                    `ruby`,
-	`rbcon`:                 `rbcon`,
-	`rconsole`:              `rconsole`,
-	`rd`:                    `rd`,
-	`react`:                 `jsx`,
-	`reason`:                `reasonml`,
-	`reasonml`:              `reasonml`,
-	`rebol`:                 `rebol`,
-	`red`:                   `red`,
-	`red/system`:            `red`,
-	`redcode`:               `redcode`,
-	`registry`:              `registry`,
-	`rego`:                  `rego`,
-	`rell`:                  `rell`,
-	`resource`:              `resourcebundle`,
-	`resourcebundle`:        `resourcebundle`,
-	`rest`:                  `restructuredtext`,
-	`restructuredtext`:      `restructuredtext`,
-	`rexx`:                  `rexx`,
-	`rhtml`:                 `rhtml`,
-	`ride`:                  `ride`,
-	`rita`:                  `rita`,
-	`rkt`:                   `racket`,
-	`rnc`:                   `rng-compact`,
-	`rng-compact`:           `rng-compact`,
-	`roboconf-graph`:        `roboconf-graph`,
-	`roboconf-instances`:    `roboconf-instances`,
-	`robotframework`:        `robotframework`,
-	`rocq`:                  `coq`,
-	`rocq-prover`:           `coq`,
-	`rout`:                  `rconsole`,
-	`rql`:                   `rql`,
-	`rs`:                    `rust`,
-	`rsl`:                   `rsl`,
-	`rst`:                   `restructuredtext`,
-	`rts`:                   `trafficscript`,
-	`ruby`:                  `ruby`,
-	`rust`:                  `rust`,
-	`s`:                     `splus`,
-	`sage`:                  `python`,
-	`salt`:                  `yaml+jinja`,
-	`sarl`:                  `sarl`,
-	`sas`:                   `sas`,
-	`sass`:                  `sass`,
-	`savi`:                  `savi`,
-	`sbatch`:                `slurm`,
-	`sc`:                    `supercollider`,
-	`scala`:                 `scala`,
-	`scaml`:                 `scaml`,
-	`scd`:                   `scdoc`,
-	`scdoc`:                 `scdoc`,
-	`scheme`:                `scheme`,
-	`scilab`:                `scilab`,
-	`scm`:                   `scheme`,
-	`scss`:                  `scss`,
-	`sed`:                   `sed`,
-	`sgf`:                   `sgf`,
-	`sh`:                    `bash`,
-	`shell`:                 `bash`,
-	`shell-session`:         `console`,
-	`shen`:                  `shen`,
-	`shex`:                  `shexc`,
-	`shexc`:                 `shexc`,
-	`sieve`:                 `sieve`,
-	`silver`:                `silver`,
-	`singularity`:           `singularity`,
-	`slash`:                 `slash`,
-	`slim`:                  `slim`,
-	`sls`:                   `yaml+jinja`,
-	`slurm`:                 `slurm`,
-	`smali`:                 `smali`,
-	`smalltalk`:             `smalltalk`,
-	`smarty`:                `smarty`,
-	`smithy`:                `smithy`,
-	`sml`:                   `sml`,
-	`snbt`:                  `snbt`,
-	`snobol`:                `snobol`,
-	`snowball`:              `snowball`,
-	`sobas`:                 `vb.net`,
-	`solidity`:              `solidity`,
-	`soong`:                 `androidbp`,
-	`sophia`:                `sophia`,
-	`sources.list`:          `debsources`,
-	`sourceslist`:           `debsources`,
-	`sp`:                    `sp`,
-	`sparql`:                `sparql`,
-	`spec`:                  `spec`,
-	`spice`:                 `spice`,
-	`spicelang`:             `spice`,
-	`spitfire`:              `cheetah`,
-	`splus`:                 `splus`,
-	`sql`:                   `sql`,
-	`sql+jinja`:             `sql+jinja`,
-	`sqlite3`:               `sqlite3`,
-	`squeak`:                `smalltalk`,
-	`squid`:                 `squidconf`,
-	`squid.conf`:            `squidconf`,
-	`squidconf`:             `squidconf`,
-	`srcinfo`:               `srcinfo`,
-	`ssed`:                  `sed`,
-	`ssp`:                   `ssp`,
-	`st`:                    `smalltalk`,
-	`stan`:                  `stan`,
-	`starlark`:              `python`,
-	`stata`:                 `stata`,
-	`supercollider`:         `supercollider`,
-	`sv`:                    `systemverilog`,
-	`swift`:                 `swift`,
-	`swig`:                  `swig`,
-	`systemd`:               `systemd`,
-	`systemverilog`:         `systemverilog`,
-	`t-sql`:                 `tsql`,
-	`tablegen`:              `tablegen`,
-	`tact`:                  `tact`,
-	`tads3`:                 `tads3`,
-	`tal`:                   `tal`,
-	`tap`:                   `tap`,
-	`tasm`:                  `tasm`,
-	`tcl`:                   `tcl`,
-	`tcsh`:                  `tcsh`,
-	`tcshcon`:               `tcshcon`,
-	`td`:                    `tablegen`,
-	`tea`:                   `tea`,
-	`teal`:                  `teal`,
-	`teraterm`:              `teratermmacro`,
-	`teratermmacro`:         `teratermmacro`,
-	`termcap`:               `termcap`,
-	`terminfo`:              `terminfo`,
-	`terraform`:             `terraform`,
-	`tex`:                   `tex`,
-	`text`:                  `text`,
-	`tf`:                    `terraform`,
-	`thingsdb`:              `ti`,
-	`thrift`:                `thrift`,
-	`ti`:                    `ti`,
-	`tid`:                   `tid`,
-	`tlb`:                   `tlb`,
-	`tls`:                   `tls`,
-	`tnt`:                   `tnt`,
-	`todotxt`:               `todotxt`,
-	`toml`:                  `toml`,
-	`trac-wiki`:             `trac-wiki`,
-	`trafficscript`:         `trafficscript`,
-	`treetop`:               `treetop`,
-	`ts`:                    `typescript`,
-	`tsql`:                  `tsql`,
-	`tsx`:                   `tsx`,
-	`ttl`:                   `teratermmacro`,
-	`turtle`:                `turtle`,
-	`twig`:                  `twig`,
-	`typescript`:            `typescript`,
-	`typoscript`:            `typoscript`,
-	`typoscriptcssdata`:     `typoscriptcssdata`,
-	`typoscripthtmldata`:    `typoscripthtmldata`,
-	`typst`:                 `typst`,
-	`ucode`:                 `ucode`,
-	`udiff`:                 `diff`,
-	`ul4`:                   `ul4`,
-	`unicon`:                `unicon`,
-	`unixconfig`:            `unixconfig`,
-	`urbiscript`:            `urbiscript`,
-	`urlencoded`:            `urlencoded`,
-	`usd`:                   `usd`,
-	`usda`:                  `usd`,
-	`uxntal`:                `tal`,
-	`v`:                     `verilog`,
-	`vala`:                  `vala`,
-	`vapi`:                  `vala`,
-	`vb.net`:                `vb.net`,
-	`vbnet`:                 `vb.net`,
-	`vbscript`:              `vbscript`,
-	`vcl`:                   `vcl`,
-	`vclsnippet`:            `vclsnippets`,
-	`vclsnippets`:           `vclsnippets`,
-	`vctreestatus`:          `vctreestatus`,
-	`velocity`:              `velocity`,
-	`verifpal`:              `verifpal`,
-	`verilog`:               `verilog`,
-	`vfp`:                   `foxpro`,
-	`vgl`:                   `vgl`,
-	`vhdl`:                  `vhdl`,
-	`vim`:                   `vim`,
-	`visual-basic`:          `vb.net`,
-	`visualbasic`:           `vb.net`,
-	`visualprolog`:          `visualprolog`,
-	`visualprologgrammar`:   `visualprologgrammar`,
-	`vue`:                   `vue`,
-	`vyper`:                 `vyper`,
-	`wast`:                  `wast`,
-	`wat`:                   `wast`,
-	`wdiff`:                 `wdiff`,
-	`webidl`:                `webidl`,
-	`wgsl`:                  `wgsl`,
-	`whiley`:                `whiley`,
-	`wikitext`:              `wikitext`,
-	`winbatch`:              `batch`,
-	`winbugs`:               `bugs`,
-	`wl`:                    `mathematica`,
-	`wolfram`:               `mathematica`,
-	`wowtoc`:                `wowtoc`,
-	`wren`:                  `wren`,
-	`x++`:                   `xpp`,
-	`x10`:                   `x10`,
-	`xbase`:                 `foxpro`,
-	`xml`:                   `xml`,
-	`xml+cheetah`:           `xml+cheetah`,
-	`xml+django`:            `xml+django`,
-	`xml+erb`:               `xml+ruby`,
-	`xml+evoque`:            `xml+evoque`,
-	`xml+genshi`:            `genshi`,
-	`xml+jinja`:             `xml+django`,
-	`xml+kid`:               `genshi`,
-	`xml+lasso`:             `xml+lasso`,
-	`xml+mako`:              `xml+mako`,
-	`xml+myghty`:            `xml+myghty`,
-	`xml+php`:               `xml+php`,
-	`xml+ruby`:              `xml+ruby`,
-	`xml+smarty`:            `xml+smarty`,
-	`xml+spitfire`:          `xml+cheetah`,
-	`xml+ul4`:               `xml+ul4`,
-	`xml+velocity`:          `xml+velocity`,
-	`xorg.conf`:             `xorg.conf`,
-	`xpp`:                   `xpp`,
-	`xq`:                    `xquery`,
-	`xql`:                   `xquery`,
-	`xqm`:                   `xquery`,
-	`xquery`:                `xquery`,
-	`xqy`:                   `xquery`,
-	`xslt`:                  `xslt`,
-	`xten`:                  `x10`,
-	`xtend`:                 `xtend`,
-	`xul+mozpreproc`:        `xul+mozpreproc`,
-	`yaml`:                  `yaml`,
-	`yaml+jinja`:            `yaml+jinja`,
-	`yang`:                  `yang`,
-	`yar`:                   `yara`,
-	`yara`:                  `yara`,
-	`yml`:                   `yaml`,
-	`zeek`:                  `zeek`,
-	`zephir`:                `zephir`,
-	`zetasql`:               `googlesql`,
-	`zig`:                   `zig`,
-	`zone`:                  `zone`,
-	`zsh`:                   `bash`,
-	`🔥`:                     `mojo`,
+	`abap`:                     `abap`,
+	`abl`:                      synAliasOpenEdge,
+	`abnf`:                     `abnf`,
+	`aconf`:                    synAliasApacheConf,
+	`actionscript`:             `actionscript`,
+	`actionscript3`:            `actionscript3`,
+	`ada`:                      `ada`,
+	`ada2005`:                  `ada`,
+	`ada95`:                    `ada`,
+	`adl`:                      `adl`,
+	`agda`:                     `agda`,
+	`aheui`:                    `aheui`,
+	`ahk`:                      `autohotkey`,
+	`alloy`:                    `alloy`,
+	synAliasAmbientTalk:        synAliasAmbientTalk,
+	`ambienttalk/2`:            synAliasAmbientTalk,
+	`amdgpu`:                   `amdgpu`,
+	`ampl`:                     `ampl`,
+	synAliasAndroidBP:          synAliasAndroidBP,
+	`ansys`:                    `ansys`,
+	`antlr`:                    `antlr`,
+	`antlr-actionscript`:       `antlr-actionscript`,
+	`antlr-as`:                 `antlr-actionscript`,
+	`antlr-c#`:                 `antlr-csharp`,
+	`antlr-cpp`:                `antlr-cpp`,
+	`antlr-csharp`:             `antlr-csharp`,
+	`antlr-java`:               `antlr-java`,
+	`antlr-objc`:               `antlr-objc`,
+	`antlr-perl`:               `antlr-perl`,
+	`antlr-python`:             `antlr-python`,
+	`antlr-rb`:                 `antlr-ruby`,
+	`antlr-ruby`:               `antlr-ruby`,
+	`apache`:                   synAliasApacheConf,
+	synAliasApacheConf:         synAliasApacheConf,
+	`apdl`:                     `ansys`,
+	`apl`:                      `apl`,
+	`applescript`:              `applescript`,
+	`arduino`:                  `arduino`,
+	`arexx`:                    `rexx`,
+	`arrow`:                    `arrow`,
+	`art`:                      `arturo`,
+	`arturo`:                   `arturo`,
+	`as`:                       `actionscript`,
+	`as3`:                      `actionscript3`,
+	`asc`:                      `asc`,
+	`asm`:                      `gas`,
+	`asn1`:                     `asn1`,
+	`aspectj`:                  `aspectj`,
+	`aspx-cs`:                  `aspx-cs`,
+	`aspx-vb`:                  `aspx-vb`,
+	`asy`:                      `asymptote`,
+	`asymptote`:                `asymptote`,
+	`at`:                       synAliasAmbientTalk,
+	`augeas`:                   `augeas`,
+	`autohotkey`:               `autohotkey`,
+	`autoit`:                   `autoit`,
+	`awk`:                      `awk`,
+	`b3d`:                      synAliasBlitzBasic,
+	`bare`:                     `bare`,
+	`basemake`:                 `basemake`,
+	synAliasBash:               synAliasBash,
+	`basic`:                    `qbasic`,
+	`bat`:                      synAliasBatch,
+	synAliasBatch:              synAliasBatch,
+	`bazel`:                    synAliasPython,
+	`bbcbasic`:                 `bbcbasic`,
+	`bbcode`:                   `bbcode`,
+	`bc`:                       `bc`,
+	`bdd`:                      `bdd`,
+	`be`:                       `berry`,
+	`befunge`:                  `befunge`,
+	`berry`:                    `berry`,
+	`bf`:                       `brainfuck`,
+	`bib`:                      `bibtex`,
+	`bibtex`:                   `bibtex`,
+	`bitbake`:                  `bitbake`,
+	synAliasBlitzBasic:         synAliasBlitzBasic,
+	`blitzmax`:                 `blitzmax`,
+	`blueprint`:                `blueprint`,
+	`bmax`:                     `blitzmax`,
+	`bnf`:                      `bnf`,
+	`boa`:                      `boa`,
+	`boo`:                      `boo`,
+	`boogie`:                   `boogie`,
+	`bp`:                       synAliasAndroidBP,
+	`bplus`:                    synAliasBlitzBasic,
+	`bqn`:                      `bqn`,
+	`brainfuck`:                `brainfuck`,
+	`bro`:                      `zeek`,
+	`bsdmake`:                  synAliasMake,
+	`bst`:                      `bst`,
+	`bst-pybtex`:               `bst`,
+	synAliasBugs:               synAliasBugs,
+	`c`:                        `c`,
+	`c#`:                       synAliasCSharp,
+	`c++`:                      `cpp`,
+	`c++-objdumb`:              synAliasCPPObjdump,
+	`c-objdump`:                `c-objdump`,
+	`ca65`:                     `ca65`,
+	`caddy`:                    `caddyfile`,
+	`caddyfile`:                `caddyfile`,
+	`cadl`:                     `cadl`,
+	`camkes`:                   `camkes`,
+	`capdl`:                    `capdl`,
+	`capnp`:                    `capnp`,
+	`carbon`:                   `carbon`,
+	`cbmbas`:                   `cbmbas`,
+	`cddl`:                     `cddl`,
+	`cel`:                      `cel`,
+	`ceylon`:                   `ceylon`,
+	`cf3`:                      `cfengine3`,
+	`cfc`:                      `cfc`,
+	`cfengine3`:                `cfengine3`,
+	`cfg`:                      `ini`,
+	`cfm`:                      `cfm`,
+	`cfs`:                      `cfs`,
+	`chai`:                     `chaiscript`,
+	`chaiscript`:               `chaiscript`,
+	`chapel`:                   `chapel`,
+	`charmci`:                  `charmci`,
+	`cheetah`:                  `cheetah`,
+	`chpl`:                     `chapel`,
+	`cirru`:                    `cirru`,
+	`cl`:                       synAliasCommonLisp,
+	`clay`:                     `clay`,
+	`clean`:                    `clean`,
+	`clipper`:                  synAliasFoxPro,
+	`clj`:                      `clojure`,
+	`cljs`:                     `clojurescript`,
+	`clojure`:                  `clojure`,
+	`clojurescript`:            `clojurescript`,
+	`cmake`:                    `cmake`,
+	`cobol`:                    `cobol`,
+	`cobolfree`:                `cobolfree`,
+	`codeql`:                   `codeql`,
+	`coffee`:                   synAliasCoffeeScript,
+	`coffee-script`:            synAliasCoffeeScript,
+	synAliasCoffeeScript:       synAliasCoffeeScript,
+	`comal`:                    `comal`,
+	`comal80`:                  `comal`,
+	synAliasCommonLisp:         synAliasCommonLisp,
+	`componentpascal`:          `componentpascal`,
+	`console`:                  `console`,
+	`control`:                  `debcontrol`,
+	`coq`:                      `coq`,
+	`cp`:                       `componentpascal`,
+	`cplint`:                   `cplint`,
+	`cpp`:                      `cpp`,
+	synAliasCPPObjdump:         synAliasCPPObjdump,
+	`cpsa`:                     `cpsa`,
+	`cr`:                       `cr`,
+	`crmsh`:                    `crmsh`,
+	`croc`:                     `croc`,
+	`cry`:                      `cryptol`,
+	`cryptol`:                  `cryptol`,
+	`crystal`:                  `cr`,
+	`cs`:                       synAliasCSharp,
+	`csh`:                      `tcsh`,
+	synAliasCSharp:             synAliasCSharp,
+	`csound`:                   `csound`,
+	`csound-csd`:               `csound-document`,
+	`csound-document`:          `csound-document`,
+	`csound-orc`:               `csound`,
+	`csound-sco`:               `csound-score`,
+	`csound-score`:             `csound-score`,
+	`css`:                      `css`,
+	synAliasCSSDjango:          synAliasCSSDjango,
+	`css+erb`:                  synAliasCSSRuby,
+	`css+genshi`:               synAliasCSSGenshiText,
+	synAliasCSSGenshiText:      synAliasCSSGenshiText,
+	`css+jinja`:                synAliasCSSDjango,
+	`css+lasso`:                `css+lasso`,
+	`css+mako`:                 `css+mako`,
+	`css+mozpreproc`:           `css+mozpreproc`,
+	`css+myghty`:               `css+myghty`,
+	`css+php`:                  `css+php`,
+	synAliasCSSRuby:            synAliasCSSRuby,
+	`css+smarty`:               `css+smarty`,
+	`css+ul4`:                  `css+ul4`,
+	`cu`:                       `cuda`,
+	`cucumber`:                 `gherkin`,
+	`cuda`:                     `cuda`,
+	`cxx-objdump`:              synAliasCPPObjdump,
+	`cypher`:                   `cypher`,
+	synAliasCython:             synAliasCython,
+	`d`:                        `d`,
+	`d-objdump`:                `d-objdump`,
+	`dart`:                     `dart`,
+	`dasm16`:                   `dasm16`,
+	`dax`:                      `dax`,
+	`debcontrol`:               `debcontrol`,
+	`debian.sources`:           `debian.sources`,
+	synAliasDebSources:         synAliasDebSources,
+	synAliasDelphi:             synAliasDelphi,
+	`desktop`:                  `desktop`,
+	`devicetree`:               `devicetree`,
+	`dg`:                       `dg`,
+	synAliasDiff:               synAliasDiff,
+	`django`:                   `django`,
+	`dmesg`:                    `kmsg`,
+	`do`:                       `stata`,
+	synAliasDocker:             synAliasDocker,
+	`dockerfile`:               synAliasDocker,
+	`dosbatch`:                 synAliasBatch,
+	`doscon`:                   `doscon`,
+	`dosini`:                   `ini`,
+	`dot`:                      `graphviz`,
+	`dpatch`:                   `dpatch`,
+	`dtd`:                      `dtd`,
+	`dts`:                      `devicetree`,
+	`duby`:                     synAliasRuby,
+	synAliasDuel:               synAliasDuel,
+	`dylan`:                    `dylan`,
+	`dylan-console`:            `dylan-console`,
+	`dylan-lid`:                `dylan-lid`,
+	`dylan-repl`:               `dylan-console`,
+	synAliasEarlGrey:           synAliasEarlGrey,
+	`earlgrey`:                 synAliasEarlGrey,
+	`easytrieve`:               `easytrieve`,
+	`ebnf`:                     `ebnf`,
+	`ec`:                       `ec`,
+	`ecl`:                      `ecl`,
+	`eg`:                       synAliasEarlGrey,
+	`eiffel`:                   `eiffel`,
+	`elisp`:                    synAliasEmacsLisp,
+	synAliasElixir:             synAliasElixir,
+	`elm`:                      `elm`,
+	`elpi`:                     `elpi`,
+	`emacs`:                    synAliasEmacsLisp,
+	synAliasEmacsLisp:          synAliasEmacsLisp,
+	`email`:                    `email`,
+	`eml`:                      `email`,
+	`erb`:                      `erb`,
+	`erl`:                      `erl`,
+	`erlang`:                   `erlang`,
+	`evoque`:                   `evoque`,
+	`ex`:                       synAliasElixir,
+	`execline`:                 `execline`,
+	`exs`:                      synAliasElixir,
+	`extempore`:                `extempore`,
+	`ezhil`:                    `ezhil`,
+	`f#`:                       `fsharp`,
+	`f90`:                      `fortran`,
+	`factor`:                   `factor`,
+	`fan`:                      `fan`,
+	`fancy`:                    `fancy`,
+	`fc`:                       `func`,
+	`felix`:                    `felix`,
+	`fennel`:                   `fennel`,
+	`fif`:                      `fift`,
+	`fift`:                     `fift`,
+	`fish`:                     `fish`,
+	`fishshell`:                `fish`,
+	`flatline`:                 `flatline`,
+	`flo`:                      `floscript`,
+	`floscript`:                `floscript`,
+	`flx`:                      `felix`,
+	`fnl`:                      `fennel`,
+	`forth`:                    `forth`,
+	`fortran`:                  `fortran`,
+	`fortranfixed`:             `fortranfixed`,
+	synAliasFoxPro:             synAliasFoxPro,
+	`freefem`:                  `freefem`,
+	`fsharp`:                   `fsharp`,
+	`fstar`:                    `fstar`,
+	`func`:                     `func`,
+	`futhark`:                  `futhark`,
+	`fy`:                       `fancy`,
+	`gap`:                      `gap`,
+	`gap-console`:              `gap-console`,
+	`gap-repl`:                 `gap-console`,
+	`gas`:                      `gas`,
+	`gawk`:                     `awk`,
+	`gcode`:                    `gcode`,
+	`gd`:                       `gdscript`,
+	`gdscript`:                 `gdscript`,
+	synAliasGenshi:             synAliasGenshi,
+	`genshitext`:               `genshitext`,
+	`gherkin`:                  `gherkin`,
+	`gleam`:                    `gleam`,
+	`glsl`:                     `glsl`,
+	`gnuplot`:                  `gnuplot`,
+	`go`:                       `go`,
+	`golang`:                   `go`,
+	`golo`:                     `golo`,
+	`gooddata-cl`:              `gooddata-cl`,
+	`googlesql`:                `googlesql`,
+	`gosu`:                     `gosu`,
+	`graphql`:                  `graphql`,
+	`graphviz`:                 `graphviz`,
+	synAliasGroff:              synAliasGroff,
+	`groovy`:                   `groovy`,
+	`gsed`:                     `sed`,
+	`gsql`:                     `gsql`,
+	`gst`:                      `gst`,
+	`haml`:                     `haml`,
+	`handlebars`:               `handlebars`,
+	`hare`:                     `hare`,
+	`haskell`:                  `haskell`,
+	synAliasHaxe:               synAliasHaxe,
+	`haxeml`:                   `haxeml`,
+	`hcl`:                      synAliasTerraform,
+	`hexdump`:                  `hexdump`,
+	`hlsl`:                     `hlsl`,
+	`hs`:                       `haskell`,
+	`hsa`:                      `hsail`,
+	`hsail`:                    `hsail`,
+	`hspec`:                    `hspec`,
+	synAliasHTML:               synAliasHTML,
+	`html+cheetah`:             `html+cheetah`,
+	synAliasHTMLDjango:         synAliasHTMLDjango,
+	`html+erb`:                 synAliasRHTML,
+	`html+evoque`:              `html+evoque`,
+	synAliasHTMLGenshi:         synAliasHTMLGenshi,
+	`html+handlebars`:          `html+handlebars`,
+	`html+jinja`:               synAliasHTMLDjango,
+	`html+kid`:                 synAliasHTMLGenshi,
+	`html+lasso`:               `html+lasso`,
+	`html+mako`:                `html+mako`,
+	`html+myghty`:              `html+myghty`,
+	`html+ng2`:                 `html+ng2`,
+	`html+php`:                 `html+php`,
+	`html+ruby`:                synAliasRHTML,
+	`html+smarty`:              `html+smarty`,
+	`html+spitfire`:            `html+cheetah`,
+	`html+twig`:                `html+twig`,
+	`html+ul4`:                 `html+ul4`,
+	`html+velocity`:            `html+velocity`,
+	`htmlcheetah`:              `html+cheetah`,
+	`htmldjango`:               synAliasHTMLDjango,
+	`http`:                     `http`,
+	`hx`:                       synAliasHaxe,
+	`hxml`:                     `haxeml`,
+	`hxsl`:                     synAliasHaxe,
+	`hy`:                       `hylang`,
+	`hybris`:                   `hybris`,
+	`hylang`:                   `hylang`,
+	`i6`:                       `inform6`,
+	`i6t`:                      `i6t`,
+	`i7`:                       `inform7`,
+	`icon`:                     `icon`,
+	`idl`:                      `idl`,
+	`idl4`:                     `camkes`,
+	`idr`:                      `idris`,
+	`idris`:                    `idris`,
+	`iex`:                      `iex`,
+	synAliasIgor:               synAliasIgor,
+	`igorpro`:                  synAliasIgor,
+	`ik`:                       `ioke`,
+	`inform6`:                  `inform6`,
+	`inform7`:                  `inform7`,
+	`ini`:                      `ini`,
+	`io`:                       `io`,
+	`ioke`:                     `ioke`,
+	`irb`:                      `rbcon`,
+	`irc`:                      `irc`,
+	`isabelle`:                 `isabelle`,
+	`j`:                        `j`,
+	`jade`:                     `pug`,
+	`jags`:                     `jags`,
+	`janet`:                    `janet`,
+	`jasmin`:                   `jasmin`,
+	`jasminxt`:                 `jasmin`,
+	synAliasJava:               synAliasJava,
+	synAliasJavaScript:         synAliasJavaScript,
+	synAliasJavaScriptCheetah:  synAliasJavaScriptCheetah,
+	synAliasJavaScriptDjango:   synAliasJavaScriptDjango,
+	`javascript+erb`:           synAliasJavaScriptRuby,
+	`javascript+genshi`:        synAliasJSGenshiText,
+	`javascript+genshitext`:    synAliasJSGenshiText,
+	`javascript+jinja`:         synAliasJavaScriptDjango,
+	synAliasJavaScriptLasso:    synAliasJavaScriptLasso,
+	`javascript+mako`:          `javascript+mako`,
+	`javascript+mozpreproc`:    `javascript+mozpreproc`,
+	`javascript+myghty`:        `javascript+myghty`,
+	synAliasJavaScriptPHP:      synAliasJavaScriptPHP,
+	synAliasJavaScriptRuby:     synAliasJavaScriptRuby,
+	synAliasJavaScriptSmarty:   synAliasJavaScriptSmarty,
+	`javascript+spitfire`:      synAliasJavaScriptCheetah,
+	`jbst`:                     synAliasDuel,
+	`jcl`:                      `jcl`,
+	`jinja`:                    `django`,
+	`jl`:                       `julia`,
+	`jlcon`:                    `jlcon`,
+	`jmespath`:                 `jmespath`,
+	`jp`:                       `jmespath`,
+	`jproperties`:              `properties`,
+	`js`:                       synAliasJavaScript,
+	`js+cheetah`:               synAliasJavaScriptCheetah,
+	`js+django`:                synAliasJavaScriptDjango,
+	`js+erb`:                   synAliasJavaScriptRuby,
+	`js+genshi`:                synAliasJSGenshiText,
+	synAliasJSGenshiText:       synAliasJSGenshiText,
+	`js+jinja`:                 synAliasJavaScriptDjango,
+	`js+lasso`:                 synAliasJavaScriptLasso,
+	`js+mako`:                  `javascript+mako`,
+	`js+myghty`:                `javascript+myghty`,
+	`js+php`:                   synAliasJavaScriptPHP,
+	`js+ruby`:                  synAliasJavaScriptRuby,
+	`js+smarty`:                synAliasJavaScriptSmarty,
+	`js+spitfire`:              synAliasJavaScriptCheetah,
+	`js+ul4`:                   `js+ul4`,
+	`jsgf`:                     `jsgf`,
+	`jslt`:                     `jslt`,
+	synAliasJSON:               synAliasJSON,
+	`json-ld`:                  `jsonld`,
+	`json-object`:              synAliasJSON,
+	`json5`:                    `json5`,
+	`jsonld`:                   `jsonld`,
+	`jsonml+bst`:               synAliasDuel,
+	`jsonnet`:                  `jsonnet`,
+	`jsp`:                      `jsp`,
+	`jsx`:                      `jsx`,
+	`julia`:                    `julia`,
+	`julia-repl`:               `jlcon`,
+	`juttle`:                   `juttle`,
+	`k`:                        `k`,
+	`kal`:                      `kal`,
+	synAliasKConfig:            synAliasKConfig,
+	`kernel-config`:            synAliasKConfig,
+	`kid`:                      synAliasGenshi,
+	`kmsg`:                     `kmsg`,
+	`koka`:                     `koka`,
+	`kotlin`:                   `kotlin`,
+	`kql`:                      `kql`,
+	`ksh`:                      synAliasBash,
+	`kuin`:                     `kuin`,
+	`kusto`:                    `kql`,
+	`lagda`:                    `literate-agda`,
+	synAliasLasso:              synAliasLasso,
+	`lassoscript`:              synAliasLasso,
+	`latex`:                    `tex`,
+	`lcry`:                     synAliasLiterateCryptol,
+	`lcryptol`:                 synAliasLiterateCryptol,
+	`ldapconf`:                 `ldapconf`,
+	`ldaprc`:                   `ldapconf`,
+	`ldif`:                     `ldif`,
+	`lean`:                     `lean`,
+	`lean3`:                    `lean`,
+	`lean4`:                    `lean4`,
+	`less`:                     `less`,
+	`lhaskell`:                 synAliasLiterateHaskell,
+	`lhs`:                      synAliasLiterateHaskell,
+	`lid`:                      `dylan-lid`,
+	`lidr`:                     synAliasLiterateIdris,
+	`lidris`:                   synAliasLiterateIdris,
+	`lighttpd`:                 `lighttpd`,
+	`lighty`:                   `lighttpd`,
+	`lilypond`:                 `lilypond`,
+	`limbo`:                    `limbo`,
+	`linux-config`:             synAliasKConfig,
+	`linuxconfig`:              `unixconfig`,
+	`liquid`:                   `liquid`,
+	`lisp`:                     synAliasCommonLisp,
+	`literate-agda`:            `literate-agda`,
+	synAliasLiterateCryptol:    synAliasLiterateCryptol,
+	synAliasLiterateHaskell:    synAliasLiterateHaskell,
+	synAliasLiterateIdris:      synAliasLiterateIdris,
+	`live-script`:              `livescript`,
+	`livescript`:               `livescript`,
+	`llvm`:                     `llvm`,
+	`llvm-mir`:                 `llvm-mir`,
+	`llvm-mir-body`:            `llvm-mir-body`,
+	`lobas`:                    synAliasVBNet,
+	`logos`:                    `logos`,
+	`logtalk`:                  `logtalk`,
+	`lsl`:                      `lsl`,
+	`lua`:                      `lua`,
+	`luau`:                     `luau`,
+	`m2`:                       `modula2`,
+	`macaulay2`:                `macaulay2`,
+	`macsyma`:                  `maxima`,
+	synAliasMake:               synAliasMake,
+	`makefile`:                 synAliasMake,
+	`mako`:                     `mako`,
+	`man`:                      synAliasGroff,
+	`maple`:                    `maple`,
+	`maql`:                     `maql`,
+	synAliasMarkdown:           synAliasMarkdown,
+	`mask`:                     `mask`,
+	`mason`:                    `mason`,
+	synAliasMathematica:        synAliasMathematica,
+	`matlab`:                   `matlab`,
+	`matlabsession`:            `matlabsession`,
+	`mawk`:                     `awk`,
+	`maxima`:                   `maxima`,
+	`mcf`:                      `mcfunction`,
+	`mcfunction`:               `mcfunction`,
+	`mcschema`:                 `mcschema`,
+	`md`:                       synAliasMarkdown,
+	`mediawiki`:                `wikitext`,
+	`menuconfig`:               synAliasKConfig,
+	`meson`:                    `meson`,
+	`meson.build`:              `meson`,
+	`mf`:                       synAliasMake,
+	`mime`:                     `mime`,
+	`minid`:                    `minid`,
+	`miniscript`:               `miniscript`,
+	`mips`:                     `mips`,
+	`mma`:                      synAliasMathematica,
+	`modelica`:                 `modelica`,
+	`modula2`:                  `modula2`,
+	`moin`:                     `trac-wiki`,
+	`mojo`:                     `mojo`,
+	`monkey`:                   `monkey`,
+	`monte`:                    `monte`,
+	`moo`:                      `moocode`,
+	`moocode`:                  `moocode`,
+	`moon`:                     `moonscript`,
+	`moonscript`:               `moonscript`,
+	`mosel`:                    `mosel`,
+	`mozhashpreproc`:           `mozhashpreproc`,
+	`mozpercentpreproc`:        `mozpercentpreproc`,
+	`mq4`:                      `mql`,
+	`mq5`:                      `mql`,
+	`mql`:                      `mql`,
+	`mql4`:                     `mql`,
+	`mql5`:                     `mql`,
+	`ms`:                       `miniscript`,
+	`msc`:                      `mscgen`,
+	`mscgen`:                   `mscgen`,
+	`mupad`:                    `mupad`,
+	`mxml`:                     `mxml`,
+	`myghty`:                   `myghty`,
+	`mysql`:                    `mysql`,
+	`nasm`:                     `nasm`,
+	`nawk`:                     `awk`,
+	`nb`:                       synAliasMathematica,
+	`ncl`:                      `ncl`,
+	`nemerle`:                  `nemerle`,
+	`nesc`:                     `nesc`,
+	`nestedtext`:               `nestedtext`,
+	`newlisp`:                  `newlisp`,
+	`newspeak`:                 `newspeak`,
+	`ng2`:                      `ng2`,
+	`nginx`:                    `nginx`,
+	`nim`:                      `nimrod`,
+	`nimrod`:                   `nimrod`,
+	`nit`:                      `nit`,
+	`nix`:                      `nixos`,
+	`nixos`:                    `nixos`,
+	`nodejsrepl`:               `nodejsrepl`,
+	`notmuch`:                  `notmuch`,
+	`nroff`:                    synAliasGroff,
+	`nsh`:                      synAliasNSIS,
+	`nsi`:                      synAliasNSIS,
+	synAliasNSIS:               synAliasNSIS,
+	`nt`:                       `nestedtext`,
+	`numba_ir`:                 `numba_ir`,
+	`numbair`:                  `numba_ir`,
+	`numpy`:                    `numpy`,
+	`nusmv`:                    `nusmv`,
+	`obj-c`:                    synAliasObjectiveC,
+	`obj-c++`:                  synAliasObjectiveCPlusPlus,
+	`obj-j`:                    synAliasObjectiveJ,
+	`objc`:                     synAliasObjectiveC,
+	`objc++`:                   synAliasObjectiveCPlusPlus,
+	`objdump`:                  `objdump`,
+	`objdump-nasm`:             `objdump-nasm`,
+	synAliasObjectiveC:         synAliasObjectiveC,
+	synAliasObjectiveCPlusPlus: synAliasObjectiveCPlusPlus,
+	synAliasObjectiveJ:         synAliasObjectiveJ,
+	`objectivec`:               synAliasObjectiveC,
+	`objectivec++`:             synAliasObjectiveCPlusPlus,
+	`objectivej`:               synAliasObjectiveJ,
+	`objectpascal`:             synAliasDelphi,
+	`objj`:                     synAliasObjectiveJ,
+	`ocaml`:                    `ocaml`,
+	`octave`:                   `octave`,
+	`odin`:                     `odin`,
+	`omg-idl`:                  `omg-idl`,
+	`oobas`:                    synAliasVBNet,
+	`ooc`:                      `ooc`,
+	`opa`:                      `opa`,
+	`openbugs`:                 synAliasBugs,
+	synAliasOpenEdge:           synAliasOpenEdge,
+	`openrc`:                   synAliasBash,
+	`openscad`:                 `openscad`,
+	`org`:                      `org`,
+	`org-mode`:                 `org`,
+	`orgmode`:                  `org`,
+	`output`:                   `output`,
+	`pacmanconf`:               `pacmanconf`,
+	`pan`:                      `pan`,
+	`parasail`:                 `parasail`,
+	`pas`:                      synAliasDelphi,
+	`pascal`:                   synAliasDelphi,
+	`pawn`:                     `pawn`,
+	`pcmk`:                     `crmsh`,
+	`pddl`:                     `pddl`,
+	`peg`:                      `peg`,
+	`pem`:                      `asc`,
+	synAliasPerl:               synAliasPerl,
+	synAliasPerl6:              synAliasPerl6,
+	`phix`:                     `phix`,
+	`php`:                      `php`,
+	`php3`:                     `php`,
+	`php4`:                     `php`,
+	`php5`:                     `php`,
+	`pig`:                      `pig`,
+	`pike`:                     `pike`,
+	`pkgconfig`:                `pkgconfig`,
+	`pl`:                       synAliasPerl,
+	`pl6`:                      synAliasPerl6,
+	`plpgsql`:                  `plpgsql`,
+	`po`:                       `pot`,
+	`pointless`:                `pointless`,
+	`pony`:                     `pony`,
+	`portugol`:                 `portugol`,
+	`posh`:                     synAliasPowerShell,
+	`postgres`:                 `postgresql`,
+	`postgres-console`:         `psql`,
+	`postgres-explain`:         `postgres-explain`,
+	`postgresql`:               `postgresql`,
+	`postgresql-console`:       `psql`,
+	`postscr`:                  `postscript`,
+	`postscript`:               `postscript`,
+	`pot`:                      `pot`,
+	`pov`:                      `pov`,
+	synAliasPowerShell:         synAliasPowerShell,
+	`praat`:                    `praat`,
+	`procfile`:                 `procfile`,
+	`progress`:                 synAliasOpenEdge,
+	`prolog`:                   `prolog`,
+	`promela`:                  `promela`,
+	`promql`:                   `promql`,
+	`properties`:               `properties`,
+	`proto`:                    `protobuf`,
+	`protobuf`:                 `protobuf`,
+	`prql`:                     `prql`,
+	`ps1`:                      synAliasPowerShell,
+	`ps1con`:                   `pwsh-session`,
+	`psm1`:                     synAliasPowerShell,
+	`psql`:                     `psql`,
+	`psysh`:                    `psysh`,
+	`ptx`:                      `ptx`,
+	`pug`:                      `pug`,
+	`puppet`:                   `puppet`,
+	`purescript`:               `purescript`,
+	`purs`:                     `purescript`,
+	`pwsh`:                     synAliasPowerShell,
+	`pwsh-session`:             `pwsh-session`,
+	`py`:                       synAliasPython,
+	`py+ul4`:                   `py+ul4`,
+	`py2`:                      `python2`,
+	`py2tb`:                    `py2tb`,
+	`py3`:                      synAliasPython,
+	`py3tb`:                    `pytb`,
+	`pycon`:                    `pycon`,
+	`pyi`:                      synAliasPython,
+	`pypy`:                     `pypylog`,
+	`pypylog`:                  `pypylog`,
+	`pyrex`:                    synAliasCython,
+	`pytb`:                     `pytb`,
+	synAliasPython:             synAliasPython,
+	`python-console`:           `pycon`,
+	`python2`:                  `python2`,
+	`python3`:                  synAliasPython,
+	`pyx`:                      synAliasCython,
+	`q`:                        `q`,
+	`qbasic`:                   `qbasic`,
+	`qbs`:                      `qml`,
+	`ql`:                       `codeql`,
+	synAliasQlik:               synAliasQlik,
+	`qlikscript`:               synAliasQlik,
+	`qliksense`:                synAliasQlik,
+	`qlikview`:                 synAliasQlik,
+	`qml`:                      `qml`,
+	`qvt`:                      `qvto`,
+	`qvto`:                     `qvto`,
+	`r`:                        synAliasSPlus,
+	`racket`:                   `racket`,
+	`ragel`:                    `ragel`,
+	`ragel-c`:                  `ragel-c`,
+	`ragel-cpp`:                `ragel-cpp`,
+	`ragel-d`:                  `ragel-d`,
+	`ragel-em`:                 `ragel-em`,
+	`ragel-java`:               `ragel-java`,
+	`ragel-objc`:               `ragel-objc`,
+	`ragel-rb`:                 `ragel-ruby`,
+	`ragel-ruby`:               `ragel-ruby`,
+	`raku`:                     synAliasPerl6,
+	`rb`:                       synAliasRuby,
+	`rbcon`:                    `rbcon`,
+	`rconsole`:                 `rconsole`,
+	`rd`:                       `rd`,
+	`react`:                    `jsx`,
+	`reason`:                   `reasonml`,
+	`reasonml`:                 `reasonml`,
+	`rebol`:                    `rebol`,
+	`red`:                      `red`,
+	`red/system`:               `red`,
+	`redcode`:                  `redcode`,
+	`registry`:                 `registry`,
+	`rego`:                     `rego`,
+	`rell`:                     `rell`,
+	`resource`:                 `resourcebundle`,
+	`resourcebundle`:           `resourcebundle`,
+	`rest`:                     synAliasReStructuredText,
+	synAliasReStructuredText:   synAliasReStructuredText,
+	`rexx`:                     `rexx`,
+	synAliasRHTML:              synAliasRHTML,
+	`ride`:                     `ride`,
+	`rita`:                     `rita`,
+	`rkt`:                      `racket`,
+	`rnc`:                      `rng-compact`,
+	`rng-compact`:              `rng-compact`,
+	`roboconf-graph`:           `roboconf-graph`,
+	`roboconf-instances`:       `roboconf-instances`,
+	`robotframework`:           `robotframework`,
+	`rocq`:                     `coq`,
+	`rocq-prover`:              `coq`,
+	`rout`:                     `rconsole`,
+	`rql`:                      `rql`,
+	`rs`:                       synAliasRust,
+	`rsl`:                      `rsl`,
+	`rst`:                      synAliasReStructuredText,
+	`rts`:                      `trafficscript`,
+	synAliasRuby:               synAliasRuby,
+	synAliasRust:               synAliasRust,
+	`s`:                        synAliasSPlus,
+	`sage`:                     synAliasPython,
+	`salt`:                     synAliasYAMLJinja,
+	`sarl`:                     `sarl`,
+	`sas`:                      `sas`,
+	`sass`:                     `sass`,
+	`savi`:                     `savi`,
+	`sbatch`:                   `slurm`,
+	`sc`:                       `supercollider`,
+	`scala`:                    `scala`,
+	`scaml`:                    `scaml`,
+	`scd`:                      `scdoc`,
+	`scdoc`:                    `scdoc`,
+	`scheme`:                   `scheme`,
+	`scilab`:                   `scilab`,
+	`scm`:                      `scheme`,
+	`scss`:                     `scss`,
+	`sed`:                      `sed`,
+	`sgf`:                      `sgf`,
+	`sh`:                       synAliasBash,
+	`shell`:                    synAliasBash,
+	`shell-session`:            `console`,
+	`shen`:                     `shen`,
+	`shex`:                     `shexc`,
+	`shexc`:                    `shexc`,
+	`sieve`:                    `sieve`,
+	`silver`:                   `silver`,
+	`singularity`:              `singularity`,
+	`slash`:                    `slash`,
+	`slim`:                     `slim`,
+	`sls`:                      synAliasYAMLJinja,
+	`slurm`:                    `slurm`,
+	`smali`:                    `smali`,
+	synAliasSmallTalk:          synAliasSmallTalk,
+	`smarty`:                   `smarty`,
+	`smithy`:                   `smithy`,
+	`sml`:                      `sml`,
+	`snbt`:                     `snbt`,
+	`snobol`:                   `snobol`,
+	`snowball`:                 `snowball`,
+	`sobas`:                    synAliasVBNet,
+	`solidity`:                 `solidity`,
+	`soong`:                    synAliasAndroidBP,
+	`sophia`:                   `sophia`,
+	`sources.list`:             synAliasDebSources,
+	`sourceslist`:              synAliasDebSources,
+	`sp`:                       `sp`,
+	`sparql`:                   `sparql`,
+	`spec`:                     `spec`,
+	`spice`:                    `spice`,
+	`spicelang`:                `spice`,
+	`spitfire`:                 `cheetah`,
+	synAliasSPlus:              synAliasSPlus,
+	`sql`:                      `sql`,
+	`sql+jinja`:                `sql+jinja`,
+	`sqlite3`:                  `sqlite3`,
+	`squeak`:                   synAliasSmallTalk,
+	`squid`:                    synAliasSquidConf,
+	`squid.conf`:               synAliasSquidConf,
+	synAliasSquidConf:          synAliasSquidConf,
+	`srcinfo`:                  `srcinfo`,
+	`ssed`:                     `sed`,
+	`ssp`:                      `ssp`,
+	`st`:                       synAliasSmallTalk,
+	`stan`:                     `stan`,
+	`starlark`:                 synAliasPython,
+	`stata`:                    `stata`,
+	`supercollider`:            `supercollider`,
+	`sv`:                       `systemverilog`,
+	`swift`:                    `swift`,
+	`swig`:                     `swig`,
+	`systemd`:                  `systemd`,
+	`systemverilog`:            `systemverilog`,
+	`t-sql`:                    synAliasTSQL,
+	`tablegen`:                 `tablegen`,
+	`tact`:                     `tact`,
+	`tads3`:                    `tads3`,
+	`tal`:                      `tal`,
+	`tap`:                      `tap`,
+	`tasm`:                     `tasm`,
+	`tcl`:                      `tcl`,
+	`tcsh`:                     `tcsh`,
+	`tcshcon`:                  `tcshcon`,
+	`td`:                       `tablegen`,
+	`tea`:                      `tea`,
+	`teal`:                     `teal`,
+	`teraterm`:                 synAliasTeraTermMacro,
+	synAliasTeraTermMacro:      synAliasTeraTermMacro,
+	`termcap`:                  `termcap`,
+	`terminfo`:                 `terminfo`,
+	synAliasTerraform:          synAliasTerraform,
+	`tex`:                      `tex`,
+	synAliasText:               synAliasText,
+	`tf`:                       synAliasTerraform,
+	`thingsdb`:                 `ti`,
+	`thrift`:                   `thrift`,
+	`ti`:                       `ti`,
+	`tid`:                      `tid`,
+	`tlb`:                      `tlb`,
+	`tls`:                      `tls`,
+	`tnt`:                      `tnt`,
+	`todotxt`:                  `todotxt`,
+	synAliasTOML:               synAliasTOML,
+	`trac-wiki`:                `trac-wiki`,
+	`trafficscript`:            `trafficscript`,
+	`treetop`:                  `treetop`,
+	`ts`:                       synAliasTypeScript,
+	synAliasTSQL:               synAliasTSQL,
+	`tsx`:                      `tsx`,
+	`ttl`:                      synAliasTeraTermMacro,
+	`turtle`:                   `turtle`,
+	`twig`:                     `twig`,
+	synAliasTypeScript:         synAliasTypeScript,
+	`typoscript`:               `typoscript`,
+	`typoscriptcssdata`:        `typoscriptcssdata`,
+	`typoscripthtmldata`:       `typoscripthtmldata`,
+	`typst`:                    `typst`,
+	`ucode`:                    `ucode`,
+	`udiff`:                    synAliasDiff,
+	`ul4`:                      `ul4`,
+	`unicon`:                   `unicon`,
+	`unixconfig`:               `unixconfig`,
+	`urbiscript`:               `urbiscript`,
+	`urlencoded`:               `urlencoded`,
+	`usd`:                      `usd`,
+	`usda`:                     `usd`,
+	`uxntal`:                   `tal`,
+	`v`:                        `verilog`,
+	`vala`:                     `vala`,
+	`vapi`:                     `vala`,
+	synAliasVBNet:              synAliasVBNet,
+	`vbnet`:                    synAliasVBNet,
+	`vbscript`:                 `vbscript`,
+	`vcl`:                      `vcl`,
+	`vclsnippet`:               `vclsnippets`,
+	`vclsnippets`:              `vclsnippets`,
+	`vctreestatus`:             `vctreestatus`,
+	`velocity`:                 `velocity`,
+	`verifpal`:                 `verifpal`,
+	`verilog`:                  `verilog`,
+	`vfp`:                      synAliasFoxPro,
+	`vgl`:                      `vgl`,
+	`vhdl`:                     `vhdl`,
+	`vim`:                      `vim`,
+	`visual-basic`:             synAliasVBNet,
+	`visualbasic`:              synAliasVBNet,
+	`visualprolog`:             `visualprolog`,
+	`visualprologgrammar`:      `visualprologgrammar`,
+	`vue`:                      `vue`,
+	`vyper`:                    `vyper`,
+	`wast`:                     `wast`,
+	`wat`:                      `wast`,
+	`wdiff`:                    `wdiff`,
+	`webidl`:                   `webidl`,
+	`wgsl`:                     `wgsl`,
+	`whiley`:                   `whiley`,
+	`wikitext`:                 `wikitext`,
+	`winbatch`:                 synAliasBatch,
+	`winbugs`:                  synAliasBugs,
+	`wl`:                       synAliasMathematica,
+	`wolfram`:                  synAliasMathematica,
+	`wowtoc`:                   `wowtoc`,
+	`wren`:                     `wren`,
+	`x++`:                      `xpp`,
+	`x10`:                      `x10`,
+	`xbase`:                    synAliasFoxPro,
+	`xml`:                      `xml`,
+	`xml+cheetah`:              `xml+cheetah`,
+	synAliasXMLDjango:          synAliasXMLDjango,
+	`xml+erb`:                  synAliasXMLRuby,
+	`xml+evoque`:               `xml+evoque`,
+	`xml+genshi`:               synAliasGenshi,
+	`xml+jinja`:                synAliasXMLDjango,
+	`xml+kid`:                  synAliasGenshi,
+	`xml+lasso`:                `xml+lasso`,
+	`xml+mako`:                 `xml+mako`,
+	`xml+myghty`:               `xml+myghty`,
+	`xml+php`:                  `xml+php`,
+	synAliasXMLRuby:            synAliasXMLRuby,
+	`xml+smarty`:               `xml+smarty`,
+	`xml+spitfire`:             `xml+cheetah`,
+	`xml+ul4`:                  `xml+ul4`,
+	`xml+velocity`:             `xml+velocity`,
+	`xorg.conf`:                `xorg.conf`,
+	`xpp`:                      `xpp`,
+	`xq`:                       synAliasXQuery,
+	`xql`:                      synAliasXQuery,
+	`xqm`:                      synAliasXQuery,
+	synAliasXQuery:             synAliasXQuery,
+	`xqy`:                      synAliasXQuery,
+	`xslt`:                     `xslt`,
+	`xten`:                     `x10`,
+	`xtend`:                    `xtend`,
+	`xul+mozpreproc`:           `xul+mozpreproc`,
+	`yaml`:                     `yaml`,
+	synAliasYAMLJinja:          synAliasYAMLJinja,
+	`yang`:                     `yang`,
+	`yar`:                      `yara`,
+	`yara`:                     `yara`,
+	`yml`:                      `yaml`,
+	`zeek`:                     `zeek`,
+	`zephir`:                   `zephir`,
+	`zetasql`:                  `googlesql`,
+	`zig`:                      `zig`,
+	`zone`:                     `zone`,
+	`zsh`:                      synAliasBash,
+	`🔥`:                        `mojo`,
 }

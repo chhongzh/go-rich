@@ -2,6 +2,7 @@ package winconsole
 
 import (
 	"io"
+	"math"
 	"unicode/utf8"
 
 	colorpkg "github.com/chhongzh/go-rich/color"
@@ -13,7 +14,7 @@ const (
 	STDOUT = -11
 	// ENABLE_VIRTUAL_TERMINAL_PROCESSING is the console mode flag which
 	// enables VT100 escape sequences.
-	ENABLE_VIRTUAL_TERMINAL_PROCESSING = 4
+	ENABLE_VIRTUAL_TERMINAL_PROCESSING = 4 //nolint:revive // Python-compatible constant name
 )
 
 // LegacyWindowsError is raised when a legacy Windows Console API call fails.
@@ -60,13 +61,49 @@ func NewWindowsCoordinates(row, col int) WindowsCoordinates {
 // Y=row). It mirrors WindowsCoordinates.from_param, which ctypes calls to
 // perform the conversion.
 func (c WindowsCoordinates) FromParam() COORD {
-	return COORD{X: int16(c.Col), Y: int16(c.Row)}
+	return COORD{X: clampInt16(c.Col), Y: clampInt16(c.Row)}
 }
 
 // coordPacked returns the COORD structure packed into a uintptr for passing to
 // Win32 functions by value (X in the low 16 bits, Y in the high 16 bits).
 func (c WindowsCoordinates) CoordPacked() uintptr {
-	return uintptr(uint16(c.Col)) | uintptr(uint16(c.Row))<<16
+	return uintptr(clampUint16(c.Col)) | uintptr(clampUint16(c.Row))<<16
+}
+
+// clampInt16 clamps value to the signed 16-bit range used by Win32 COORD.
+func clampInt16(value int) int16 {
+	switch {
+	case value < math.MinInt16:
+		return math.MinInt16
+	case value > math.MaxInt16:
+		return math.MaxInt16
+	default:
+		return int16(value) //nolint:gosec // value is explicitly bounded above
+	}
+}
+
+// clampUint16 clamps value to the unsigned 16-bit range.
+func clampUint16(value int) uint16 {
+	switch {
+	case value < 0:
+		return 0
+	case value > math.MaxUint16:
+		return math.MaxUint16
+	default:
+		return uint16(value) //nolint:gosec // value is explicitly bounded above
+	}
+}
+
+// clampUint32 clamps value to the unsigned 32-bit range.
+func clampUint32(value int) uint32 {
+	switch {
+	case value < 0:
+		return 0
+	case int64(value) > int64(math.MaxUint32):
+		return math.MaxUint32
+	default:
+		return uint32(value) //nolint:gosec // value is explicitly bounded above
+	}
 }
 
 // SmallRect is the Win32 SMALL_RECT structure.
@@ -378,14 +415,14 @@ func (t *LegacyWindowsTerm) MoveCursorBackward() {
 // LegacyWindowsTerm.hide_cursor.
 func (t *LegacyWindowsTerm) HideCursor() {
 	currentCursorSize := t.cursorSize()
-	SetConsoleCursorInfo(t.Handle, &ConsoleCursorInfo{Size: uint32(currentCursorSize), Visible: false})
+	SetConsoleCursorInfo(t.Handle, &ConsoleCursorInfo{Size: clampUint32(currentCursorSize), Visible: false})
 }
 
 // ShowCursor shows the cursor, preserving its size. It mirrors
 // LegacyWindowsTerm.show_cursor.
 func (t *LegacyWindowsTerm) ShowCursor() {
 	currentCursorSize := t.cursorSize()
-	SetConsoleCursorInfo(t.Handle, &ConsoleCursorInfo{Size: uint32(currentCursorSize), Visible: true})
+	SetConsoleCursorInfo(t.Handle, &ConsoleCursorInfo{Size: clampUint32(currentCursorSize), Visible: true})
 }
 
 // SetTitle sets the title of the terminal window. As in Python, the title

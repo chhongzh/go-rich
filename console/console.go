@@ -192,7 +192,43 @@ type Console struct {
 }
 
 // ConsoleOption configures a [Console] constructed with [NewConsole].
-type ConsoleOption func(*Console)
+type ConsoleOption func(*Console) //nolint:revive // established public API name
+
+// applyJupyterDefaults sets the default console size for Jupyter notebooks,
+// unless it was overridden by JUPYTER_COLUMNS / JUPYTER_LINES.
+func (c *Console) applyJupyterDefaults() {
+	if !c.isJupyter {
+		return
+	}
+	c.applyJupyterWidth()
+	c.applyJupyterHeight()
+}
+
+// applyJupyterWidth sets the notebook default width unless already set.
+func (c *Console) applyJupyterWidth() {
+	if c.widthSet {
+		return
+	}
+	columns := JupyterDefaultColumns
+	if value, ok := consoleParseEnvInt(c.getEnv("JUPYTER_COLUMNS")); ok {
+		columns = value
+	}
+	c.width = columns
+	c.widthSet = true
+}
+
+// applyJupyterHeight sets the notebook default height unless already set.
+func (c *Console) applyJupyterHeight() {
+	if c.heightSet {
+		return
+	}
+	lines := JupyterDefaultLines
+	if value, ok := consoleParseEnvInt(c.getEnv("JUPYTER_LINES")); ok {
+		lines = value
+	}
+	c.height = lines
+	c.heightSet = true
+}
 
 // NewConsole creates a Console, applying the given options over the Python
 // defaults (color_system="auto", tab_size=8, markup=true, emoji=true,
@@ -223,24 +259,7 @@ func NewConsole(opts ...ConsoleOption) *Console {
 	// In Jupyter notebooks the default size is 115x100, unless overridden by
 	// JUPYTER_COLUMNS / JUPYTER_LINES. This runs before the COLUMNS / LINES
 	// handling, as in Python.
-	if console.isJupyter {
-		if !console.widthSet {
-			if columns, ok := consoleParseEnvInt(console.getEnv("JUPYTER_COLUMNS")); ok {
-				console.width = columns
-			} else {
-				console.width = JupyterDefaultColumns
-			}
-			console.widthSet = true
-		}
-		if !console.heightSet {
-			if lines, ok := consoleParseEnvInt(console.getEnv("JUPYTER_LINES")); ok {
-				console.height = lines
-			} else {
-				console.height = JupyterDefaultLines
-			}
-			console.heightSet = true
-		}
-	}
+	console.applyJupyterDefaults()
 
 	// legacy_windows defaults to auto-detection.
 	if !console.legacyWindowsSet {
@@ -708,9 +727,6 @@ func (c *Console) IsTerminal() bool {
 		return value != ""
 	}
 	file := c.outputFile()
-	if file == nil {
-		return false
-	}
 	// Writers that know whether they are attached to a terminal may say so.
 	if terminal, ok := file.(interface{ IsTerminal() bool }); ok {
 		return terminal.IsTerminal()
@@ -758,11 +774,10 @@ func (c *Console) IsJupyter() bool {
 // Encoding returns the encoding of the console file, e.g. "utf-8".
 // It mirrors Console.encoding.
 func (c *Console) Encoding() string {
-	if file := c.outputFile(); file != nil {
-		if encoder, ok := file.(interface{ Encoding() string }); ok {
-			if value := encoder.Encoding(); value != "" {
-				return strings.ToLower(value)
-			}
+	file := c.outputFile()
+	if encoder, ok := file.(interface{ Encoding() string }); ok {
+		if value := encoder.Encoding(); value != "" {
+			return strings.ToLower(value)
 		}
 	}
 	return "utf-8"
@@ -788,6 +803,8 @@ func (c *Console) ColorSystemName() string {
 		return "truecolor"
 	case colorpkg.ColorSystemWindows:
 		return "windows"
+	case colorpkg.ColorSystemNone, colorpkg.ColorSystemAuto:
+		return ""
 	}
 	return ""
 }
@@ -1024,7 +1041,7 @@ type consoleNewLine struct {
 }
 
 // Render implements [Renderable].
-func (n consoleNewLine) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
+func (n consoleNewLine) Render(_ core.Console, _ geometry.ConsoleOptions) []core.Segment {
 	return []core.Segment{{Text: strings.Repeat("\n", n.count)}}
 }
 
@@ -1398,6 +1415,9 @@ func (c *Console) collectRenderables(objects []any, options core.PrintOptions) [
 			switch *options.Justify {
 			case geometry.JustifyLeft, geometry.JustifyCenter, geometry.JustifyRight:
 				renderable = alignpkg.NewAlign(renderable, geometry.AlignMethod(*options.Justify))
+			case geometry.JustifyDefault, geometry.JustifyFull:
+				// Default and full justification do not wrap in Align, matching
+				// Python's _collect_renderables.
 			}
 		}
 		renderables = append(renderables, renderable)
@@ -1636,9 +1656,6 @@ func (c *Console) writeBuffer() {
 		return
 	}
 	file := c.outputFile()
-	if file == nil {
-		return
-	}
 	if runtime.GOOS == "windows" && c.legacyWindows {
 		if fileno, ok := consoleFileDescriptor(file); ok && (fileno == 1 || fileno == 2) {
 			legacyBuffer := buffer
@@ -1695,7 +1712,7 @@ func (c *Console) renderBuffer(buffer []core.Segment) string {
 	for _, segment := range buffer {
 		if segment.Style != nil && !segment.Style.IsNull() {
 			builder.WriteString(segment.Style.Render(segment.Text, colorSystem, legacyWindows))
-		} else if !notTerminal || len(segment.Control) <= 0 {
+		} else if !notTerminal || len(segment.Control) == 0 {
 			builder.WriteString(segment.Text)
 		}
 	}
@@ -1805,7 +1822,7 @@ func NewNewLine(count ...int) *NewLine {
 }
 
 // Render implements [Renderable], mirroring NewLine.__rich_console__.
-func (n NewLine) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
+func (n NewLine) Render(_ core.Console, _ geometry.ConsoleOptions) []core.Segment {
 	return []core.Segment{{Text: strings.Repeat("\n", n.Count)}}
 }
 
@@ -1826,7 +1843,7 @@ func NewScreenUpdate(lines [][]core.Segment, x, y int) *ScreenUpdate {
 }
 
 // Render implements [Renderable], mirroring ScreenUpdate.__rich_console__.
-func (s ScreenUpdate) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
+func (s ScreenUpdate) Render(_ core.Console, _ geometry.ConsoleOptions) []core.Segment {
 	segments := make([]core.Segment, 0)
 	for offset, line := range s.Lines {
 		segments = append(segments, core.ControlMoveTo(s.X, s.Y+offset).Segment)
@@ -1992,7 +2009,7 @@ func (c *Console) UseTheme(theme *stylepkg.Theme, inherit ...bool) *ThemeContext
 // argument when hideCursor is omitted.
 func (c *Console) Screen(args ...any) *screen.ScreenContext {
 	hideCursor := true
-	var style geometry.StyleType = ""
+	var style geometry.StyleType
 	switch len(args) {
 	case 0:
 	case 1:
@@ -2430,8 +2447,8 @@ type ExportTextOptions struct {
 }
 
 // WithExportTextClear clears the record buffer after exporting (default true).
-func WithExportTextClear(clear bool) ExportTextOption {
-	return func(options *ExportTextOptions) { options.clear = clear }
+func WithExportTextClear(shouldClear bool) ExportTextOption {
+	return func(options *ExportTextOptions) { options.clear = shouldClear }
 }
 
 // WithExportTextStyles includes ANSI escape codes in the exported text
@@ -2480,7 +2497,10 @@ func (c *Console) ExportText(opts ...ExportTextOption) string {
 // path as UTF-8. It mirrors Console.save_text.
 func (c *Console) SaveText(path string, opts ...ExportTextOption) error {
 	text := c.ExportText(opts...)
-	return os.WriteFile(path, []byte(text), 0o666)
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		return fmt.Errorf("rich: failed to write text file %q: %w", path, err)
+	}
+	return nil
 }
 
 // ExportHTMLOption configures [Console.ExportHTML] and [Console.SaveHTML].
@@ -2501,8 +2521,8 @@ func WithExportHTMLTheme(theme *colorpkg.TerminalTheme) ExportHTMLOption {
 }
 
 // WithExportHTMLClear clears the record buffer after exporting (default true).
-func WithExportHTMLClear(clear bool) ExportHTMLOption {
-	return func(options *ExportHTMLOptions) { options.clear = clear }
+func WithExportHTMLClear(shouldClear bool) ExportHTMLOption {
+	return func(options *ExportHTMLOptions) { options.clear = shouldClear }
 }
 
 // WithExportHTMLCodeFormat sets the format string used to render the HTML
@@ -2561,70 +2581,88 @@ func (c *Console) ExportHTML(opts ...ExportHTMLOption) string {
 	c.mu.Unlock()
 
 	segments := core.FilterControl(core.Simplify(buffer))
-	var fragments strings.Builder
-	stylesheet := ""
-
+	var code, stylesheet string
 	if options.inlineStyles {
-		for _, segment := range segments {
-			text := pythonHTMLEscape(segment.Text)
-			if segment.Style != nil && !segment.Style.IsNull() {
-				rule := segment.Style.GetHTMLStyle(theme)
-				if stylepkg.StyleLinkTruthy(segment.Style.Link) {
-					text = `<a href="` + *segment.Style.Link + `">` + text + `</a>`
-				}
-				if rule != "" {
-					text = `<span style="` + rule + `">` + text + `</span>`
-				}
-			}
-			fragments.WriteString(text)
-		}
+		code = exportHTMLInlineStyles(segments, theme)
 	} else {
-		type htmlStyle struct {
-			rule   string
-			number int
-		}
-		styles := make([]htmlStyle, 0)
-		styleNumbers := make(map[string]int)
-		for _, segment := range segments {
-			text := pythonHTMLEscape(segment.Text)
-			if segment.Style != nil && !segment.Style.IsNull() {
-				rule := segment.Style.GetHTMLStyle(theme)
-				styleNumber, ok := styleNumbers[rule]
-				if !ok {
-					styleNumber = len(styles) + 1
-					styleNumbers[rule] = styleNumber
-					styles = append(styles, htmlStyle{rule: rule, number: styleNumber})
-				}
-				if stylepkg.StyleLinkTruthy(segment.Style.Link) {
-					text = fmt.Sprintf(`<a class="r%d" href="%s">%s</a>`, styleNumber, *segment.Style.Link, text)
-				} else {
-					text = fmt.Sprintf(`<span class="r%d">%s</span>`, styleNumber, text)
-				}
-			}
-			fragments.WriteString(text)
-		}
-		var rules []string
-		for _, style := range styles {
-			if style.rule != "" {
-				rules = append(rules, fmt.Sprintf(".r%d {%s}", style.number, style.rule))
-			}
-		}
-		stylesheet = strings.Join(rules, "\n")
+		code, stylesheet = exportHTMLClassStyles(segments, theme)
 	}
 
 	return exportformat.FormatExportTemplate(codeFormat, map[string]any{
-		"code":       fragments.String(),
+		"code":       code,
 		"stylesheet": stylesheet,
 		"foreground": theme.ForegroundColor.Hex(),
 		"background": theme.BackgroundColor.Hex(),
 	})
 }
 
+// htmlStyle is a CSS class generated for an HTML export segment style.
+type htmlStyle struct {
+	rule   string
+	number int
+}
+
+// exportHTMLInlineStyles renders segments with their CSS rules inlined in
+// style attributes, mirroring Console.export_html(inline_styles=True).
+func exportHTMLInlineStyles(segments []core.Segment, theme *colorpkg.TerminalTheme) string {
+	var fragments strings.Builder
+	for _, segment := range segments {
+		text := pythonHTMLEscape(segment.Text)
+		if segment.Style != nil && !segment.Style.IsNull() {
+			rule := segment.Style.GetHTMLStyle(theme)
+			if stylepkg.StyleLinkTruthy(segment.Style.Link) {
+				text = `<a href="` + *segment.Style.Link + `">` + text + `</a>`
+			}
+			if rule != "" {
+				text = `<span style="` + rule + `">` + text + `</span>`
+			}
+		}
+		fragments.WriteString(text)
+	}
+	return fragments.String()
+}
+
+// exportHTMLClassStyles renders segments with CSS classes, returning the HTML
+// and the stylesheet rules, mirroring Console.export_html.
+func exportHTMLClassStyles(segments []core.Segment, theme *colorpkg.TerminalTheme) (string, string) {
+	var fragments strings.Builder
+	styles := make([]htmlStyle, 0)
+	styleNumbers := make(map[string]int)
+	for _, segment := range segments {
+		text := pythonHTMLEscape(segment.Text)
+		if segment.Style != nil && !segment.Style.IsNull() {
+			rule := segment.Style.GetHTMLStyle(theme)
+			styleNumber, ok := styleNumbers[rule]
+			if !ok {
+				styleNumber = len(styles) + 1
+				styleNumbers[rule] = styleNumber
+				styles = append(styles, htmlStyle{rule: rule, number: styleNumber})
+			}
+			if stylepkg.StyleLinkTruthy(segment.Style.Link) {
+				text = fmt.Sprintf(`<a class="r%d" href="%s">%s</a>`, styleNumber, *segment.Style.Link, text)
+			} else {
+				text = fmt.Sprintf(`<span class="r%d">%s</span>`, styleNumber, text)
+			}
+		}
+		fragments.WriteString(text)
+	}
+	rules := make([]string, 0, len(styles))
+	for _, style := range styles {
+		if style.rule != "" {
+			rules = append(rules, fmt.Sprintf(".r%d {%s}", style.number, style.rule))
+		}
+	}
+	return fragments.String(), strings.Join(rules, "\n")
+}
+
 // SaveHTML generates HTML from the recorded console contents and writes it to
 // path as UTF-8. It mirrors Console.save_html.
 func (c *Console) SaveHTML(path string, opts ...ExportHTMLOption) error {
 	html := c.ExportHTML(opts...)
-	return os.WriteFile(path, []byte(html), 0o666)
+	if err := os.WriteFile(path, []byte(html), 0o600); err != nil {
+		return fmt.Errorf("rich: failed to write HTML file %q: %w", path, err)
+	}
+	return nil
 }
 
 // ExportSVGOption configures [Console.ExportSVG] and [Console.SaveSVG].
@@ -2652,8 +2690,8 @@ func WithExportSVGTheme(theme *colorpkg.TerminalTheme) ExportSVGOption {
 }
 
 // WithExportSVGClear clears the record buffer after exporting (default true).
-func WithExportSVGClear(clear bool) ExportSVGOption {
-	return func(options *ExportSVGOptions) { options.clear = clear }
+func WithExportSVGClear(shouldClear bool) ExportSVGOption {
+	return func(options *ExportSVGOptions) { options.clear = shouldClear }
 }
 
 // WithExportSVGCodeFormat sets the SVG template (Python's code_format
@@ -2722,12 +2760,8 @@ func svgMakeTag(name string, content string, attrs ...svgAttribute) string {
 	var builder strings.Builder
 	builder.WriteByte('<')
 	builder.WriteString(name)
-	for index, attr := range attrs {
-		if index > 0 {
-			builder.WriteByte(' ')
-		} else {
-			builder.WriteByte(' ')
-		}
+	for _, attr := range attrs {
+		builder.WriteByte(' ')
 		attrName := strings.ReplaceAll(strings.TrimLeft(attr.name, "_"), "_", "-")
 		builder.WriteString(attrName)
 		builder.WriteString(`="`)
@@ -2780,49 +2814,6 @@ func (c *Console) ExportSVG(opts ...ExportSVGOption) string {
 	}
 	c.mu.Unlock()
 
-	type svgStyleCacheEntry struct {
-		style stylepkg.Style
-		css   string
-	}
-	styleCache := make([]svgStyleCacheEntry, 0)
-	getSVGStyle := func(style *stylepkg.Style) string {
-		for _, entry := range styleCache {
-			if entry.style.Equal(*style) {
-				return entry.css
-			}
-		}
-		color := theme.ForegroundColor
-		if style.Color != nil && !style.Color.IsDefault() {
-			color = style.Color.GetTruecolor(theme)
-		}
-		bgcolor := theme.BackgroundColor
-		if style.Bgcolor != nil && !style.Bgcolor.IsDefault() {
-			bgcolor = style.Bgcolor.GetTruecolor(theme)
-		}
-		if stylepkg.StyleBoolTrue(style.Reverse) {
-			color, bgcolor = bgcolor, color
-		}
-		if stylepkg.StyleBoolTrue(style.Dim) {
-			color = colorpkg.BlendRGB(color, bgcolor, 0.4)
-		}
-		rules := []string{"fill: " + color.Hex()}
-		if stylepkg.StyleBoolTrue(style.Bold) {
-			rules = append(rules, "font-weight: bold")
-		}
-		if stylepkg.StyleBoolTrue(style.Italic) {
-			rules = append(rules, "font-style: italic;")
-		}
-		if stylepkg.StyleBoolTrue(style.Underline) {
-			rules = append(rules, "text-decoration: underline;")
-		}
-		if stylepkg.StyleBoolTrue(style.Strike) {
-			rules = append(rules, "text-decoration: line-through;")
-		}
-		css := strings.Join(rules, ";")
-		styleCache = append(styleCache, svgStyleCacheEntry{style: *style, css: css})
-		return css
-	}
-
 	width := c.Width()
 	const charHeight = 20
 	charWidth := float64(charHeight) * options.fontAspectRatio
@@ -2843,118 +2834,16 @@ func (c *Console) ExportSVG(opts ...ExportSVGOption) string {
 	marginWidth := marginLeft + marginRight
 	marginHeight := marginTop + marginBottom
 
-	textBackgrounds := make([]string, 0)
-	textGroup := make([]string, 0)
-	type svgClass struct {
-		css    string
-		number int
-	}
-	classes := make([]svgClass, 0)
-	classNumbers := make(map[string]int)
-	styleNo := 1
-
-	uniqueID := ""
+	var uniqueID string
 	if options.uniqueID != nil {
 		uniqueID = *options.uniqueID
 	} else {
-		var content strings.Builder
-		for _, segment := range segments {
-			content.WriteString(segment.Repr())
-		}
-		content.WriteString(options.title)
-		// Python encodes with "utf-8", "ignore".
-		encoded := strings.ToValidUTF8(content.String(), "")
-		checksum := adler32.Checksum([]byte(encoded))
-		uniqueID = "terminal-" + strconv.FormatUint(uint64(checksum), 10)
+		uniqueID = svgContentID(segments, options.title)
 	}
 
-	y := 0
-	lines := core.SplitAndCropLines(segments, width)
-	for lineIndex, line := range lines {
-		y = lineIndex
-		x := 0
-		for _, segment := range line {
-			style := segment.Style
-			if style == nil {
-				style = &stylepkg.Style{}
-			}
-			rules := getSVGStyle(style)
-			classNumber, ok := classNumbers[rules]
-			if !ok {
-				classNumber = styleNo
-				classNumbers[rules] = classNumber
-				classes = append(classes, svgClass{css: rules, number: classNumber})
-				styleNo++
-			}
-			className := fmt.Sprintf("r%d", classNumber)
-
-			var hasBackground bool
-			var background string
-			if stylepkg.StyleBoolTrue(style.Reverse) {
-				hasBackground = true
-				if style.Color == nil {
-					background = theme.ForegroundColor.Hex()
-				} else {
-					background = style.Color.GetTruecolor(theme).Hex()
-				}
-			} else {
-				bgcolor := style.Bgcolor
-				hasBackground = bgcolor != nil && !bgcolor.IsDefault()
-				if style.Bgcolor == nil {
-					background = theme.BackgroundColor.Hex()
-				} else {
-					background = style.Bgcolor.GetTruecolor(theme).Hex()
-				}
-			}
-
-			textLength := cells.CellLen(segment.Text)
-			if hasBackground {
-				textBackgrounds = append(textBackgrounds, svgMakeTag(
-					"rect", "",
-					svgAttribute{"fill", background},
-					svgAttribute{"x", float64(x) * charWidth},
-					svgAttribute{"y", float64(y)*lineHeight + 1.5},
-					svgAttribute{"width", charWidth * float64(textLength)},
-					svgAttribute{"height", lineHeight + 0.25},
-					svgAttribute{"shape_rendering", "crispEdges"},
-				))
-			}
-
-			if segment.Text != strings.Repeat(" ", utf8.RuneCountInString(segment.Text)) {
-				textGroup = append(textGroup, svgMakeTag(
-					"text", escapeSVGText(segment.Text),
-					svgAttribute{"_class", uniqueID + "-" + className},
-					svgAttribute{"x", float64(x) * charWidth},
-					svgAttribute{"y", float64(y)*lineHeight + float64(charHeight)},
-					svgAttribute{"textLength", charWidth * float64(utf8.RuneCountInString(segment.Text))},
-					svgAttribute{"clip_path", fmt.Sprintf("url(#%s-line-%d)", uniqueID, y)},
-				))
-			}
-			x += textLength
-		}
-	}
-
-	lineParts := make([]string, 0, y)
-	for lineNo := 0; lineNo < y; lineNo++ {
-		offset := float64(lineNo)*lineHeight + 1.5
-		rect := svgMakeTag(
-			"rect", "",
-			svgAttribute{"x", 0},
-			svgAttribute{"y", offset},
-			svgAttribute{"width", charWidth * float64(width)},
-			svgAttribute{"height", lineHeight + 0.25},
-		)
-		lineParts = append(lineParts, fmt.Sprintf("<clipPath id=\"%s-line-%d\">\n    %s\n            </clipPath>", uniqueID, lineNo, rect))
-	}
-	linesText := strings.Join(lineParts, "\n")
-
-	styleParts := make([]string, 0, len(classes))
-	for _, class := range classes {
-		styleParts = append(styleParts, fmt.Sprintf(".%s-r%d { %s }", uniqueID, class.number, class.css))
-	}
-	stylesText := strings.Join(styleParts, "\n")
-	backgroundsText := strings.Join(textBackgrounds, "")
-	matrixText := strings.Join(textGroup, "")
+	renderer := newSVGRenderer(theme, uniqueID, charWidth, charHeight, lineHeight)
+	y := renderer.renderLines(core.SplitAndCropLines(segments, width))
+	linesText := renderer.clipPaths(width, y)
 
 	terminalWidth := int(math.Ceil(float64(width)*charWidth + float64(paddingWidth)))
 	terminalHeight := float64(y+1)*lineHeight + float64(paddingHeight)
@@ -2993,19 +2882,235 @@ func (c *Console) ExportSVG(opts ...ExportSVGOption) string {
 		"height":          terminalHeight + float64(marginHeight),
 		"terminal_x":      marginLeft + paddingLeft,
 		"terminal_y":      marginTop + paddingTop,
-		"styles":          stylesText,
+		"styles":          renderer.stylesString(),
 		"chrome":          chrome,
-		"backgrounds":     backgroundsText,
-		"matrix":          matrixText,
+		"backgrounds":     strings.Join(renderer.textBackgrounds, ""),
+		"matrix":          strings.Join(renderer.textGroup, ""),
 		"lines":           linesText,
 	})
+}
+
+// svgContentID derives the default SVG unique id from the recorded segments
+// and title, mirroring the default unique_id computation of
+// Console.export_svg.
+func svgContentID(segments []core.Segment, title string) string {
+	var content strings.Builder
+	for _, segment := range segments {
+		content.WriteString(segment.Repr())
+	}
+	content.WriteString(title)
+	// Python encodes with "utf-8", "ignore".
+	encoded := strings.ToValidUTF8(content.String(), "")
+	checksum := adler32.Checksum([]byte(encoded))
+	return "terminal-" + strconv.FormatUint(uint64(checksum), 10)
+}
+
+// svgClass is a CSS class generated for an SVG export style.
+type svgClass struct {
+	css    string
+	number int
+}
+
+// svgStyleCacheEntry is a cached CSS rule for a segment style.
+type svgStyleCacheEntry struct {
+	style stylepkg.Style
+	css   string
+}
+
+// svgStyleLookup computes and caches the CSS rules for segment styles.
+type svgStyleLookup struct {
+	theme   *colorpkg.TerminalTheme
+	entries []svgStyleCacheEntry
+}
+
+// css returns the CSS rules for style, computing them on first use.
+func (l *svgStyleLookup) css(style *stylepkg.Style) string {
+	for _, entry := range l.entries {
+		if entry.style.Equal(*style) {
+			return entry.css
+		}
+	}
+	theme := l.theme
+	color := theme.ForegroundColor
+	if style.Color != nil && !style.Color.IsDefault() {
+		color = style.Color.GetTruecolor(theme)
+	}
+	bgcolor := theme.BackgroundColor
+	if style.Bgcolor != nil && !style.Bgcolor.IsDefault() {
+		bgcolor = style.Bgcolor.GetTruecolor(theme)
+	}
+	if stylepkg.StyleBoolTrue(style.Reverse) {
+		color, bgcolor = bgcolor, color
+	}
+	if stylepkg.StyleBoolTrue(style.Dim) {
+		color = colorpkg.BlendRGB(color, bgcolor, 0.4)
+	}
+	rules := []string{"fill: " + color.Hex()}
+	if stylepkg.StyleBoolTrue(style.Bold) {
+		rules = append(rules, "font-weight: bold")
+	}
+	if stylepkg.StyleBoolTrue(style.Italic) {
+		rules = append(rules, "font-style: italic;")
+	}
+	if stylepkg.StyleBoolTrue(style.Underline) {
+		rules = append(rules, "text-decoration: underline;")
+	}
+	if stylepkg.StyleBoolTrue(style.Strike) {
+		rules = append(rules, "text-decoration: line-through;")
+	}
+	css := strings.Join(rules, ";")
+	l.entries = append(l.entries, svgStyleCacheEntry{style: *style, css: css})
+	return css
+}
+
+// svgRenderer collects the SVG elements generated for a console export.
+type svgRenderer struct {
+	theme           *colorpkg.TerminalTheme
+	styles          svgStyleLookup
+	charWidth       float64
+	charHeight      float64
+	lineHeight      float64
+	uniqueID        string
+	textBackgrounds []string
+	textGroup       []string
+	classes         []svgClass
+	classNumbers    map[string]int
+	styleNo         int
+}
+
+// newSVGRenderer creates an SVG renderer for the given theme and geometry.
+func newSVGRenderer(theme *colorpkg.TerminalTheme, uniqueID string, charWidth, charHeight, lineHeight float64) *svgRenderer {
+	return &svgRenderer{
+		theme:        theme,
+		styles:       svgStyleLookup{theme: theme},
+		charWidth:    charWidth,
+		charHeight:   charHeight,
+		lineHeight:   lineHeight,
+		uniqueID:     uniqueID,
+		classNumbers: make(map[string]int),
+		styleNo:      1,
+	}
+}
+
+// renderLines renders the lines and returns the index of the last line (0 when
+// there are no lines).
+func (r *svgRenderer) renderLines(lines [][]core.Segment) int {
+	y := 0
+	for lineIndex, line := range lines {
+		y = lineIndex
+		r.renderLine(line, y)
+	}
+	return y
+}
+
+// renderLine renders a single line of segments at row y.
+func (r *svgRenderer) renderLine(line []core.Segment, y int) {
+	x := 0
+	for _, segment := range line {
+		style := segment.Style
+		if style == nil {
+			style = &stylepkg.Style{}
+		}
+		className := r.className(style)
+		background, hasBackground := r.segmentBackground(style)
+		textLength := cells.CellLen(segment.Text)
+		if hasBackground {
+			r.textBackgrounds = append(r.textBackgrounds, svgMakeTag(
+				"rect", "",
+				svgAttribute{"fill", background},
+				svgAttribute{"x", float64(x) * r.charWidth},
+				svgAttribute{"y", float64(y)*r.lineHeight + 1.5},
+				svgAttribute{"width", r.charWidth * float64(textLength)},
+				svgAttribute{"height", r.lineHeight + 0.25},
+				svgAttribute{"shape_rendering", "crispEdges"},
+			))
+		}
+		r.appendText(segment.Text, x, y, className)
+		x += textLength
+	}
+}
+
+// className returns the CSS class name for style, allocating one on first use.
+func (r *svgRenderer) className(style *stylepkg.Style) string {
+	rules := r.styles.css(style)
+	classNumber, ok := r.classNumbers[rules]
+	if !ok {
+		classNumber = r.styleNo
+		r.classNumbers[rules] = classNumber
+		r.classes = append(r.classes, svgClass{css: rules, number: classNumber})
+		r.styleNo++
+	}
+	return fmt.Sprintf("r%d", classNumber)
+}
+
+// segmentBackground returns the background color of style and whether the
+// segment has a background.
+func (r *svgRenderer) segmentBackground(style *stylepkg.Style) (string, bool) {
+	theme := r.theme
+	if stylepkg.StyleBoolTrue(style.Reverse) {
+		if style.Color == nil {
+			return theme.ForegroundColor.Hex(), true
+		}
+		return style.Color.GetTruecolor(theme).Hex(), true
+	}
+	bgcolor := style.Bgcolor
+	hasBackground := bgcolor != nil && !bgcolor.IsDefault()
+	if style.Bgcolor == nil {
+		return theme.BackgroundColor.Hex(), hasBackground
+	}
+	return style.Bgcolor.GetTruecolor(theme).Hex(), hasBackground
+}
+
+// appendText adds the <text> element for a non-blank segment.
+func (r *svgRenderer) appendText(text string, x, y int, className string) {
+	runes := utf8.RuneCountInString(text)
+	if text == strings.Repeat(" ", runes) {
+		return
+	}
+	r.textGroup = append(r.textGroup, svgMakeTag(
+		"text", escapeSVGText(text),
+		svgAttribute{"_class", r.uniqueID + "-" + className},
+		svgAttribute{"x", float64(x) * r.charWidth},
+		svgAttribute{"y", float64(y)*r.lineHeight + r.charHeight},
+		svgAttribute{"textLength", r.charWidth * float64(runes)},
+		svgAttribute{"clip_path", fmt.Sprintf("url(#%s-line-%d)", r.uniqueID, y)},
+	))
+}
+
+// clipPaths builds the <clipPath> elements for the exported lines.
+func (r *svgRenderer) clipPaths(width, lineCount int) string {
+	parts := make([]string, 0, lineCount)
+	for lineNo := 0; lineNo < lineCount; lineNo++ {
+		offset := float64(lineNo)*r.lineHeight + 1.5
+		rect := svgMakeTag(
+			"rect", "",
+			svgAttribute{"x", 0},
+			svgAttribute{"y", offset},
+			svgAttribute{"width", r.charWidth * float64(width)},
+			svgAttribute{"height", r.lineHeight + 0.25},
+		)
+		parts = append(parts, fmt.Sprintf("<clipPath id=\"%s-line-%d\">\n    %s\n            </clipPath>", r.uniqueID, lineNo, rect))
+	}
+	return strings.Join(parts, "\n")
+}
+
+// stylesString returns the CSS rules for all generated classes.
+func (r *svgRenderer) stylesString() string {
+	parts := make([]string, 0, len(r.classes))
+	for _, class := range r.classes {
+		parts = append(parts, fmt.Sprintf(".%s-r%d { %s }", r.uniqueID, class.number, class.css))
+	}
+	return strings.Join(parts, "\n")
 }
 
 // SaveSVG generates an SVG image from the recorded console contents and writes
 // it to path as UTF-8. It mirrors Console.save_svg.
 func (c *Console) SaveSVG(path string, opts ...ExportSVGOption) error {
 	svg := c.ExportSVG(opts...)
-	return os.WriteFile(path, []byte(svg), 0o666)
+	if err := os.WriteFile(path, []byte(svg), 0o600); err != nil {
+		return fmt.Errorf("rich: failed to write SVG file %q: %w", path, err)
+	}
+	return nil
 }
 
 // LogOption configures [Console.LogWith], the Go equivalent of the keyword
@@ -3150,7 +3255,7 @@ func (c *Console) logWith(objects []any, opts []LogOption) {
 	}
 
 	renderOptions := c.Options()
-	newSegments := make([]core.Segment, 0)
+	newSegments := make([]core.Segment, 0, len(rows))
 	for _, renderable := range rows {
 		newSegments = append(newSegments, c.Render(renderable, &renderOptions)...)
 	}
@@ -3167,43 +3272,12 @@ func consoleCallerFrameInfo(offset int) (string, int, bool) {
 	return file, line, ok
 }
 
-// consoleStrftime formats t using a Python-style strftime format string. It
-// supports the commonly used directives with C locale names; %z and %Z produce
-// an empty string like Python's naive datetime.now().
-func ConsoleStrftime(t time.Time, format string) string {
+// Strftime formats t using a Python-style strftime format string. It supports
+// the commonly used directives with C locale names; %z and %Z produce an empty
+// string like Python's naive datetime.now().
+func Strftime(t time.Time, format string) string {
+	state := newConsoleStrftimeState(t)
 	var builder strings.Builder
-	pad2 := func(value int) string {
-		if value < 0 {
-			value = -value
-		}
-		if value < 10 {
-			return "0" + strconv.Itoa(value)
-		}
-		return strconv.Itoa(value)
-	}
-	pad3 := func(value int) string {
-		switch {
-		case value < 10:
-			return "00" + strconv.Itoa(value)
-		case value < 100:
-			return "0" + strconv.Itoa(value)
-		}
-		return strconv.Itoa(value)
-	}
-	weekdayNames := []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}
-	monthNames := []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
-	hour12 := t.Hour() % 12
-	if hour12 == 0 {
-		hour12 = 12
-	}
-	weekday := int(t.Weekday()) // Sunday = 0
-	yearDay := t.YearDay()
-	isoYear, isoWeek := t.ISOWeek()
-	ampm := "AM"
-	if t.Hour() >= 12 {
-		ampm = "PM"
-	}
-
 	for index := 0; index < len(format); index++ {
 		character := format[index]
 		if character != '%' || index+1 >= len(format) {
@@ -3218,111 +3292,202 @@ func ConsoleStrftime(t time.Time, format string) string {
 			index++
 			directive = format[index]
 		}
-		number := func(value int) string {
-			if noPad {
-				return strconv.Itoa(value)
-			}
-			return pad2(value)
+		if text, ok := state.dateDirective(directive, noPad); ok {
+			builder.WriteString(text)
+			continue
 		}
-		switch directive {
-		case '%':
-			builder.WriteByte('%')
-		case 'n':
-			builder.WriteByte('\n')
-		case 't':
-			builder.WriteByte('\t')
-		case 'a':
-			builder.WriteString(weekdayNames[weekday][:3])
-		case 'A':
-			builder.WriteString(weekdayNames[weekday])
-		case 'w':
-			builder.WriteString(strconv.Itoa(weekday))
-		case 'u':
-			isoWeekday := weekday
-			if isoWeekday == 0 {
-				isoWeekday = 7
-			}
-			builder.WriteString(strconv.Itoa(isoWeekday))
-		case 'd':
-			builder.WriteString(number(t.Day()))
-		case 'e':
-			if t.Day() < 10 {
-				builder.WriteString(" " + strconv.Itoa(t.Day()))
-			} else {
-				builder.WriteString(strconv.Itoa(t.Day()))
-			}
-		case 'b':
-			builder.WriteString(monthNames[int(t.Month())-1][:3])
-		case 'B':
-			builder.WriteString(monthNames[int(t.Month())-1])
-		case 'm':
-			builder.WriteString(number(int(t.Month())))
-		case 'y':
-			builder.WriteString(pad2(t.Year() % 100))
-		case 'Y':
-			fmt.Fprintf(&builder, "%04d", t.Year())
-		case 'H':
-			builder.WriteString(number(t.Hour()))
-		case 'I':
-			builder.WriteString(number(hour12))
-		case 'p':
-			builder.WriteString(ampm)
-		case 'M':
-			builder.WriteString(number(t.Minute()))
-		case 'S':
-			builder.WriteString(number(t.Second()))
-		case 'f':
-			fmt.Fprintf(&builder, "%06d", t.Nanosecond()/1000)
-		case 'j':
-			builder.WriteString(pad3(yearDay))
-		case 'U':
-			builder.WriteString(pad2((yearDay + 7 - weekday) / 7))
-		case 'W':
-			mondayWeekday := (weekday + 6) % 7
-			builder.WriteString(pad2((yearDay + 7 - mondayWeekday) / 7))
-		case 'c':
-			fmt.Fprintf(&builder, "%s %s %2d %s %04d",
-				weekdayNames[weekday][:3], monthNames[int(t.Month())-1][:3], t.Day(),
-				fmt.Sprintf("%02d:%02d:%02d", t.Hour(), t.Minute(), t.Second()), t.Year())
-		case 'x':
-			fmt.Fprintf(&builder, "%02d/%02d/%02d", int(t.Month()), t.Day(), t.Year()%100)
-		case 'X':
-			fmt.Fprintf(&builder, "%02d:%02d:%02d", t.Hour(), t.Minute(), t.Second())
-		case 'G':
-			fmt.Fprintf(&builder, "%04d", isoYear)
-		case 'g':
-			builder.WriteString(pad2(isoYear % 100))
-		case 'V':
-			builder.WriteString(pad2(isoWeek))
-		case 'C':
-			builder.WriteString(pad2(t.Year() / 100))
-		case 'D':
-			fmt.Fprintf(&builder, "%02d/%02d/%02d", int(t.Month()), t.Day(), t.Year()%100)
-		case 'F':
-			fmt.Fprintf(&builder, "%04d-%02d-%02d", t.Year(), int(t.Month()), t.Day())
-		case 'R':
-			fmt.Fprintf(&builder, "%02d:%02d", t.Hour(), t.Minute())
-		case 'T':
-			fmt.Fprintf(&builder, "%02d:%02d:%02d", t.Hour(), t.Minute(), t.Second())
-		case 'h':
-			builder.WriteString(monthNames[int(t.Month())-1][:3])
-		case 'r':
-			fmt.Fprintf(&builder, "%02d:%02d:%02d %s", hour12, t.Minute(), t.Second(), ampm)
-		case 'z', 'Z':
-			// Python's default datetime.now() is naive, so %z and %Z are empty.
-		case 's':
-			builder.WriteString(strconv.FormatInt(t.Unix(), 10))
-		default:
-			builder.WriteByte('%')
-			builder.WriteByte(directive)
+		if text, ok := state.timeDirective(directive, noPad); ok {
+			builder.WriteString(text)
+			continue
 		}
+		if text, ok := consoleStrftimeLiteral(directive); ok {
+			builder.WriteString(text)
+			continue
+		}
+		builder.WriteByte('%')
+		builder.WriteByte(directive)
 	}
 	return builder.String()
 }
 
+// consoleWeekdayNames and consoleMonthNames are the C-locale names used by
+// [Strftime].
+var (
+	consoleWeekdayNames = [...]string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}
+	consoleMonthNames   = [...]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
+)
+
+// consoleStrftimeState holds the precomputed fields of a time value used while
+// formatting.
+type consoleStrftimeState struct {
+	t       time.Time
+	hour12  int
+	weekday int
+	yearDay int
+	isoYear int
+	isoWeek int
+	ampm    string
+}
+
+// newConsoleStrftimeState precomputes the derived fields of t.
+func newConsoleStrftimeState(t time.Time) consoleStrftimeState {
+	hour12 := t.Hour() % 12
+	if hour12 == 0 {
+		hour12 = 12
+	}
+	isoYear, isoWeek := t.ISOWeek()
+	ampm := "AM"
+	if t.Hour() >= 12 {
+		ampm = "PM"
+	}
+	return consoleStrftimeState{
+		t:       t,
+		hour12:  hour12,
+		weekday: int(t.Weekday()), // Sunday = 0
+		yearDay: t.YearDay(),
+		isoYear: isoYear,
+		isoWeek: isoWeek,
+		ampm:    ampm,
+	}
+}
+
+// consoleStrftimePad2 zero pads a non-negative integer to two digits.
+func consoleStrftimePad2(value int) string {
+	if value < 0 {
+		value = -value
+	}
+	if value < 10 {
+		return "0" + strconv.Itoa(value)
+	}
+	return strconv.Itoa(value)
+}
+
+// consoleStrftimePad3 zero pads a non-negative integer to three digits.
+func consoleStrftimePad3(value int) string {
+	switch {
+	case value < 10:
+		return "00" + strconv.Itoa(value)
+	case value < 100:
+		return "0" + strconv.Itoa(value)
+	}
+	return strconv.Itoa(value)
+}
+
+// consoleStrftimeNumber formats value padded to two digits unless noPad.
+func consoleStrftimeNumber(value int, noPad bool) string {
+	if noPad {
+		return strconv.Itoa(value)
+	}
+	return consoleStrftimePad2(value)
+}
+
+// dateDirective formats the date and calendar directives.
+func (s *consoleStrftimeState) dateDirective(directive byte, noPad bool) (string, bool) {
+	switch directive {
+	case 'a':
+		return consoleWeekdayNames[s.weekday][:3], true
+	case 'A':
+		return consoleWeekdayNames[s.weekday], true
+	case 'w':
+		return strconv.Itoa(s.weekday), true
+	case 'u':
+		isoWeekday := s.weekday
+		if isoWeekday == 0 {
+			isoWeekday = 7
+		}
+		return strconv.Itoa(isoWeekday), true
+	case 'd':
+		return consoleStrftimeNumber(s.t.Day(), noPad), true
+	case 'e':
+		if s.t.Day() < 10 {
+			return " " + strconv.Itoa(s.t.Day()), true
+		}
+		return strconv.Itoa(s.t.Day()), true
+	case 'b', 'h':
+		return consoleMonthNames[int(s.t.Month())-1][:3], true
+	case 'B':
+		return consoleMonthNames[int(s.t.Month())-1], true
+	case 'm':
+		return consoleStrftimeNumber(int(s.t.Month()), noPad), true
+	case 'y':
+		return consoleStrftimePad2(s.t.Year() % 100), true
+	case 'Y':
+		return fmt.Sprintf("%04d", s.t.Year()), true
+	case 'j':
+		return consoleStrftimePad3(s.yearDay), true
+	case 'U':
+		return consoleStrftimePad2((s.yearDay + 7 - s.weekday) / 7), true
+	case 'W':
+		mondayWeekday := (s.weekday + 6) % 7
+		return consoleStrftimePad2((s.yearDay + 7 - mondayWeekday) / 7), true
+	case 'C':
+		return consoleStrftimePad2(s.t.Year() / 100), true
+	case 'D', 'x':
+		return fmt.Sprintf("%02d/%02d/%02d", int(s.t.Month()), s.t.Day(), s.t.Year()%100), true
+	case 'F':
+		return fmt.Sprintf("%04d-%02d-%02d", s.t.Year(), int(s.t.Month()), s.t.Day()), true
+	}
+	return "", false
+}
+
+// timeDirective formats the time and combined date/time directives.
+func (s *consoleStrftimeState) timeDirective(directive byte, noPad bool) (string, bool) {
+	switch directive {
+	case 'H':
+		return consoleStrftimeNumber(s.t.Hour(), noPad), true
+	case 'I':
+		return consoleStrftimeNumber(s.hour12, noPad), true
+	case 'p':
+		return s.ampm, true
+	case 'M':
+		return consoleStrftimeNumber(s.t.Minute(), noPad), true
+	case 'S':
+		return consoleStrftimeNumber(s.t.Second(), noPad), true
+	case 'f':
+		return fmt.Sprintf("%06d", s.t.Nanosecond()/1000), true
+	case 'X':
+		return fmt.Sprintf("%02d:%02d:%02d", s.t.Hour(), s.t.Minute(), s.t.Second()), true
+	case 'R':
+		return fmt.Sprintf("%02d:%02d", s.t.Hour(), s.t.Minute()), true
+	case 'T':
+		return fmt.Sprintf("%02d:%02d:%02d", s.t.Hour(), s.t.Minute(), s.t.Second()), true
+	case 'r':
+		return fmt.Sprintf("%02d:%02d:%02d %s", s.hour12, s.t.Minute(), s.t.Second(), s.ampm), true
+	case 'c':
+		return fmt.Sprintf("%s %s %2d %s %04d",
+			consoleWeekdayNames[s.weekday][:3], consoleMonthNames[int(s.t.Month())-1][:3], s.t.Day(),
+			fmt.Sprintf("%02d:%02d:%02d", s.t.Hour(), s.t.Minute(), s.t.Second()), s.t.Year()), true
+	case 'G':
+		return fmt.Sprintf("%04d", s.isoYear), true
+	case 'g':
+		return consoleStrftimePad2(s.isoYear % 100), true
+	case 'V':
+		return consoleStrftimePad2(s.isoWeek), true
+	case 's':
+		return strconv.FormatInt(s.t.Unix(), 10), true
+	}
+	return "", false
+}
+
+// consoleStrftimeLiteral formats the single character literal directives.
+func consoleStrftimeLiteral(directive byte) (string, bool) {
+	switch directive {
+	case '%':
+		return "%", true
+	case 'n':
+		return "\n", true
+	case 't':
+		return "\t", true
+	case 'z', 'Z':
+		// Python's default datetime.now() is naive, so %z and %Z are empty.
+		return "", true
+	}
+	return "", false
+}
+
 // ConsoleRuleOption configures [Console.RuleWith]. It is an alias for
 // [RuleOption], the options accepted by [NewRule].
-type ConsoleRuleOption = rulepkg.RuleOption
+type ConsoleRuleOption = rulepkg.RuleOption //nolint:revive // established public API alias
 
 // WithConsoleRuleCharacters sets the character(s) used to draw the rule
 // (default "─").
@@ -3350,7 +3515,7 @@ func WithConsoleRuleAlign(align geometry.AlignMethod) ConsoleRuleOption {
 // Rule draws a horizontal line with an optional centered title. It mirrors
 // Console.rule with its default arguments.
 func (c *Console) Rule(title ...geometry.RenderableType) {
-	var value geometry.RenderableType = ""
+	var value geometry.RenderableType
 	if len(title) > 0 {
 		value = title[0]
 	}
@@ -3374,9 +3539,9 @@ func (c *Console) Inspect(obj any, opts ...inspect.InspectOption) {
 
 // ConsolePrintJSONOption configures [Console.PrintJSON], the Go equivalent of
 // the keyword arguments of Console.print_json.
-type ConsolePrintJSONOption func(*ConsolePrintJSONOptions)
+type ConsolePrintJSONOption func(*ConsolePrintJSONOptions) //nolint:revive // established public API name
 
-type ConsolePrintJSONOptions struct {
+type ConsolePrintJSONOptions struct { //nolint:revive // established public API name
 	data          any
 	hasData       bool
 	indent        any

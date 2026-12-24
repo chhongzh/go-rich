@@ -18,7 +18,7 @@ import (
 
 // LayoutRender is an individual layout render: the region a layout occupies
 // and the rendered lines. It mirrors rich.layout.LayoutRender.
-type LayoutRender struct {
+type LayoutRender struct { //nolint:revive // established public API name
 	// Region is the region the layout occupies.
 	Region geometry.Region
 	// Render is the rendered lines of the layout.
@@ -33,7 +33,7 @@ type RegionMap map[*Layout]geometry.Region
 type RenderMap map[*Layout]LayoutRender
 
 // LayoutError is a layout related error. It mirrors rich.layout.LayoutError.
-type LayoutError struct {
+type LayoutError struct { //nolint:revive // established public API name
 	// Message is the human readable description of the problem.
 	Message string
 }
@@ -62,7 +62,7 @@ func (e *NoSplitter) Unwrap() error {
 
 // LayoutSplit is a child layout paired with the region allocated to it. It
 // mirrors the (Layout, Region) tuples yielded by Splitter.divide.
-type LayoutSplit struct {
+type LayoutSplit struct { //nolint:revive // established public API name
 	// Layout is the child layout.
 	Layout *Layout
 	// Region is the region allocated to the child.
@@ -189,7 +189,7 @@ type Layout struct {
 }
 
 // LayoutOption configures a [Layout] created with [NewLayout].
-type LayoutOption func(*Layout)
+type LayoutOption func(*Layout) //nolint:revive // established public API name
 
 // WithLayoutName sets the optional identifier for the layout (Python's name
 // argument).
@@ -346,7 +346,7 @@ func (l *Layout) Get(name string) *Layout {
 func (l *Layout) GetItem(name string) *Layout {
 	layout := l.Get(name)
 	if layout == nil {
-		panic(fmt.Errorf("No layout with name %s", color.ColorPyRepr(name)))
+		panic(fmt.Errorf("No layout with name %s", color.ColorPyRepr(name))) //nolint:staticcheck // message mirrors Python's KeyError text.
 	}
 	return layout
 }
@@ -437,9 +437,9 @@ func (l *Layout) Tree() *treepkg.Tree {
 }
 
 // LayoutSplitOption configures [Layout.Split].
-type LayoutSplitOption func(*LayoutSplitOptions)
+type LayoutSplitOption func(*LayoutSplitOptions) //nolint:revive // established public API name
 
-type LayoutSplitOptions struct {
+type LayoutSplitOptions struct { //nolint:revive // established public API name
 	splitter any
 }
 
@@ -687,7 +687,7 @@ func (l *Layout) Render(console core.Console, options geometry.ConsoleOptions) [
 
 // layoutPlaceholder is an internal renderable used as a Layout placeholder. It
 // mirrors rich.layout._Placeholder.
-type LayoutPlaceholder struct {
+type LayoutPlaceholder struct { //nolint:revive // established public API name
 	layout *Layout
 	style  geometry.StyleType
 }
@@ -719,7 +719,7 @@ func (p *LayoutPlaceholder) Render(console core.Console, options geometry.Consol
 }
 
 // Measure implements [Measurable] for the placeholder.
-func (p *LayoutPlaceholder) Measure(console core.Console, options geometry.ConsoleOptions) core.Measurement {
+func (p *LayoutPlaceholder) Measure(_ core.Console, options geometry.ConsoleOptions) core.Measurement {
 	return core.Measurement{Minimum: 0, Maximum: options.MaxWidth}
 }
 
