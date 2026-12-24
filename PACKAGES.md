@@ -15,10 +15,10 @@
 | `internal/py` | `measure.go`, `segment.go`, `wrap.go` | Python 风格辅助函数（空白/换行/词分割/整除等） |
 | `internal/unicodedata` | `cells.go`, `unicode_data.go` | Unicode 宽度表、`CellSpan`、`CellTable` |
 | `cells` | `cells.go`, `loop.go`, `wrap.go` | 单元格宽度、裁剪、换行、循环辅助 |
-| `color` | `color.go`, `color_triplet.go`, `palette.go`, `palettes.go`, `terminal_theme.go` | 颜色、调色板、终端主题、`ColorSystem` |
+| `color` | `color.go`, `color_triplet.go`, `console.go`, `palette.go`, `palettes.go`, `terminal_theme.go` | 颜色、调色板、终端主题、`ColorSystem` |
 | `geometry` | `protocol.go`, `region.go` + `console.go` 中的 `ConsoleOptions` 等 | 协议值类型、`Region`、`ConsoleOptions`、尺寸/布局枚举 |
-| `style` | `style.go`, `theme.go`, `default_styles.go`, `themes.go` | `Style`、主题、样式栈、默认样式表 |
-| `core` | `abc.go`, `ansi.go`, `containers.go`, `control.go`, `emoji*.go`, `errors.go`, `highlighter.go`, `markup.go`, `measure.go`, `pick.go`, `segment.go`, `stack.go`, `text.go` 及协议/兼容钩子 | 渲染协议（`core.Renderable`/`core.Measurable`）、`Segment`、`Text`、Markup、Emoji、控制码、测量、容器等核心数据结构 |
+| `style` | `style.go`, `theme.go`, `default_styles.go`, `themes.go`, `stack_depth.go` | `Style`、主题、样式栈、默认样式表 |
+| `core` | `abc.go`, `ansi.go`, `console.go`, `console_interface.go`, `containers.go`, `control.go`, `emoji*.go`, `errors.go`, `global.go`, `highlighter.go`, `legacy.go`, `markup.go`, `measure.go`, `pick.go`, `protocol.go`, `segment.go`, `stack.go`, `text.go`, `traceback_hook.go` | 渲染协议（`core.Renderable`/`core.Measurable`）、`Segment`、`Text`、Markup、Emoji、控制码、测量、容器等核心数据结构 |
 
 ### 渲染组件与工具
 
@@ -50,16 +50,16 @@
 | `screen` | `screen.go` | 屏幕上下文与 Screen |
 | `spinner` | `spinner.go`, `spinners.go` | Spinner 与内置动画帧 |
 | `styled` | `styled.go` | `Styled` 包装 |
-| `syntax` | `syntax.go` | 语法高亮、lexer 与主题 |
+| `syntax` | `syntax.go`, `traceback.go` | 语法高亮、lexer 与主题 |
 | `table` | `table.go` | `Table` 及列/单元格 |
 | `timer` | `timer.go` | `Timer` |
-| `traceback` | `traceback.go`, `panic_error.go` | Traceback、异常提取、panic 错误 |
+| `traceback` | `traceback.go`, `panic_error.go`, `hooks.go` | Traceback、异常提取、panic 错误 |
 | `tree` | `tree.go` | `Tree` |
 | `winconsole` | `win32_console*.go`, `windows*.go`, `windows_renderer.go` | Windows 控制台/API 兼容层 |
 | `prompt` | `prompt.go` | 交互式 Prompt（使用具体 `*console.Console`） |
 | `progress` | `progress.go`, `progress_bar.go` | Progress/任务/列（使用具体 `*console.Console`） |
 | `slog` | `slog.go` | `log/slog` 处理器（使用具体 `*console.Console`） |
-| `console` | `console.go`, `log_render.go`, `status.go`, `null_file.go` + 额外接口方法 | `Console`、全局控制台、日志渲染、Status、辅助接口实现 |
+| `console` | `console.go`, `exception.go`, `extra.go`, `log_render.go`, `null_file.go`, `rich.go`, `status.go` | `Console`、全局控制台、日志渲染、Status、辅助接口实现 |
 
 ### 根包 `rich`
 
@@ -117,8 +117,10 @@
    根包 facade 只重导出拆分前的公开 API，不会暴露这些自动导出的辅助符号；子包内部 API
    的稳定性弱于根包。
 5. **测试分布**：大部分测试仍在根包 `rich`，通过 facade 与子包测试辅助函数验证行为；
-   `console_test.go`/`export_test.go` 位于 `console`，`live_progress_test.go` 位于 `progress`，
-   `syntax_markdown_test.go` 位于 `markdown`，traceback 相关测试位于 `traceback` 与根包。
+   当前只有四个子包带有测试：`console_test.go`/`export_test.go` 位于 `console`，
+   `live_progress_test.go` 位于 `progress`，`syntax_markdown_test.go` 位于 `markdown`，
+   `export_test.go`/`export_test_helpers_test.go` 位于 `traceback`；其余子包没有测试文件，
+   根包也覆盖了这些子包的行为。
 
 ## 验证命令
 
