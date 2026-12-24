@@ -1,14 +1,16 @@
 # Rich Go 移植约定（所有 workflow agent 必读）
 
-- 目标目录：`C:\Users\chhongzh\Projects\go-rich`，根包 `package rich`（所有 `.go` 文件直接放仓库根目录）。
+> 包拆分说明见 `PACKAGES.md`：子包职责、协议兼容层（facade）与已知差异均在该文件维护。
+
+- 目标目录：`C:\Users\chhongzh\Projects\go-rich`，模块 `github.com/chhongzh/go-rich`；根包 `package rich` 保留顶层 API、兼容 facade 与少量顶层文件，其余代码已按模块拆分为子包（详见 `PACKAGES.md`）。
 - Python 源码权威：`ref/rich/rich/*.py`；测试参考：`ref/rich/tests/*.py`。
-- 每个 Python 模块对应同名 Go 文件（`color.py` -> `color.go`，`_wrap.py` -> `wrap.go`，`_ratio.py` -> `ratio.go`）。
+- 每个 Python 模块对应一个 Go 文件；拆分后文件位于对应子包中（例如 `color.py` -> `color/color.go`，`_wrap.py` -> `cells/wrap.go`，`_ratio.py` -> `ratio/ratio.go`），导出 API 仍由根包 `rich` 通过 facade 重导出。
 - 导出标识符用 Go PascalCase 对应 Python 公共名；私有辅助函数不导出。
-- 类型契约（已在 `protocol.go` 定义，不要重复定义）：
+- 类型契约（现位于 `geometry`、`core` 等子包，并由根包 facade 重导出；不要重复定义）：
   - `JustifyMethod` / `OverflowMethod` / `AlignMethod` / `VerticalAlignMethod`
   - `Size`（别名 `ConsoleDimensions`）、`Region`
-  - `Renderable` 接口：`Render(console *Console, options ConsoleOptions) []Segment`
-  - `Measurable` 接口：`Measure(console *Console, options ConsoleOptions) Measurement`
+  - 子包协议 `core.Renderable`：`Render(console core.Console, options geometry.ConsoleOptions) []core.Segment`；`core.Measurable` 对应 `Measure`
+  - 根包旧协议 `rich.Renderable` / `rich.Measurable` 保留具体 `*rich.Console` 参数，用于兼容外部实现者（双分派由 `console` 注册的 legacy 钩子处理）；详见 `PACKAGES.md`
   - `RenderableType = any`、`StyleType = any`
   - `ConsoleOptions`（字段与 Python 同名转 PascalCase）
 - 核心类型契约（由核心 agent 首先实现，后续 agent 直接使用现有签名）：
