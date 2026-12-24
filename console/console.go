@@ -1695,7 +1695,7 @@ func (c *Console) renderBuffer(buffer []core.Segment) string {
 	for _, segment := range buffer {
 		if segment.Style != nil && !segment.Style.IsNull() {
 			builder.WriteString(segment.Style.Render(segment.Text, colorSystem, legacyWindows))
-		} else if !(notTerminal && len(segment.Control) > 0) {
+		} else if !notTerminal || len(segment.Control) <= 0 {
 			builder.WriteString(segment.Text)
 		}
 	}
@@ -2302,7 +2302,7 @@ func (c *Console) Input(prompt geometry.RenderableType, opts ...InputOption) (st
 	if core.Truthy(prompt) {
 		c.PrintWith([]any{prompt}, core.WithPrintMarkup(options.markup), core.WithPrintEmoji(options.emoji), core.WithPrintEnd(""))
 	}
-	var reader io.Reader = options.stream
+	var reader = options.stream
 	fromStream := reader != nil
 	if reader == nil {
 		reader = os.Stdin
@@ -3260,7 +3260,7 @@ func ConsoleStrftime(t time.Time, format string) string {
 		case 'y':
 			builder.WriteString(pad2(t.Year() % 100))
 		case 'Y':
-			builder.WriteString(fmt.Sprintf("%04d", t.Year()))
+			fmt.Fprintf(&builder, "%04d", t.Year())
 		case 'H':
 			builder.WriteString(number(t.Hour()))
 		case 'I':
@@ -3272,7 +3272,7 @@ func ConsoleStrftime(t time.Time, format string) string {
 		case 'S':
 			builder.WriteString(number(t.Second()))
 		case 'f':
-			builder.WriteString(fmt.Sprintf("%06d", t.Nanosecond()/1000))
+			fmt.Fprintf(&builder, "%06d", t.Nanosecond()/1000)
 		case 'j':
 			builder.WriteString(pad3(yearDay))
 		case 'U':
@@ -3281,15 +3281,15 @@ func ConsoleStrftime(t time.Time, format string) string {
 			mondayWeekday := (weekday + 6) % 7
 			builder.WriteString(pad2((yearDay + 7 - mondayWeekday) / 7))
 		case 'c':
-			builder.WriteString(fmt.Sprintf("%s %s %2d %s %04d",
+			fmt.Fprintf(&builder, "%s %s %2d %s %04d",
 				weekdayNames[weekday][:3], monthNames[int(t.Month())-1][:3], t.Day(),
-				fmt.Sprintf("%02d:%02d:%02d", t.Hour(), t.Minute(), t.Second()), t.Year()))
+				fmt.Sprintf("%02d:%02d:%02d", t.Hour(), t.Minute(), t.Second()), t.Year())
 		case 'x':
-			builder.WriteString(fmt.Sprintf("%02d/%02d/%02d", int(t.Month()), t.Day(), t.Year()%100))
+			fmt.Fprintf(&builder, "%02d/%02d/%02d", int(t.Month()), t.Day(), t.Year()%100)
 		case 'X':
-			builder.WriteString(fmt.Sprintf("%02d:%02d:%02d", t.Hour(), t.Minute(), t.Second()))
+			fmt.Fprintf(&builder, "%02d:%02d:%02d", t.Hour(), t.Minute(), t.Second())
 		case 'G':
-			builder.WriteString(fmt.Sprintf("%04d", isoYear))
+			fmt.Fprintf(&builder, "%04d", isoYear)
 		case 'g':
 			builder.WriteString(pad2(isoYear % 100))
 		case 'V':
@@ -3297,17 +3297,17 @@ func ConsoleStrftime(t time.Time, format string) string {
 		case 'C':
 			builder.WriteString(pad2(t.Year() / 100))
 		case 'D':
-			builder.WriteString(fmt.Sprintf("%02d/%02d/%02d", int(t.Month()), t.Day(), t.Year()%100))
+			fmt.Fprintf(&builder, "%02d/%02d/%02d", int(t.Month()), t.Day(), t.Year()%100)
 		case 'F':
-			builder.WriteString(fmt.Sprintf("%04d-%02d-%02d", t.Year(), int(t.Month()), t.Day()))
+			fmt.Fprintf(&builder, "%04d-%02d-%02d", t.Year(), int(t.Month()), t.Day())
 		case 'R':
-			builder.WriteString(fmt.Sprintf("%02d:%02d", t.Hour(), t.Minute()))
+			fmt.Fprintf(&builder, "%02d:%02d", t.Hour(), t.Minute())
 		case 'T':
-			builder.WriteString(fmt.Sprintf("%02d:%02d:%02d", t.Hour(), t.Minute(), t.Second()))
+			fmt.Fprintf(&builder, "%02d:%02d:%02d", t.Hour(), t.Minute(), t.Second())
 		case 'h':
 			builder.WriteString(monthNames[int(t.Month())-1][:3])
 		case 'r':
-			builder.WriteString(fmt.Sprintf("%02d:%02d:%02d %s", hour12, t.Minute(), t.Second(), ampm))
+			fmt.Fprintf(&builder, "%02d:%02d:%02d %s", hour12, t.Minute(), t.Second(), ampm)
 		case 'z', 'Z':
 			// Python's default datetime.now() is naive, so %z and %Z are empty.
 		case 's':

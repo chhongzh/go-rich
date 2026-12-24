@@ -179,7 +179,7 @@ func TestBoxGetRowLevels(t *testing.T) {
 
 	invalidLevels := []any{"FOO", "", "HEAD", "head ", -1, 4, 100, int64(-2), uint8(4), 1.5, struct{}{}, true}
 	for _, level := range invalidLevels {
-		level := level
+
 		t.Run(fmt.Sprintf("invalid %#v", level), func(t *testing.T) {
 			mustPanicBoxError(t, boxpkg.ErrBoxInvalidRowLevel, func() {
 				boxpkg.ROUNDED.GetRow([]int{1, 2, 3}, level)
@@ -434,7 +434,7 @@ func TestBoxOracle(t *testing.T) {
 	}
 	seen := make(map[string]bool)
 	for index, test := range boxOracleCases {
-		test := test
+
 		seen[test.name] = true
 		t.Run(fmt.Sprintf("%02d_%s_widths_%v", index, test.name, test.widths), func(t *testing.T) {
 			if got := test.box.String(); got != test.str {
@@ -671,7 +671,7 @@ func TestParseBoxInvalid(t *testing.T) {
 		{"multi rune short line", "🙂🙂🙂\n5678\n9abc\ndefg\nhijk\nlmno\npqrs\ntuvw\n"},
 	}
 	for _, test := range tests {
-		test := test
+
 		t.Run(test.name, func(t *testing.T) {
 			got, err := boxpkg.ParseBox(test.definition)
 			if err == nil {
@@ -725,7 +725,7 @@ func TestBoxSplitLines(t *testing.T) {
 		{"crlf blank line", "a\r\n\r\nb", []string{"a", "", "b"}},
 	}
 	for _, test := range tests {
-		test := test
+
 		t.Run(test.name, func(t *testing.T) {
 			if got := boxpkg.BoxSplitLines(test.in); !reflect.DeepEqual(got, test.want) {
 				t.Errorf("boxSplitLines(%q) = %#v, want %#v", test.in, got, test.want)

@@ -487,7 +487,7 @@ func TestNewEmojiNoEmoji(t *testing.T) {
 				t.Errorf("NoEmoji.Name = %q, want %q", noEmoji.Name, test.name)
 			}
 			// The concrete error type also works with errors.As target.
-			if _, ok := err.(*core.NoEmoji); !ok {
+			if _, ok := errors.AsType[*core.NoEmoji](err); !ok {
 				t.Errorf("error type = %T, want *NoEmoji", err)
 			}
 		})
@@ -525,7 +525,7 @@ func TestEmojiStringAndRepr(t *testing.T) {
 	if got := fmt.Sprintf("%v", poo); got != "\U0001f4a9" {
 		t.Errorf("fmt %%v = %q", got)
 	}
-	if got := fmt.Sprintf("%s", warning); got != "\u26a0\ufe0f" {
+	if got := warning.String(); got != "\u26a0\ufe0f" {
 		t.Errorf("fmt %%s = %q", got)
 	}
 	if got := fmt.Sprintf("%#v", poo); got != "<emoji 'pile_of_poo'>" {

@@ -578,7 +578,7 @@ func (c Color) String() string {
 	b.WriteString(ColorPyRepr(c.Name))
 	b.WriteString(", ")
 	b.WriteString(c.Type.Repr())
-	if c.Number != -1 && !(c.Type == ColorTypeDefault && c.Number == 0) {
+	if c.Number != -1 && (c.Type != ColorTypeDefault || c.Number != 0) {
 		fmt.Fprintf(&b, ", number=%d", c.Number)
 	}
 	if c.HasTriplet {

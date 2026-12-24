@@ -1331,8 +1331,8 @@ func (t *Table) renderTable(console core.Console, options geometry.ConsoleOption
 		endSection := row != nil && row.EndSection
 		if box != nil && (showLines || leading != 0 || endSection) {
 			if !last &&
-				!(showFooter && index >= len(rowCells)-2) &&
-				!(showHeader && headerRow) {
+				(!showFooter || index < len(rowCells)-2) &&
+				(!showHeader || !headerRow) {
 				if leading != 0 {
 					segments = append(segments, core.Segment{
 						Text:  strings.Repeat(box.GetRow(widths, boxpkg.BoxRowMid, showEdge), leading),

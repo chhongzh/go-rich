@@ -344,7 +344,7 @@ func (t *Tree) Render(console core.Console, options geometry.ConsoleOptions) []c
 			core.WithRenderLinesPad(pad),
 		)
 
-		if !(depth == 0 && t.HideRoot) {
+		if depth != 0 || !t.HideRoot {
 			for first, line := range renderableLines {
 				if len(prefix) > 0 {
 					backgroundStyle := style.BackgroundStyle()

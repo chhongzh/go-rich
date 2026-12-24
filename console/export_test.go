@@ -943,7 +943,7 @@ func TestConsoleCaptureHelper(t *testing.T) {
 	capture := NewCapture(console)
 	if _, err := capture.Get(); err == nil {
 		t.Fatal("Get before End should fail")
-	} else if _, ok := err.(*core.CaptureError); !ok {
+	} else if _, ok := errors.AsType[*core.CaptureError](err); !ok {
 		t.Fatalf("Get error = %T", err)
 	}
 	capture.Begin()

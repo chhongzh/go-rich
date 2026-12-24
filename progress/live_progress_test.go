@@ -2,6 +2,7 @@ package progress
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -2307,7 +2308,7 @@ func TestProgressOpenAndWrapFile(t *testing.T) {
 	if err != nil || line != "cd" {
 		t.Fatalf("ReadLine = %q, %v", line, err)
 	}
-	if _, err := lineReader.ReadLine(); err != io.EOF {
+	if _, err := lineReader.ReadLine(); !errors.Is(err, io.EOF) {
 		t.Fatalf("ReadLine at EOF err = %v, want EOF", err)
 	}
 
@@ -2941,7 +2942,7 @@ func TestProgressReaderCoverage(t *testing.T) {
 	if err != nil || last != "c" {
 		t.Fatalf("ReadString last = %q, %v", last, err)
 	}
-	if _, err := reader.ReadString('|'); err != io.EOF {
+	if _, err := reader.ReadString('|'); !errors.Is(err, io.EOF) {
 		t.Fatalf("ReadString EOF err = %v", err)
 	}
 	if task := progress.Tasks()[0]; task.Completed != 5 {
@@ -2982,7 +2983,7 @@ func TestProgressReaderCoverage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WrapFile empty error: %v", err)
 	}
-	if line, err := lineReader.ReadLine(); err != io.EOF || line != "" {
+	if line, err := lineReader.ReadLine(); !errors.Is(err, io.EOF) || line != "" {
 		t.Fatalf("ReadLine empty = %q, %v", line, err)
 	}
 

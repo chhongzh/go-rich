@@ -1002,7 +1002,7 @@ func TestAutoRichRepr(t *testing.T) {
 	// A panicking RichRepr is converted to a ReprError.
 	if _, err := pretty.AutoRichRepr(dataTestRichPanic{}); err == nil {
 		t.Error("AutoRichRepr(panic) should fail")
-	} else if _, ok := err.(*pretty.ReprError); !ok {
+	} else if _, ok := errors.AsType[*pretty.ReprError](err); !ok {
 		t.Errorf("error type = %T, want *ReprError", err)
 	}
 }
@@ -1538,7 +1538,7 @@ func TestTreeHelpers(t *testing.T) {
 	if len(tree.Children) != 1 || tree.Children[0] != b {
 		t.Errorf("unexpected children after Remove: %v", tree.Children)
 	}
-	var alias treepkg.TreeNode = *tree
+	var alias = *tree
 	if alias.Label != "root" {
 		t.Errorf("TreeNode alias label = %v", alias.Label)
 	}

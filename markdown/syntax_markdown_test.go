@@ -1818,7 +1818,7 @@ var syntaxLexerCases = []syntaxLexerCase{
 			"\x00Token.Name\x00flag\x00Token.Text.Whitespace\x00 \x00Token.Operator\x00=\x00Token.Text.Whitespace\x00 \x00Token.Keyword.Constant\x00true\x00Token.Text.Whitespace\x00\n" +
 			"\x00Token.Name\x00inline\x00Token.Text.Whitespace\x00 \x00Token.Operator\x00=\x00Token.Text.Whitespace\x00 \x00Token.Punctuation\x00{\x00Token.Text.Whitespace\x00 \x00Token.Name\x00a" +
 			"\x00Token.Text.Whitespace\x00 \x00Token.Punctuation\x00=\x00Token.Text.Whitespace\x00 \x00Token.Literal.Number.Integer\x001\x00Token.Punctuation\x00,\x00Token.Text.Whitespac" +
-			"e\x00 \x00Token.Name\x00b\x00Token.Text.Whitespace\x00 \x00Token.Punctuation\x00=\x00Token.Text.Whitespace\x00 \x00Token.Literal.String.Double\x00\"\x00Token.Literal.String.Doub" +
+			"e\x00 \x00Token.Name\x00b\x00Token.Text.Whitespace\x00 \x00Token.Punctuation\x00=\x00Token.Text.Whitespace\x00 \x00Token.Literal.String.Double\x00\"\x00Token.Literal.String.Doubt" +
 			"le\x00x\x00Token.Literal.String.Double\x00\"\x00Token.Text.Whitespace\x00 \x00Token.Punctuation\x00}\x00Token.Text.Whitespace\x00\n" +
 			"\x00Token.Keyword\x00[[\x00Token.Keyword\x00products\x00Token.Keyword\x00]]\x00Token.Text.Whitespace\x00\n",
 	},
@@ -4031,7 +4031,7 @@ const syntaxTestCustomThemeWant = "\x1b[1;38;2;155;187;219;48;2;16;32;48m  \x1b[
 
 func TestSyntaxRenderCases(t *testing.T) {
 	for _, tc := range syntaxRenderCases {
-		tc := tc
+
 		t.Run(tc.name, func(t *testing.T) {
 			got := syntaxTestRenderCase(t, tc)
 			if got != tc.want {
@@ -4109,7 +4109,7 @@ const syntaxHighlightCode = "def f(x):\n    return x + 1\n"
 
 func TestSyntaxHighlightCases(t *testing.T) {
 	for _, tc := range syntaxHighlightCases {
-		tc := tc
+
 		t.Run(tc.name, func(t *testing.T) {
 			options := []syntaxpkg.SyntaxOption{syntaxpkg.WithSyntaxTheme(tc.theme)}
 			if tc.backgroundColor != "" {
@@ -4350,7 +4350,7 @@ func TestSyntaxPaddingOptions(t *testing.T) {
 
 func TestSyntaxLexerTokens(t *testing.T) {
 	for _, tc := range syntaxLexerCases {
-		tc := tc
+
 		t.Run(tc.name, func(t *testing.T) {
 			lexer := syntaxpkg.SyntaxGetLexer(tc.lexer)
 			if lexer == nil {
@@ -4363,7 +4363,7 @@ func TestSyntaxLexerTokens(t *testing.T) {
 
 func TestSyntaxLexerOptionCases(t *testing.T) {
 	for _, tc := range syntaxLexerOptionCases {
-		tc := tc
+
 		t.Run(tc.name, func(t *testing.T) {
 			lexer := syntaxpkg.SyntaxGetLexer(tc.lexer,
 				syntaxpkg.WithSyntaxLexerStripNL(tc.stripNL),
@@ -4379,7 +4379,7 @@ func TestSyntaxLexerOptionCases(t *testing.T) {
 
 func TestSyntaxLexerAliasCases(t *testing.T) {
 	for _, tc := range syntaxLexerAliasCases {
-		tc := tc
+
 		t.Run(tc.name, func(t *testing.T) {
 			lexer := syntaxpkg.SyntaxGetLexer(tc.lexer)
 			if lexer == nil {
@@ -4870,7 +4870,7 @@ func TestSyntaxFromPathEncoding(t *testing.T) {
 		{"unknown", []byte("abc\n"), "nosuch", "", true},
 	}
 	for index, tc := range cases {
-		tc := tc
+
 		t.Run(tc.name, func(t *testing.T) {
 			path := write("f"+strconv.Itoa(index)+".txt", tc.data)
 			options := []syntaxpkg.SyntaxOption{}
@@ -5022,7 +5022,7 @@ func TestSyntaxGuessLexer(t *testing.T) {
 
 func TestMarkdownRenderCases(t *testing.T) {
 	for _, tc := range markdownRenderCases {
-		tc := tc
+
 		t.Run(tc.name, func(t *testing.T) {
 			options := []MarkdownOption{}
 			if tc.codeTheme != "" {
@@ -5054,7 +5054,7 @@ func TestMarkdownRenderCases(t *testing.T) {
 
 func TestMarkdownParserCases(t *testing.T) {
 	for _, tc := range markdownParserCases {
-		tc := tc
+
 		t.Run(tc.name, func(t *testing.T) {
 			got := markdownTestDumpTokens(ParseMarkdown(tc.markup))
 			if got != tc.want {

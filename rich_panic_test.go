@@ -141,7 +141,7 @@ func TestPanicErrorMethods(t *testing.T) {
 				if unwrapped != nil {
 					t.Errorf("Unwrap() = %v, want nil", unwrapped)
 				}
-			} else if unwrapped != tc.wantUnwrap {
+			} else if !errors.Is(unwrapped, tc.wantUnwrap) {
 				t.Errorf("Unwrap() = %v, want %v", unwrapped, tc.wantUnwrap)
 			}
 			if tc.wantIs != nil {

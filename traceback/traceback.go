@@ -777,7 +777,7 @@ func TracebackSameError(left, right error) bool {
 		return false
 	}
 	if leftType.Comparable() {
-		return left == right
+		return errors.Is(left, right)
 	}
 	leftValue := reflect.ValueOf(left)
 	rightValue := reflect.ValueOf(right)
@@ -1290,7 +1290,7 @@ func (h PathHighlighter) Apply(text *core.Text) *core.Text {
 		return nil
 	}
 	copied := text.Copy()
-	h.RegexHighlighter.Highlight(copied)
+	h.Highlight(copied)
 	return copied
 }
 
@@ -1569,10 +1569,10 @@ func TracebackIterSyntaxLines(start, end syntaxpkg.SyntaxPosition) []SyntaxLineC
 		return append(result, SyntaxLineColumns{start.Line, start.Column, end.Column})
 	}
 	for line := start.Line; line <= end.Line; line++ {
-		switch {
-		case line == start.Line:
+		switch line {
+		case start.Line:
 			result = append(result, SyntaxLineColumns{line, start.Column, -1})
-		case line == end.Line:
+		case end.Line:
 			result = append(result, SyntaxLineColumns{line, 0, end.Column})
 		default:
 			result = append(result, SyntaxLineColumns{line, 0, -1})
@@ -2240,7 +2240,7 @@ func tracebackTokenizeGo(code string) []TracebackToken {
 		case r == '/' && i+1 < n && runes[i+1] == '*':
 			start := i
 			i += 2
-			for i+1 < n && !(runes[i] == '*' && runes[i+1] == '/') {
+			for i+1 < n && (runes[i] != '*' || runes[i+1] != '/') {
 				i++
 			}
 			if i+1 < n {

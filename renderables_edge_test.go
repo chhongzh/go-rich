@@ -2,6 +2,7 @@ package rich
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
 
@@ -58,7 +59,7 @@ func TestEdgeLayoutErrorsAndTruthiness(t *testing.T) {
 	if got := noSplitter.Error(); got != "boom" {
 		t.Errorf("NoSplitter.Error() = %q", got)
 	}
-	if unwrapped, ok := noSplitter.Unwrap().(*layoutpkg.LayoutError); !ok || unwrapped.Message != "boom" {
+	if unwrapped, ok := errors.AsType[*layoutpkg.LayoutError](noSplitter.Unwrap()); !ok || unwrapped.Message != "boom" {
 		t.Errorf("NoSplitter.Unwrap() = %#v", noSplitter.Unwrap())
 	}
 

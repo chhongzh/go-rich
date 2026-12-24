@@ -424,15 +424,15 @@ const (
 	reprCallPattern     = `(?P<call>[\p{L}\p{N}_.]*?)\(`
 	reprBoolPattern     = `\b(?P<bool_true>True)\b|\b(?P<bool_false>False)\b|\b(?P<none>None)\b`
 	reprEllipsisPattern = `(?P<ellipsis>\.\.\.)`
-	// Python: (?P<number_complex>(?<!\w)(?:\-?[0-9]+\.?[0-9]*(?:e[-+]?\d+?)?)(?:[-+](?:[0-9]+\.?[0-9]*(?:e[-+]?\d+)?))?j)
+	// Python: (?P<number_complex>(?<!\w)(?:\-?[0-9]+\.?[0-9]*(?:e[-+]?\d+?)?)(?:[-+](?:[0-9]+\.?[0-9]*(?:e[-+]?\d+)?))?j).
 	reprNumberComplexPattern = `(?P<number_complex>(?:\-?[0-9]+\.?[0-9]*(?:e[-+]?\d+?)?)(?:[-+](?:[0-9]+\.?[0-9]*(?:e[-+]?\d+)?))?j)`
-	// Python: (?P<number>(?<!\w)\-?[0-9]+\.?[0-9]*(e[-+]?\d+?)?\b|0x[0-9a-fA-F]*)
+	// Python: (?P<number>(?<!\w)\-?[0-9]+\.?[0-9]*(e[-+]?\d+?)?\b|0x[0-9a-fA-F]*).
 	reprNumberPattern    = `(?P<number>\-?[0-9]+\.?[0-9]*(e[-+]?\d+?)?\b)`
 	reprNumberCandidate  = `(?P<number>\-?[0-9]+\.?[0-9]*(e[-+]?\d+?)?)`
 	reprHexNumberPattern = `(?P<number>0x[0-9a-fA-F]*)`
 	// Python: (?P<path>\B(/[-\w._+]+)*\/)(?P<filename>[-\w._+]*)?
 	reprPathPattern = `(?P<path>(/[-\p{L}\p{N}._+]+)*\/)(?P<filename>[-\p{L}\p{N}._+]*)?`
-	// Python: (?P<str>b?'''.*?(?<!\\)'''|b?'.*?(?<!\\)'|b?""".*?(?<!\\)"""|b?".*?(?<!\\)")
+	// Python: (?P<str>b?'''.*?(?<!\\)'''|b?'.*?(?<!\\)'|b?""".*?(?<!\\)"""|b?".*?(?<!\\)").
 	reprStringPattern = `(?P<str>b?'''(?:[^\n]*?[^\n\\])??'''|b?'(?:[^\n]*?[^\n\\])??'|b?"""(?:[^\n]*?[^\n\\])??"""|b?"(?:[^\n]*?[^\n\\])??")`
 	// The URL character class contains a backtick, so this pattern uses a
 	// quoted Go string rather than a raw string.

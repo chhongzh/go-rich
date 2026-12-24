@@ -430,9 +430,10 @@ func evalTaskFormatField(field string, task *Task) string {
 		}
 	}
 	value := resolveTaskField(namePart, task)
-	if conversion == 'r' {
+	switch conversion {
+	case 'r':
 		value = taskFieldValue{kind: 1, s: taskFieldRepr(value)}
-	} else if conversion == 's' {
+	case 's':
 		value = taskFieldValue{kind: 1, s: taskFieldString(value)}
 	}
 	return formatTaskFieldValue(value, spec)
@@ -472,13 +473,14 @@ func resolveTaskField(name string, task *Task) taskFieldValue {
 			}
 			key := name[index+1 : index+end]
 			index += end + 1
-			if value.kind == 5 {
+			switch value.kind {
+			case 5:
 				raw, ok := value.m[key]
 				if !ok {
 					panic(fmt.Errorf("KeyError: %s", color.ColorPyRepr(key)))
 				}
 				value = taskFieldFromAny(raw)
-			} else if value.kind == 1 {
+			case 1:
 				// String index.
 				number, err := strconv.Atoi(key)
 				if err != nil {
@@ -492,7 +494,7 @@ func resolveTaskField(name string, task *Task) taskFieldValue {
 					panic(fmt.Errorf("IndexError: string index out of range"))
 				}
 				value = taskFieldValue{kind: 1, s: string(runes[number])}
-			} else {
+			default:
 				panic(fmt.Errorf("KeyError: %s", color.ColorPyRepr(key)))
 			}
 			haveValue = true

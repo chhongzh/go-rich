@@ -1839,7 +1839,7 @@ func TestTextGetItemAndSlice(t *testing.T) {
 func TestTextGetItemPanics(t *testing.T) {
 	text := core.NewText("abc")
 	for _, index := range []int{3, -4, 100} {
-		index := index
+
 		t.Run(fmt.Sprintf("index %d", index), func(t *testing.T) {
 			defer func() {
 				if recover() == nil {

@@ -3,6 +3,7 @@ package rich
 import (
 	"bytes"
 	jsonpkg "encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -374,7 +375,7 @@ func TestNullFile(t *testing.T) {
 	if file.Isatty() {
 		t.Fatalf("Isatty should be false")
 	}
-	if n, err := file.Read(make([]byte, 4)); n != 0 || err != io.EOF {
+	if n, err := file.Read(make([]byte, 4)); n != 0 || !errors.Is(err, io.EOF) {
 		t.Fatalf("Read = %d, %v; want 0, io.EOF", n, err)
 	}
 	if file.Readable() {

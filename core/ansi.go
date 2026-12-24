@@ -246,14 +246,15 @@ func (d *AnsiDecoder) decodeSGR(sgr string) {
 				return
 			}
 			colorType := codes[index]
-			if colorType == 5 {
+			switch colorType {
+			case 5:
 				index++
 				if index >= len(codes) {
 					return
 				}
 				style := stylepkg.StyleFromColor(color.ColorFromAnsi(codes[index]))
 				d.style = d.style.Add(&style)
-			} else if colorType == 2 {
+			case 2:
 				if index+3 >= len(codes) {
 					return
 				}
@@ -268,14 +269,15 @@ func (d *AnsiDecoder) decodeSGR(sgr string) {
 				return
 			}
 			colorType := codes[index]
-			if colorType == 5 {
+			switch colorType {
+			case 5:
 				index++
 				if index >= len(codes) {
 					return
 				}
 				style := stylepkg.StyleFromColor(nil, color.ColorFromAnsi(codes[index]))
 				d.style = d.style.Add(&style)
-			} else if colorType == 2 {
+			case 2:
 				if index+3 >= len(codes) {
 					return
 				}

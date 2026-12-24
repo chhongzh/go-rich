@@ -943,8 +943,8 @@ func ParseStyle(styleDefinition string) (Style, error) {
 	tokens := strings.Fields(styleDefinition)
 	for index := 0; index < len(tokens); index++ {
 		word := strings.ToLower(tokens[index])
-		switch {
-		case word == "on":
+		switch word {
+		case "on":
 			index++
 			if index >= len(tokens) {
 				return Style{}, newStyleSyntaxError("color expected after 'on'")
@@ -957,7 +957,7 @@ func ParseStyle(styleDefinition string) (Style, error) {
 			}
 			bgcolor = &parsed
 
-		case word == "not":
+		case "not":
 			index++
 			if index >= len(tokens) {
 				return Style{}, newStyleSyntaxError("expected style attribute after 'not', found ''")
@@ -971,7 +971,7 @@ func ParseStyle(styleDefinition string) (Style, error) {
 			}
 			attributes[attribute] = false
 
-		case word == "link":
+		case "link":
 			index++
 			if index >= len(tokens) {
 				return Style{}, newStyleSyntaxError("URL expected after 'link'")

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"reflect"
@@ -370,7 +371,7 @@ func markupMetaParams(openTag Tag) (any, error) {
 
 	value, err := MarkupLiteralEval(parameters)
 	if err != nil {
-		if syntaxErr, ok := err.(*markupSyntaxError); ok {
+		if syntaxErr, ok := errors.AsType[*markupSyntaxError](err); ok {
 			return nil, newMarkupError(
 				"error parsing %s in %s; %s",
 				color.ColorPyRepr(parameters), color.ColorPyRepr(*openTag.Parameters), syntaxErr.msg,
@@ -2502,7 +2503,7 @@ func (p *markupLiteralParser) parseNumber() (literalNode, error) {
 		value, err := strconv.ParseFloat(text, 64)
 		if err != nil {
 			// Out of range values become +/-Inf, as in Python's float().
-			if numErr, ok := err.(*strconv.NumError); ok && numErr.Err == strconv.ErrRange {
+			if numErr, ok := errors.AsType[*strconv.NumError](err); ok && errors.Is(numErr.Err, strconv.ErrRange) {
 				if strings.HasPrefix(text, "-") {
 					value = math.Inf(-1)
 				} else {
@@ -2519,7 +2520,7 @@ func (p *markupLiteralParser) parseNumber() (literalNode, error) {
 	}
 	value, err := strconv.ParseInt(text, 10, 64)
 	if err != nil {
-		if numErr, ok := err.(*strconv.NumError); ok && numErr.Err == strconv.ErrRange {
+		if numErr, ok := errors.AsType[*strconv.NumError](err); ok && errors.Is(numErr.Err, strconv.ErrRange) {
 			floatValue, floatErr := strconv.ParseFloat(text, 64)
 			if floatErr == nil {
 				return constantNode(floatValue, literalKindFloat), nil

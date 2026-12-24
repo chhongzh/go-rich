@@ -415,7 +415,7 @@ func TestSlogHandlerTimeAndSource(t *testing.T) {
 // slogTestPC returns the program counter and source line of its caller.
 func slogTestPC() (uintptr, int) {
 	pcs := make([]uintptr, 1)
-	if runtime.Callers(2, pcs[:]) == 0 {
+	if runtime.Callers(2, pcs) == 0 {
 		return 0, 0
 	}
 	frame, _ := runtime.CallersFrames(pcs[:1]).Next()

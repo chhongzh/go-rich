@@ -166,7 +166,7 @@ func TestLayoutAlignConstruction(t *testing.T) {
 func TestLayoutAlignValidation(t *testing.T) {
 	// Python: Align("foo", None) / "middle" / "" / "LEFT" raise ValueError.
 	for _, align := range []geometry.AlignMethod{"middle", "", "LEFT", "none", "top"} {
-		align := align
+
 		recovered := layoutExpectPanic(t, "align "+string(align), func() {
 			alignpkg.NewAlign("foo", align)
 		})
@@ -501,7 +501,7 @@ func TestLayoutAlignRender(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			var got string
 			if item.height > 0 || item.name == "options height zero" {
@@ -612,7 +612,7 @@ func TestLayoutAlignStyle(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			got := layoutPrint(item.width, []any{item.build()}, item.opts...)
 			if got != item.want {
@@ -823,7 +823,7 @@ func TestLayoutConstrainRender(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			if got := smokeTestPrint(item.width, []any{item.build()}); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -1108,7 +1108,7 @@ func TestLayoutPaddingRender(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			if got := layoutPrint(item.width, []any{item.build()}, item.opts...); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -1174,7 +1174,7 @@ func TestLayoutPaddingStyle(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			if got := smokeTestPrint(item.width, []any{item.build()}); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -1236,7 +1236,7 @@ func TestLayoutPaddingMeasure(t *testing.T) {
 		{"max width equal to extra", func() geometry.RenderableType { return paddingpkg.NewPadding("foo", [2]int{0, 2}) }, 4, core.Measurement{Minimum: 4, Maximum: 4}},
 	}
 	for _, item := range cases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			options := console.Options()
 			if item.width > 0 {
@@ -1318,7 +1318,7 @@ func TestLayoutRuleConstruction(t *testing.T) {
 func TestLayoutRuleValidation(t *testing.T) {
 	// Python: Rule(characters="") raises ValueError.
 	for _, characters := range []string{"", "\u200b"} {
-		characters := characters
+
 		recovered := layoutExpectPanic(t, "characters "+characters, func() {
 			rulepkg.NewRule("foo", rulepkg.WithRuleCharacters(characters))
 		})
@@ -1330,7 +1330,7 @@ func TestLayoutRuleValidation(t *testing.T) {
 
 	// Python: console.rule("foo", align="foo") raises ValueError.
 	for _, align := range []geometry.AlignMethod{"foo", "", "center ", "LEFT"} {
-		align := align
+
 		recovered := layoutExpectPanic(t, "align "+string(align), func() {
 			rulepkg.NewRule("foo", rulepkg.WithRuleAlign(align))
 		})
@@ -1612,7 +1612,7 @@ func TestLayoutRuleRender(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			var got string
 			switch {
@@ -1893,7 +1893,7 @@ func TestLayoutPanelRender(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			if got := smokeTestPrint(50, []any{item.build()}); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -1934,7 +1934,7 @@ func TestLayoutPanelMeasure(t *testing.T) {
 		{"padding zero", func() geometry.RenderableType { return panelpkg.NewPanel("hi", panelpkg.WithPanelPadding(0)) }, 0, core.Measurement{Minimum: 4, Maximum: 4}},
 	}
 	for _, item := range cases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			options := console.Options()
 			if item.width > 0 {
@@ -2014,7 +2014,7 @@ func TestLayoutPanelTitleStyles(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			if got := smokeTestPrint(50, []any{item.build()}); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -2355,7 +2355,7 @@ func TestLayoutPanelOptions(t *testing.T) {
 		},
 	}
 	for _, item := range plainCases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			if got := layoutPlainPrint(item.width, []any{item.build()}); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -2389,7 +2389,7 @@ func TestLayoutPanelOptions(t *testing.T) {
 		},
 	}
 	for _, item := range heightCases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			console, buffer := layoutPlainConsole(item.width)
 			console.PrintWith([]any{item.build()}, core.WithPrintHeight(item.height))
@@ -2470,7 +2470,7 @@ func TestLayoutPanelColorStyles(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			if got := layoutPrint(item.width, []any{item.build()}, item.opts...); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -2528,7 +2528,7 @@ func TestLayoutPanelASCIIAndLegacyWindows(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			got := smokeTestFormatSegments(console.Render(item.build(), &item.options))
 			if got != item.want {
@@ -2554,7 +2554,7 @@ func TestLayoutPanelTitleMarkupError(t *testing.T) {
 // layoutColumnsData is the data used by the Columns tests (COLUMN_DATA in
 // ref/rich/tests/test_columns.py).
 var layoutColumnsData = []geometry.RenderableType{
-	"Ursus americanus",
+	"Ursus americans",
 	"American buffalo",
 	"Bison bison",
 	"American crow",
@@ -2681,31 +2681,31 @@ func TestLayoutColumnsRender(t *testing.T) {
 	console.Print()
 	want := `────────────────────────────────────────────── empty ───────────────────────────────────────────────
 ───────────────────────────────────────────── optimal ──────────────────────────────────────────────
-Ursus americanus           American buffalo       Bison bison            American crow          
+Ursus americans           American buffalo       Bison bison            American crow          
 Corvus brachyrhynchos      American marten        Martes americana       American racer         
 Coluber constrictor        American woodcock      Scolopax minor         Anaconda (unidentified)
 Eunectes sp.               Andean goose           Chloephaga melanoptera Ant                    
 Anteater, australian spiny Tachyglossus aculeatus Anteater, giant        Myrmecophaga tridactyla
 ───────────────────────────────────────── optimal, expand ──────────────────────────────────────────
-Ursus americanus             American buffalo        Bison bison             American crow          
+Ursus americans             American buffalo        Bison bison             American crow          
 Corvus brachyrhynchos        American marten         Martes americana        American racer         
 Coluber constrictor          American woodcock       Scolopax minor          Anaconda (unidentified)
 Eunectes sp.                 Andean goose            Chloephaga melanoptera  Ant                    
 Anteater, australian spiny   Tachyglossus aculeatus  Anteater, giant         Myrmecophaga tridactyla
 ────────────────────────────────────── column first, optimal ───────────────────────────────────────
-Ursus americanus      American marten     Scolopax minor          Ant                       
+Ursus americans      American marten     Scolopax minor          Ant                       
 American buffalo      Martes americana    Anaconda (unidentified) Anteater, australian spiny
 Bison bison           American racer      Eunectes sp.            Tachyglossus aculeatus    
 American crow         Coluber constrictor Andean goose            Anteater, giant           
 Corvus brachyrhynchos American woodcock   Chloephaga melanoptera  Myrmecophaga tridactyla   
 ─────────────────────────────────── column first, right to left ────────────────────────────────────
-Ant                        Scolopax minor          American marten     Ursus americanus     
+Ant                        Scolopax minor          American marten     Ursus americans     
 Anteater, australian spiny Anaconda (unidentified) Martes americana    American buffalo     
 Tachyglossus aculeatus     Eunectes sp.            American racer      Bison bison          
 Anteater, giant            Andean goose            Coluber constrictor American crow        
 Myrmecophaga tridactyla    Chloephaga melanoptera  American woodcock   Corvus brachyrhynchos
 ────────────────────────────────────── equal columns, expand ───────────────────────────────────────
-Chloephaga melanoptera                American racer                    Ursus americanus            
+Chloephaga melanoptera                American racer                    Ursus americans            
 Ant                                   Coluber constrictor               American buffalo            
 Anteater, australian spiny            American woodcock                 Bison bison                 
 Tachyglossus aculeatus                Scolopax minor                    American crow               
@@ -2713,7 +2713,7 @@ Anteater, giant                       Anaconda (unidentified)           Corvus b
 Myrmecophaga tridactyla               Eunectes sp.                      American marten             
                                       Andean goose                      Martes americana            
 ─────────────────────────────────────────── fixed width ────────────────────────────────────────────
-Anteater,        Eunectes sp.     Coluber          Corvus           Ursus americanus
+Anteater,        Eunectes sp.     Coluber          Corvus           Ursus americans
 australian spiny                  constrictor      brachyrhynchos                   
 Tachyglossus     Andean goose     American         American marten  American buffalo
 aculeatus                         woodcock                                          
@@ -3126,7 +3126,7 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			var got string
 			if item.ansi {
@@ -3210,7 +3210,7 @@ func TestLayoutReprMimeBundle(t *testing.T) {
 		{"Columns", columnspkg.NewColumns([]geometry.RenderableType{"foo"})},
 	}
 	for _, item := range renderables {
-		item := item
+
 		t.Run(item.name, func(t *testing.T) {
 			bundler, ok := item.renderable.(interface {
 				ReprMimeBundle(include, exclude []string) map[string]string
