@@ -1,0 +1,3 @@
+[submodule "ref/rich"]
+	path = ref/rich
+	url = https://github.com/Textualize/rich.git
