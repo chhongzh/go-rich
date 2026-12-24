@@ -1,0 +1,26 @@
+// Port of ref/rich/examples/rainbow.py
+//
+// This example demonstrates how to write a custom highlighter.
+package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+
+	rich "github.com/chhongzh/go-rich"
+)
+
+func main() {
+	// RainbowHighlighter applies a random 256-color style to every character.
+	rainbow := rich.HighlighterFunc(func(text *rich.Text) {
+		for index := 0; index < text.Len(); index++ {
+			text.Stylize(fmt.Sprintf("color(%d)", rand.IntN(255-16+1)+16), index, index+1)
+		}
+	})
+
+	highlighted, err := rich.Highlight(rainbow, "I must not fear. Fear is the mind-killer.")
+	if err != nil {
+		panic(err)
+	}
+	rich.Print(highlighted)
+}
