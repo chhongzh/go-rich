@@ -2,14 +2,13 @@ package rich
 
 import (
 	"fmt"
+	"github.com/chhongzh/go-rich/core"
+	stylepkg "github.com/chhongzh/go-rich/style"
 	"strings"
 	"testing"
 )
 
-// Expected values in this file were captured from the Python rich oracle in
-// ref/rich (PYTHONPATH=ref/rich), or ported from ref/rich/tests/test_ansi.py.
-
-func ansiTestFormatSpans(spans []Span) string {
+func ansiTestFormatSpans(spans []core.Span) string {
 	return smokeTestFormatSpans(spans)
 }
 
@@ -17,47 +16,47 @@ func TestAnsiTokenize(t *testing.T) {
 	tests := []struct {
 		name  string
 		input string
-		want  []AnsiToken
+		want  []core.AnsiToken
 	}{
 		{
 			name:  "sgr and text",
 			input: "\x1b[1mBold\x1b[0m",
-			want: []AnsiToken{
-				{SGR: ansiTokenString("1")},
+			want: []core.AnsiToken{
+				{SGR: core.AnsiTokenString("1")},
 				{Plain: "Bold"},
-				{SGR: ansiTokenString("0")},
+				{SGR: core.AnsiTokenString("0")},
 			},
 		},
 		{
 			name:  "plain",
 			input: "plain",
-			want:  []AnsiToken{{Plain: "plain"}},
+			want:  []core.AnsiToken{{Plain: "plain"}},
 		},
 		{
 			name:  "osc link",
 			input: "a\x1b]8;;https://x\x1b\\b\x1b]8;;\x1b\\c",
-			want: []AnsiToken{
+			want: []core.AnsiToken{
 				{Plain: "a"},
-				{OSC: ansiTokenString("8;;https://x")},
+				{OSC: core.AnsiTokenString("8;;https://x")},
 				{Plain: "b"},
-				{OSC: ansiTokenString("8;;")},
+				{OSC: core.AnsiTokenString("8;;")},
 				{Plain: "c"},
 			},
 		},
 		{
 			name:  "charset sequence skipped with following char",
 			input: "\x1b(Bplain",
-			want:  []AnsiToken{{Plain: "plain"}},
+			want:  []core.AnsiToken{{Plain: "plain"}},
 		},
 		{
 			name:  "private mode sequence",
 			input: "\x1b[?25lhidden",
-			want:  []AnsiToken{{Plain: "hidden"}},
+			want:  []core.AnsiToken{{Plain: "hidden"}},
 		},
 		{
 			name:  "two byte escape with no payload",
 			input: "a\x1b7b",
-			want: []AnsiToken{
+			want: []core.AnsiToken{
 				{Plain: "a"},
 				{},
 				{Plain: "b"},
@@ -66,12 +65,12 @@ func TestAnsiTokenize(t *testing.T) {
 		{
 			name:  "erase display sequence",
 			input: "\x1b[2Jclear",
-			want:  []AnsiToken{{Plain: "clear"}},
+			want:  []core.AnsiToken{{Plain: "clear"}},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := AnsiTokenize(tt.input)
+			got := core.AnsiTokenize(tt.input)
 			if len(got) != len(tt.want) {
 				t.Fatalf("AnsiTokenize(%q) returned %d tokens (%v), want %d (%v)",
 					tt.input, len(got), got, len(tt.want), tt.want)
@@ -107,8 +106,8 @@ func ansiTokenStringRepr(value *string) string {
 
 func TestAnsiSGRStyleMap(t *testing.T) {
 	// Python oracle: len(SGR_STYLE_MAP) == 57 and the exact key/value pairs.
-	if len(SGRStyleMap) != 57 {
-		t.Fatalf("len(SGRStyleMap) = %d, want 57", len(SGRStyleMap))
+	if len(core.SGRStyleMap) != 57 {
+		t.Fatalf("len(SGRStyleMap) = %d, want 57", len(core.SGRStyleMap))
 	}
 	want := map[int]string{
 		1: "bold", 2: "dim", 3: "italic", 4: "underline", 5: "blink", 6: "blink2",
@@ -128,7 +127,7 @@ func TestAnsiSGRStyleMap(t *testing.T) {
 		106: "on color(14)", 107: "on color(15)",
 	}
 	for code, style := range want {
-		if got, ok := SGRStyleMap[code]; !ok || got != style {
+		if got, ok := core.SGRStyleMap[code]; !ok || got != style {
 			t.Errorf("SGRStyleMap[%d] = %q (present=%v), want %q", code, got, ok, style)
 		}
 	}
@@ -181,7 +180,7 @@ func TestAnsiDecodeLineCases(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			decoder := NewAnsiDecoder()
+			decoder := core.NewAnsiDecoder()
 			text := decoder.DecodeLine(tt.input)
 			if got := text.Plain(); got != tt.wantPlain {
 				t.Errorf("DecodeLine(%q).Plain() = %q, want %q", tt.input, got, tt.wantPlain)
@@ -205,7 +204,7 @@ func TestAnsiDecodeLineLinks(t *testing.T) {
 	// Style.update_link keeps the internal _null flag false after clearing a
 	// link. Go styles are value types without that flag, so the trailing null
 	// span is omitted; the rendered output is identical.
-	decoder := NewAnsiDecoder()
+	decoder := core.NewAnsiDecoder()
 	text := decoder.DecodeLine("before\x1b]8;;https://example.com\x1b\\link\x1b]8;;\x1b\\after")
 	if got, want := text.Plain(), "beforelinkafter"; got != want {
 		t.Errorf("plain = %q, want %q", got, want)
@@ -237,7 +236,7 @@ func TestAnsiDecodeMultiLine(t *testing.T) {
 		{"a\r\nb", []string{"", "b"}},
 	}
 	for _, tt := range tests {
-		lines := AnsiDecode(tt.input)
+		lines := core.AnsiDecode(tt.input)
 		got := make([]string, len(lines))
 		for index, line := range lines {
 			got[index] = line.Plain()
@@ -252,7 +251,7 @@ func TestAnsiDecodeStatePersistsAcrossLines(t *testing.T) {
 	// Python oracle:
 	//   list(AnsiDecoder().decode("\x1b[31mred\nstill red\x1b[0m"))
 	//   -> [('red', [(0, 3, 'color(1)')]), ('still red', [(0, 9, 'color(1)')])]
-	decoder := NewAnsiDecoder()
+	decoder := core.NewAnsiDecoder()
 	lines := decoder.Decode("\x1b[31mred\nstill red\x1b[0m")
 	if len(lines) != 2 {
 		t.Fatalf("decoded %d lines, want 2", len(lines))
@@ -275,11 +274,11 @@ func TestAnsiDecodeStatePersistsAcrossLines(t *testing.T) {
 }
 
 func TestAnsiDecoderStyleAccessors(t *testing.T) {
-	decoder := NewAnsiDecoder()
+	decoder := core.NewAnsiDecoder()
 	if !decoder.Style().IsNull() {
 		t.Error("new decoder style should be null")
 	}
-	bold := MustParseStyle("bold")
+	bold := stylepkg.MustParseStyle("bold")
 	decoder.SetStyle(bold)
 	if got := decoder.Style().String(); got != "bold" {
 		t.Errorf("Style() after SetStyle = %q, want %q", got, "bold")
@@ -292,10 +291,10 @@ func TestAnsiDecoderStyleAccessors(t *testing.T) {
 }
 
 func TestAnsiDecodeHelpers(t *testing.T) {
-	if got := AnsiDecodeLine("\x1b[1mBold\x1b[0m").Plain(); got != "Bold" {
+	if got := core.AnsiDecodeLine("\x1b[1mBold\x1b[0m").Plain(); got != "Bold" {
 		t.Errorf("AnsiDecodeLine plain = %q, want %q", got, "Bold")
 	}
-	lines := AnsiDecode("a\nb")
+	lines := core.AnsiDecode("a\nb")
 	if len(lines) != 2 || lines[0].Plain() != "a" || lines[1].Plain() != "b" {
 		t.Errorf("AnsiDecode(\"a\\nb\") = %v, want [a b]", lines)
 	}
@@ -306,7 +305,7 @@ func TestAnsiDecodeUpstreamDecode(t *testing.T) {
 	// Python oracle capture (with a fixed link id so the test is deterministic):
 	//   'Hello\n\x1b[1mfoo\x1b[0m\n\x1b]8;id=1234;http://example.org\x1b\\bar\x1b]8;;\x1b\\\n\x1b[38;2;255;0;0;48;5;200mred\x1b[0m\n\x1b[38;5;200;48;2;255;0;0mred\x1b[0m\n'
 	capture := "Hello\n\x1b[1mfoo\x1b[0m\n\x1b]8;id=1234;http://example.org\x1b\\bar\x1b]8;;\x1b\\\n\x1b[38;2;255;0;0;48;5;200mred\x1b[0m\n\x1b[38;5;200;48;2;255;0;0mred\x1b[0m\n"
-	lines := AnsiDecode(capture)
+	lines := core.AnsiDecode(capture)
 	tests := []struct {
 		plain string
 		spans string
@@ -334,7 +333,7 @@ func TestAnsiDecodeUpstreamDecode(t *testing.T) {
 // TestAnsiDecodeUpstreamExample mirrors ref/rich/tests/test_ansi.py::test_decode_example.
 func TestAnsiDecodeUpstreamExample(t *testing.T) {
 	ansiText := "\x1b[01m\x1b[KC:\\Users\\stefa\\AppData\\Local\\Temp\\tmp3ydingba:\x1b[m\x1b[K In function '\x1b[01m\x1b[Kmain\x1b[m\x1b[K':\n\x1b[01m\x1b[KC:\\Users\\stefa\\AppData\\Local\\Temp\\tmp3ydingba:3:5:\x1b[m\x1b[K \x1b[01;35m\x1b[Kwarning: \x1b[m\x1b[Kunused variable '\x1b[01m\x1b[Ka\x1b[m\x1b[K' [\x1b[01;35m\x1b[K-Wunused-variable\x1b[m\x1b[K]\n    3 | int \x1b[01;35m\x1b[Ka\x1b[m\x1b[K=1;\n      |     \x1b[01;35m\x1b[K^\x1b[m\x1b[K\n"
-	text := TextFromAnsi(ansiText)
+	text := core.TextFromAnsi(ansiText)
 	console, buffer := smokeTestConsole(80)
 	console.Print(text)
 	const want = "\x1b[1mC:\\Users\\stefa\\AppData\\Local\\Temp\\tmp3ydingba:\x1b[0m In function '\x1b[1mmain\x1b[0m':\n\x1b[1mC:\\Users\\stefa\\AppData\\Local\\Temp\\tmp3ydingba:3:5:\x1b[0m \x1b[1;35mwarning: \x1b[0munused variable '\x1b[1ma\x1b[0m' \n[\x1b[1;35m-Wunused-variable\x1b[0m]\n    3 | int \x1b[1;35ma\x1b[0m=1;\n      |     \x1b[1;35m^\x1b[0m\n\n"
@@ -363,7 +362,7 @@ func TestAnsiDecodeUpstreamNewlines(t *testing.T) {
 		{"\nHello\nWorld\n\n", "\nHello\nWorld\n\n"},
 	}
 	for _, tt := range tests {
-		if got := TextFromAnsi(tt.input).Plain(); got != tt.want {
+		if got := core.TextFromAnsi(tt.input).Plain(); got != tt.want {
 			t.Errorf("TextFromAnsi(%q).Plain() = %q, want %q", tt.input, got, tt.want)
 		}
 	}
@@ -382,7 +381,7 @@ func TestAnsiDecodeUpstreamIssue2688(t *testing.T) {
 		{"\x1b(BHal\x1b(Jlo", "Hallo"},
 	}
 	for _, tt := range tests {
-		if got := TextFromAnsi(tt.input).Plain(); got != tt.want {
+		if got := core.TextFromAnsi(tt.input).Plain(); got != tt.want {
 			t.Errorf("TextFromAnsi(%q).Plain() = %q, want %q", tt.input, got, tt.want)
 		}
 	}
@@ -392,7 +391,7 @@ func TestAnsiDecodeUpstreamIssue2688(t *testing.T) {
 func TestAnsiDecodeUpstreamPrivateEscapes(t *testing.T) {
 	for _, code := range "0123456789:;<=>?" {
 		input := fmt.Sprintf("\x1b%cx", code)
-		got := smokeTestPrint(80, []any{TextFromAnsi(input)})
+		got := smokeTestPrint(80, []any{core.TextFromAnsi(input)})
 		if got != "x\n" {
 			t.Errorf("TextFromAnsi(%q) print = %q, want %q", input, got, "x\n")
 		}

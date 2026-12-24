@@ -1,6 +1,8 @@
 package rich
 
 import (
+	"github.com/chhongzh/go-rich/cells"
+	ratiopkg "github.com/chhongzh/go-rich/ratio"
 	"slices"
 	"testing"
 )
@@ -8,22 +10,22 @@ import (
 func TestWords(t *testing.T) {
 	tests := []struct {
 		text string
-		want []Word
+		want []cells.Word
 	}{
-		{"", []Word{}},
-		{"   ", []Word{}},
-		{"a", []Word{{0, 1, "a"}}},
-		{"a b", []Word{{0, 2, "a "}, {2, 3, "b"}}},
-		{"  hello  world ", []Word{{0, 9, "  hello  "}, {9, 15, "world "}}},
-		{"a\tb\nc", []Word{{0, 2, "a\t"}, {2, 4, "b\n"}, {4, 5, "c"}}},
-		{"こんにちは 世界", []Word{{0, 6, "こんにちは "}, {6, 8, "世界"}}},
-		{"x\u00a0y z", []Word{{0, 2, "x\u00a0"}, {2, 4, "y "}, {4, 5, "z"}}},
-		{"a\n", []Word{{0, 2, "a\n"}}},
-		{"\n a", []Word{{0, 3, "\n a"}}},
-		{"😀😀 😀", []Word{{0, 3, "😀😀 "}, {3, 4, "😀"}}},
+		{"", []cells.Word{}},
+		{"   ", []cells.Word{}},
+		{"a", []cells.Word{{Start: 0, End: 1, Text: "a"}}},
+		{"a b", []cells.Word{{Start: 0, End: 2, Text: "a "}, {Start: 2, End: 3, Text: "b"}}},
+		{"  hello  world ", []cells.Word{{Start: 0, End: 9, Text: "  hello  "}, {Start: 9, End: 15, Text: "world "}}},
+		{"a\tb\nc", []cells.Word{{Start: 0, End: 2, Text: "a\t"}, {Start: 2, End: 4, Text: "b\n"}, {Start: 4, End: 5, Text: "c"}}},
+		{"こんにちは 世界", []cells.Word{{Start: 0, End: 6, Text: "こんにちは "}, {Start: 6, End: 8, Text: "世界"}}},
+		{"x\u00a0y z", []cells.Word{{Start: 0, End: 2, Text: "x\u00a0"}, {Start: 2, End: 4, Text: "y "}, {Start: 4, End: 5, Text: "z"}}},
+		{"a\n", []cells.Word{{Start: 0, End: 2, Text: "a\n"}}},
+		{"\n a", []cells.Word{{Start: 0, End: 3, Text: "\n a"}}},
+		{"😀😀 😀", []cells.Word{{Start: 0, End: 3, Text: "😀😀 "}, {Start: 3, End: 4, Text: "😀"}}},
 	}
 	for _, tt := range tests {
-		got := Words(tt.text)
+		got := cells.Words(tt.text)
 		if !slices.Equal(got, tt.want) {
 			t.Errorf("Words(%q) = %v, want %v", tt.text, got, tt.want)
 		}
@@ -70,7 +72,7 @@ func TestDivideLine(t *testing.T) {
 		{"12345 abcdefghijklmnopqrstuvwyxzABCDEFGHIJKLMNOPQRSTUVWXYZ 12345", 10, false, []int{6, 59}},
 	}
 	for _, tt := range tests {
-		got := DivideLine(tt.text, tt.width, tt.fold)
+		got := cells.DivideLine(tt.text, tt.width, tt.fold)
 		if !slices.Equal(got, tt.want) {
 			t.Errorf("DivideLine(%q, %d, %v) = %v, want %v", tt.text, tt.width, tt.fold, got, tt.want)
 		}
@@ -79,22 +81,20 @@ func TestDivideLine(t *testing.T) {
 
 func TestDivideLineNoFoldDoesNotSplitShortWords(t *testing.T) {
 	// A long word is not folded, but a later word that fits on its own line is.
-	got := DivideLine("abcdefghijklmnopqrstuvwxyz short", 10, false)
+	got := cells.DivideLine("abcdefghijklmnopqrstuvwxyz short", 10, false)
 	want := []int{27}
 	if !slices.Equal(got, want) {
 		t.Errorf("DivideLine = %v, want %v", got, want)
 	}
 }
 
-// --- loop.go tests ---
-
 func TestLoopFirst(t *testing.T) {
-	if got := LoopFirst([]string{}); len(got) != 0 {
+	if got := cells.LoopFirst([]string{}); len(got) != 0 {
 		t.Errorf("LoopFirst([]) = %v, want empty", got)
 	}
 	values := []string{"apples", "oranges", "pears", "lemons"}
-	got := LoopFirst(values)
-	want := []LoopItem[string]{
+	got := cells.LoopFirst(values)
+	want := []cells.LoopItem[string]{
 		{First: true, Index: 0, Value: "apples"},
 		{First: false, Index: 1, Value: "oranges"},
 		{First: false, Index: 2, Value: "pears"},
@@ -106,12 +106,12 @@ func TestLoopFirst(t *testing.T) {
 }
 
 func TestLoopLast(t *testing.T) {
-	if got := LoopLast([]int{}); len(got) != 0 {
+	if got := cells.LoopLast([]int{}); len(got) != 0 {
 		t.Errorf("LoopLast([]) = %v, want empty", got)
 	}
 	values := []string{"apples", "oranges", "pears", "lemons"}
-	got := LoopLast(values)
-	want := []LoopItem[string]{
+	got := cells.LoopLast(values)
+	want := []cells.LoopItem[string]{
 		{Last: false, Index: 0, Value: "apples"},
 		{Last: false, Index: 1, Value: "oranges"},
 		{Last: false, Index: 2, Value: "pears"},
@@ -121,19 +121,19 @@ func TestLoopLast(t *testing.T) {
 		t.Errorf("LoopLast = %v, want %v", got, want)
 	}
 	// Single item is both first and last in Python; LoopLast flags it as last.
-	single := LoopLast([]string{"only"})
+	single := cells.LoopLast([]string{"only"})
 	if len(single) != 1 || !single[0].Last || single[0].Value != "only" {
 		t.Errorf("LoopLast(single) = %v", single)
 	}
 }
 
 func TestLoopFirstLast(t *testing.T) {
-	if got := LoopFirstLast([]string{}); len(got) != 0 {
+	if got := cells.LoopFirstLast([]string{}); len(got) != 0 {
 		t.Errorf("LoopFirstLast([]) = %v, want empty", got)
 	}
 	values := []string{"apples", "oranges", "pears", "lemons"}
-	got := LoopFirstLast(values)
-	want := []LoopItem[string]{
+	got := cells.LoopFirstLast(values)
+	want := []cells.LoopItem[string]{
 		{First: true, Last: false, Index: 0, Value: "apples"},
 		{First: false, Last: false, Index: 1, Value: "oranges"},
 		{First: false, Last: false, Index: 2, Value: "pears"},
@@ -142,20 +142,18 @@ func TestLoopFirstLast(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("LoopFirstLast = %v, want %v", got, want)
 	}
-	single := LoopFirstLast([]int{7})
+	single := cells.LoopFirstLast([]int{7})
 	if len(single) != 1 || !single[0].First || !single[0].Last || single[0].Index != 0 || single[0].Value != 7 {
 		t.Errorf("LoopFirstLast(single) = %v", single)
 	}
 }
 
-// --- ratio.go tests ---
-
 func richTestInt(value int) *int {
 	return &value
 }
 
-func richTestEdge(size *int, ratio, minimumSize int) RatioEdge {
-	return RatioEdge{Size: size, Ratio: ratio, MinimumSize: minimumSize}
+func richTestEdge(size *int, ratio, minimumSize int) ratiopkg.RatioEdge {
+	return ratiopkg.RatioEdge{Size: size, Ratio: ratio, MinimumSize: minimumSize}
 }
 
 func TestRatioReduce(t *testing.T) {
@@ -179,19 +177,19 @@ func TestRatioReduce(t *testing.T) {
 		{20, []int{1, 2, 3}, []int{10, 20, 30}, []int{100, 100, 100}, []int{97, 93, 90}},
 	}
 	for _, tt := range tests {
-		got := RatioReduce(tt.total, tt.ratios, tt.maximums, tt.values)
+		got := ratiopkg.RatioReduce(tt.total, tt.ratios, tt.maximums, tt.values)
 		if !slices.Equal(got, tt.want) {
 			t.Errorf("RatioReduce(%d, %v, %v, %v) = %v, want %v",
 				tt.total, tt.ratios, tt.maximums, tt.values, got, tt.want)
 		}
 	}
 	// A slot with a zero maximum keeps its value and contributes no ratio.
-	got := RatioReduce(10, []int{1, 1}, []int{0, 10}, []int{7, 7})
+	got := ratiopkg.RatioReduce(10, []int{1, 1}, []int{0, 10}, []int{7, 7})
 	if !slices.Equal(got, []int{7, -3}) {
 		t.Errorf("RatioReduce with zero maximum = %v, want [7 -3]", got)
 	}
 	// Mismatched lengths are truncated like Python's zip.
-	got = RatioReduce(10, []int{1, 1, 1}, []int{10, 10}, []int{10, 10, 10})
+	got = ratiopkg.RatioReduce(10, []int{1, 1, 1}, []int{10, 10}, []int{10, 10, 10})
 	if len(got) != 2 {
 		t.Errorf("RatioReduce zip truncation length = %d, want 2", len(got))
 	}
@@ -201,67 +199,67 @@ func TestRatioResolve(t *testing.T) {
 	tests := []struct {
 		name  string
 		total int
-		edges []RatioEdge
+		edges []ratiopkg.RatioEdge
 		want  []int
 	}{
 		{"empty", 100, nil, []int{}},
-		{"fixed then flexible", 100, []RatioEdge{
+		{"fixed then flexible", 100, []ratiopkg.RatioEdge{
 			{Size: richTestInt(100), Ratio: 1},
 			{Size: nil, Ratio: 1},
 		}, []int{100, 1}},
-		{"single flexible", 100, []RatioEdge{
+		{"single flexible", 100, []ratiopkg.RatioEdge{
 			{Size: nil, Ratio: 1},
 		}, []int{100}},
-		{"two equal", 100, []RatioEdge{
+		{"two equal", 100, []ratiopkg.RatioEdge{
 			{Size: nil, Ratio: 1},
 			{Size: nil, Ratio: 1},
 		}, []int{50, 50}},
-		{"fixed and two equal", 100, []RatioEdge{
+		{"fixed and two equal", 100, []ratiopkg.RatioEdge{
 			{Size: richTestInt(20), Ratio: 1},
 			{Size: nil, Ratio: 1},
 			{Size: nil, Ratio: 1},
 		}, []int{20, 40, 40}},
-		{"fixed and two ratio", 100, []RatioEdge{
+		{"fixed and two ratio", 100, []ratiopkg.RatioEdge{
 			{Size: richTestInt(40), Ratio: 1},
 			{Size: nil, Ratio: 2},
 			{Size: nil, Ratio: 1},
 		}, []int{40, 40, 20}},
-		{"minimum constraint", 100, []RatioEdge{
+		{"minimum constraint", 100, []ratiopkg.RatioEdge{
 			{Size: richTestInt(40), Ratio: 1},
 			{Size: nil, Ratio: 2},
 			{Size: nil, Ratio: 1, MinimumSize: 25},
 		}, []int{40, 35, 25}},
-		{"thirds", 100, []RatioEdge{
+		{"thirds", 100, []ratiopkg.RatioEdge{
 			{Size: nil, Ratio: 1},
 			{Size: nil, Ratio: 1},
 			{Size: nil, Ratio: 1},
 		}, []int{33, 33, 34}},
-		{"no room for flexible", 50, []RatioEdge{
+		{"no room for flexible", 50, []ratiopkg.RatioEdge{
 			{Size: richTestInt(30), Ratio: 1},
 			{Size: nil, Ratio: 1, MinimumSize: 10},
 			{Size: richTestInt(30), Ratio: 1},
 		}, []int{30, 10, 30}},
-		{"thirds 110", 110, []RatioEdge{
+		{"thirds 110", 110, []ratiopkg.RatioEdge{
 			{Size: nil, Ratio: 1},
 			{Size: nil, Ratio: 1},
 			{Size: nil, Ratio: 1},
 		}, []int{36, 37, 37}},
-		{"zero size is flexible", 100, []RatioEdge{
+		{"zero size is flexible", 100, []ratiopkg.RatioEdge{
 			{Size: richTestInt(0), Ratio: 1},
 			{Size: nil, Ratio: 1},
 		}, []int{50, 50}},
-		{"minimum larger than total", 10, []RatioEdge{
+		{"minimum larger than total", 10, []ratiopkg.RatioEdge{
 			{Size: nil, Ratio: 1, MinimumSize: 20},
 			{Size: nil, Ratio: 1, MinimumSize: 20},
 		}, []int{20, 20}},
-		{"zero value defaults", 100, []RatioEdge{
+		{"zero value defaults", 100, []ratiopkg.RatioEdge{
 			{},
 			{},
 		}, []int{50, 50}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := RatioResolve(tt.total, tt.edges)
+			got := ratiopkg.RatioResolve(tt.total, tt.edges)
 			if !slices.Equal(got, tt.want) {
 				t.Errorf("RatioResolve(%d, %v) = %v, want %v", tt.total, tt.edges, got, tt.want)
 			}
@@ -300,9 +298,9 @@ func TestRatioDistribute(t *testing.T) {
 	for _, tt := range tests {
 		var got []int
 		if tt.minimums == nil {
-			got = RatioDistribute(tt.total, tt.ratios)
+			got = ratiopkg.RatioDistribute(tt.total, tt.ratios)
 		} else {
-			got = RatioDistribute(tt.total, tt.ratios, tt.minimums)
+			got = ratiopkg.RatioDistribute(tt.total, tt.ratios, tt.minimums)
 		}
 		if !slices.Equal(got, tt.want) {
 			t.Errorf("RatioDistribute(%d, %v, %v) = %v, want %v",
@@ -317,5 +315,5 @@ func TestRatioDistributePanicsOnZeroRatios(t *testing.T) {
 			t.Error("expected panic for zero ratios")
 		}
 	}()
-	RatioDistribute(10, []int{0, 0})
+	ratiopkg.RatioDistribute(10, []int{0, 0})
 }

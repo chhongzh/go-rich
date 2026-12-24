@@ -1,6 +1,9 @@
 package rich
 
 import (
+	fieldspkg "github.com/chhongzh/go-rich/fields"
+	progresspkg "github.com/chhongzh/go-rich/progress"
+	"github.com/chhongzh/go-rich/traceback"
 	"reflect"
 	"testing"
 )
@@ -217,12 +220,12 @@ func TestFieldsOfStruct(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got := FieldsOf(test.input)
+			got := fieldspkg.FieldsOf(test.input)
 			if !reflect.DeepEqual(got, test.want) {
 				t.Fatalf("FieldsOf(%#v) = %#v, want %#v", test.input, got, test.want)
 			}
 			// Conversion must be deterministic.
-			if again := FieldsOf(test.input); !reflect.DeepEqual(again, got) {
+			if again := fieldspkg.FieldsOf(test.input); !reflect.DeepEqual(again, got) {
 				t.Fatalf("FieldsOf is not deterministic: first %#v, second %#v", got, again)
 			}
 		})
@@ -250,7 +253,7 @@ func TestFieldsOfNilAndUnsupported(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got := FieldsOf(test.input)
+			got := fieldspkg.FieldsOf(test.input)
 			if got == nil {
 				t.Fatal("FieldsOf returned nil map, want non-nil empty map")
 			}
@@ -264,7 +267,7 @@ func TestFieldsOfNilAndUnsupported(t *testing.T) {
 func TestFieldsOfMapPassthrough(t *testing.T) {
 	t.Run("any_map", func(t *testing.T) {
 		input := map[string]any{"name": "rich", "count": 3}
-		got := FieldsOf(input)
+		got := fieldspkg.FieldsOf(input)
 		if !reflect.DeepEqual(got, input) {
 			t.Fatalf("FieldsOf(map) = %#v, want %#v", got, input)
 		}
@@ -275,7 +278,7 @@ func TestFieldsOfMapPassthrough(t *testing.T) {
 	})
 	t.Run("typed_map", func(t *testing.T) {
 		input := map[string]string{"filename": "a.txt"}
-		got := FieldsOf(input)
+		got := fieldspkg.FieldsOf(input)
 		want := map[string]any{"filename": "a.txt"}
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("FieldsOf(map[string]string) = %#v, want %#v", got, want)
@@ -284,10 +287,10 @@ func TestFieldsOfMapPassthrough(t *testing.T) {
 }
 
 func TestFieldsOfWithTaskOptions(t *testing.T) {
-	progress := NewProgress(nil, WithProgressAutoRefresh(false))
+	progress := progresspkg.NewProgress(nil, progresspkg.WithProgressAutoRefresh(false))
 	taskID := progress.AddTask(
 		"",
-		WithAddTaskFields(FieldsOf(struct {
+		progresspkg.WithAddTaskFields(fieldspkg.FieldsOf(struct {
 			Action string
 			Name   string
 		}{Action: "installing", Name: "one"})),
@@ -307,21 +310,21 @@ func TestFieldsOfGenericInference(t *testing.T) {
 		X int
 		Y int
 	}
-	got := FieldsOf(point{X: 1, Y: 2})
+	got := fieldspkg.FieldsOf(point{X: 1, Y: 2})
 	want := map[string]any{"x": 1, "y": 2}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("FieldsOf(point) = %#v, want %#v", got, want)
 	}
 	var nilPoint *point
-	if fields := FieldsOf(nilPoint); fields == nil || len(fields) != 0 {
+	if fields := fieldspkg.FieldsOf(nilPoint); fields == nil || len(fields) != 0 {
 		t.Fatalf("FieldsOf(nil point) = %#v, want empty non-nil map", fields)
 	}
-	if fields := FieldsOf[any](nil); fields == nil || len(fields) != 0 {
+	if fields := fieldspkg.FieldsOf[any](nil); fields == nil || len(fields) != 0 {
 		t.Fatalf("FieldsOf[any](nil) = %#v, want empty non-nil map", fields)
 	}
 	// Passing a typed map still copies entries into map[string]any.
 	typedMap := map[string]int{"count": 3}
-	if got, want := FieldsOf(typedMap), map[string]any{"count": 3}; !reflect.DeepEqual(got, want) {
+	if got, want := fieldspkg.FieldsOf(typedMap), map[string]any{"count": 3}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("FieldsOf(map[string]int) = %#v, want %#v", got, want)
 	}
 }
@@ -334,12 +337,12 @@ func TestProgressAddTaskOf(t *testing.T) {
 		Action string
 		Name   string
 	}
-	progress := NewProgress(nil, WithProgressAutoRefresh(false))
-	appTask := progress.AddTaskOf("Installing", appFields{Name: "one"}, WithAddTaskTotalValue(4))
+	progress := progresspkg.NewProgress(nil, progresspkg.WithProgressAutoRefresh(false))
+	appTask := progress.AddTaskOf("Installing", appFields{Name: "one"}, progresspkg.WithAddTaskTotalValue(4))
 	stepTask := progress.AddTaskOf("", stepFields{Action: "installing", Name: "one"})
 	mapTask := progress.AddTaskOf("", map[string]any{"k": "v"})
 	overrideTask := progress.AddTaskOf("overridden", appFields{Name: "two"},
-		WithAddTaskFields(map[string]any{"name": "old", "stale": true}),
+		progresspkg.WithAddTaskFields(map[string]any{"name": "old", "stale": true}),
 	)
 
 	tasks := progress.Tasks()
@@ -352,7 +355,7 @@ func TestProgressAddTaskOf(t *testing.T) {
 		{"k": "v"},
 		{"name": "two"},
 	}
-	wantIDs := []TaskID{appTask, stepTask, mapTask, overrideTask}
+	wantIDs := []progresspkg.TaskID{appTask, stepTask, mapTask, overrideTask}
 	for index, task := range tasks {
 		if task.ID != wantIDs[index] {
 			t.Fatalf("task %d ID = %d, want %d", index, task.ID, wantIDs[index])
@@ -375,7 +378,7 @@ func TestFrameWithLocals(t *testing.T) {
 		Divisor int
 		Result  string `rich:"result,omitempty"`
 	}
-	frame := Frame{Filename: "x.go", Lineno: 3, Name: "f"}.WithLocals(locals{Number: 4, Divisor: 2})
+	frame := traceback.Frame{Filename: "x.go", Lineno: 3, Name: "f"}.WithLocals(locals{Number: 4, Divisor: 2})
 	if frame.Filename != "x.go" || frame.Lineno != 3 || frame.Name != "f" {
 		t.Fatalf("WithLocals changed frame identity: %+v", frame)
 	}
@@ -384,7 +387,7 @@ func TestFrameWithLocals(t *testing.T) {
 		t.Fatalf("Locals = %#v, want %#v", frame.Locals, want)
 	}
 	// Map values pass through and the original frame is untouched.
-	original := Frame{Filename: "y.go"}
+	original := traceback.Frame{Filename: "y.go"}
 	updated := original.WithLocals(map[string]any{"k": 1})
 	if original.Locals != nil {
 		t.Fatal("WithLocals mutated the receiver")
@@ -399,8 +402,8 @@ func TestProgressUpdateOf(t *testing.T) {
 		Action string
 		Name   string
 	}
-	progress := NewProgress(nil, WithProgressAutoRefresh(false))
-	taskID := progress.AddTask("task", WithAddTaskFields(map[string]any{
+	progress := progresspkg.NewProgress(nil, progresspkg.WithProgressAutoRefresh(false))
+	taskID := progress.AddTask("task", progresspkg.WithAddTaskFields(map[string]any{
 		"action": "old",
 		"name":   "old",
 		"keep":   true,
@@ -415,7 +418,7 @@ func TestProgressUpdateOf(t *testing.T) {
 	// Struct fields are converted with FieldsOf and merged too; the typed
 	// fields win over a WithUpdateFields option in the same call.
 	progress.UpdateOf(taskID, stepFields{Action: "installing", Name: "one"},
-		WithUpdateFields(map[string]any{"name": "ignored"}),
+		progresspkg.WithUpdateFields(map[string]any{"name": "ignored"}),
 	)
 	fields = progress.Tasks()[0].Fields
 	want = map[string]any{"action": "installing", "name": "one", "keep": true}
@@ -423,7 +426,7 @@ func TestProgressUpdateOf(t *testing.T) {
 		t.Fatalf("Fields after struct UpdateOf = %#v, want %#v", fields, want)
 	}
 	// Other update options still apply alongside UpdateOf.
-	progress.UpdateOf(taskID, stepFields{Action: "done", Name: "one"}, WithUpdateAdvance(2))
+	progress.UpdateOf(taskID, stepFields{Action: "done", Name: "one"}, progresspkg.WithUpdateAdvance(2))
 	task := progress.Tasks()[0]
 	if task.Completed != 2 {
 		t.Fatalf("Completed = %v, want 2", task.Completed)

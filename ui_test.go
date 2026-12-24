@@ -4,6 +4,15 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	consolepkg "github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	"github.com/chhongzh/go-rich/panel"
+	promptpkg "github.com/chhongzh/go-rich/prompt"
+	spinnerpkg "github.com/chhongzh/go-rich/spinner"
+	"github.com/chhongzh/go-rich/style"
+	syntaxpkg "github.com/chhongzh/go-rich/syntax"
+	"github.com/chhongzh/go-rich/traceback"
 	"io"
 	"os"
 	"path/filepath"
@@ -16,21 +25,21 @@ import (
 
 // uiTestConsole returns a console writing to a buffer with no colour system,
 // matching Python's Console(file=StringIO()).
-func uiTestConsole(opts ...ConsoleOption) (*Console, *bytes.Buffer) {
+func uiTestConsole(opts ...consolepkg.ConsoleOption) (*consolepkg.Console, *bytes.Buffer) {
 	buffer := &bytes.Buffer{}
-	base := []ConsoleOption{
-		WithFile(buffer),
-		WithColorSystem(nil),
-		WithEnviron(map[string]string{}),
-		WithLegacyWindows(false),
+	base := []consolepkg.ConsoleOption{
+		consolepkg.WithFile(buffer),
+		consolepkg.WithColorSystem(nil),
+		consolepkg.WithEnviron(map[string]string{}),
+		consolepkg.WithLegacyWindows(false),
 	}
-	return NewConsole(append(base, opts...)...), buffer
+	return consolepkg.NewConsole(append(base, opts...)...), buffer
 }
 
 func TestPromptStr(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewPrompt("what is your name", WithPromptConsole(console), WithPromptChoices("foo", "bar"))
-	name, err := prompt.Ask(WithAskDefault("baz"), WithAskStream(strings.NewReader("egg\nfoo")))
+	prompt := promptpkg.NewPrompt("what is your name", promptpkg.WithPromptConsole(console), promptpkg.WithPromptChoices("foo", "bar"))
+	name, err := prompt.Ask(promptpkg.WithAskDefault("baz"), promptpkg.WithAskStream(strings.NewReader("egg\nfoo")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,12 +54,12 @@ func TestPromptStr(t *testing.T) {
 
 func TestPromptStrCaseInsensitive(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewPrompt("what is your name",
-		WithPromptConsole(console),
-		WithPromptChoices("foo", "bar"),
-		WithPromptCaseSensitive(false),
+	prompt := promptpkg.NewPrompt("what is your name",
+		promptpkg.WithPromptConsole(console),
+		promptpkg.WithPromptChoices("foo", "bar"),
+		promptpkg.WithPromptCaseSensitive(false),
 	)
-	name, err := prompt.Ask(WithAskDefault("baz"), WithAskStream(strings.NewReader("egg\nFoO")))
+	name, err := prompt.Ask(promptpkg.WithAskDefault("baz"), promptpkg.WithAskStream(strings.NewReader("egg\nFoO")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,8 +74,8 @@ func TestPromptStrCaseInsensitive(t *testing.T) {
 
 func TestPromptStrDefault(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewPrompt("what is your name", WithPromptConsole(console))
-	name, err := prompt.Ask(WithAskDefault("Will"), WithAskStream(strings.NewReader("")))
+	prompt := promptpkg.NewPrompt("what is your name", promptpkg.WithPromptConsole(console))
+	name, err := prompt.Ask(promptpkg.WithAskDefault("Will"), promptpkg.WithAskStream(strings.NewReader("")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,8 +89,8 @@ func TestPromptStrDefault(t *testing.T) {
 
 func TestPromptInt(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewIntPrompt("Enter a number", WithPromptConsole(console))
-	number, err := prompt.Ask(WithAskStream(strings.NewReader("foo\n100")))
+	prompt := promptpkg.NewIntPrompt("Enter a number", promptpkg.WithPromptConsole(console))
+	number, err := prompt.Ask(promptpkg.WithAskStream(strings.NewReader("foo\n100")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,8 +105,8 @@ func TestPromptInt(t *testing.T) {
 
 func TestPromptIntDefault(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewIntPrompt("Count", WithPromptConsole(console))
-	number, err := prompt.Ask(WithAskDefault(5), WithAskStream(strings.NewReader("")))
+	prompt := promptpkg.NewIntPrompt("Count", promptpkg.WithPromptConsole(console))
+	number, err := prompt.Ask(promptpkg.WithAskDefault(5), promptpkg.WithAskStream(strings.NewReader("")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,8 +120,8 @@ func TestPromptIntDefault(t *testing.T) {
 	// A stream containing only a newline is not an empty response in Python:
 	// the newline fails validation and the following EOF triggers the default.
 	console, buffer = uiTestConsole()
-	prompt = NewIntPrompt("Count", WithPromptConsole(console))
-	number, err = prompt.Ask(WithAskDefault(5), WithAskStream(strings.NewReader("\n")))
+	prompt = promptpkg.NewIntPrompt("Count", promptpkg.WithPromptConsole(console))
+	number, err = prompt.Ask(promptpkg.WithAskDefault(5), promptpkg.WithAskStream(strings.NewReader("\n")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,8 +135,8 @@ func TestPromptIntDefault(t *testing.T) {
 
 func TestPromptFloat(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewFloatPrompt("Temperature", WithPromptConsole(console))
-	value, err := prompt.Ask(WithAskStream(strings.NewReader("cold\n1.5")))
+	prompt := promptpkg.NewFloatPrompt("Temperature", promptpkg.WithPromptConsole(console))
+	value, err := prompt.Ask(promptpkg.WithAskStream(strings.NewReader("cold\n1.5")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,8 +151,8 @@ func TestPromptFloat(t *testing.T) {
 
 func TestPromptFloatDefaultDisplay(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewFloatPrompt("Temperature", WithPromptConsole(console))
-	value, err := prompt.Ask(WithAskDefault(2.5), WithAskStream(strings.NewReader("")))
+	prompt := promptpkg.NewFloatPrompt("Temperature", promptpkg.WithPromptConsole(console))
+	value, err := prompt.Ask(promptpkg.WithAskDefault(2.5), promptpkg.WithAskStream(strings.NewReader("")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,8 +166,8 @@ func TestPromptFloatDefaultDisplay(t *testing.T) {
 
 func TestPromptConfirmNo(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewConfirm("continue", WithPromptConsole(console))
-	answer, err := prompt.Ask(WithAskStream(strings.NewReader("foo\nNO\nn")))
+	prompt := promptpkg.NewConfirm("continue", promptpkg.WithPromptConsole(console))
+	answer, err := prompt.Ask(promptpkg.WithAskStream(strings.NewReader("foo\nNO\nn")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,8 +182,8 @@ func TestPromptConfirmNo(t *testing.T) {
 
 func TestPromptConfirmYes(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewConfirm("continue", WithPromptConsole(console))
-	answer, err := prompt.Ask(WithAskStream(strings.NewReader("foo\nNO\ny")))
+	prompt := promptpkg.NewConfirm("continue", promptpkg.WithPromptConsole(console))
+	answer, err := prompt.Ask(promptpkg.WithAskStream(strings.NewReader("foo\nNO\ny")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,8 +198,8 @@ func TestPromptConfirmYes(t *testing.T) {
 
 func TestPromptConfirmDefault(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewConfirm("continue", WithPromptConsole(console))
-	answer, err := prompt.Ask(WithAskDefault(true), WithAskStream(strings.NewReader("foo\nNO\ny")))
+	prompt := promptpkg.NewConfirm("continue", promptpkg.WithPromptConsole(console))
+	answer, err := prompt.Ask(promptpkg.WithAskDefault(true), promptpkg.WithAskStream(strings.NewReader("foo\nNO\ny")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,8 +214,8 @@ func TestPromptConfirmDefault(t *testing.T) {
 
 func TestPromptConfirmDefaultNo(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewConfirm("continue", WithPromptConsole(console))
-	answer, err := prompt.Ask(WithAskDefault(false), WithAskStream(strings.NewReader("")))
+	prompt := promptpkg.NewConfirm("continue", promptpkg.WithPromptConsole(console))
+	answer, err := prompt.Ask(promptpkg.WithAskDefault(false), promptpkg.WithAskStream(strings.NewReader("")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,9 +228,9 @@ func TestPromptConfirmDefaultNo(t *testing.T) {
 }
 
 func TestPromptConfirmMarkupDisabled(t *testing.T) {
-	console, buffer := uiTestConsole(WithMarkup(false))
-	prompt := NewConfirm("continue", WithPromptConsole(console))
-	answer, err := prompt.Ask(WithAskDefault(true), WithAskStream(strings.NewReader("foo\nNO\ny")))
+	console, buffer := uiTestConsole(consolepkg.WithMarkup(false))
+	prompt := promptpkg.NewConfirm("continue", promptpkg.WithPromptConsole(console))
+	answer, err := prompt.Ask(promptpkg.WithAskDefault(true), promptpkg.WithAskStream(strings.NewReader("foo\nNO\ny")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,8 +245,8 @@ func TestPromptConfirmMarkupDisabled(t *testing.T) {
 
 func TestPromptChoicesHiddenAndDefaultHidden(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewPrompt("Pick", WithPromptConsole(console), WithPromptChoices("a", "b"), WithPromptShowChoices(false))
-	value, err := prompt.Ask(WithAskDefault("a"), WithAskStream(strings.NewReader("")))
+	prompt := promptpkg.NewPrompt("Pick", promptpkg.WithPromptConsole(console), promptpkg.WithPromptChoices("a", "b"), promptpkg.WithPromptShowChoices(false))
+	value, err := prompt.Ask(promptpkg.WithAskDefault("a"), promptpkg.WithAskStream(strings.NewReader("")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -249,8 +258,8 @@ func TestPromptChoicesHiddenAndDefaultHidden(t *testing.T) {
 	}
 
 	console, buffer = uiTestConsole()
-	prompt = NewPrompt("Pick", WithPromptConsole(console), WithPromptShowDefault(false))
-	value, err = prompt.Ask(WithAskDefault("zz"), WithAskStream(strings.NewReader("")))
+	prompt = promptpkg.NewPrompt("Pick", promptpkg.WithPromptConsole(console), promptpkg.WithPromptShowDefault(false))
+	value, err = prompt.Ask(promptpkg.WithAskDefault("zz"), promptpkg.WithAskStream(strings.NewReader("")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,8 +273,8 @@ func TestPromptChoicesHiddenAndDefaultHidden(t *testing.T) {
 
 func TestPromptChoicesCaseInsensitiveReturnsOriginal(t *testing.T) {
 	console, _ := uiTestConsole()
-	prompt := NewPrompt("Dog", WithPromptConsole(console), WithPromptChoices("Border Terrier", "Collie"), WithPromptCaseSensitive(false))
-	value, err := prompt.Ask(WithAskStream(strings.NewReader("collie")))
+	prompt := promptpkg.NewPrompt("Dog", promptpkg.WithPromptConsole(console), promptpkg.WithPromptChoices("Border Terrier", "Collie"), promptpkg.WithPromptCaseSensitive(false))
+	value, err := prompt.Ask(promptpkg.WithAskStream(strings.NewReader("collie")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,8 +285,8 @@ func TestPromptChoicesCaseInsensitiveReturnsOriginal(t *testing.T) {
 
 func TestPromptChoiceRequired(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewPrompt("Fruit", WithPromptConsole(console), WithPromptChoices("apple", "pear"))
-	value, err := prompt.Ask(WithAskStream(strings.NewReader("banana\npear")))
+	prompt := promptpkg.NewPrompt("Fruit", promptpkg.WithPromptConsole(console), promptpkg.WithPromptChoices("apple", "pear"))
+	value, err := prompt.Ask(promptpkg.WithAskStream(strings.NewReader("banana\npear")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -292,8 +301,8 @@ func TestPromptChoiceRequired(t *testing.T) {
 
 func TestPromptMarkupAndEmoji(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewPrompt("[bold]Name[/bold] :smile:", WithPromptConsole(console))
-	value, err := prompt.Ask(WithAskStream(strings.NewReader("Bob\n")))
+	prompt := promptpkg.NewPrompt("[bold]Name[/bold] :smile:", promptpkg.WithPromptConsole(console))
+	value, err := prompt.Ask(promptpkg.WithAskStream(strings.NewReader("Bob\n")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -307,9 +316,9 @@ func TestPromptMarkupAndEmoji(t *testing.T) {
 
 func TestPromptPrePromptHook(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewPrompt("Name", WithPromptConsole(console))
+	prompt := promptpkg.NewPrompt("Name", promptpkg.WithPromptConsole(console))
 	prompt.PrePromptFunc = func() { console.Print("hello") }
-	value, err := prompt.Ask(WithAskStream(strings.NewReader("Bob\n")))
+	value, err := prompt.Ask(promptpkg.WithAskStream(strings.NewReader("Bob\n")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,7 +331,7 @@ func TestPromptPrePromptHook(t *testing.T) {
 }
 
 func TestPromptCheckChoice(t *testing.T) {
-	prompt := NewPromptBase("", WithPromptChoices("Foo", "bar"))
+	prompt := promptpkg.NewPromptBase("", promptpkg.WithPromptChoices("Foo", "bar"))
 	if !prompt.CheckChoice("Foo") {
 		t.Fatal("CheckChoice(Foo) = false")
 	}
@@ -341,15 +350,15 @@ func TestPromptCheckChoice(t *testing.T) {
 			t.Fatal("CheckChoice with nil choices did not panic")
 		}
 	}()
-	NewPromptBase("").CheckChoice("x")
+	promptpkg.NewPromptBase("").CheckChoice("x")
 }
 
 func TestPromptProcessResponseValidation(t *testing.T) {
-	prompt := NewIntPrompt("n")
+	prompt := promptpkg.NewIntPrompt("n")
 	if _, err := prompt.ProcessResponse("abc"); err == nil {
 		t.Fatal("expected error for abc")
 	} else {
-		var invalid *InvalidResponse
+		var invalid *promptpkg.InvalidResponse
 		if !errors.As(err, &invalid) {
 			t.Fatalf("error = %T, want *InvalidResponse", err)
 		}
@@ -374,7 +383,7 @@ func TestPromptProcessResponseValidation(t *testing.T) {
 }
 
 func TestPromptProcessResponseFloat(t *testing.T) {
-	prompt := NewFloatPrompt("f")
+	prompt := promptpkg.NewFloatPrompt("f")
 	for _, tc := range []struct {
 		in   string
 		want float64
@@ -396,7 +405,7 @@ func TestPromptProcessResponseFloat(t *testing.T) {
 
 func TestInvalidResponseRenderAndError(t *testing.T) {
 	console, _ := uiTestConsole()
-	invalid := &InvalidResponse{Message: "[prompt.invalid]Please enter a valid value"}
+	invalid := &promptpkg.InvalidResponse{Message: "[prompt.invalid]Please enter a valid value"}
 	if invalid.Error() != "[prompt.invalid]Please enter a valid value" {
 		t.Fatalf("Error() = %q", invalid.Error())
 	}
@@ -404,7 +413,7 @@ func TestInvalidResponseRenderAndError(t *testing.T) {
 	if got != "Please enter a valid value\n" {
 		t.Fatalf("rendered = %q", got)
 	}
-	textInvalid := &InvalidResponse{Message: NewText("custom")}
+	textInvalid := &promptpkg.InvalidResponse{Message: core.NewText("custom")}
 	if textInvalid.Error() != "custom" {
 		t.Fatalf("text Error() = %q", textInvalid.Error())
 	}
@@ -415,13 +424,13 @@ func TestInvalidResponseRenderAndError(t *testing.T) {
 
 func TestPromptCustomOnValidateError(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewIntPrompt("n", WithPromptConsole(console))
+	prompt := promptpkg.NewIntPrompt("n", promptpkg.WithPromptConsole(console))
 	calls := 0
-	prompt.OnValidateErrorFunc = func(value string, err *InvalidResponse) {
+	prompt.OnValidateErrorFunc = func(value string, err *promptpkg.InvalidResponse) {
 		calls++
 		console.Print("bad:" + value)
 	}
-	value, err := prompt.Ask(WithAskStream(strings.NewReader("x\n7")))
+	value, err := prompt.Ask(promptpkg.WithAskStream(strings.NewReader("x\n7")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -435,8 +444,8 @@ func TestPromptCustomOnValidateError(t *testing.T) {
 }
 
 func TestPromptRenderAndMakePrompt(t *testing.T) {
-	prompt := NewPrompt("Name", WithPromptChoices("a", "b"))
-	text := prompt.MakePrompt(promptNoDefault)
+	prompt := promptpkg.NewPrompt("Name", promptpkg.WithPromptChoices("a", "b"))
+	text := prompt.MakePrompt(promptpkg.PromptNoDefault)
 	if got, want := text.Plain(), "Name [a/b]: "; got != want {
 		t.Fatalf("MakePrompt = %q, want %q", got, want)
 	}
@@ -451,7 +460,7 @@ func TestPromptRenderAndMakePrompt(t *testing.T) {
 
 func TestPromptRunNilDefault(t *testing.T) {
 	console, _ := uiTestConsole()
-	prompt := NewPrompt("Name", WithPromptConsole(console))
+	prompt := promptpkg.NewPrompt("Name", promptpkg.WithPromptConsole(console))
 	value, err := prompt.Run(nil, strings.NewReader("Bob\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -461,14 +470,14 @@ func TestPromptRunNilDefault(t *testing.T) {
 	}
 	// A nil default supplied via Ask is a real default; the typed string
 	// prompt returns the zero value for it.
-	value, err = prompt.Ask(WithAskDefault(nil), WithAskStream(strings.NewReader("")))
+	value, err = prompt.Ask(promptpkg.WithAskDefault(nil), promptpkg.WithAskStream(strings.NewReader("")))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if value != "" {
 		t.Fatalf("value = %v, want empty string", value)
 	}
-	base, err := prompt.PromptBase.Ask(WithAskDefault(nil), WithAskStream(strings.NewReader("")))
+	base, err := prompt.PromptBase.Ask(promptpkg.WithAskDefault(nil), promptpkg.WithAskStream(strings.NewReader("")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -479,9 +488,9 @@ func TestPromptRunNilDefault(t *testing.T) {
 
 func TestPromptEOFError(t *testing.T) {
 	console, _ := uiTestConsole()
-	prompt := NewIntPrompt("n", WithPromptConsole(console))
+	prompt := promptpkg.NewIntPrompt("n", promptpkg.WithPromptConsole(console))
 	// Simulate a failing input stream.
-	value, err := prompt.Ask(WithAskStream(errReader{}))
+	value, err := prompt.Ask(promptpkg.WithAskStream(errReader{}))
 	if err == nil {
 		t.Fatalf("expected error, got %v", value)
 	}
@@ -493,7 +502,7 @@ func (errReader) Read([]byte) (int, error) { return 0, errors.New("read failed")
 
 func TestPromptGetInputStreamPreservesLines(t *testing.T) {
 	console, buffer := uiTestConsole()
-	prompt := NewPrompt("", WithPromptConsole(console))
+	prompt := promptpkg.NewPrompt("", promptpkg.WithPromptConsole(console))
 	first, err := prompt.GetInput(console, nil, false, strings.NewReader("one\ntwo\nthree\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -513,7 +522,7 @@ func TestPromptGetInputStreamPreservesLines(t *testing.T) {
 	reader := io.Reader(stream)
 	got := make([]string, 0, 3)
 	for index := 0; index < 3; index++ {
-		line, err := console.Input("", WithInputStream(reader))
+		line, err := console.Input("", consolepkg.WithInputStream(reader))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -523,8 +532,6 @@ func TestPromptGetInputStreamPreservesLines(t *testing.T) {
 		t.Fatalf("lines = %q", got)
 	}
 }
-
-// Spinner tests
 
 func TestSpinnerOracle(t *testing.T) {
 	cases := []struct {
@@ -545,8 +552,8 @@ func TestSpinnerOracle(t *testing.T) {
 		"earth|x":      "🌍  x\n",
 	}
 	for _, tc := range cases {
-		console, buffer := uiTestConsole(WithWidth(40), WithGetTime(func() float64 { return 0 }))
-		spinner := NewSpinner(tc.name, WithSpinnerText(tc.text))
+		console, buffer := uiTestConsole(consolepkg.WithWidth(40), consolepkg.WithGetTime(func() float64 { return 0 }))
+		spinner := spinnerpkg.NewSpinner(tc.name, spinnerpkg.WithSpinnerText(tc.text))
 		console.Print(spinner)
 		key := tc.name + "|" + tc.text
 		if got, ok := want[key]; ok {
@@ -558,8 +565,8 @@ func TestSpinnerOracle(t *testing.T) {
 }
 
 func TestSpinnerStyledOracle(t *testing.T) {
-	console, buffer := uiTestConsole(WithWidth(40), WithColorSystem("truecolor"), WithGetTime(func() float64 { return 0 }))
-	spinner := NewSpinner("dots", WithSpinnerText("hi"), WithSpinnerStyle("red"), WithSpinnerSpeed(2))
+	console, buffer := uiTestConsole(consolepkg.WithWidth(40), consolepkg.WithColorSystem("truecolor"), consolepkg.WithGetTime(func() float64 { return 0 }))
+	spinner := spinnerpkg.NewSpinner("dots", spinnerpkg.WithSpinnerText("hi"), spinnerpkg.WithSpinnerStyle("red"), spinnerpkg.WithSpinnerSpeed(2))
 	console.Print(spinner)
 	want := "\x1b[31m⠋\x1b[0m hi\n"
 	if got := buffer.String(); got != want {
@@ -569,8 +576,8 @@ func TestSpinnerStyledOracle(t *testing.T) {
 
 func TestSpinnerFrameProgressAndSpeed(t *testing.T) {
 	now := 0.0
-	console, buffer := uiTestConsole(WithWidth(40), WithGetTime(func() float64 { return now }))
-	spinner := NewSpinner("dots", WithSpinnerSpeed(2.0))
+	console, buffer := uiTestConsole(consolepkg.WithWidth(40), consolepkg.WithGetTime(func() float64 { return now }))
+	spinner := spinnerpkg.NewSpinner("dots", spinnerpkg.WithSpinnerSpeed(2.0))
 	console.Print(spinner)
 	if got := buffer.String(); got != "⠋\n" {
 		t.Fatalf("t=0: %q", got)
@@ -590,46 +597,46 @@ func TestSpinnerFrameProgressAndSpeed(t *testing.T) {
 }
 
 func TestSpinnerUpdate(t *testing.T) {
-	spinner := NewSpinner("dots", WithSpinnerText("a"))
-	if got := spinner.RenderAt(0.0).(*Text).Plain(); got != "⠋ a" {
+	spinner := spinnerpkg.NewSpinner("dots", spinnerpkg.WithSpinnerText("a"))
+	if got := spinner.RenderAt(0.0).(*core.Text).Plain(); got != "⠋ a" {
 		t.Fatalf("initial = %q", got)
 	}
-	spinner.Update(WithSpinnerUpdateText("b"), WithSpinnerUpdateStyle("red"), WithSpinnerUpdateSpeed(3))
+	spinner.Update(spinnerpkg.WithSpinnerUpdateText("b"), spinnerpkg.WithSpinnerUpdateStyle("red"), spinnerpkg.WithSpinnerUpdateSpeed(3))
 	if spinner.Speed != 1.0 {
 		t.Fatalf("speed applied immediately = %v, want 1.0 until next render", spinner.Speed)
 	}
-	if got := spinner.RenderAt(0.0).(*Text).Plain(); got != "⠋ b" {
+	if got := spinner.RenderAt(0.0).(*core.Text).Plain(); got != "⠋ b" {
 		t.Fatalf("after update = %q", got)
 	}
 	if spinner.Speed != 3.0 {
 		t.Fatalf("speed = %v, want 3.0", spinner.Speed)
 	}
-	if got := spinner.RenderAt(0.1).(*Text).Plain(); got != "⠸ b" {
+	if got := spinner.RenderAt(0.1).(*core.Text).Plain(); got != "⠸ b" {
 		t.Fatalf("after speed change = %q", got)
 	}
 	// Falsy updates are ignored.
-	spinner.Update(WithSpinnerUpdateText(""), WithSpinnerUpdateSpeed(0))
-	if got := spinner.RenderAt(0.1).(*Text).Plain(); got != "⠸ b" {
+	spinner.Update(spinnerpkg.WithSpinnerUpdateText(""), spinnerpkg.WithSpinnerUpdateSpeed(0))
+	if got := spinner.RenderAt(0.1).(*core.Text).Plain(); got != "⠸ b" {
 		t.Fatalf("falsy update changed spinner: %q", got)
 	}
 }
 
 func TestSpinnerMeasure(t *testing.T) {
-	console, _ := uiTestConsole(WithWidth(20))
-	spinner := NewSpinner("dots", WithSpinnerText("hi"), WithSpinnerStyle("red"), WithSpinnerSpeed(2))
+	console, _ := uiTestConsole(consolepkg.WithWidth(20))
+	spinner := spinnerpkg.NewSpinner("dots", spinnerpkg.WithSpinnerText("hi"), spinnerpkg.WithSpinnerStyle("red"), spinnerpkg.WithSpinnerSpeed(2))
 	got := console.Measure(spinner, nil)
 	if got.Minimum != 2 || got.Maximum != 4 {
 		t.Fatalf("measure = %+v, want {2 4}", got)
 	}
-	empty := NewSpinner("dots")
+	empty := spinnerpkg.NewSpinner("dots")
 	if got := console.Measure(empty, nil); got.Maximum != 1 {
 		t.Fatalf("empty spinner measure = %+v", got)
 	}
 }
 
 func TestSpinnerRenderableText(t *testing.T) {
-	console, buffer := uiTestConsole(WithWidth(20), WithGetTime(func() float64 { return 0 }))
-	spinner := NewSpinner("dots", WithSpinnerText(NewPanel("hi")))
+	console, buffer := uiTestConsole(consolepkg.WithWidth(20), consolepkg.WithGetTime(func() float64 { return 0 }))
+	spinner := spinnerpkg.NewSpinner("dots", spinnerpkg.WithSpinnerText(panel.NewPanel("hi")))
 	console.Print(spinner)
 	want := "⠋ ╭────╮\n  │ hi │\n  ╰────╯\n"
 	if got := buffer.String(); got != want {
@@ -641,15 +648,15 @@ func TestSpinnerRenderableText(t *testing.T) {
 }
 
 func TestSpinnerGridMultiline(t *testing.T) {
-	console, buffer := uiTestConsole(WithWidth(20), WithGetTime(func() float64 { return 0 }))
-	spinner := NewSpinner("dots", WithSpinnerText(NewGroup(NewText("a\nbb"))))
+	console, buffer := uiTestConsole(consolepkg.WithWidth(20), consolepkg.WithGetTime(func() float64 { return 0 }))
+	spinner := spinnerpkg.NewSpinner("dots", spinnerpkg.WithSpinnerText(core.NewGroup(core.NewText("a\nbb"))))
 	console.Print(spinner)
 	want := "⠋ a \n  bb\n"
 	if got := buffer.String(); got != want {
 		t.Fatalf("render = %q, want %q", got, want)
 	}
-	console, buffer = uiTestConsole(WithWidth(20), WithGetTime(func() float64 { return 0 }))
-	spinner = NewSpinner("dots", WithSpinnerText(NewGroup(NewText(""))))
+	console, buffer = uiTestConsole(consolepkg.WithWidth(20), consolepkg.WithGetTime(func() float64 { return 0 }))
+	spinner = spinnerpkg.NewSpinner("dots", spinnerpkg.WithSpinnerText(core.NewGroup(core.NewText(""))))
 	console.Print(spinner)
 	if got, want := buffer.String(), "⠋  \n"; got != want {
 		t.Fatalf("empty render = %q, want %q", got, want)
@@ -662,12 +669,12 @@ func TestSpinnerUnknownNamePanics(t *testing.T) {
 			t.Fatal("unknown spinner did not panic")
 		}
 	}()
-	NewSpinner("does-not-exist")
+	spinnerpkg.NewSpinner("does-not-exist")
 }
 
 func TestSpinnerTableComplete(t *testing.T) {
-	if len(SPINNERS) != 73 {
-		t.Fatalf("SPINNERS has %d entries, want 73", len(SPINNERS))
+	if len(spinnerpkg.SPINNERS) != 73 {
+		t.Fatalf("SPINNERS has %d entries, want 73", len(spinnerpkg.SPINNERS))
 	}
 	checks := []struct {
 		name     string
@@ -683,7 +690,7 @@ func TestSpinnerTableComplete(t *testing.T) {
 		{"aesthetic", 80, []string{"▰▱▱▱▱▱▱", "▰▰▱▱▱▱▱"}},
 	}
 	for _, check := range checks {
-		def, ok := SPINNERS[check.name]
+		def, ok := spinnerpkg.SPINNERS[check.name]
 		if !ok {
 			t.Fatalf("missing spinner %q", check.name)
 		}
@@ -699,12 +706,12 @@ func TestSpinnerTableComplete(t *testing.T) {
 			}
 		}
 	}
-	if len(spinnerNames) != 73 {
-		t.Fatalf("spinnerNames has %d entries", len(spinnerNames))
+	if len(spinnerpkg.SpinnerNames) != 73 {
+		t.Fatalf("spinnerNames has %d entries", len(spinnerpkg.SpinnerNames))
 	}
-	for _, name := range spinnerNames {
-		spinner := NewSpinner(name)
-		if len(spinner.Frames) != len(SPINNERS[name].Frames) {
+	for _, name := range spinnerpkg.SpinnerNames {
+		spinner := spinnerpkg.NewSpinner(name)
+		if len(spinner.Frames) != len(spinnerpkg.SPINNERS[name].Frames) {
 			t.Fatalf("%s frames mismatch", name)
 		}
 		if got := spinner.RenderAt(0); got == nil {
@@ -713,10 +720,8 @@ func TestSpinnerTableComplete(t *testing.T) {
 	}
 }
 
-// Status tests
-
 func TestStatusRender(t *testing.T) {
-	console, buffer := uiTestConsole(WithWidth(40), WithGetTime(func() float64 { return 0 }))
+	console, buffer := uiTestConsole(consolepkg.WithWidth(40), consolepkg.WithGetTime(func() float64 { return 0 }))
 	status := console.Status("working")
 	if status.Console() != console {
 		t.Fatal("status console mismatch")
@@ -738,7 +743,7 @@ func TestStatusRender(t *testing.T) {
 		t.Fatalf("updated status render = %q, want %q", got, want)
 	}
 	buffer.Reset()
-	status.Update("other", WithStatusUpdateSpinner("line"), WithStatusUpdateSpinnerStyle("red"), WithStatusUpdateSpeed(2.0))
+	status.Update("other", consolepkg.WithStatusUpdateSpinner("line"), consolepkg.WithStatusUpdateSpinnerStyle("red"), consolepkg.WithStatusUpdateSpeed(2.0))
 	if status.SpinnerStyle != "red" || status.Speed != 2.0 {
 		t.Fatalf("updated status fields = %v %v", status.SpinnerStyle, status.Speed)
 	}
@@ -758,14 +763,14 @@ func TestStatusRender(t *testing.T) {
 }
 
 func TestStatusStyledOracle(t *testing.T) {
-	console, buffer := uiTestConsole(WithWidth(30), WithColorSystem("truecolor"), WithGetTime(func() float64 { return 0 }))
+	console, buffer := uiTestConsole(consolepkg.WithWidth(30), consolepkg.WithColorSystem("truecolor"), consolepkg.WithGetTime(func() float64 { return 0 }))
 	status := console.Status("working")
 	console.Print(status)
 	if got, want := buffer.String(), "\x1b[32m⠋\x1b[0m working\n"; got != want {
 		t.Fatalf("styled status = %q, want %q", got, want)
 	}
 	buffer.Reset()
-	status.Update("next", WithStatusUpdateSpinner("line"))
+	status.Update("next", consolepkg.WithStatusUpdateSpinner("line"))
 	console.Print(status)
 	if got, want := buffer.String(), "\x1b[32m-\x1b[0m next\n"; got != want {
 		t.Fatalf("updated styled status = %q, want %q", got, want)
@@ -773,20 +778,20 @@ func TestStatusStyledOracle(t *testing.T) {
 }
 
 func TestStatusOptionsAndRenderables(t *testing.T) {
-	console, buffer := uiTestConsole(WithWidth(40), WithGetTime(func() float64 { return 0 }))
-	status := NewStatus("x", WithStatusConsole(console), WithStatusSpinner("simpleDots"), WithStatusSpinnerStyle("blue"), WithStatusSpeed(3), WithStatusRefreshPerSecond(20))
+	console, buffer := uiTestConsole(consolepkg.WithWidth(40), consolepkg.WithGetTime(func() float64 { return 0 }))
+	status := consolepkg.NewStatus("x", consolepkg.WithStatusConsole(console), consolepkg.WithStatusSpinner("simpleDots"), consolepkg.WithStatusSpinnerStyle("blue"), consolepkg.WithStatusSpeed(3), consolepkg.WithStatusRefreshPerSecond(20))
 	if status.SpinnerStyle != "blue" || status.Speed != 3 {
 		t.Fatalf("status options = %v %v", status.SpinnerStyle, status.Speed)
 	}
 	if got, want := console.Capture(func() { console.Print(status) }), ".   x\n"; got != want {
 		t.Fatalf("simpleDots status = %q, want %q", got, want)
 	}
-	textStatus := console.Status(NewText("from-text"))
+	textStatus := console.Status(core.NewText("from-text"))
 	console.Print(textStatus)
 	if got := buffer.String(); !strings.Contains(got, "⠋ from-text") {
 		t.Fatalf("Text status render = %q", buffer.String())
 	}
-	renderableStatus := console.Status(NewLine{Count: 1})
+	renderableStatus := console.Status(consolepkg.NewLine{Count: 1})
 	if out := console.Capture(func() { console.Print(renderableStatus) }); !strings.Contains(out, "⠋") {
 		t.Fatalf("renderable status output = %q", out)
 	}
@@ -797,10 +802,10 @@ func TestStatusOptionsAndRenderables(t *testing.T) {
 
 func TestStatusUnknownSpinnerPanics(t *testing.T) {
 	for name, fn := range map[string]func(){
-		"new": func() { NewStatus("x", WithStatusSpinner("does-not-exist")) },
+		"new": func() { consolepkg.NewStatus("x", consolepkg.WithStatusSpinner("does-not-exist")) },
 		"update": func() {
-			status := NewStatus("x", WithStatusConsole(NewConsole(WithFile(&bytes.Buffer{}))))
-			status.Update("y", WithStatusUpdateSpinner("does-not-exist"))
+			status := consolepkg.NewStatus("x", consolepkg.WithStatusConsole(consolepkg.NewConsole(consolepkg.WithFile(&bytes.Buffer{}))))
+			status.Update("y", consolepkg.WithStatusUpdateSpinner("does-not-exist"))
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -819,29 +824,29 @@ func TestStatusLifecycle(t *testing.T) {
 	status := console.Status("working")
 	status.Start()
 	status.Start()
-	if got := len(console.liveStack); got != 1 {
+	if got := len(console.LiveStack()); got != 1 {
 		t.Fatalf("live stack length = %d, want 1", got)
 	}
 	status.Stop()
 	status.Stop()
-	if got := len(console.liveStack); got != 0 {
+	if got := len(console.LiveStack()); got != 0 {
 		t.Fatalf("live stack length = %d, want 0", got)
 	}
 	if entered := status.Enter(); entered != status {
 		t.Fatal("Enter returned a different status")
 	}
-	if len(console.liveStack) != 1 {
+	if len(console.LiveStack()) != 1 {
 		t.Fatal("Enter did not register live status")
 	}
 	status.Exit()
-	if len(console.liveStack) != 0 {
+	if len(console.LiveStack()) != 0 {
 		t.Fatal("Exit did not clear live status")
 	}
 }
 
 func TestStatusSpinnerFrameProgress(t *testing.T) {
 	now := 0.0
-	console, buffer := uiTestConsole(WithWidth(40))
+	console, buffer := uiTestConsole(consolepkg.WithWidth(40))
 	console.GetTime = func() float64 { return now }
 	status := console.Status("spin")
 	console.Print(status)
@@ -857,7 +862,7 @@ func TestStatusSpinnerFrameProgress(t *testing.T) {
 }
 
 func TestStatusUpdateEmptyStatusKeepsSpinnerText(t *testing.T) {
-	console, buffer := uiTestConsole(WithWidth(40), WithGetTime(func() float64 { return 0 }))
+	console, buffer := uiTestConsole(consolepkg.WithWidth(40), consolepkg.WithGetTime(func() float64 { return 0 }))
 	status := console.Status("working")
 	status.Update("")
 	console.Print(status)
@@ -907,18 +912,14 @@ var tbOracleCases = map[string]string{
 	"Y3_ansi":  "\u001b[31m╭─\u001b[0m\u001b[31m──────────────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m───────────────────────────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m console.go:58 in init                                                                            \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                                                  \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m  55 \u001b[0m\u001b[2m// The two sentinels below extend that enum for Go callers:\u001b[0m                               \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m  56 \u001b[0m\u001b[94mconst\u001b[0m\u001b[90m \u001b[0m(                                                                                   \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m  57 \u001b[0m\u001b[2;90m│   \u001b[0m\u001b[2m// ColorSystemNone disables colors (Python's color_system=None).\u001b[0m                      \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m❱ \u001b[0m  58 \u001b[2;90m│   \u001b[0mColorSystemNone\u001b[90m \u001b[0mColorSystem\u001b[90m \u001b[0m=\u001b[90m \u001b[0m\u001b[94m0\u001b[0m                                                       \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m  59 \u001b[0m\u001b[2;90m│   \u001b[0m\u001b[2m// ColorSystemAuto asks the console to detect the color system from the\u001b[0m               \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m  60 \u001b[0m\u001b[2;90m│   \u001b[0m\u001b[2m// terminal and the environment (Python's color_system=\"auto\").\u001b[0m                       \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m  61 \u001b[0m\u001b[2;90m│   \u001b[0mColorSystemAuto\u001b[90m \u001b[0mColorSystem\u001b[90m \u001b[0m=\u001b[90m \u001b[0m-\u001b[94m1\u001b[0m                                                      \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mRuntimeError: \u001b[0mbad\n",
 }
 
-// ---------------------------------------------------------------------------
-// Traceback
-// ---------------------------------------------------------------------------
-
 // tbRenderWith renders a Traceback on a console with the given width. When
 // ansi is true the console is forced to emit standard 16-colour ANSI codes,
 // matching the Python oracle consoles.
-func tbRenderWith(t *testing.T, ansi bool, width int, tb *Traceback) string {
+func tbRenderWith(t *testing.T, ansi bool, width int, tb *traceback.Traceback) string {
 	t.Helper()
-	opts := []ConsoleOption{WithWidth(width)}
+	opts := []consolepkg.ConsoleOption{consolepkg.WithWidth(width)}
 	if ansi {
-		opts = append(opts, WithForceTerminal(true), WithColorSystem("standard"))
+		opts = append(opts, consolepkg.WithForceTerminal(true), consolepkg.WithColorSystem("standard"))
 	}
 	console, buffer := uiTestConsole(opts...)
 	console.Print(tb)
@@ -938,133 +939,133 @@ func requireTracebackSources(t *testing.T) {
 
 func TestTracebackOracleCases(t *testing.T) {
 	requireTracebackSources(t)
-	pick := func(lineno int, name string) Frame {
-		return Frame{Filename: "ref/rich/rich/_pick.py", Lineno: lineno, Name: name}
+	pick := func(lineno int, name string) traceback.Frame {
+		return traceback.Frame{Filename: "ref/rich/rich/_pick.py", Lineno: lineno, Name: name}
 	}
-	loop := func(lineno int, name string) Frame {
-		return Frame{Filename: "loop.go", Lineno: lineno, Name: name}
+	loop := func(lineno int, name string) traceback.Frame {
+		return traceback.Frame{Filename: "loop.go", Lineno: lineno, Name: name}
 	}
 
-	tbA := NewTraceback(&Trace{Stacks: []*TracebackStack{{
-		ExcType: "ValueError", ExcValue: "boom", Frames: []Frame{pick(12, "pick_bool")},
-	}}}, WithTracebackExtraLines(2))
-	tbB := NewTraceback(&Trace{Stacks: []*TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "bad", Frames: []Frame{loop(28, "rich.LoopFirst")},
-	}}}, WithTracebackExtraLines(1))
-	cause := &TracebackStack{ExcType: "ValueError", ExcValue: "cause", IsCause: true, Frames: []Frame{pick(13, "pick_bool")}}
-	final := &TracebackStack{ExcType: "RuntimeError", ExcValue: "final", Frames: []Frame{loop(29, "rich.LoopFirst")}}
-	tbC := NewTraceback(&Trace{Stacks: []*TracebackStack{final, cause}}, WithTracebackExtraLines(0))
-	ctx := &TracebackStack{ExcType: "ValueError", ExcValue: "context", Frames: []Frame{pick(13, "pick_bool")}}
-	tbD := NewTraceback(&Trace{Stacks: []*TracebackStack{final, ctx}}, WithTracebackExtraLines(0))
-	tbE := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+	tbA := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
+		ExcType: "ValueError", ExcValue: "boom", Frames: []traceback.Frame{pick(12, "pick_bool")},
+	}}}, traceback.WithTracebackExtraLines(2))
+	tbB := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
+		ExcType: "RuntimeError", ExcValue: "bad", Frames: []traceback.Frame{loop(28, "rich.LoopFirst")},
+	}}}, traceback.WithTracebackExtraLines(1))
+	cause := &traceback.TracebackStack{ExcType: "ValueError", ExcValue: "cause", IsCause: true, Frames: []traceback.Frame{pick(13, "pick_bool")}}
+	final := &traceback.TracebackStack{ExcType: "RuntimeError", ExcValue: "final", Frames: []traceback.Frame{loop(29, "rich.LoopFirst")}}
+	tbC := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{final, cause}}, traceback.WithTracebackExtraLines(0))
+	ctx := &traceback.TracebackStack{ExcType: "ValueError", ExcValue: "context", Frames: []traceback.Frame{pick(13, "pick_bool")}}
+	tbD := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{final, ctx}}, traceback.WithTracebackExtraLines(0))
+	tbE := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []Frame{{Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst",
+		Frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst",
 			Locals: map[string]any{"x": 1, "items": []string{"a", "b"}, "flag": true}}},
-	}}}, WithTracebackShowLocals(true), WithTracebackExtraLines(0), WithTracebackCodeWidth(40))
-	framesF := make([]Frame, 10)
+	}}}, traceback.WithTracebackShowLocals(true), traceback.WithTracebackExtraLines(0), traceback.WithTracebackCodeWidth(40))
+	framesF := make([]traceback.Frame, 10)
 	for i := range framesF {
 		framesF[i] = loop(30, fmt.Sprintf("f%d", i))
 	}
-	tbF := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+	tbF := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "RuntimeError", ExcValue: "deep", Frames: framesF,
-	}}}, WithTracebackMaxFrames(6), WithTracebackWidth(80), WithTracebackExtraLines(0))
-	tbG := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+	}}}, traceback.WithTracebackMaxFrames(6), traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
+	tbG := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "SyntaxError",
-		SyntaxError: &TracebackSyntaxError{
+		SyntaxError: &traceback.TracebackSyntaxError{
 			Offset: 13, Filename: "ref/rich/rich/_pick.py",
 			Line: `    assert values, "1 or more values required"`, Lineno: 10, Msg: "invalid syntax",
 		},
-	}}}, WithTracebackWidth(80))
-	tbH := NewTraceback(&Trace{Stacks: []*TracebackStack{{
-		ExcType: "ValueError", ExcValue: "wrapped", Frames: []Frame{pick(2, "pick_bool")},
-	}}}, WithTracebackWidth(60), WithTracebackCodeWidth(30), WithTracebackWordWrap(true), WithTracebackExtraLines(0))
-	tbI := NewTraceback(&Trace{Stacks: []*TracebackStack{{
-		ExcType: "ValueError", ExcValue: "wrapped", Frames: []Frame{pick(2, "pick_bool")},
-	}}}, WithTracebackWidth(60), WithTracebackCodeWidth(30), WithTracebackExtraLines(1), WithTracebackIndentGuides(false))
-	tbJ := NewTraceback(&Trace{Stacks: []*TracebackStack{{
-		ExcType: "ValueError", ExcValue: "noted", Frames: []Frame{loop(29, "rich.LoopFirst")},
+	}}}, traceback.WithTracebackWidth(80))
+	tbH := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
+		ExcType: "ValueError", ExcValue: "wrapped", Frames: []traceback.Frame{pick(2, "pick_bool")},
+	}}}, traceback.WithTracebackWidth(60), traceback.WithTracebackCodeWidth(30), traceback.WithTracebackWordWrap(true), traceback.WithTracebackExtraLines(0))
+	tbI := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
+		ExcType: "ValueError", ExcValue: "wrapped", Frames: []traceback.Frame{pick(2, "pick_bool")},
+	}}}, traceback.WithTracebackWidth(60), traceback.WithTracebackCodeWidth(30), traceback.WithTracebackExtraLines(1), traceback.WithTracebackIndentGuides(false))
+	tbJ := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
+		ExcType: "ValueError", ExcValue: "noted", Frames: []traceback.Frame{loop(29, "rich.LoopFirst")},
 		Notes: []string{"Hello", "World"},
-	}}}, WithTracebackExtraLines(0))
-	tbK := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+	}}}, traceback.WithTracebackExtraLines(0))
+	tbK := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "ValueError", ExcValue: "plain",
 	}}})
-	tbM := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+	tbM := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "ValueError", ExcValue: "sup",
-		Frames: []Frame{{Filename: "./././././ref/rich/rich/_pick.py", Lineno: 13, Name: "pick_bool"}},
-	}}}, WithTracebackWidth(-1), WithTracebackExtraLines(0))
-	tbN := NewTraceback(&Trace{Stacks: []*TracebackStack{{ExcType: "RuntimeError"}}})
-	tbP := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+		Frames: []traceback.Frame{{Filename: "./././././ref/rich/rich/_pick.py", Lineno: 13, Name: "pick_bool"}},
+	}}}, traceback.WithTracebackWidth(-1), traceback.WithTracebackExtraLines(0))
+	tbN := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{ExcType: "RuntimeError"}}})
+	tbP := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []Frame{{Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst",
-			LastInstruction: &InstructionRange{Start: SyntaxPosition{Line: 29, Column: 0}, End: SyntaxPosition{Line: 30, Column: 7}}}},
-	}}}, WithTracebackWidth(80), WithTracebackExtraLines(0))
-	tbQ := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+		Frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst",
+			LastInstruction: &traceback.InstructionRange{Start: syntaxpkg.SyntaxPosition{Line: 29, Column: 0}, End: syntaxpkg.SyntaxPosition{Line: 30, Column: 7}}}},
+	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
+	tbQ := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "ExceptionGroup", ExcValue: "boom (2 sub-exceptions)",
-		Frames: []Frame{loop(29, "rich.LoopFirst")}, IsGroup: true,
-		Exceptions: []*Trace{
-			{Stacks: []*TracebackStack{{ExcType: "ValueError", ExcValue: "first", Frames: []Frame{pick(13, "pick_bool")}}}},
-			{Stacks: []*TracebackStack{{ExcType: "RuntimeError", ExcValue: "second", Frames: []Frame{loop(28, "rich.LoopFirst")}}}},
+		Frames: []traceback.Frame{loop(29, "rich.LoopFirst")}, IsGroup: true,
+		Exceptions: []*traceback.Trace{
+			{Stacks: []*traceback.TracebackStack{{ExcType: "ValueError", ExcValue: "first", Frames: []traceback.Frame{pick(13, "pick_bool")}}}},
+			{Stacks: []*traceback.TracebackStack{{ExcType: "RuntimeError", ExcValue: "second", Frames: []traceback.Frame{loop(28, "rich.LoopFirst")}}}},
 		},
-	}}}, WithTracebackWidth(80), WithTracebackExtraLines(0))
-	tbR := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
+	tbR := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "SyntaxError",
-		SyntaxError: &TracebackSyntaxError{
+		SyntaxError: &traceback.TracebackSyntaxError{
 			Offset: 13, Filename: "ref/rich/rich/_pick.py",
 			Line: `    assert values, "1 or more values required"`, Lineno: 10, Msg: "invalid syntax",
 			Notes: []string{"Hello"},
 		},
 		Notes: []string{"Hello"},
-	}}}, WithTracebackWidth(80), WithTracebackExtraLines(0))
-	tbS := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
+	tbS := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []Frame{{Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst",
+		Frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst",
 			Locals: map[string]any{
 				"long":   []int{1, 2, 3, 4, 5},
 				"text":   "abcdefghijklmnopqrstuvwxyz",
 				"nested": map[string]any{"a": map[string]any{"b": 1, "c": 2}, "d": 3},
 				"flag":   true,
 			}}},
-	}}}, WithTracebackExtraLines(0), WithTracebackShowLocals(true),
-		WithTracebackLocalsMaxLength(3), WithTracebackLocalsMaxString(10), WithTracebackLocalsMaxDepth(1))
-	tbT := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+	}}}, traceback.WithTracebackExtraLines(0), traceback.WithTracebackShowLocals(true),
+		traceback.WithTracebackLocalsMaxLength(3), traceback.WithTracebackLocalsMaxString(10), traceback.WithTracebackLocalsMaxDepth(1))
+	tbT := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []Frame{
+		Frames: []traceback.Frame{
 			{Filename: "missing/file.py", Lineno: 5, Name: "func"},
 			{Filename: "<stdin>", Lineno: 3, Name: "interactive", Locals: map[string]any{"x": 1}},
 		},
-	}}}, WithTracebackWidth(80), WithTracebackExtraLines(0), WithTracebackShowLocals(true))
-	framesU := make([]Frame, 5)
+	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0), traceback.WithTracebackShowLocals(true))
+	framesU := make([]traceback.Frame, 5)
 	for i := range framesU {
 		framesU[i] = loop(30, fmt.Sprintf("f%d", i))
 	}
-	tbU := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+	tbU := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "RuntimeError", ExcValue: "deep", Frames: framesU,
-	}}}, WithTracebackWidth(80), WithTracebackExtraLines(0), WithTracebackMaxFrames(4))
-	tbV := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0), traceback.WithTracebackMaxFrames(4))
+	tbV := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "ValueError", ExcValue: "bad 'value' [1, 2] 3.14",
-		Frames: []Frame{loop(29, "rich.LoopFirst")}, Notes: []string{"check 42"},
-	}}}, WithTracebackWidth(80), WithTracebackExtraLines(0))
-	tbZ := NewTraceback(&Trace{Stacks: []*TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "bad", Frames: []Frame{loop(28, "rich.LoopFirst")},
-	}}}, WithTracebackWidth(80), WithTracebackExtraLines(1), WithTracebackTheme("ansi_light"))
-	tbY1 := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+		Frames: []traceback.Frame{loop(29, "rich.LoopFirst")}, Notes: []string{"check 42"},
+	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
+	tbZ := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
+		ExcType: "RuntimeError", ExcValue: "bad", Frames: []traceback.Frame{loop(28, "rich.LoopFirst")},
+	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(1), traceback.WithTracebackTheme("ansi_light"))
+	tbY1 := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []Frame{{Filename: "ref/rich/rich/traceback.py", Lineno: 277, Name: "__init__"}},
-	}}}, WithTracebackWidth(100), WithTracebackExtraLines(3))
-	tbY2 := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+		Frames: []traceback.Frame{{Filename: "ref/rich/rich/traceback.py", Lineno: 277, Name: "__init__"}},
+	}}}, traceback.WithTracebackWidth(100), traceback.WithTracebackExtraLines(3))
+	tbY2 := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []Frame{{Filename: "ref/rich/rich/traceback.py", Lineno: 697, Name: "__rich_console__"}},
-	}}}, WithTracebackWidth(100), WithTracebackExtraLines(2))
-	tbY3 := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+		Frames: []traceback.Frame{{Filename: "ref/rich/rich/traceback.py", Lineno: 697, Name: "__rich_console__"}},
+	}}}, traceback.WithTracebackWidth(100), traceback.WithTracebackExtraLines(2))
+	tbY3 := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []Frame{{Filename: "console.go", Lineno: 58, Name: "init"}},
-	}}}, WithTracebackWidth(100), WithTracebackExtraLines(3))
+		Frames: []traceback.Frame{{Filename: "console.go", Lineno: 58, Name: "init"}},
+	}}}, traceback.WithTracebackWidth(100), traceback.WithTracebackExtraLines(3))
 
 	scenarios := []struct {
 		key   string
 		ansi  bool
 		width int
-		tb    *Traceback
+		tb    *traceback.Traceback
 	}{
 		{"A_plain", false, 80, tbA}, {"A_ansi", true, 80, tbA},
 		{"B_plain", false, 80, tbB}, {"B_ansi", true, 80, tbB},
@@ -1130,10 +1131,10 @@ func TestTracebackOracleCases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tbL := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+	tbL := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "ValueError", ExcValue: "sup",
-		Frames: []Frame{{Filename: absPick, Lineno: 13, Name: "pick_bool"}},
-	}}}, WithTracebackSuppress(filepath.Dir(filepath.Dir(absPick))), WithTracebackWidth(80), WithTracebackExtraLines(0))
+		Frames: []traceback.Frame{{Filename: absPick, Lineno: 13, Name: "pick_bool"}},
+	}}}, traceback.WithTracebackSuppress(filepath.Dir(filepath.Dir(absPick))), traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
 	gotL := tbRenderWith(t, false, 80, tbL)
 	aLines := strings.Split(tbOracleCases["A_plain"], "\n")
 	headerContent := absPick + ":13 in pick_bool"
@@ -1158,7 +1159,7 @@ func TestTracebackOracleCases(t *testing.T) {
 }
 
 func TestTracebackDefaultsAndOptions(t *testing.T) {
-	tb := NewTraceback(&Trace{})
+	tb := traceback.NewTraceback(&traceback.Trace{})
 	if tb.Width == nil || *tb.Width != 100 {
 		t.Fatalf("default width = %v, want 100", tb.Width)
 	}
@@ -1171,10 +1172,10 @@ func TestTracebackDefaultsAndOptions(t *testing.T) {
 	if tb.Theme == nil || tb.Theme.Name != "ansi_dark" {
 		t.Fatalf("default theme = %+v", tb.Theme)
 	}
-	if tb.LocalsMaxLength == nil || *tb.LocalsMaxLength != 10 || LocalsMaxLength != 10 {
+	if tb.LocalsMaxLength == nil || *tb.LocalsMaxLength != 10 || traceback.LocalsMaxLength != 10 {
 		t.Fatalf("default locals max length = %v", tb.LocalsMaxLength)
 	}
-	if tb.LocalsMaxString == nil || *tb.LocalsMaxString != 80 || LocalsMaxString != 80 {
+	if tb.LocalsMaxString == nil || *tb.LocalsMaxString != 80 || traceback.LocalsMaxString != 80 {
 		t.Fatalf("default locals max string = %v", tb.LocalsMaxString)
 	}
 	if tb.LocalsMaxDepth != nil || tb.LocalsOverflow != nil {
@@ -1188,22 +1189,22 @@ func TestTracebackDefaultsAndOptions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tb2 := NewTraceback(&Trace{},
-		WithTracebackWidth(-1),
-		WithTracebackCodeWidth(-1),
-		WithTracebackExtraLines(5),
-		WithTracebackTheme("ansi_light"),
-		WithTracebackWordWrap(true),
-		WithTracebackShowLocals(true),
-		WithTracebackIndentGuides(false),
-		WithTracebackLocalsMaxLength(-1),
-		WithTracebackLocalsMaxString(20),
-		WithTracebackLocalsMaxDepth(3),
-		WithTracebackLocalsHideDunder(false),
-		WithTracebackLocalsHideSunder(true),
-		WithTracebackLocalsOverflow(OverflowEllipsis),
-		WithTracebackSuppress("a", "./sub/../b"),
-		WithTracebackMaxFrames(2),
+	tb2 := traceback.NewTraceback(&traceback.Trace{},
+		traceback.WithTracebackWidth(-1),
+		traceback.WithTracebackCodeWidth(-1),
+		traceback.WithTracebackExtraLines(5),
+		traceback.WithTracebackTheme("ansi_light"),
+		traceback.WithTracebackWordWrap(true),
+		traceback.WithTracebackShowLocals(true),
+		traceback.WithTracebackIndentGuides(false),
+		traceback.WithTracebackLocalsMaxLength(-1),
+		traceback.WithTracebackLocalsMaxString(20),
+		traceback.WithTracebackLocalsMaxDepth(3),
+		traceback.WithTracebackLocalsHideDunder(false),
+		traceback.WithTracebackLocalsHideSunder(true),
+		traceback.WithTracebackLocalsOverflow(geometry.OverflowEllipsis),
+		traceback.WithTracebackSuppress("a", "./sub/../b"),
+		traceback.WithTracebackMaxFrames(2),
 	)
 	if tb2.Width != nil || tb2.CodeWidth != nil {
 		t.Fatalf("negative widths should be nil: %v %v", tb2.Width, tb2.CodeWidth)
@@ -1220,7 +1221,7 @@ func TestTracebackDefaultsAndOptions(t *testing.T) {
 	if tb2.LocalsHideDunder || !tb2.LocalsHideSunder {
 		t.Fatalf("locals hide flags = %v %v", tb2.LocalsHideDunder, tb2.LocalsHideSunder)
 	}
-	if tb2.LocalsOverflow == nil || *tb2.LocalsOverflow != OverflowEllipsis {
+	if tb2.LocalsOverflow == nil || *tb2.LocalsOverflow != geometry.OverflowEllipsis {
 		t.Fatalf("locals overflow = %v", tb2.LocalsOverflow)
 	}
 	wantSuppress := []string{filepath.Join(cwd, "a"), filepath.Join(cwd, "b")}
@@ -1230,19 +1231,19 @@ func TestTracebackDefaultsAndOptions(t *testing.T) {
 	if tb2.MaxFrames != 4 {
 		t.Fatalf("max frames 2 should clamp to 4, got %d", tb2.MaxFrames)
 	}
-	if got := NewTraceback(&Trace{}, WithTracebackMaxFrames(0)).MaxFrames; got != 0 {
+	if got := traceback.NewTraceback(&traceback.Trace{}, traceback.WithTracebackMaxFrames(0)).MaxFrames; got != 0 {
 		t.Fatalf("max frames 0 = %d", got)
 	}
-	if got := NewTraceback(&Trace{}, WithTracebackMaxFrames(-5)).MaxFrames; got != 0 {
+	if got := traceback.NewTraceback(&traceback.Trace{}, traceback.WithTracebackMaxFrames(-5)).MaxFrames; got != 0 {
 		t.Fatalf("negative max frames = %d", got)
 	}
-	if got := NewTraceback(&Trace{}, WithTracebackMaxFrames(10)).MaxFrames; got != 10 {
+	if got := traceback.NewTraceback(&traceback.Trace{}, traceback.WithTracebackMaxFrames(10)).MaxFrames; got != 10 {
 		t.Fatalf("max frames 10 = %d", got)
 	}
-	if got := NewTraceback(&Trace{}, WithTracebackWidth(0)).Width; got == nil || *got != 0 {
+	if got := traceback.NewTraceback(&traceback.Trace{}, traceback.WithTracebackWidth(0)).Width; got == nil || *got != 0 {
 		t.Fatalf("width 0 = %v", got)
 	}
-	if got := NewTraceback(&Trace{}, WithTracebackTheme("monokai")).Theme; got == nil || got.Name != "ansi_dark" {
+	if got := traceback.NewTraceback(&traceback.Trace{}, traceback.WithTracebackTheme("monokai")).Theme; got == nil || got.Name != "ansi_dark" {
 		t.Fatalf("unknown theme = %+v", got)
 	}
 
@@ -1254,7 +1255,7 @@ func TestTracebackDefaultsAndOptions(t *testing.T) {
 				t.Fatalf("NewTraceback(nil) panic = %v", recovered)
 			}
 		}()
-		NewTraceback(nil)
+		traceback.NewTraceback(nil)
 	}()
 }
 
@@ -1267,17 +1268,17 @@ func TestTracebackThemeAndTokenLookup(t *testing.T) {
 		"dracula":    "ansi_dark",
 	}
 	for name, want := range themes {
-		theme := GetTracebackTheme(name)
+		theme := traceback.GetTracebackTheme(name)
 		if theme == nil || theme.Name != want {
 			t.Fatalf("GetTracebackTheme(%q) = %+v, want %q", name, theme, want)
 		}
 	}
-	dark := GetTracebackTheme("ansi_dark")
-	light := GetTracebackTheme("ansi_light")
-	if !reflect.DeepEqual(dark.Styles, GetTracebackTheme("").Styles) {
+	dark := traceback.GetTracebackTheme("ansi_dark")
+	light := traceback.GetTracebackTheme("ansi_light")
+	if !reflect.DeepEqual(dark.Styles, traceback.GetTracebackTheme("").Styles) {
 		t.Fatal("empty theme name should return ansi_dark styles")
 	}
-	if !reflect.DeepEqual(dark.Styles, GetTracebackTheme("unknown-name").Styles) {
+	if !reflect.DeepEqual(dark.Styles, traceback.GetTracebackTheme("unknown-name").Styles) {
 		t.Fatal("unknown theme should fall back to ansi_dark styles")
 	}
 	if reflect.DeepEqual(dark.Styles["Token.Keyword"], light.Styles["Token.Keyword"]) {
@@ -1303,27 +1304,27 @@ func TestTracebackThemeAndTokenLookup(t *testing.T) {
 			t.Fatalf("GetStyleForToken(%q) = %+v, want style for %q", tc.token, got, tc.key)
 		}
 	}
-	if got := dark.GetStyleForToken("Token.Does.Not.Exist"); !reflect.DeepEqual(got, NullStyle()) {
+	if got := dark.GetStyleForToken("Token.Does.Not.Exist"); !reflect.DeepEqual(got, style.NullStyle()) {
 		t.Fatalf("unknown token style = %+v, want null", got)
 	}
-	if got := dark.GetStyleForToken("Token"); !reflect.DeepEqual(got, NullStyle()) {
+	if got := dark.GetStyleForToken("Token"); !reflect.DeepEqual(got, style.NullStyle()) {
 		t.Fatalf("Token style = %+v, want null", got)
 	}
-	if got := dark.GetBackgroundStyle(); !reflect.DeepEqual(got, NullStyle()) {
+	if got := dark.GetBackgroundStyle(); !reflect.DeepEqual(got, style.NullStyle()) {
 		t.Fatalf("background style = %+v, want null", got)
 	}
-	var nilTheme *TracebackTheme
-	if got := nilTheme.GetStyleForToken("Token.Keyword"); !reflect.DeepEqual(got, NullStyle()) {
+	var nilTheme *traceback.TracebackTheme
+	if got := nilTheme.GetStyleForToken("Token.Keyword"); !reflect.DeepEqual(got, style.NullStyle()) {
 		t.Fatalf("nil theme token style = %+v, want null", got)
 	}
-	if got := nilTheme.GetBackgroundStyle(); !reflect.DeepEqual(got, NullStyle()) {
+	if got := nilTheme.GetBackgroundStyle(); !reflect.DeepEqual(got, style.NullStyle()) {
 		t.Fatalf("nil theme background style = %+v, want null", got)
 	}
 }
 
 func TestPathHighlighter(t *testing.T) {
-	highlighter := NewPathHighlighter()
-	text := highlighter.Apply(NewText("ref/rich/rich/_pick.py"))
+	highlighter := traceback.NewPathHighlighter()
+	text := highlighter.Apply(core.NewText("ref/rich/rich/_pick.py"))
 	if text.Plain() != "ref/rich/rich/_pick.py" {
 		t.Fatalf("plain = %q", text.Plain())
 	}
@@ -1341,7 +1342,7 @@ func TestPathHighlighter(t *testing.T) {
 
 	// A path without a directory separator has no match: the pattern requires
 	// a "/" before the highlighted file name.
-	plain := highlighter.Apply(NewText("file.go"))
+	plain := highlighter.Apply(core.NewText("file.go"))
 	if plainSpans := plain.Spans(); len(plainSpans) != 0 {
 		t.Fatalf("plain path spans = %+v, want none", plainSpans)
 	}
@@ -1349,7 +1350,7 @@ func TestPathHighlighter(t *testing.T) {
 		t.Fatal("Apply(nil) should return nil")
 	}
 	// The original text is not mutated.
-	original := NewText("a/b")
+	original := core.NewText("a/b")
 	_ = highlighter.Apply(original)
 	if len(original.Spans()) != 0 {
 		t.Fatalf("Apply mutated original spans: %+v", original.Spans())
@@ -1377,34 +1378,34 @@ func TestGuessLexer(t *testing.T) {
 		{"foo.PY", "", "text"},
 	}
 	for _, tc := range cases {
-		if got := GuessLexer(tc.filename, tc.code); got != tc.want {
+		if got := traceback.GuessLexer(tc.filename, tc.code); got != tc.want {
 			t.Errorf("GuessLexer(%q, %q) = %q, want %q", tc.filename, tc.code, got, tc.want)
 		}
 	}
-	tb := NewTraceback(&Trace{})
-	if got := tb.guessLexer("x.go", ""); got != "go" {
+	tb := traceback.NewTraceback(&traceback.Trace{})
+	if got := tb.GuessLexer("x.go", ""); got != "go" {
 		t.Fatalf("guessLexer = %q", got)
 	}
 }
 
 func TestTracebackSyntaxMeasure(t *testing.T) {
-	console, _ := uiTestConsole(WithWidth(100))
+	console, _ := uiTestConsole(consolepkg.WithWidth(100))
 	options := console.Options()
 	codeWidth := 30
 	cases := []struct {
 		name   string
-		syntax *tracebackSyntax
-		want   Measurement
+		syntax *traceback.TracebackSyntax
+		want   core.Measurement
 	}{
-		{"line numbers", &tracebackSyntax{Code: "a\nbc\n", LineNumbers: true, StartLine: 1}, Measurement{3, 6}},
-		{"no line numbers", &tracebackSyntax{Code: "a\nbc\n"}, Measurement{0, 2}},
-		{"code width", &tracebackSyntax{Code: "a\n", LineNumbers: true, StartLine: 1, CodeWidth: &codeWidth}, Measurement{3, 34}},
-		{"empty code", &tracebackSyntax{LineNumbers: true, StartLine: 1}, Measurement{3, 4}},
-		{"empty code no numbers", &tracebackSyntax{}, Measurement{0, 0}},
-		{"crlf lines", &tracebackSyntax{Code: "abcd\r\nef\r\n", LineNumbers: true, StartLine: 1}, Measurement{3, 8}},
+		{"line numbers", &traceback.TracebackSyntax{Code: "a\nbc\n", LineNumbers: true, StartLine: 1}, core.Measurement{Minimum: 3, Maximum: 6}},
+		{"no line numbers", &traceback.TracebackSyntax{Code: "a\nbc\n"}, core.Measurement{Minimum: 0, Maximum: 2}},
+		{"code width", &traceback.TracebackSyntax{Code: "a\n", LineNumbers: true, StartLine: 1, CodeWidth: &codeWidth}, core.Measurement{Minimum: 3, Maximum: 34}},
+		{"empty code", &traceback.TracebackSyntax{LineNumbers: true, StartLine: 1}, core.Measurement{Minimum: 3, Maximum: 4}},
+		{"empty code no numbers", &traceback.TracebackSyntax{}, core.Measurement{Minimum: 0, Maximum: 0}},
+		{"crlf lines", &traceback.TracebackSyntax{Code: "abcd\r\nef\r\n", LineNumbers: true, StartLine: 1}, core.Measurement{Minimum: 3, Maximum: 8}},
 	}
 	for _, tc := range cases {
-		got := Measurement{}.Get(console, options, tc.syntax)
+		got := core.Measurement{}.Get(console, options, tc.syntax)
 		if got != tc.want {
 			t.Errorf("%s: measure = %+v, want %+v", tc.name, got, tc.want)
 		}
@@ -1426,12 +1427,12 @@ func TestTracebackSyntaxErrorFileNameHandling(t *testing.T) {
 			if tc.shown {
 				requireTracebackSources(t)
 			}
-			tb := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+			tb := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 				ExcType: "SyntaxError",
-				SyntaxError: &TracebackSyntaxError{
+				SyntaxError: &traceback.TracebackSyntaxError{
 					Offset: 5, Filename: tc.filename, Line: "x = (", Lineno: 1, Msg: "unexpected EOF",
 				},
-			}}}, WithTracebackWidth(60), WithTracebackExtraLines(0))
+			}}}, traceback.WithTracebackWidth(60), traceback.WithTracebackExtraLines(0))
 			out := tbRenderWith(t, false, 60, tb)
 			if got := strings.Contains(out, tc.filename); got != tc.shown {
 				t.Errorf("filename shown = %v, want %v; output %q", got, tc.shown, out)
@@ -1451,12 +1452,14 @@ func TestTracebackSyntaxErrorFileNameHandling(t *testing.T) {
 // uiFramesError is a test error that supplies frames and notes to extraction.
 type uiFramesError struct {
 	msg    string
-	frames []Frame
+	frames []traceback.Frame
 	notes  []string
 }
 
-func (e *uiFramesError) Error() string            { return e.msg }
-func (e *uiFramesError) TracebackFrames() []Frame { return e.frames }
+func (e *uiFramesError) Error() string { return e.msg }
+
+func (e *uiFramesError) TracebackFrames() []traceback.Frame { return e.frames }
+
 func (e *uiFramesError) TracebackNotes() []string { return e.notes }
 
 // uiCycleError is an error whose Unwrap method returns itself.
@@ -1465,6 +1468,7 @@ type uiCycleError struct {
 }
 
 func (e *uiCycleError) Error() string { return "cycle" }
+
 func (e *uiCycleError) Unwrap() error { return e.next }
 
 // uiPanicError panics when its message is requested.
@@ -1482,7 +1486,8 @@ type uiPCError struct {
 	pcs []uintptr
 }
 
-func (e *uiPCError) Error() string         { return "pc error" }
+func (e *uiPCError) Error() string { return "pc error" }
+
 func (e *uiPCError) StackTrace() []uintptr { return e.pcs }
 
 func uiNewPCError() *uiPCError {
@@ -1494,7 +1499,7 @@ func uiNewPCError() *uiPCError {
 func TestTracebackExtractErrorFramesAndLocals(t *testing.T) {
 	requireTracebackSources(t)
 	err := errors.New("boom")
-	frames := []Frame{
+	frames := []traceback.Frame{
 		{
 			Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst",
 			Locals: map[string]any{"__dunder": 1, "_sunder": 2, "x": 3, "fn": func() {}},
@@ -1506,7 +1511,7 @@ func TestTracebackExtractErrorFramesAndLocals(t *testing.T) {
 		{Filename: "<stdin>", Lineno: 1, Name: "<module>"},
 	}
 
-	trace := ExtractError(err, WithExtractFrames(frames), WithExtractShowLocals(true))
+	trace := traceback.ExtractError(err, traceback.WithExtractFrames(frames), traceback.WithExtractShowLocals(true))
 	if len(trace.Stacks) != 1 {
 		t.Fatalf("stacks = %d, want 1", len(trace.Stacks))
 	}
@@ -1537,36 +1542,36 @@ func TestTracebackExtractErrorFramesAndLocals(t *testing.T) {
 	}
 
 	// Hide sunder as well.
-	trace = ExtractError(err, WithExtractFrames(frames), WithExtractShowLocals(true), WithExtractLocalsHideSunder(true))
+	trace = traceback.ExtractError(err, traceback.WithExtractFrames(frames), traceback.WithExtractShowLocals(true), traceback.WithExtractLocalsHideSunder(true))
 	locals = trace.Stacks[0].Frames[0].Locals
 	if len(locals) != 1 || locals["x"] != 3 {
 		t.Fatalf("locals with hide sunder = %+v", locals)
 	}
 
 	// Keep dunder and sunder but still drop functions.
-	trace = ExtractError(err, WithExtractFrames(frames), WithExtractShowLocals(true),
-		WithExtractLocalsHideDunder(false), WithExtractLocalsHideSunder(false))
+	trace = traceback.ExtractError(err, traceback.WithExtractFrames(frames), traceback.WithExtractShowLocals(true),
+		traceback.WithExtractLocalsHideDunder(false), traceback.WithExtractLocalsHideSunder(false))
 	locals = trace.Stacks[0].Frames[0].Locals
 	if len(locals) != 3 || locals["__dunder"] != 1 || locals["_sunder"] != 2 || locals["x"] != 3 {
 		t.Fatalf("locals with both flags false = %+v", locals)
 	}
 
 	// Without show_locals, locals are dropped but omit still applies.
-	trace = ExtractError(err, WithExtractFrames(frames))
+	trace = traceback.ExtractError(err, traceback.WithExtractFrames(frames))
 	stack = trace.Stacks[0]
 	if len(stack.Frames) != 2 || stack.Frames[0].Locals != nil {
 		t.Fatalf("frame locals without show_locals = %+v", stack.Frames)
 	}
 
 	// Extraction options override the locals limits.
-	trace = ExtractError(err, WithExtractFrames(frames), WithExtractShowLocals(true),
-		WithExtractLocalsMaxLength(5), WithExtractLocalsMaxString(20), WithExtractLocalsMaxDepth(2))
+	trace = traceback.ExtractError(err, traceback.WithExtractFrames(frames), traceback.WithExtractShowLocals(true),
+		traceback.WithExtractLocalsMaxLength(5), traceback.WithExtractLocalsMaxString(20), traceback.WithExtractLocalsMaxDepth(2))
 	if trace.Stacks[0].Frames[0].Locals == nil {
 		t.Fatal("expected locals to be preserved")
 	}
 
 	// A missing filename becomes "?".
-	trace = ExtractError(err, WithExtractFrames([]Frame{{Name: "anon", Lineno: 1}}))
+	trace = traceback.ExtractError(err, traceback.WithExtractFrames([]traceback.Frame{{Name: "anon", Lineno: 1}}))
 	if got := trace.Stacks[0].Frames[0].Filename; got != "?" {
 		t.Fatalf("missing filename = %q, want ?", got)
 	}
@@ -1575,36 +1580,36 @@ func TestTracebackExtractErrorFramesAndLocals(t *testing.T) {
 func TestTracebackExtractGuardAndOmit(t *testing.T) {
 	requireTracebackSources(t)
 	err := errors.New("x")
-	frames := []Frame{
+	frames := []traceback.Frame{
 		{Filename: "ref/rich/rich/_pick.py", Lineno: 12, Name: "first"},
 		{Filename: "loop.go", Lineno: 29, Name: "guard", Locals: map[string]any{"_rich_traceback_guard": true}},
 		{Filename: "loop.go", Lineno: 30, Name: "after"},
 	}
-	trace := ExtractError(err, WithExtractFrames(frames))
+	trace := traceback.ExtractError(err, traceback.WithExtractFrames(frames))
 	got := trace.Stacks[0].Frames
 	if len(got) != 1 || got[0].Name != "after" {
 		t.Fatalf("guard frames = %+v, want after only", got)
 	}
 	// The guard flag works even when show_locals is false.
-	trace = ExtractError(err, WithExtractFrames(frames[:2]))
+	trace = traceback.ExtractError(err, traceback.WithExtractFrames(frames[:2]))
 	if len(trace.Stacks[0].Frames) != 0 {
 		t.Fatalf("guard frames with show_locals false = %+v", trace.Stacks[0].Frames)
 	}
 	// Omit works with show_locals false as well.
-	omitFrames := []Frame{
+	omitFrames := []traceback.Frame{
 		{Filename: "loop.go", Lineno: 29, Name: "omit", Locals: map[string]any{"_rich_traceback_omit": true}},
 		{Filename: "loop.go", Lineno: 30, Name: "keep"},
 	}
-	trace = ExtractError(err, WithExtractFrames(omitFrames))
+	trace = traceback.ExtractError(err, traceback.WithExtractFrames(omitFrames))
 	if len(trace.Stacks[0].Frames) != 1 || trace.Stacks[0].Frames[0].Name != "keep" {
 		t.Fatalf("omit frames = %+v", trace.Stacks[0].Frames)
 	}
 	// A false omit/guard flag is ignored.
-	falseFrames := []Frame{
+	falseFrames := []traceback.Frame{
 		{Filename: "loop.go", Lineno: 29, Name: "keep", Locals: map[string]any{"_rich_traceback_omit": false, "_rich_traceback_guard": false}},
 		{Filename: "loop.go", Lineno: 30, Name: "also"},
 	}
-	trace = ExtractError(err, WithExtractFrames(falseFrames))
+	trace = traceback.ExtractError(err, traceback.WithExtractFrames(falseFrames))
 	if len(trace.Stacks[0].Frames) != 2 {
 		t.Fatalf("false flags frames = %+v", trace.Stacks[0].Frames)
 	}
@@ -1614,7 +1619,7 @@ func TestTracebackExtractErrorChain(t *testing.T) {
 	requireTracebackSources(t)
 	cause := errors.New("root")
 	outer := fmt.Errorf("wrap: %w", cause)
-	trace := ExtractError(outer, WithExtractFrames([]Frame{{Filename: "loop.go", Lineno: 29, Name: "fn"}}))
+	trace := traceback.ExtractError(outer, traceback.WithExtractFrames([]traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "fn"}}))
 	if len(trace.Stacks) != 2 {
 		t.Fatalf("stacks = %d, want 2", len(trace.Stacks))
 	}
@@ -1633,7 +1638,7 @@ func TestTracebackExtractErrorChain(t *testing.T) {
 	}
 
 	// Rendering the chain emits the cause message and separator.
-	tb := NewTraceback(trace, WithTracebackWidth(80), WithTracebackExtraLines(0))
+	tb := traceback.NewTraceback(trace, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
 	out := tbRenderWith(t, false, 80, tb)
 	for _, want := range []string{
 		"errorString: root",
@@ -1648,7 +1653,7 @@ func TestTracebackExtractErrorChain(t *testing.T) {
 
 func TestTracebackExtractErrorGroup(t *testing.T) {
 	joined := errors.Join(errors.New("left"), errors.New("right"))
-	trace := ExtractError(joined)
+	trace := traceback.ExtractError(joined)
 	if len(trace.Stacks) != 1 {
 		t.Fatalf("stacks = %d, want 1", len(trace.Stacks))
 	}
@@ -1670,12 +1675,12 @@ func TestTracebackExtractErrorGroup(t *testing.T) {
 func TestTracebackExtractErrorCycleAndPanics(t *testing.T) {
 	cycleErr := &uiCycleError{}
 	cycleErr.next = cycleErr
-	trace := ExtractError(cycleErr, WithExtractFrames([]Frame{{Filename: "loop.go", Lineno: 29, Name: "fn"}}))
+	trace := traceback.ExtractError(cycleErr, traceback.WithExtractFrames([]traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "fn"}}))
 	if len(trace.Stacks) != 1 || trace.Stacks[0].ExcValue != "cycle" {
 		t.Fatalf("cycle trace = %+v", trace.Stacks)
 	}
 
-	trace = ExtractError(uiPanicError{})
+	trace = traceback.ExtractError(uiPanicError{})
 	if len(trace.Stacks) != 1 {
 		t.Fatalf("panic error stacks = %d", len(trace.Stacks))
 	}
@@ -1687,10 +1692,10 @@ func TestTracebackExtractErrorCycleAndPanics(t *testing.T) {
 	// TracebackFrames and TracebackNotes are copied out of the error.
 	provider := &uiFramesError{
 		msg:    "provider",
-		frames: []Frame{{Filename: "loop.go", Lineno: 29, Name: "fn"}},
+		frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "fn"}},
 		notes:  []string{"note one", "note two"},
 	}
-	trace = ExtractError(provider)
+	trace = traceback.ExtractError(provider)
 	stack = trace.Stacks[0]
 	if len(stack.Notes) != 2 || stack.Notes[0] != "note one" || stack.Notes[1] != "note two" {
 		t.Fatalf("notes = %v", stack.Notes)
@@ -1706,7 +1711,7 @@ func TestTracebackExtractErrorCycleAndPanics(t *testing.T) {
 
 func TestTracebackExtractErrorStackTracePCs(t *testing.T) {
 	err := uiNewPCError()
-	trace := ExtractError(err)
+	trace := traceback.ExtractError(err)
 	if len(trace.Stacks) != 1 {
 		t.Fatalf("stacks = %d", len(trace.Stacks))
 	}
@@ -1740,7 +1745,7 @@ func TestTracebackParseGoStack(t *testing.T) {
 		"created by main.main in goroutine 1\n" +
 		"\tC:/proj/main.go:30 +0x40\n" +
 		"\n")
-	frames := parseGoStack(stack)
+	frames := traceback.ParseGoStack(stack)
 	if len(frames) != 2 {
 		t.Fatalf("parseGoStack frames = %+v, want 2", frames)
 	}
@@ -1750,14 +1755,14 @@ func TestTracebackParseGoStack(t *testing.T) {
 	if frames[1].Name != "main.(*T).Bar" || frames[1].Lineno != 20 {
 		t.Fatalf("frame 1 = %+v", frames[1])
 	}
-	if got := parseGoStack(nil); got != nil {
+	if got := traceback.ParseGoStack(nil); got != nil {
 		t.Fatalf("parseGoStack(nil) = %+v", got)
 	}
-	if got := parseGoStack([]byte("not a stack")); len(got) != 0 {
+	if got := traceback.ParseGoStack([]byte("not a stack")); len(got) != 0 {
 		t.Fatalf("parseGoStack(garbage) = %+v", got)
 	}
 	// Windows drive letter and +0x offsets are handled.
-	winFrames := parseGoStack([]byte("main.win()\n\tC:\\proj\\win.go:123 +0x9\n"))
+	winFrames := traceback.ParseGoStack([]byte("main.win()\n\tC:\\proj\\win.go:123 +0x9\n"))
 	if len(winFrames) != 1 || winFrames[0].Filename != "C:\\proj\\win.go" || winFrames[0].Lineno != 123 || winFrames[0].Name != "main.win" {
 		t.Fatalf("windows frames = %+v", winFrames)
 	}
@@ -1772,7 +1777,7 @@ func TestTracebackExtractPanic(t *testing.T) {
 		"created by main.main in goroutine 1\n" +
 		"\tC:/proj/main.go:30 +0x40\n")
 
-	trace := ExtractPanic("boom", stack)
+	trace := traceback.ExtractPanic("boom", stack)
 	if len(trace.Stacks) != 1 {
 		t.Fatalf("stacks = %d", len(trace.Stacks))
 	}
@@ -1794,11 +1799,11 @@ func TestTracebackExtractPanic(t *testing.T) {
 	// the outermost exception.
 	recovered := &uiFramesError{
 		msg:    "wrapped",
-		frames: []Frame{{Filename: "loop.go", Lineno: 29, Name: "own"}},
+		frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "own"}},
 		notes:  []string{"panic-aware note"},
 	}
 	chainErr := fmt.Errorf("outer: %w", recovered)
-	trace = ExtractPanic(chainErr, stack)
+	trace = traceback.ExtractPanic(chainErr, stack)
 	if len(trace.Stacks) != 2 {
 		t.Fatalf("error panic stacks = %d, want 2", len(trace.Stacks))
 	}
@@ -1817,37 +1822,37 @@ func TestTracebackExtractPanic(t *testing.T) {
 	}
 
 	// A recovered error with an empty stack keeps its own frames.
-	trace = ExtractPanic(recovered, nil)
+	trace = traceback.ExtractPanic(recovered, nil)
 	if len(trace.Stacks[0].Frames) != 1 || trace.Stacks[0].Frames[0].Name != "own" {
 		t.Fatalf("error without stack frames = %+v", trace.Stacks[0].Frames)
 	}
 
 	// Non-error values use their Go type name and string form.
-	trace = ExtractPanic(42, stack)
+	trace = traceback.ExtractPanic(42, stack)
 	if trace.Stacks[0].ExcType != "int" || trace.Stacks[0].ExcValue != "42" {
 		t.Fatalf("int panic stack = %+v", trace.Stacks[0])
 	}
-	trace = ExtractPanic(uiPanicNotes{}, stack)
+	trace = traceback.ExtractPanic(uiPanicNotes{}, stack)
 	if trace.Stacks[0].ExcType != "uiPanicNotes" || len(trace.Stacks[0].Notes) != 2 {
 		t.Fatalf("notes panic stack = %+v", trace.Stacks[0])
 	}
-	trace = ExtractPanic(nil, stack)
+	trace = traceback.ExtractPanic(nil, stack)
 	if trace.Stacks[0].ExcType != "None" || trace.Stacks[0].ExcValue != "None" {
 		t.Fatalf("nil panic stack = %+v", trace.Stacks[0])
 	}
 
 	// Explicit frames override the parsed stack.
-	trace = ExtractPanic("boom", stack, WithExtractFrames([]Frame{{Filename: "loop.go", Lineno: 29, Name: "override"}}))
+	trace = traceback.ExtractPanic("boom", stack, traceback.WithExtractFrames([]traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "override"}}))
 	if len(trace.Stacks[0].Frames) != 1 || trace.Stacks[0].Frames[0].Name != "override" {
 		t.Fatalf("override frames = %+v", trace.Stacks[0].Frames)
 	}
 }
 
 func TestTracebackExtractPanicRealStack(t *testing.T) {
-	var trace *Trace
+	var trace *traceback.Trace
 	func() {
 		defer func() {
-			trace = ExtractPanic(recover(), debug.Stack())
+			trace = traceback.ExtractPanic(recover(), debug.Stack())
 		}()
 		panic("kaboom")
 	}()
@@ -1882,7 +1887,7 @@ func TestTracebackFromPanicRender(t *testing.T) {
 	requireTracebackSources(t)
 	err := errors.New("panic bad")
 	stack := []byte("main.foo()\n\tloop.go:29 +0x10\n")
-	tb := TracebackFromPanic(err, stack, WithTracebackWidth(80), WithTracebackExtraLines(0))
+	tb := traceback.TracebackFromPanic(err, stack, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
 	out := tbRenderWith(t, false, 80, tb)
 	for _, want := range []string{
 		"Traceback (most recent call last)",
@@ -1899,7 +1904,7 @@ func TestTracebackFromPanicRender(t *testing.T) {
 func TestTracebackFromExceptionChainRender(t *testing.T) {
 	cause := errors.New("root cause")
 	outer := fmt.Errorf("outer: %w", cause)
-	tb := TracebackFromException(outer, WithTracebackWidth(80), WithTracebackExtraLines(0))
+	tb := traceback.TracebackFromException(outer, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
 	out := tbRenderWith(t, false, 80, tb)
 	for _, want := range []string{
 		"errorString: root cause",
@@ -1916,12 +1921,12 @@ func TestInstallTraceback(t *testing.T) {
 	requireTracebackSources(t)
 	stack := []byte("main.foo()\n\tloop.go:29 +0x10\n")
 
-	console, buffer := uiTestConsole(WithWidth(80))
-	handler := InstallTraceback(
-		WithInstallConsole(console),
-		WithInstallWidth(80),
-		WithInstallExtraLines(0),
-		WithInstallMaxFrames(4),
+	console, buffer := uiTestConsole(consolepkg.WithWidth(80))
+	handler := traceback.InstallTraceback(
+		traceback.WithInstallConsole(console),
+		traceback.WithInstallWidth(80),
+		traceback.WithInstallExtraLines(0),
+		traceback.WithInstallMaxFrames(4),
 	)
 	handler("boom", stack)
 	out := buffer.String()
@@ -1937,24 +1942,24 @@ func TestInstallTraceback(t *testing.T) {
 	}
 
 	// Every install option is accepted and forwarded.
-	console2, buffer2 := uiTestConsole(WithWidth(70))
-	handler2 := InstallTraceback(
-		WithInstallConsole(console2),
-		WithInstallWidth(70),
-		WithInstallCodeWidth(40),
-		WithInstallExtraLines(0),
-		WithInstallTheme("ansi_light"),
-		WithInstallWordWrap(true),
-		WithInstallShowLocals(true),
-		WithInstallLocalsMaxLength(5),
-		WithInstallLocalsMaxString(20),
-		WithInstallLocalsMaxDepth(2),
-		WithInstallLocalsHideDunder(false),
-		WithInstallLocalsHideSunder(true),
-		WithInstallLocalsOverflow(OverflowEllipsis),
-		WithInstallIndentGuides(false),
-		WithInstallSuppress("does-not-match"),
-		WithInstallMaxFrames(10),
+	console2, buffer2 := uiTestConsole(consolepkg.WithWidth(70))
+	handler2 := traceback.InstallTraceback(
+		traceback.WithInstallConsole(console2),
+		traceback.WithInstallWidth(70),
+		traceback.WithInstallCodeWidth(40),
+		traceback.WithInstallExtraLines(0),
+		traceback.WithInstallTheme("ansi_light"),
+		traceback.WithInstallWordWrap(true),
+		traceback.WithInstallShowLocals(true),
+		traceback.WithInstallLocalsMaxLength(5),
+		traceback.WithInstallLocalsMaxString(20),
+		traceback.WithInstallLocalsMaxDepth(2),
+		traceback.WithInstallLocalsHideDunder(false),
+		traceback.WithInstallLocalsHideSunder(true),
+		traceback.WithInstallLocalsOverflow(geometry.OverflowEllipsis),
+		traceback.WithInstallIndentGuides(false),
+		traceback.WithInstallSuppress("does-not-match"),
+		traceback.WithInstallMaxFrames(10),
 	)
 	handler2(errors.New("install error"), stack)
 	out2 := buffer2.String()
@@ -1967,12 +1972,12 @@ func TestInstallTraceback(t *testing.T) {
 
 func TestConsolePrintExceptionUsesTraceback(t *testing.T) {
 	requireTracebackSources(t)
-	console, buffer := uiTestConsole(WithWidth(80))
+	console, buffer := uiTestConsole(consolepkg.WithWidth(80))
 	err := &uiFramesError{
 		msg:    "print boom",
-		frames: []Frame{{Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst"}},
+		frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst"}},
 	}
-	console.PrintException(err, WithPrintExceptionExtraLines(0))
+	console.PrintException(err, consolepkg.WithPrintExceptionExtraLines(0))
 	out := buffer.String()
 	for _, want := range []string{
 		"Traceback (most recent call last)",
@@ -1989,10 +1994,10 @@ func TestConsolePrintExceptionUsesTraceback(t *testing.T) {
 	// console.
 	buffer.Reset()
 	console.PrintException(
-		WithPrintExceptionError(err),
-		WithPrintExceptionWidth(-1),
-		WithPrintExceptionExtraLines(0),
-		WithPrintExceptionMaxFrames(10),
+		consolepkg.WithPrintExceptionError(err),
+		consolepkg.WithPrintExceptionWidth(-1),
+		consolepkg.WithPrintExceptionExtraLines(0),
+		consolepkg.WithPrintExceptionMaxFrames(10),
 	)
 	out = buffer.String()
 	if !strings.Contains(out, "uiFramesError: print boom") {
@@ -2006,7 +2011,7 @@ func TestConsolePrintExceptionUsesTraceback(t *testing.T) {
 }
 
 func TestPromptErrorsAndHelpers(t *testing.T) {
-	promptErr := &PromptError{Message: "bad prompt"}
+	promptErr := &promptpkg.PromptError{Message: "bad prompt"}
 	if promptErr.Error() != "bad prompt" {
 		t.Fatalf("PromptError.Error() = %q", promptErr.Error())
 	}
@@ -2015,8 +2020,8 @@ func TestPromptErrorsAndHelpers(t *testing.T) {
 		t.Fatalf("PromptError via error = %q", asError.Error())
 	}
 
-	textMsg := NewText("from text")
-	valueMsg := NewText("by value")
+	textMsg := core.NewText("from text")
+	valueMsg := core.NewText("by value")
 	invalidCases := []struct {
 		name     string
 		message  any
@@ -2032,7 +2037,7 @@ func TestPromptErrorsAndHelpers(t *testing.T) {
 	console, _ := uiTestConsole()
 	for _, tc := range invalidCases {
 		t.Run(tc.name, func(t *testing.T) {
-			invalid := NewInvalidResponse(tc.message)
+			invalid := promptpkg.NewInvalidResponse(tc.message)
 			if invalid.Error() != tc.wantErr {
 				t.Fatalf("Error() = %q, want %q", invalid.Error(), tc.wantErr)
 			}
@@ -2042,26 +2047,26 @@ func TestPromptErrorsAndHelpers(t *testing.T) {
 		})
 	}
 	// A nil *Text message is handled as empty.
-	if got := (&InvalidResponse{Message: (*Text)(nil)}).Error(); got != "" {
+	if got := (&promptpkg.InvalidResponse{Message: (*core.Text)(nil)}).Error(); got != "" {
 		t.Fatalf("nil *Text Error() = %q", got)
 	}
 
 	// promptText conversion.
-	if got := promptText(nil); got == nil || got.Plain() != "" {
+	if got := promptpkg.PromptText(nil); got == nil || got.Plain() != "" {
 		t.Fatalf("promptText(nil) = %+v", got)
 	}
-	if got := promptText("[red]x[/red]"); got.Plain() != "x" {
+	if got := promptpkg.PromptText("[red]x[/red]"); got.Plain() != "x" {
 		t.Fatalf("promptText markup = %q", got.Plain())
 	}
-	if got := promptText("plain"); got.Plain() != "plain" {
+	if got := promptpkg.PromptText("plain"); got.Plain() != "plain" {
 		t.Fatalf("promptText string = %q", got.Plain())
 	}
-	pointerText := NewText("pointer")
-	if got := promptText(pointerText); got != pointerText {
+	pointerText := core.NewText("pointer")
+	if got := promptpkg.PromptText(pointerText); got != pointerText {
 		t.Fatal("promptText(*Text) should return the same pointer")
 	}
-	valueText := NewText("value")
-	converted := promptText(*valueText)
+	valueText := core.NewText("value")
+	converted := promptpkg.PromptText(*valueText)
 	if converted == valueText || converted.Plain() != "value" {
 		t.Fatalf("promptText(Text) = %+v", converted)
 	}
@@ -2071,7 +2076,7 @@ func TestPromptErrorsAndHelpers(t *testing.T) {
 				t.Fatal("promptText with unsupported type should panic")
 			}
 		}()
-		promptText(123)
+		promptpkg.PromptText(123)
 	}()
 
 	// promptDefaultString formatting mirrors Python str() for scalars.
@@ -2088,7 +2093,7 @@ func TestPromptErrorsAndHelpers(t *testing.T) {
 		{7, "7"},
 	}
 	for _, tc := range defaultCases {
-		if got := promptDefaultString(tc.value); got != tc.want {
+		if got := promptpkg.PromptDefaultString(tc.value); got != tc.want {
 			t.Errorf("promptDefaultString(%#v) = %q, want %q", tc.value, got, tc.want)
 		}
 	}
@@ -2107,7 +2112,7 @@ func TestPromptErrorsAndHelpers(t *testing.T) {
 		{"yes", nil, true},
 	}
 	for _, tc := range boolCases {
-		got, err := promptBoolResponse(tc.input)
+		got, err := promptpkg.PromptBoolResponse(tc.input)
 		if tc.wantErr {
 			if err == nil {
 				t.Errorf("promptBoolResponse(%q) did not error", tc.input)
@@ -2121,11 +2126,11 @@ func TestPromptErrorsAndHelpers(t *testing.T) {
 
 	// Password probes trim the trailing newline from injected input.
 	passwordConsole, buffer := uiTestConsole()
-	passwordPrompt := NewPrompt("secret", WithPromptConsole(passwordConsole), WithPromptPassword(true))
+	passwordPrompt := promptpkg.NewPrompt("secret", promptpkg.WithPromptConsole(passwordConsole), promptpkg.WithPromptPassword(true))
 	if !passwordPrompt.Password {
 		t.Fatal("WithPromptPassword did not set Password")
 	}
-	answer, err := passwordPrompt.Ask(WithAskStream(strings.NewReader("hunter2\n")))
+	answer, err := passwordPrompt.Ask(promptpkg.WithAskStream(strings.NewReader("hunter2\n")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2138,35 +2143,35 @@ func TestPromptErrorsAndHelpers(t *testing.T) {
 }
 
 func TestTracebackRenderableMeasures(t *testing.T) {
-	console, _ := uiTestConsole(WithWidth(80))
+	console, _ := uiTestConsole(consolepkg.WithWidth(80))
 	options := console.Options()
-	var stackRenderable tracebackStackRenderable
-	if got := stackRenderable.Measure(console, options); got != (Measurement{0, options.MaxWidth}) {
+	var stackRenderable traceback.TracebackStackRenderable
+	if got := stackRenderable.Measure(console, options); got != (core.Measurement{Minimum: 0, Maximum: options.MaxWidth}) {
 		t.Fatalf("stack renderable measure = %+v", got)
 	}
-	var body tracebackStackBody
-	if got := body.Measure(console, options); got != (Measurement{0, options.MaxWidth}) {
+	var body traceback.TracebackStackBody
+	if got := body.Measure(console, options); got != (core.Measurement{Minimum: 0, Maximum: options.MaxWidth}) {
 		t.Fatalf("stack body measure = %+v", got)
 	}
-	segments := tracebackSegments{
+	segments := traceback.TracebackSegments{
 		{Text: "abcd"},
 		{Text: "\n"},
 		{Text: "xy"},
 	}
-	if got := segments.Measure(console, options); got != (Measurement{4, 4}) {
+	if got := segments.Measure(console, options); got != (core.Measurement{Minimum: 4, Maximum: 4}) {
 		t.Fatalf("segments measure = %+v", got)
 	}
 	narrow := options
 	narrow.MaxWidth = 2
-	if got := segments.Measure(console, narrow); got != (Measurement{2, 2}) {
+	if got := segments.Measure(console, narrow); got != (core.Measurement{Minimum: 2, Maximum: 2}) {
 		t.Fatalf("narrow segments measure = %+v", got)
 	}
-	if got := (tracebackSegments{}).Measure(console, options); got != (Measurement{0, 0}) {
+	if got := (traceback.TracebackSegments{}).Measure(console, options); got != (core.Measurement{Minimum: 0, Maximum: 0}) {
 		t.Fatalf("empty segments measure = %+v", got)
 	}
 }
 
-func tracebackTokensText(tokens []tracebackToken) string {
+func tracebackTokensText(tokens []traceback.TracebackToken) string {
 	var builder strings.Builder
 	for _, token := range tokens {
 		builder.WriteString(token.Text)
@@ -2181,7 +2186,7 @@ type tracebackTokenExpect struct {
 
 func assertTracebackTokens(t *testing.T, lexer, code string, expects []tracebackTokenExpect) {
 	t.Helper()
-	tokens := tracebackTokenize(lexer, code)
+	tokens := traceback.TracebackTokenize(lexer, code)
 	if got := tracebackTokensText(tokens); got != code {
 		t.Fatalf("%s tokens do not reconstruct input:\n got %q\nwant %q", lexer, got, code)
 	}
@@ -2319,7 +2324,7 @@ func TestTracebackTokenizePythonCoverage(t *testing.T) {
 	for _, snippet := range []string{
 		"a = 0x\n", "a = 0b\n", "a = 0o\n", "a = 0x_\n", "a = 1.e5\n", "a = 1e+\n", "a = .e5\n",
 	} {
-		tokens := tracebackTokenize("python", snippet)
+		tokens := traceback.TracebackTokenize("python", snippet)
 		if got := tracebackTokensText(tokens); got != snippet {
 			t.Errorf("edge number %q reconstructed as %q", snippet, got)
 		}
@@ -2376,7 +2381,7 @@ v = """unterminated
 		"x = f\"{{{{x}}}}\"\n",
 		"def f():\nmatch _:\n    case 1:\n        pass\nx = match(1)\n",
 	} {
-		tokens := tracebackTokenize("python", snippet)
+		tokens := traceback.TracebackTokenize("python", snippet)
 		if got := tracebackTokensText(tokens); got != snippet {
 			t.Errorf("string edge %q reconstructed as %q", snippet, got)
 		}
@@ -2445,92 +2450,92 @@ func TestTracebackTokenizeGoCoverage(t *testing.T) {
 		"x = '\\\n", "x = '", "x = \"unterminated\n", "x = `unterminated\n", "x = 1.\n",
 		"x = 0b\n", "x = 0o\n", "x = 0x\n", "x = 1e+\n", "x = .e\n", "x = 0_\n",
 	} {
-		tokens := tracebackTokenize("go", snippet)
+		tokens := traceback.TracebackTokenize("go", snippet)
 		if got := tracebackTokensText(tokens); got != snippet {
 			t.Errorf("go edge %q reconstructed as %q", snippet, got)
 		}
 	}
 	// Lexer aliases and the plain-text fallback.
-	if got := tracebackTokenize("golang", "x := 1\n"); len(got) == 0 || tracebackTokensText(got) != "x := 1\n" {
+	if got := traceback.TracebackTokenize("golang", "x := 1\n"); len(got) == 0 || tracebackTokensText(got) != "x := 1\n" {
 		t.Fatalf("golang alias tokens = %+v", got)
 	}
 	for _, alias := range []string{"py", "py3", "cython", "pyrex"} {
-		tokens := tracebackTokenize(alias, "def f(): pass\n")
+		tokens := traceback.TracebackTokenize(alias, "def f(): pass\n")
 		if tracebackTokensText(tokens) != "def f(): pass\n" {
 			t.Errorf("%s tokens = %+v", alias, tokens)
 		}
 	}
-	plain := tracebackTokenize("text", "not code")
+	plain := traceback.TracebackTokenize("text", "not code")
 	if len(plain) != 1 || plain[0].Type != "Token.Text" || plain[0].Text != "not code" {
 		t.Fatalf("text tokens = %+v", plain)
 	}
-	if tokens := tracebackTokenize("python", ""); len(tokens) != 0 {
+	if tokens := traceback.TracebackTokenize("python", ""); len(tokens) != 0 {
 		t.Fatalf("empty python tokens = %+v", tokens)
 	}
 }
 
 func TestTracebackErrorHelpers(t *testing.T) {
-	if tracebackErrorTypeName(nil) != "None" || tracebackTypeNameOf(nil) != "None" || tracebackValueTypeName(nil) != "None" {
+	if traceback.TracebackErrorTypeName(nil) != "None" || traceback.TracebackTypeNameOf(nil) != "None" || traceback.TracebackValueTypeName(nil) != "None" {
 		t.Fatal("nil type names should be None")
 	}
-	if tracebackSafeErrorString(nil) != "" || tracebackSafeString(nil) != "None" {
+	if traceback.TracebackSafeErrorString(nil) != "" || traceback.TracebackSafeString(nil) != "None" {
 		t.Fatal("nil safe strings mismatch")
 	}
-	if got := tracebackSafeString(uiPanicError{}); got != "<exception str() failed>" {
+	if got := traceback.TracebackSafeString(uiPanicError{}); got != "<exception str() failed>" {
 		t.Fatalf("safe string panic = %q", got)
 	}
 	anon := struct{ error }{errors.New("anon")}
-	if got := tracebackErrorTypeName(anon); got != "struct { error }" {
+	if got := traceback.TracebackErrorTypeName(anon); got != "struct { error }" {
 		t.Fatalf("anonymous error type = %q", got)
 	}
-	if tracebackSafeString(errors.New("direct")) != "direct" {
+	if traceback.TracebackSafeString(errors.New("direct")) != "direct" {
 		t.Fatal("safe string error case")
 	}
 
-	if filename, lineno := tracebackSplitFileLine("C:/proj/main.go:42"); filename != "C:/proj/main.go" || lineno != 42 {
+	if filename, lineno := traceback.TracebackSplitFileLine("C:/proj/main.go:42"); filename != "C:/proj/main.go" || lineno != 42 {
 		t.Fatalf("split file line = %q, %d", filename, lineno)
 	}
-	if filename, lineno := tracebackSplitFileLine("no-colon"); filename != "no-colon" || lineno != 0 {
+	if filename, lineno := traceback.TracebackSplitFileLine("no-colon"); filename != "no-colon" || lineno != 0 {
 		t.Fatalf("split file line no colon = %q, %d", filename, lineno)
 	}
-	if filename, lineno := tracebackSplitFileLine("file:abc"); filename != "file:abc" || lineno != 0 {
+	if filename, lineno := traceback.TracebackSplitFileLine("file:abc"); filename != "file:abc" || lineno != 0 {
 		t.Fatalf("split file line bad number = %q, %d", filename, lineno)
 	}
 
-	if tracebackFileExists("") {
+	if traceback.TracebackFileExists("") {
 		t.Fatal("empty filename should not exist")
 	}
-	if !tracebackFileExists("ui_test.go") {
+	if !traceback.TracebackFileExists("ui_test.go") {
 		t.Fatal("ui_test.go should exist")
 	}
-	if tracebackFileExists("does-not-exist.ui") {
+	if traceback.TracebackFileExists("does-not-exist.ui") {
 		t.Fatal("missing file should not exist")
 	}
 
-	ranges := tracebackIterSyntaxLines(SyntaxPosition{5, 2}, SyntaxPosition{5, 7})
-	if len(ranges) != 1 || ranges[0] != (syntaxLineColumns{5, 2, 7}) {
+	ranges := traceback.TracebackIterSyntaxLines(syntaxpkg.SyntaxPosition{Line: 5, Column: 2}, syntaxpkg.SyntaxPosition{Line: 5, Column: 7})
+	if len(ranges) != 1 || ranges[0] != (traceback.SyntaxLineColumns{Line: 5, Column1: 2, Column2: 7}) {
 		t.Fatalf("same-line ranges = %+v", ranges)
 	}
-	ranges = tracebackIterSyntaxLines(SyntaxPosition{5, 2}, SyntaxPosition{7, 4})
-	wantRanges := []syntaxLineColumns{{5, 2, -1}, {6, 0, -1}, {7, 0, 4}}
+	ranges = traceback.TracebackIterSyntaxLines(syntaxpkg.SyntaxPosition{Line: 5, Column: 2}, syntaxpkg.SyntaxPosition{Line: 7, Column: 4})
+	wantRanges := []traceback.SyntaxLineColumns{{Line: 5, Column1: 2, Column2: -1}, {Line: 6, Column1: 0, Column2: -1}, {Line: 7, Column1: 0, Column2: 4}}
 	if !reflect.DeepEqual(ranges, wantRanges) {
 		t.Fatalf("multi-line ranges = %+v, want %+v", ranges, wantRanges)
 	}
 
 	offsets := []int{0, 4, 7, 8}
-	if got, ok := tracebackCodeIndex(offsets, SyntaxPosition{Line: 2, Column: 1}); !ok || got != 5 {
+	if got, ok := traceback.TracebackCodeIndex(offsets, syntaxpkg.SyntaxPosition{Line: 2, Column: 1}); !ok || got != 5 {
 		t.Fatalf("code index = %d, %v", got, ok)
 	}
-	if got, ok := tracebackCodeIndex(offsets, SyntaxPosition{Line: 2, Column: 99}); !ok || got != 6 {
+	if got, ok := traceback.TracebackCodeIndex(offsets, syntaxpkg.SyntaxPosition{Line: 2, Column: 99}); !ok || got != 6 {
 		t.Fatalf("clamped code index = %d, %v", got, ok)
 	}
-	if got, ok := tracebackCodeIndex(offsets, SyntaxPosition{Line: 2, Column: -3}); !ok || got != 4 {
+	if got, ok := traceback.TracebackCodeIndex(offsets, syntaxpkg.SyntaxPosition{Line: 2, Column: -3}); !ok || got != 4 {
 		t.Fatalf("negative code index = %d, %v", got, ok)
 	}
-	if _, ok := tracebackCodeIndex(offsets, SyntaxPosition{Line: 0, Column: 0}); ok {
+	if _, ok := traceback.TracebackCodeIndex(offsets, syntaxpkg.SyntaxPosition{Line: 0, Column: 0}); ok {
 		t.Fatal("line 0 should be invalid")
 	}
-	if _, ok := tracebackCodeIndex(offsets, SyntaxPosition{Line: 9, Column: 0}); ok {
+	if _, ok := traceback.TracebackCodeIndex(offsets, syntaxpkg.SyntaxPosition{Line: 9, Column: 0}); ok {
 		t.Fatal("line out of bounds should be invalid")
 	}
 
@@ -2548,7 +2553,7 @@ func TestTracebackErrorHelpers(t *testing.T) {
 		{"a\r\tb", 4, "a\r    b"},
 	}
 	for _, tc := range tabCases {
-		if got := tracebackExpandTabs(tc.text, tc.size); got != tc.want {
+		if got := traceback.TracebackExpandTabs(tc.text, tc.size); got != tc.want {
 			t.Errorf("expandTabs(%q, %d) = %q, want %q", tc.text, tc.size, got, tc.want)
 		}
 	}
@@ -2561,7 +2566,7 @@ func TestTracebackReadLines(t *testing.T) {
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	lines, ok := tracebackReadLines(path)
+	lines, ok := traceback.TracebackReadLines(path)
 	if !ok {
 		t.Fatal("read lines failed")
 	}
@@ -2573,24 +2578,24 @@ func TestTracebackReadLines(t *testing.T) {
 	if err := os.WriteFile(emptyPath, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	emptyLines, ok := tracebackReadLines(emptyPath)
+	emptyLines, ok := traceback.TracebackReadLines(emptyPath)
 	if !ok || len(emptyLines) != 0 {
 		t.Fatalf("empty lines = %#v, %v", emptyLines, ok)
 	}
-	if _, ok := tracebackReadLines(filepath.Join(dir, "missing.txt")); ok {
+	if _, ok := traceback.TracebackReadLines(filepath.Join(dir, "missing.txt")); ok {
 		t.Fatal("missing file should fail")
 	}
 }
 
 func TestTracebackSyntaxRenderEdgePaths(t *testing.T) {
 	requireTracebackSources(t)
-	console, _ := uiTestConsole(WithWidth(50))
+	console, _ := uiTestConsole(consolepkg.WithWidth(50))
 	options := console.Options()
 
 	// Line range entirely past the end of the code renders nothing.
-	empty := &tracebackSyntax{
+	empty := &traceback.TracebackSyntax{
 		Code: "a\nb\n", Lexer: "text", LineNumbers: true, StartLine: 1,
-		LineRange: &tracebackLineRange{Start: 10, End: 12},
+		LineRange: &traceback.TracebackLineRange{Start: 10, End: 12},
 	}
 	if segments := empty.Render(console, options); len(segments) != 0 {
 		t.Fatalf("out-of-range lines rendered %+v", segments)
@@ -2598,7 +2603,7 @@ func TestTracebackSyntaxRenderEdgePaths(t *testing.T) {
 
 	// Line numbers disabled renders plain code.
 	codeWidth := 20
-	plain := &tracebackSyntax{Code: "abc\ndef\n", Lexer: "text", CodeWidth: &codeWidth}
+	plain := &traceback.TracebackSyntax{Code: "abc\ndef\n", Lexer: "text", CodeWidth: &codeWidth}
 	segments := plain.Render(console, options)
 	var builder strings.Builder
 	for _, segment := range segments {
@@ -2609,9 +2614,9 @@ func TestTracebackSyntaxRenderEdgePaths(t *testing.T) {
 	}
 
 	// Legacy Windows uses "> " as the highlight pointer.
-	legacyConsole, _ := uiTestConsole(WithWidth(50), WithLegacyWindows(true))
+	legacyConsole, _ := uiTestConsole(consolepkg.WithWidth(50), consolepkg.WithLegacyWindows(true))
 	legacyOptions := legacyConsole.Options()
-	highlight := &tracebackSyntax{
+	highlight := &traceback.TracebackSyntax{
 		Code: "a\nb\n", Lexer: "text", LineNumbers: true, StartLine: 1,
 		HighlightLines: map[int]bool{2: true},
 	}
@@ -2627,7 +2632,7 @@ func TestTracebackSyntaxRenderEdgePaths(t *testing.T) {
 
 	// Word wrap and indent guides on a tabbed snippet.
 	wrapWidth := 12
-	tabbed := &tracebackSyntax{
+	tabbed := &traceback.TracebackSyntax{
 		Code: "if x:\n\treturn y\n", Lexer: "python", LineNumbers: true, StartLine: 1,
 		CodeWidth: &wrapWidth, TabSize: 4, WordWrap: true, IndentGuides: true,
 		HighlightLines: map[int]bool{2: true},
@@ -2642,10 +2647,10 @@ func TestTracebackSyntaxRenderEdgePaths(t *testing.T) {
 	}
 
 	// A stylized range outside the code is ignored without panicking.
-	stylized := &tracebackSyntax{Code: "abc\n", Lexer: "text", LineNumbers: true, StartLine: 1}
-	stylized.StylizeRange("bold", SyntaxPosition{Line: 1, Column: 0}, SyntaxPosition{Line: 1, Column: 2}, false)
-	stylized.StylizeRange("bold", SyntaxPosition{Line: 99, Column: 0}, SyntaxPosition{Line: 99, Column: 2}, false)
-	stylized.StylizeRange("bold", SyntaxPosition{Line: 1, Column: 1}, SyntaxPosition{Line: 1, Column: 1}, true)
+	stylized := &traceback.TracebackSyntax{Code: "abc\n", Lexer: "text", LineNumbers: true, StartLine: 1}
+	stylized.StylizeRange("bold", syntaxpkg.SyntaxPosition{Line: 1, Column: 0}, syntaxpkg.SyntaxPosition{Line: 1, Column: 2}, false)
+	stylized.StylizeRange("bold", syntaxpkg.SyntaxPosition{Line: 99, Column: 0}, syntaxpkg.SyntaxPosition{Line: 99, Column: 2}, false)
+	stylized.StylizeRange("bold", syntaxpkg.SyntaxPosition{Line: 1, Column: 1}, syntaxpkg.SyntaxPosition{Line: 1, Column: 1}, true)
 	if segments := stylized.Render(console, options); len(segments) == 0 {
 		t.Fatal("stylized render produced no segments")
 	}
@@ -2656,12 +2661,13 @@ type uiValueError struct {
 }
 
 func (e uiValueError) Error() string { return strings.Join(e.parts, ",") }
+
 func (e uiValueError) Unwrap() error { return e }
 
 func TestTracebackNonComparableAndDuplicateErrors(t *testing.T) {
 	// Non-comparable error values (structs containing a slice) that unwrap to
 	// themselves are detected as the same error and do not loop.
-	trace := ExtractError(uiValueError{parts: []string{"a", "b"}})
+	trace := traceback.ExtractError(uiValueError{parts: []string{"a", "b"}})
 	if len(trace.Stacks) != 1 {
 		t.Fatalf("non-comparable self unwrap stacks = %d, want 1", len(trace.Stacks))
 	}
@@ -2672,7 +2678,7 @@ func TestTracebackNonComparableAndDuplicateErrors(t *testing.T) {
 	// Duplicate errors inside a group are only rendered once.
 	child := errors.New("duplicate")
 	joined := errors.Join(child, child)
-	trace = ExtractError(joined)
+	trace = traceback.ExtractError(joined)
 	if len(trace.Stacks) != 1 || !trace.Stacks[0].IsGroup {
 		t.Fatalf("duplicate group stack = %+v", trace.Stacks)
 	}
@@ -2681,44 +2687,44 @@ func TestTracebackNonComparableAndDuplicateErrors(t *testing.T) {
 	}
 
 	// Same-error helper edge cases.
-	if !tracebackSameError(nil, nil) || tracebackSameError(nil, errors.New("x")) || tracebackSameError(errors.New("x"), nil) {
+	if !traceback.TracebackSameError(nil, nil) || traceback.TracebackSameError(nil, errors.New("x")) || traceback.TracebackSameError(errors.New("x"), nil) {
 		t.Fatal("nil same-error comparisons failed")
 	}
 	left, right := errors.New("same"), errors.New("same")
-	if tracebackSameError(left, right) {
+	if traceback.TracebackSameError(left, right) {
 		t.Fatal("distinct errorString pointers should not be equal")
 	}
-	if !tracebackSameError(left, left) {
+	if !traceback.TracebackSameError(left, left) {
 		t.Fatal("identical error pointers should be equal")
 	}
-	if tracebackSameError(uiValueError{[]string{"a"}}, fmt.Errorf("other")) {
+	if traceback.TracebackSameError(uiValueError{[]string{"a"}}, fmt.Errorf("other")) {
 		t.Fatal("different types should not be equal")
 	}
-	if !tracebackSameError(uiValueError{[]string{"a"}}, uiValueError{[]string{"a"}}) {
+	if !traceback.TracebackSameError(uiValueError{[]string{"a"}}, uiValueError{[]string{"a"}}) {
 		t.Fatal("deep-equal non-comparable errors should be equal")
 	}
-	if tracebackSameError(uiValueError{[]string{"a"}}, uiValueError{[]string{"b"}}) {
+	if traceback.TracebackSameError(uiValueError{[]string{"a"}}, uiValueError{[]string{"b"}}) {
 		t.Fatal("different non-comparable errors should not be equal")
 	}
 }
 
 func TestTracebackSameLineLastInstruction(t *testing.T) {
 	requireTracebackSources(t)
-	tb := NewTraceback(&Trace{Stacks: []*TracebackStack{{
+	tb := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []Frame{{Filename: "loop.go", Lineno: 29, Name: "fn",
-			LastInstruction: &InstructionRange{Start: SyntaxPosition{Line: 29, Column: 3}, End: SyntaxPosition{Line: 29, Column: 8}}}},
-	}}}, WithTracebackWidth(80), WithTracebackExtraLines(0))
+		Frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "fn",
+			LastInstruction: &traceback.InstructionRange{Start: syntaxpkg.SyntaxPosition{Line: 29, Column: 3}, End: syntaxpkg.SyntaxPosition{Line: 29, Column: 8}}}},
+	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
 	out := tbRenderWith(t, false, 80, tb)
 	if !strings.Contains(out, "First: index == 0,") {
 		t.Fatalf("same-line instruction render = %q", out)
 	}
 	// Out-of-bounds instruction lines are ignored safely.
-	tb = NewTraceback(&Trace{Stacks: []*TracebackStack{{
+	tb = traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
 		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []Frame{{Filename: "loop.go", Lineno: 29, Name: "fn",
-			LastInstruction: &InstructionRange{Start: SyntaxPosition{Line: 1, Column: 0}, End: SyntaxPosition{Line: 9999, Column: -1}}}},
-	}}}, WithTracebackWidth(80), WithTracebackExtraLines(0))
+		Frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "fn",
+			LastInstruction: &traceback.InstructionRange{Start: syntaxpkg.SyntaxPosition{Line: 1, Column: 0}, End: syntaxpkg.SyntaxPosition{Line: 9999, Column: -1}}}},
+	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
 	out = tbRenderWith(t, false, 80, tb)
 	if !strings.Contains(out, "First: index == 0,") {
 		t.Fatalf("out-of-bounds instruction render = %q", out)

@@ -2,8 +2,27 @@ package rich
 
 import (
 	"bytes"
-	"encoding/json"
+	jsonpkg "encoding/json"
 	"fmt"
+	"github.com/chhongzh/go-rich/box"
+	consolepkg "github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/diagnose"
+	"github.com/chhongzh/go-rich/fileproxy"
+	"github.com/chhongzh/go-rich/geometry"
+	"github.com/chhongzh/go-rich/inspect"
+	"github.com/chhongzh/go-rich/json"
+	"github.com/chhongzh/go-rich/jupyter"
+	paddingpkg "github.com/chhongzh/go-rich/padding"
+	pagerpkg "github.com/chhongzh/go-rich/pager"
+	panelpkg "github.com/chhongzh/go-rich/panel"
+	"github.com/chhongzh/go-rich/pretty"
+	scopepkg "github.com/chhongzh/go-rich/scope"
+	screenpkg "github.com/chhongzh/go-rich/screen"
+	stylepkg "github.com/chhongzh/go-rich/style"
+	"github.com/chhongzh/go-rich/table"
+	timerpkg "github.com/chhongzh/go-rich/timer"
+	"github.com/chhongzh/go-rich/winconsole"
 	"io"
 	"os"
 	"reflect"
@@ -14,29 +33,27 @@ import (
 	"time"
 )
 
-// Helpers ------------------------------------------------------------------
-
 // extrasTestConsole builds a console with a deterministic configuration for
 // the tests in this file.
-func extrasTestConsole(width, height int, colorSystem any, opts ...ConsoleOption) (*Console, *bytes.Buffer) {
+func extrasTestConsole(width, height int, colorSystem any, opts ...consolepkg.ConsoleOption) (*consolepkg.Console, *bytes.Buffer) {
 	buffer := &bytes.Buffer{}
-	base := []ConsoleOption{
-		WithFile(buffer),
-		WithForceTerminal(true),
-		WithColorSystem(colorSystem),
-		WithWidth(width),
-		WithHeight(height),
-		WithLegacyWindows(false),
-		WithEnviron(map[string]string{}),
-		WithHighlight(false),
+	base := []consolepkg.ConsoleOption{
+		consolepkg.WithFile(buffer),
+		consolepkg.WithForceTerminal(true),
+		consolepkg.WithColorSystem(colorSystem),
+		consolepkg.WithWidth(width),
+		consolepkg.WithHeight(height),
+		consolepkg.WithLegacyWindows(false),
+		consolepkg.WithEnviron(map[string]string{}),
+		consolepkg.WithHighlight(false),
 	}
-	return NewConsole(append(base, opts...)...), buffer
+	return consolepkg.NewConsole(append(base, opts...)...), buffer
 }
 
 // extrasTestStyle parses a style definition or fails the test.
-func extrasTestStyle(t *testing.T, definition string) *Style {
+func extrasTestStyle(t *testing.T, definition string) *stylepkg.Style {
 	t.Helper()
-	style, err := ParseStyle(definition)
+	style, err := stylepkg.ParseStyle(definition)
 	if err != nil {
 		t.Fatalf("ParseStyle(%q) failed: %v", definition, err)
 	}
@@ -48,16 +65,14 @@ func extrasTestStyle(t *testing.T, definition string) *Style {
 func extrasTestResetGlobalConsole(t *testing.T) {
 	t.Helper()
 	t.Cleanup(func() {
-		globalConsoleMu.Lock()
-		globalConsole = NewConsole()
-		globalConsoleMu.Unlock()
+		consolepkg.GlobalConsoleMu.Lock()
+		consolepkg.GlobalConsole = consolepkg.NewConsole()
+		consolepkg.GlobalConsoleMu.Unlock()
 	})
 }
 
-// Stack --------------------------------------------------------------------
-
 func TestStack(t *testing.T) {
-	stack := NewStack[string]()
+	stack := core.NewStack[string]()
 	if !stack.Empty() || stack.Len() != 0 || stack.Size() != 0 {
 		t.Fatalf("new stack should be empty: len=%d size=%d", stack.Len(), stack.Size())
 	}
@@ -101,7 +116,7 @@ func TestStack(t *testing.T) {
 }
 
 func TestStackPanicsWhenEmpty(t *testing.T) {
-	stack := NewStack[int]()
+	stack := core.NewStack[int]()
 	if recovered := consoleTestPanic(func() { stack.Pop() }); recovered == nil {
 		t.Fatalf("Pop on empty stack should panic")
 	}
@@ -115,7 +130,7 @@ func TestStackPanicsWhenEmpty(t *testing.T) {
 }
 
 func TestNewStackWithItems(t *testing.T) {
-	stack := NewStack(1, 2, 3)
+	stack := core.NewStack(1, 2, 3)
 	if stack.Len() != 3 || stack.Top() != 3 {
 		t.Fatalf("NewStack(1,2,3) len=%d top=%d", stack.Len(), stack.Top())
 	}
@@ -124,10 +139,8 @@ func TestNewStackWithItems(t *testing.T) {
 	}
 }
 
-// Timer --------------------------------------------------------------------
-
 func TestTimerElapsedAndStop(t *testing.T) {
-	timer := NewTimer("work")
+	timer := timerpkg.NewTimer("work")
 	time.Sleep(5 * time.Millisecond)
 	elapsed := timer.Elapsed()
 	if elapsed < 5*time.Millisecond {
@@ -147,7 +160,7 @@ func TestTimerElapsedAndStop(t *testing.T) {
 }
 
 func TestTimerDefaultSubject(t *testing.T) {
-	timer := NewTimer()
+	timer := timerpkg.NewTimer()
 	if timer.Subject != "time" {
 		t.Fatalf("default subject = %q, want time", timer.Subject)
 	}
@@ -161,7 +174,7 @@ func TestTimerDefaultSubject(t *testing.T) {
 
 func TestTimerPrintFormat(t *testing.T) {
 	var output bytes.Buffer
-	timer := NewTimer("subject")
+	timer := timerpkg.NewTimer("subject")
 	timer.Output = &output
 	time.Sleep(time.Millisecond)
 	elapsed := timer.StopAndPrint()
@@ -185,8 +198,8 @@ func TestTimerRunAndFunc(t *testing.T) {
 		t.Fatalf("os.Pipe: %v", err)
 	}
 	os.Stdout = w
-	elapsed := TimerRun("run", func() { time.Sleep(time.Millisecond) })
-	stop := TimerFunc("fn")
+	elapsed := timerpkg.TimerRun("run", func() { time.Sleep(time.Millisecond) })
+	stop := timerpkg.TimerFunc("fn")
 	stop()
 	os.Stdout = oldStdout
 	_ = w.Close()
@@ -202,10 +215,8 @@ func TestTimerRunAndFunc(t *testing.T) {
 	}
 }
 
-// Region -------------------------------------------------------------------
-
 func TestRegion(t *testing.T) {
-	region := NewRegion(2, 3, 10, 4)
+	region := geometry.NewRegion(2, 3, 10, 4)
 	if region.X != 2 || region.Y != 3 || region.Width != 10 || region.Height != 4 {
 		t.Fatalf("NewRegion = %+v", region)
 	}
@@ -218,26 +229,24 @@ func TestRegion(t *testing.T) {
 	if region.IsEmpty() {
 		t.Fatalf("region should not be empty")
 	}
-	if !(Region{Width: 0, Height: 4}).IsEmpty() || !(Region{Width: 4, Height: -1}).IsEmpty() {
+	if !(geometry.Region{Width: 0, Height: 4}).IsEmpty() || !(geometry.Region{Width: 4, Height: -1}).IsEmpty() {
 		t.Fatalf("zero or negative dimensions should be empty")
 	}
 }
 
-// Themes -------------------------------------------------------------------
-
 func TestThemes(t *testing.T) {
-	if DefaultTheme == nil {
+	if stylepkg.DefaultTheme == nil {
 		t.Fatalf("DefaultTheme is nil")
 	}
-	if Themes["default"] != DefaultTheme || DEFAULT != DefaultTheme {
+	if stylepkg.Themes["default"] != stylepkg.DefaultTheme || stylepkg.DEFAULT != stylepkg.DefaultTheme {
 		t.Fatalf("Themes/DEFAULT aliases do not point at DefaultTheme")
 	}
 	for _, name := range []string{"none", "red", "inspect.attr", "inspect.callable", "scope.border"} {
-		want, ok := DefaultStyles[name]
+		want, ok := stylepkg.DefaultStyles[name]
 		if !ok {
 			t.Fatalf("DefaultStyles missing %q", name)
 		}
-		got, ok := DefaultTheme.Styles[name]
+		got, ok := stylepkg.DefaultTheme.Styles[name]
 		if !ok {
 			t.Fatalf("DefaultTheme missing %q", name)
 		}
@@ -245,37 +254,35 @@ func TestThemes(t *testing.T) {
 			t.Fatalf("DefaultTheme[%q] = %v, want %v", name, got, want)
 		}
 	}
-	if len(DefaultTheme.Styles) != len(DefaultStyles) {
-		t.Fatalf("DefaultTheme has %d styles, want %d", len(DefaultTheme.Styles), len(DefaultStyles))
+	if len(stylepkg.DefaultTheme.Styles) != len(stylepkg.DefaultStyles) {
+		t.Fatalf("DefaultTheme has %d styles, want %d", len(stylepkg.DefaultTheme.Styles), len(stylepkg.DefaultStyles))
 	}
 }
 
-// Protocol -----------------------------------------------------------------
-
 type extrasTestFoo struct{}
 
-func (extrasTestFoo) Rich() RenderableType { return NewText("Foo") }
+func (extrasTestFoo) Rich() geometry.RenderableType { return core.NewText("Foo") }
 
 type extrasTestDeepB struct{}
 
-func (extrasTestDeepB) Rich() RenderableType { return extrasTestFoo{} }
+func (extrasTestDeepB) Rich() geometry.RenderableType { return extrasTestFoo{} }
 
 type extrasTestDeepA struct{}
 
-func (extrasTestDeepA) Rich() RenderableType { return extrasTestDeepB{} }
+func (extrasTestDeepA) Rich() geometry.RenderableType { return extrasTestDeepB{} }
 
 type extrasTestCycleB struct{}
 
-func (extrasTestCycleB) Rich() RenderableType { return extrasTestCycleA{} }
+func (extrasTestCycleB) Rich() geometry.RenderableType { return extrasTestCycleA{} }
 
 type extrasTestCycleA struct{}
 
-func (extrasTestCycleA) Rich() RenderableType { return extrasTestCycleB{} }
+func (extrasTestCycleA) Rich() geometry.RenderableType { return extrasTestCycleB{} }
 
 type extrasTestPlainRenderable struct{}
 
-func (extrasTestPlainRenderable) Render(console *Console, options ConsoleOptions) []Segment {
-	return []Segment{{Text: "plain"}}
+func (extrasTestPlainRenderable) Render(console *consolepkg.Console, options geometry.ConsoleOptions) []core.Segment {
+	return []core.Segment{{Text: "plain"}}
 }
 
 func TestIsRenderable(t *testing.T) {
@@ -285,17 +292,17 @@ func TestIsRenderable(t *testing.T) {
 		want bool
 	}{
 		{"string", "hello", true},
-		{"text", NewText("hello"), true},
+		{"text", core.NewText("hello"), true},
 		{"renderable", extrasTestPlainRenderable{}, true},
 		{"rich cast", extrasTestFoo{}, true},
 		{"nil", nil, false},
 		{"int", 42, false},
 		{"slice", []string{"a"}, false},
-		{"segment", Segment{Text: "x"}, false},
+		{"segment", core.Segment{Text: "x"}, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := IsRenderable(tt.obj); got != tt.want {
+			if got := core.IsRenderable(tt.obj); got != tt.want {
 				t.Fatalf("IsRenderable(%v) = %v, want %v", tt.obj, got, tt.want)
 			}
 		})
@@ -303,55 +310,53 @@ func TestIsRenderable(t *testing.T) {
 }
 
 func TestIsRichRenderable(t *testing.T) {
-	if !IsRichRenderable(extrasTestPlainRenderable{}) {
+	if !core.IsRichRenderable(extrasTestPlainRenderable{}) {
 		t.Fatalf("renderable should be RichRenderable")
 	}
-	if !IsRichRenderable(NewText("hello")) {
+	if !core.IsRichRenderable(core.NewText("hello")) {
 		t.Fatalf("Text should be RichRenderable")
 	}
-	if !IsRichRenderable(extrasTestFoo{}) {
+	if !core.IsRichRenderable(extrasTestFoo{}) {
 		t.Fatalf("RichCast object should be RichRenderable")
 	}
-	if IsRichRenderable("foo") {
+	if core.IsRichRenderable("foo") {
 		t.Fatalf("string should not be RichRenderable")
 	}
-	if IsRichRenderable([]int{}) || IsRichRenderable(nil) {
+	if core.IsRichRenderable([]int{}) || core.IsRichRenderable(nil) {
 		t.Fatalf("slice and nil should not be RichRenderable")
 	}
 }
 
 func TestRichCastValue(t *testing.T) {
-	foo := RichCastValue(extrasTestFoo{})
-	text, ok := foo.(*Text)
+	foo := core.RichCastValue(extrasTestFoo{})
+	text, ok := foo.(*core.Text)
 	if !ok || text.Plain() != "Foo" {
 		t.Fatalf("RichCastValue(Foo) = %#v, want Text('Foo')", foo)
 	}
 
-	deep := RichCastValue(extrasTestDeepA{})
-	text, ok = deep.(*Text)
+	deep := core.RichCastValue(extrasTestDeepA{})
+	text, ok = deep.(*core.Text)
 	if !ok || text.Plain() != "Foo" {
 		t.Fatalf("RichCastValue(DeepA) = %#v, want Text('Foo')", deep)
 	}
 
 	// Python's test_cast_recursive: A -> B -> A stops and returns B.
-	cycle := RichCastValue(extrasTestCycleA{})
+	cycle := core.RichCastValue(extrasTestCycleA{})
 	if _, ok := cycle.(extrasTestCycleB); !ok {
 		t.Fatalf("RichCastValue(cycle) = %T, want extrasTestCycleB", cycle)
 	}
 
 	// Values without Rich() are returned unchanged.
-	if got := RichCastValue("plain"); got != "plain" {
+	if got := core.RichCastValue("plain"); got != "plain" {
 		t.Fatalf("RichCastValue(plain) = %v", got)
 	}
-	if got := CastRenderable(42); got != 42 {
+	if got := core.CastRenderable(42); got != 42 {
 		t.Fatalf("CastRenderable(42) = %v", got)
 	}
 }
 
-// NullFile -----------------------------------------------------------------
-
 func TestNullFile(t *testing.T) {
-	file := NewNullFile()
+	file := consolepkg.NewNullFile()
 	if file.Enter() != file {
 		t.Fatalf("Enter() should return the file itself")
 	}
@@ -405,26 +410,26 @@ func TestNullFile(t *testing.T) {
 	if err := file.Flush(); err != nil {
 		t.Fatalf("Flush = %v", err)
 	}
-	if NULL_FILE == nil {
+	if consolepkg.NULL_FILE == nil {
 		t.Fatalf("NULL_FILE should be initialised")
 	}
 }
-
-// FileProxy ----------------------------------------------------------------
 
 type extrasTestTTYFile struct {
 	io.Writer
 	encoding string
 }
 
-func (f *extrasTestTTYFile) Isatty() bool     { return true }
-func (f *extrasTestTTYFile) Fileno() int      { return 7 }
+func (f *extrasTestTTYFile) Isatty() bool { return true }
+
+func (f *extrasTestTTYFile) Fileno() int { return 7 }
+
 func (f *extrasTestTTYFile) Encoding() string { return f.encoding }
 
 func TestFileProxyFlush(t *testing.T) {
 	file := &bytes.Buffer{}
-	console := NewConsole(WithFile(file), WithColorSystem(nil), WithEnviron(map[string]string{}))
-	proxy := NewFileProxy(console, file)
+	console := consolepkg.NewConsole(consolepkg.WithFile(file), consolepkg.WithColorSystem(nil), consolepkg.WithEnviron(map[string]string{}))
+	proxy := fileproxy.NewFileProxy(console, file)
 	if n, err := proxy.WriteString("foo"); n != 3 || err != nil {
 		t.Fatalf("WriteString = %d, %v; want 3, nil", n, err)
 	}
@@ -444,8 +449,8 @@ func TestFileProxyFlush(t *testing.T) {
 
 func TestFileProxyNewLines(t *testing.T) {
 	file := &bytes.Buffer{}
-	console := NewConsole(WithFile(file), WithColorSystem(nil), WithEnviron(map[string]string{}))
-	proxy := NewFileProxy(console, file)
+	console := consolepkg.NewConsole(consolepkg.WithFile(file), consolepkg.WithColorSystem(nil), consolepkg.WithEnviron(map[string]string{}))
+	proxy := fileproxy.NewFileProxy(console, file)
 	if _, err := proxy.WriteString("-\n-"); err != nil {
 		t.Fatalf("WriteString error: %v", err)
 	}
@@ -462,8 +467,8 @@ func TestFileProxyNewLines(t *testing.T) {
 
 func TestFileProxyWriteBytes(t *testing.T) {
 	file := &bytes.Buffer{}
-	console := NewConsole(WithFile(file), WithColorSystem(nil), WithEnviron(map[string]string{}))
-	proxy := NewFileProxy(console, file)
+	console := consolepkg.NewConsole(consolepkg.WithFile(file), consolepkg.WithColorSystem(nil), consolepkg.WithEnviron(map[string]string{}))
+	proxy := fileproxy.NewFileProxy(console, file)
 	n, err := proxy.Write([]byte("a\nb"))
 	if n != 3 || err != nil {
 		t.Fatalf("Write = %d, %v; want 3, nil", n, err)
@@ -475,8 +480,8 @@ func TestFileProxyWriteBytes(t *testing.T) {
 
 func TestFileProxyANSIAndMarkup(t *testing.T) {
 	file := &bytes.Buffer{}
-	console, _ := extrasTestConsole(80, 25, "truecolor", WithFile(file))
-	proxy := NewFileProxy(console, file)
+	console, _ := extrasTestConsole(80, 25, "truecolor", consolepkg.WithFile(file))
+	proxy := fileproxy.NewFileProxy(console, file)
 	if _, err := proxy.WriteString("\x1b[31mred\x1b[0m\n"); err != nil {
 		t.Fatalf("WriteString error: %v", err)
 	}
@@ -497,8 +502,8 @@ func TestFileProxyANSIAndMarkup(t *testing.T) {
 
 func TestFileProxyIsattyFilenoEncoding(t *testing.T) {
 	file := &extrasTestTTYFile{Writer: &bytes.Buffer{}, encoding: "utf-8"}
-	console := NewConsole(WithColorSystem(nil), WithEnviron(map[string]string{}))
-	proxy := NewFileProxy(console, file)
+	console := consolepkg.NewConsole(consolepkg.WithColorSystem(nil), consolepkg.WithEnviron(map[string]string{}))
+	proxy := fileproxy.NewFileProxy(console, file)
 	if !proxy.Isatty() {
 		t.Fatalf("Isatty should proxy the underlying file")
 	}
@@ -513,12 +518,10 @@ func TestFileProxyIsattyFilenoEncoding(t *testing.T) {
 	}
 }
 
-// Screen -------------------------------------------------------------------
-
 func TestScreen(t *testing.T) {
-	console, _ := extrasTestConsole(20, 5, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(20, 5, nil, consolepkg.WithForceTerminal(false))
 	result := console.Capture(func() {
-		console.Print(NewScreen("foo\nbar\nbaz\nfoo\nbar\nbaz\foo"))
+		console.Print(screenpkg.NewScreen("foo\nbar\nbaz\nfoo\nbar\nbaz\foo"))
 	})
 	want := "foo                 \nbar                 \nbaz                 \nfoo                 \nbar                 "
 	if result != want {
@@ -529,33 +532,33 @@ func TestScreen(t *testing.T) {
 func TestScreenVariants(t *testing.T) {
 	tests := []struct {
 		name   string
-		screen *Screen
+		screen *screenpkg.Screen
 		want   string
 	}{
 		{
 			name:   "style",
-			screen: NewScreenWith(WithScreenRenderables("hi"), WithScreenStyle("on red")),
+			screen: screenpkg.NewScreenWith(screenpkg.WithScreenRenderables("hi"), screenpkg.WithScreenStyle("on red")),
 			want:   "hi        \n          ",
 		},
 		{
 			name:   "application mode",
-			screen: NewScreenWith(WithScreenRenderables("a\nb"), WithScreenApplicationMode(true)),
+			screen: screenpkg.NewScreenWith(screenpkg.WithScreenRenderables("a\nb"), screenpkg.WithScreenApplicationMode(true)),
 			want:   "a         \n\rb         ",
 		},
 		{
 			name:   "empty",
-			screen: NewScreen(),
+			screen: screenpkg.NewScreen(),
 			want:   "          \n          ",
 		},
 		{
 			name:   "multiple renderables",
-			screen: NewScreen("a", "b"),
+			screen: screenpkg.NewScreen("a", "b"),
 			want:   "a         \nb         ",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			console, _ := extrasTestConsole(10, 2, nil, WithForceTerminal(false))
+			console, _ := extrasTestConsole(10, 2, nil, consolepkg.WithForceTerminal(false))
 			result := console.Capture(func() {
 				console.Print(tt.screen)
 			})
@@ -567,8 +570,8 @@ func TestScreenVariants(t *testing.T) {
 }
 
 func TestScreenContext(t *testing.T) {
-	console, buffer := extrasTestConsole(20, 5, nil, WithForceTerminal(true))
-	ctx := NewScreenContext(console, true, "")
+	console, buffer := extrasTestConsole(20, 5, nil, consolepkg.WithForceTerminal(true))
+	ctx := screenpkg.NewScreenContext(console, true, "")
 	ctx.Enter()
 	if !ctx.Changed() {
 		t.Fatalf("Enter should report a changed terminal state")
@@ -576,8 +579,8 @@ func TestScreenContext(t *testing.T) {
 	if !console.IsAltScreen() {
 		t.Fatalf("alternate screen should be enabled after Enter")
 	}
-	ctx.Update([]RenderableType{"hello"})
-	ctx.Update(nil, WithScreenUpdateStyle("on blue"))
+	ctx.Update([]geometry.RenderableType{"hello"})
+	ctx.Update(nil, screenpkg.WithScreenUpdateStyle("on blue"))
 	ctx.Exit()
 	if console.IsAltScreen() {
 		t.Fatalf("alternate screen should be disabled after Exit")
@@ -589,8 +592,6 @@ func TestScreenContext(t *testing.T) {
 		t.Fatalf("expected alternate screen control codes in output: %q", buffer.String())
 	}
 }
-
-// Pager --------------------------------------------------------------------
 
 func TestPagerContext(t *testing.T) {
 	tests := []struct {
@@ -608,8 +609,8 @@ func TestPagerContext(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			console, buffer := extrasTestConsole(20, 5, "truecolor")
 			var got string
-			pager := PagerFunc(func(content string) { got = content })
-			ctx := NewPagerContext(console, pager, tt.styles, tt.links)
+			pager := pagerpkg.PagerFunc(func(content string) { got = content })
+			ctx := pagerpkg.NewPagerContext(console, pager, tt.styles, tt.links)
 			ctx.Enter()
 			console.Print(tt.input)
 			ctx.Exit()
@@ -626,7 +627,7 @@ func TestPagerContext(t *testing.T) {
 func TestPagerContextAbort(t *testing.T) {
 	console, buffer := extrasTestConsole(20, 5, nil)
 	called := false
-	ctx := NewPagerContext(console, PagerFunc(func(string) { called = true }), false, false)
+	ctx := pagerpkg.NewPagerContext(console, pagerpkg.PagerFunc(func(string) { called = true }), false, false)
 	ctx.Enter()
 	console.Print("hello")
 	ctx.Abort()
@@ -640,51 +641,49 @@ func TestPagerContextAbort(t *testing.T) {
 
 func TestSystemPagerFallbackOutput(t *testing.T) {
 	var output bytes.Buffer
-	pager := NewSystemPager()
+	pager := pagerpkg.NewSystemPager()
 	pager.Output = &output
 	pager.Show("hello pager")
 	if output.String() != "hello pager" {
 		t.Fatalf("SystemPager output = %q", output.String())
 	}
-	if got := pager.pagerCommand(); len(got) == 0 {
+	if got := pager.PagerCommand(); len(got) == 0 {
 		t.Fatalf("pagerCommand should return a default command")
 	}
 	pager.Command = "less -R"
-	if got := pager.pagerCommand(); !reflect.DeepEqual(got, []string{"less", "-R"}) {
+	if got := pager.PagerCommand(); !reflect.DeepEqual(got, []string{"less", "-R"}) {
 		t.Fatalf("pagerCommand = %v, want [less -R]", got)
 	}
 }
 
-// Jupyter ------------------------------------------------------------------
-
 func TestJupyterRenderSegmentsHTML(t *testing.T) {
 	console, _ := extrasTestConsole(80, 25, "truecolor")
-	text, err := TextFromMarkup("[bold red]Hello[/] & <world>")
+	text, err := core.TextFromMarkup("[bold red]Hello[/] & <world>")
 	if err != nil {
 		t.Fatalf("TextFromMarkup error: %v", err)
 	}
 	options := console.Options()
 	segments := console.Render(text, &options)
 	wantHTML := `<pre style="white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace"><span style="color: #800000; text-decoration-color: #800000; font-weight: bold">Hello</span> &amp; &lt;world&gt;` + "\n</pre>\n"
-	if got := RenderSegmentsHTML(segments); got != wantHTML {
+	if got := jupyter.RenderSegmentsHTML(segments); got != wantHTML {
 		t.Fatalf("RenderSegmentsHTML = %q, want %q", got, wantHTML)
 	}
-	if got := console.renderBuffer(segments); got != "\x1b[1;31mHello\x1b[0m & <world>\n" {
+	if got := console.RenderBuffer(segments); got != "\x1b[1;31mHello\x1b[0m & <world>\n" {
 		t.Fatalf("renderBuffer = %q", got)
 	}
-	if got := RenderSegmentsHTML(nil); got != `<pre style="white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace"></pre>`+"\n" {
+	if got := jupyter.RenderSegmentsHTML(nil); got != `<pre style="white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace"></pre>`+"\n" {
 		t.Fatalf("RenderSegmentsHTML(nil) = %q", got)
 	}
 }
 
 func TestJupyterRenderSegmentsHTMLLink(t *testing.T) {
 	console, _ := extrasTestConsole(80, 25, "truecolor")
-	text, err := TextFromMarkup("[link=https://example.com]link[/link]")
+	text, err := core.TextFromMarkup("[link=https://example.com]link[/link]")
 	if err != nil {
 		t.Fatalf("TextFromMarkup error: %v", err)
 	}
 	options := console.Options()
-	html := RenderSegmentsHTML(console.Render(text, &options))
+	html := jupyter.RenderSegmentsHTML(console.Render(text, &options))
 	want := `<a href="https://example.com" target="_blank">link</a>`
 	if !strings.Contains(html, want) {
 		t.Fatalf("RenderSegmentsHTML = %q, want it to contain %q", html, want)
@@ -692,7 +691,7 @@ func TestJupyterRenderSegmentsHTMLLink(t *testing.T) {
 }
 
 func TestJupyterRenderableMimeBundle(t *testing.T) {
-	renderable := JupyterRenderable{HTML: "<b>hi</b>", Text: "hi"}
+	renderable := jupyter.JupyterRenderable{HTML: "<b>hi</b>", Text: "hi"}
 	all := renderable.ReprMimeBundle(nil, nil)
 	if all["text/html"] != "<b>hi</b>" || all["text/plain"] != "hi" {
 		t.Fatalf("ReprMimeBundle = %v", all)
@@ -713,11 +712,11 @@ func TestJupyterRenderableMimeBundle(t *testing.T) {
 
 func TestRenderMimeBundle(t *testing.T) {
 	console, _ := extrasTestConsole(80, 25, "truecolor")
-	text, err := TextFromMarkup("[bold red]Hello[/] & <world>")
+	text, err := core.TextFromMarkup("[bold red]Hello[/] & <world>")
 	if err != nil {
 		t.Fatalf("TextFromMarkup error: %v", err)
 	}
-	bundle := RenderMimeBundle(console, text, nil, nil)
+	bundle := jupyter.RenderMimeBundle(console, text, nil, nil)
 	if bundle["text/plain"] != "\x1b[1;31mHello\x1b[0m & <world>\n" {
 		t.Fatalf("text/plain = %q", bundle["text/plain"])
 	}
@@ -729,26 +728,24 @@ func TestRenderMimeBundle(t *testing.T) {
 
 func TestJupyterDisplay(t *testing.T) {
 	console, _ := extrasTestConsole(80, 25, nil)
-	segments := []Segment{{Text: "hello"}}
-	var displayed *JupyterRenderable
-	original := JupyterDisplayFunc
-	JupyterDisplayFunc = func(renderable *JupyterRenderable) { displayed = renderable }
-	t.Cleanup(func() { JupyterDisplayFunc = original })
-	Display(segments, "hello")
+	segments := []core.Segment{{Text: "hello"}}
+	var displayed *jupyter.JupyterRenderable
+	original := jupyter.JupyterDisplayFunc
+	jupyter.JupyterDisplayFunc = func(renderable *jupyter.JupyterRenderable) { displayed = renderable }
+	t.Cleanup(func() { jupyter.JupyterDisplayFunc = original })
+	jupyter.Display(segments, "hello")
 	if displayed == nil || displayed.Text != "hello" || !strings.Contains(displayed.HTML, "hello") {
 		t.Fatalf("Display got %#v", displayed)
 	}
-	JupyterDisplayFunc = nil
-	Display(segments, "hello") // must not panic when no display hook is set
+	jupyter.JupyterDisplayFunc = nil
+	jupyter.Display(segments, "hello") // must not panic when no display hook is set
 	_ = console
 }
 
-// Rich package-level API ---------------------------------------------------
-
 func TestGetConsoleSingleton(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
-	first := GetConsole()
-	second := GetConsole()
+	first := consolepkg.GetConsole()
+	second := consolepkg.GetConsole()
 	if first == nil || first != second {
 		t.Fatalf("GetConsole should return the same non-nil instance")
 	}
@@ -756,9 +753,9 @@ func TestGetConsoleSingleton(t *testing.T) {
 
 func TestReconfigure(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
-	before := GetConsole()
-	Reconfigure(WithWidth(100), WithFile(&bytes.Buffer{}), WithColorSystem(nil), WithEnviron(map[string]string{}))
-	after := GetConsole()
+	before := consolepkg.GetConsole()
+	consolepkg.Reconfigure(consolepkg.WithWidth(100), consolepkg.WithFile(&bytes.Buffer{}), consolepkg.WithColorSystem(nil), consolepkg.WithEnviron(map[string]string{}))
+	after := consolepkg.GetConsole()
 	if before != after {
 		t.Fatalf("Reconfigure should update the existing console instance")
 	}
@@ -770,7 +767,7 @@ func TestReconfigure(t *testing.T) {
 func TestRichPrint(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
 	buffer := &bytes.Buffer{}
-	Reconfigure(WithFile(buffer), WithColorSystem(nil), WithForceTerminal(false), WithWidth(80), WithEnviron(map[string]string{}), WithHighlight(false))
+	consolepkg.Reconfigure(consolepkg.WithFile(buffer), consolepkg.WithColorSystem(nil), consolepkg.WithForceTerminal(false), consolepkg.WithWidth(80), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
 	Print("foo", "bar")
 	Print("foo\n")
 	Print("foo\n\n")
@@ -783,8 +780,8 @@ func TestRichPrint(t *testing.T) {
 func TestPrintWith(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
 	buffer := &bytes.Buffer{}
-	Reconfigure(WithFile(buffer), WithColorSystem(nil), WithForceTerminal(false), WithWidth(80), WithEnviron(map[string]string{}), WithHighlight(false))
-	PrintWith([]any{"foo", "bar"}, WithPrintSep("-"), WithPrintEnd("!"))
+	consolepkg.Reconfigure(consolepkg.WithFile(buffer), consolepkg.WithColorSystem(nil), consolepkg.WithForceTerminal(false), consolepkg.WithWidth(80), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
+	PrintWith([]any{"foo", "bar"}, core.WithPrintSep("-"), core.WithPrintEnd("!"))
 	if buffer.String() != "foo-bar!" {
 		t.Fatalf("PrintWith output = %q", buffer.String())
 	}
@@ -793,8 +790,8 @@ func TestPrintWith(t *testing.T) {
 func TestPrintJSON(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
 	buffer := &bytes.Buffer{}
-	Reconfigure(WithFile(buffer), WithColorSystem(nil), WithForceTerminal(false), WithWidth(80), WithEnviron(map[string]string{}), WithHighlight(false))
-	PrintJSON(`[false, true, null, "foo"]`, WithJSONIndent(4))
+	consolepkg.Reconfigure(consolepkg.WithFile(buffer), consolepkg.WithColorSystem(nil), consolepkg.WithForceTerminal(false), consolepkg.WithWidth(80), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
+	PrintJSON(`[false, true, null, "foo"]`, json.WithJSONIndent(4))
 	want := "[\n    false,\n    true,\n    null,\n    \"foo\"\n]\n"
 	if buffer.String() != want {
 		t.Fatalf("PrintJSON output = %q, want %q", buffer.String(), want)
@@ -804,11 +801,11 @@ func TestPrintJSON(t *testing.T) {
 func TestPrintJSONDataNoTruncation(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
 	buffer := &bytes.Buffer{}
-	Reconfigure(WithFile(buffer), WithColorSystem(nil), WithForceTerminal(false), WithWidth(80), WithEnviron(map[string]string{}), WithHighlight(false))
+	consolepkg.Reconfigure(consolepkg.WithFile(buffer), consolepkg.WithColorSystem(nil), consolepkg.WithForceTerminal(false), consolepkg.WithWidth(80), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
 	data := []any{strings.Repeat("x", 100), 2e128}
-	PrintJSONData(data, WithJSONIndent(4))
+	PrintJSONData(data, json.WithJSONIndent(4))
 	var decoded any
-	if err := json.Unmarshal(buffer.Bytes(), &decoded); err != nil {
+	if err := jsonpkg.Unmarshal(buffer.Bytes(), &decoded); err != nil {
 		t.Fatalf("output is not valid JSON: %v\n%q", err, buffer.String())
 	}
 	values, ok := decoded.([]any)
@@ -826,25 +823,23 @@ func TestPrintJSONDataNoTruncation(t *testing.T) {
 func TestPrintJSONEnsureASCII(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
 	buffer := &bytes.Buffer{}
-	Reconfigure(WithFile(buffer), WithColorSystem(nil), WithForceTerminal(false), WithWidth(80), WithEnviron(map[string]string{}), WithHighlight(false))
-	PrintJSON(`"é😀"`, WithJSONEnsureASCII(true), WithJSONIndent(-1))
+	consolepkg.Reconfigure(consolepkg.WithFile(buffer), consolepkg.WithColorSystem(nil), consolepkg.WithForceTerminal(false), consolepkg.WithWidth(80), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
+	PrintJSON(`"é😀"`, json.WithJSONEnsureASCII(true), json.WithJSONIndent(-1))
 	want := "\"\\u00e9\\ud83d\\ude00\"\n"
 	if buffer.String() != want {
 		t.Fatalf("PrintJSON ensure_ascii = %q, want %q", buffer.String(), want)
 	}
 }
 
-// Win32 console ------------------------------------------------------------
-
 // extrasTestWin32State records calls to the stubbed Win32 console API.
 type extrasTestWin32State struct {
 	handle      uintptr
-	info        ConsoleScreenBufferInfo
+	info        winconsole.ConsoleScreenBufferInfo
 	attributes  []int
-	cursorMoves []WindowsCoordinates
+	cursorMoves []winconsole.WindowsCoordinates
 	fillChars   []extrasTestFillCall
 	fillAttrs   []extrasTestFillCall
-	cursorInfos []ConsoleCursorInfo
+	cursorInfos []winconsole.ConsoleCursorInfo
 	titles      []string
 }
 
@@ -853,7 +848,7 @@ type extrasTestFillCall struct {
 	char   string
 	value  int
 	length int
-	start  WindowsCoordinates
+	start  winconsole.WindowsCoordinates
 }
 
 // extrasTestStubWin32 replaces the Win32 console function variables with
@@ -862,74 +857,74 @@ func extrasTestStubWin32(t *testing.T) *extrasTestWin32State {
 	t.Helper()
 	state := &extrasTestWin32State{
 		handle: 42,
-		info: ConsoleScreenBufferInfo{
-			Size:           WindowsCoordinates{Row: 30, Col: 20},
-			CursorPosition: WindowsCoordinates{Row: 2, Col: 1},
+		info: winconsole.ConsoleScreenBufferInfo{
+			Size:           winconsole.WindowsCoordinates{Row: 30, Col: 20},
+			CursorPosition: winconsole.WindowsCoordinates{Row: 2, Col: 1},
 			Attributes:     16,
 		},
 	}
-	oldGetStdHandle := GetStdHandle
-	oldGetConsoleMode := GetConsoleMode
-	oldFillChar := FillConsoleOutputCharacter
-	oldFillAttr := FillConsoleOutputAttribute
-	oldSetTextAttribute := SetConsoleTextAttribute
-	oldGetInfo := GetConsoleScreenBufferInfo
-	oldSetCursorPosition := SetConsoleCursorPosition
-	oldGetCursorInfo := GetConsoleCursorInfo
-	oldSetCursorInfo := SetConsoleCursorInfo
-	oldSetTitle := SetConsoleTitle
-	oldVersionInfo := WindowsVersionInfo
+	oldGetStdHandle := winconsole.GetStdHandle
+	oldGetConsoleMode := winconsole.GetConsoleMode
+	oldFillChar := winconsole.FillConsoleOutputCharacter
+	oldFillAttr := winconsole.FillConsoleOutputAttribute
+	oldSetTextAttribute := winconsole.SetConsoleTextAttribute
+	oldGetInfo := winconsole.GetConsoleScreenBufferInfo
+	oldSetCursorPosition := winconsole.SetConsoleCursorPosition
+	oldGetCursorInfo := winconsole.GetConsoleCursorInfo
+	oldSetCursorInfo := winconsole.SetConsoleCursorInfo
+	oldSetTitle := winconsole.SetConsoleTitle
+	oldVersionInfo := winconsole.WindowsVersionInfo
 	t.Cleanup(func() {
-		GetStdHandle = oldGetStdHandle
-		GetConsoleMode = oldGetConsoleMode
-		FillConsoleOutputCharacter = oldFillChar
-		FillConsoleOutputAttribute = oldFillAttr
-		SetConsoleTextAttribute = oldSetTextAttribute
-		GetConsoleScreenBufferInfo = oldGetInfo
-		SetConsoleCursorPosition = oldSetCursorPosition
-		GetConsoleCursorInfo = oldGetCursorInfo
-		SetConsoleCursorInfo = oldSetCursorInfo
-		SetConsoleTitle = oldSetTitle
-		WindowsVersionInfo = oldVersionInfo
+		winconsole.GetStdHandle = oldGetStdHandle
+		winconsole.GetConsoleMode = oldGetConsoleMode
+		winconsole.FillConsoleOutputCharacter = oldFillChar
+		winconsole.FillConsoleOutputAttribute = oldFillAttr
+		winconsole.SetConsoleTextAttribute = oldSetTextAttribute
+		winconsole.GetConsoleScreenBufferInfo = oldGetInfo
+		winconsole.SetConsoleCursorPosition = oldSetCursorPosition
+		winconsole.GetConsoleCursorInfo = oldGetCursorInfo
+		winconsole.SetConsoleCursorInfo = oldSetCursorInfo
+		winconsole.SetConsoleTitle = oldSetTitle
+		winconsole.WindowsVersionInfo = oldVersionInfo
 	})
 
-	GetStdHandle = func(handles ...int) uintptr { return state.handle }
-	GetConsoleMode = func(stdHandle uintptr) (int, error) {
-		return 0, &LegacyWindowsError{Message: "Unable to get legacy Windows Console Mode"}
+	winconsole.GetStdHandle = func(handles ...int) uintptr { return state.handle }
+	winconsole.GetConsoleMode = func(stdHandle uintptr) (int, error) {
+		return 0, &winconsole.LegacyWindowsError{Message: "Unable to get legacy Windows Console Mode"}
 	}
-	FillConsoleOutputCharacter = func(stdHandle uintptr, char string, length int, start WindowsCoordinates) int {
+	winconsole.FillConsoleOutputCharacter = func(stdHandle uintptr, char string, length int, start winconsole.WindowsCoordinates) int {
 		state.fillChars = append(state.fillChars, extrasTestFillCall{handle: stdHandle, char: char, length: length, start: start})
 		return length
 	}
-	FillConsoleOutputAttribute = func(stdHandle uintptr, attributes int, length int, start WindowsCoordinates) int {
+	winconsole.FillConsoleOutputAttribute = func(stdHandle uintptr, attributes int, length int, start winconsole.WindowsCoordinates) int {
 		state.fillAttrs = append(state.fillAttrs, extrasTestFillCall{handle: stdHandle, value: attributes, length: length, start: start})
 		return length
 	}
-	SetConsoleTextAttribute = func(stdHandle uintptr, attributes int) bool {
+	winconsole.SetConsoleTextAttribute = func(stdHandle uintptr, attributes int) bool {
 		state.attributes = append(state.attributes, attributes)
 		return true
 	}
-	GetConsoleScreenBufferInfo = func(stdHandle uintptr) ConsoleScreenBufferInfo {
+	winconsole.GetConsoleScreenBufferInfo = func(stdHandle uintptr) winconsole.ConsoleScreenBufferInfo {
 		return state.info
 	}
-	SetConsoleCursorPosition = func(stdHandle uintptr, coords WindowsCoordinates) bool {
+	winconsole.SetConsoleCursorPosition = func(stdHandle uintptr, coords winconsole.WindowsCoordinates) bool {
 		state.cursorMoves = append(state.cursorMoves, coords)
 		return true
 	}
-	GetConsoleCursorInfo = func(stdHandle uintptr, cursorInfo *ConsoleCursorInfo) bool {
+	winconsole.GetConsoleCursorInfo = func(stdHandle uintptr, cursorInfo *winconsole.ConsoleCursorInfo) bool {
 		if cursorInfo != nil {
 			cursorInfo.Size = 25
 			cursorInfo.Visible = true
 		}
 		return true
 	}
-	SetConsoleCursorInfo = func(stdHandle uintptr, cursorInfo *ConsoleCursorInfo) bool {
+	winconsole.SetConsoleCursorInfo = func(stdHandle uintptr, cursorInfo *winconsole.ConsoleCursorInfo) bool {
 		if cursorInfo != nil {
 			state.cursorInfos = append(state.cursorInfos, *cursorInfo)
 		}
 		return true
 	}
-	SetConsoleTitle = func(title string) bool {
+	winconsole.SetConsoleTitle = func(title string) bool {
 		state.titles = append(state.titles, title)
 		return true
 	}
@@ -937,7 +932,7 @@ func extrasTestStubWin32(t *testing.T) *extrasTestWin32State {
 }
 
 func TestWindowsCoordinatesFromParam(t *testing.T) {
-	coord := WindowsCoordinates{Row: 1, Col: 2}.FromParam()
+	coord := winconsole.WindowsCoordinates{Row: 1, Col: 2}.FromParam()
 	if coord.X != 2 || coord.Y != 1 {
 		t.Fatalf("FromParam = %+v, want X=2 Y=1", coord)
 	}
@@ -945,17 +940,17 @@ func TestWindowsCoordinatesFromParam(t *testing.T) {
 
 func TestLegacyWindowsTermCursorAndScreen(t *testing.T) {
 	state := extrasTestStubWin32(t)
-	term := NewLegacyWindowsTerm(&bytes.Buffer{})
+	term := winconsole.NewLegacyWindowsTerm(&bytes.Buffer{})
 	if term.Handle != state.handle {
 		t.Fatalf("Handle = %d, want %d", term.Handle, state.handle)
 	}
 	if term.DefaultFore != 0 || term.DefaultBack != 1 || term.DefaultAttrs != 16 {
 		t.Fatalf("defaults = fore %d back %d attrs %d, want 0, 1, 16", term.DefaultFore, term.DefaultBack, term.DefaultAttrs)
 	}
-	if got := term.CursorPosition(); got != (WindowsCoordinates{Row: 2, Col: 1}) {
+	if got := term.CursorPosition(); got != (winconsole.WindowsCoordinates{Row: 2, Col: 1}) {
 		t.Fatalf("CursorPosition = %+v", got)
 	}
-	if got := term.ScreenSize(); got != (WindowsCoordinates{Row: 30, Col: 20}) {
+	if got := term.ScreenSize(); got != (winconsole.WindowsCoordinates{Row: 30, Col: 20}) {
 		t.Fatalf("ScreenSize = %+v", got)
 	}
 }
@@ -963,7 +958,7 @@ func TestLegacyWindowsTermCursorAndScreen(t *testing.T) {
 func TestLegacyWindowsTermWriteText(t *testing.T) {
 	extrasTestStubWin32(t)
 	var output bytes.Buffer
-	term := NewLegacyWindowsTerm(&output)
+	term := winconsole.NewLegacyWindowsTerm(&output)
 	term.WriteText("Hello, world!")
 	if output.String() != "Hello, world!" {
 		t.Fatalf("WriteText output = %q", output.String())
@@ -987,7 +982,7 @@ func TestLegacyWindowsTermWriteStyled(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			state := extrasTestStubWin32(t)
 			var output bytes.Buffer
-			term := NewLegacyWindowsTerm(&output)
+			term := winconsole.NewLegacyWindowsTerm(&output)
 			term.WriteStyled("Hello, world!", extrasTestStyle(t, tt.style))
 			if output.String() != "Hello, world!" {
 				t.Fatalf("WriteStyled output = %q", output.String())
@@ -1008,9 +1003,9 @@ func TestLegacyWindowsTermWriteStyled(t *testing.T) {
 func TestLegacyWindowsTermErase(t *testing.T) {
 	t.Run("erase line", func(t *testing.T) {
 		state := extrasTestStubWin32(t)
-		term := NewLegacyWindowsTerm(&bytes.Buffer{})
+		term := winconsole.NewLegacyWindowsTerm(&bytes.Buffer{})
 		term.EraseLine()
-		start := WindowsCoordinates{Row: 2, Col: 0}
+		start := winconsole.WindowsCoordinates{Row: 2, Col: 0}
 		if len(state.fillChars) != 1 || state.fillChars[0].char != " " || state.fillChars[0].length != 20 || state.fillChars[0].start != start {
 			t.Fatalf("FillConsoleOutputCharacter calls = %+v", state.fillChars)
 		}
@@ -1020,9 +1015,9 @@ func TestLegacyWindowsTermErase(t *testing.T) {
 	})
 	t.Run("erase end of line", func(t *testing.T) {
 		state := extrasTestStubWin32(t)
-		term := NewLegacyWindowsTerm(&bytes.Buffer{})
+		term := winconsole.NewLegacyWindowsTerm(&bytes.Buffer{})
 		term.EraseEndOfLine()
-		start := WindowsCoordinates{Row: 2, Col: 1}
+		start := winconsole.WindowsCoordinates{Row: 2, Col: 1}
 		if len(state.fillChars) != 1 || state.fillChars[0].length != 19 || state.fillChars[0].start != start {
 			t.Fatalf("FillConsoleOutputCharacter calls = %+v", state.fillChars)
 		}
@@ -1032,9 +1027,9 @@ func TestLegacyWindowsTermErase(t *testing.T) {
 	})
 	t.Run("erase start of line", func(t *testing.T) {
 		state := extrasTestStubWin32(t)
-		term := NewLegacyWindowsTerm(&bytes.Buffer{})
+		term := winconsole.NewLegacyWindowsTerm(&bytes.Buffer{})
 		term.EraseStartOfLine()
-		start := WindowsCoordinates{Row: 2, Col: 0}
+		start := winconsole.WindowsCoordinates{Row: 2, Col: 0}
 		if len(state.fillChars) != 1 || state.fillChars[0].length != 1 || state.fillChars[0].start != start {
 			t.Fatalf("FillConsoleOutputCharacter calls = %+v", state.fillChars)
 		}
@@ -1048,21 +1043,23 @@ func TestLegacyWindowsTermCursorMovement(t *testing.T) {
 	tests := []struct {
 		name  string
 		setup func(*extrasTestWin32State)
-		move  func(*LegacyWindowsTerm)
-		want  WindowsCoordinates
+		move  func(*winconsole.LegacyWindowsTerm)
+		want  winconsole.WindowsCoordinates
 	}{
-		{"up", nil, func(term *LegacyWindowsTerm) { term.MoveCursorUp() }, WindowsCoordinates{Row: 1, Col: 1}},
-		{"down", nil, func(term *LegacyWindowsTerm) { term.MoveCursorDown() }, WindowsCoordinates{Row: 3, Col: 1}},
-		{"forward", nil, func(term *LegacyWindowsTerm) { term.MoveCursorForward() }, WindowsCoordinates{Row: 2, Col: 2}},
+		{"up", nil, func(term *winconsole.LegacyWindowsTerm) { term.MoveCursorUp() }, winconsole.WindowsCoordinates{Row: 1, Col: 1}},
+		{"down", nil, func(term *winconsole.LegacyWindowsTerm) { term.MoveCursorDown() }, winconsole.WindowsCoordinates{Row: 3, Col: 1}},
+		{"forward", nil, func(term *winconsole.LegacyWindowsTerm) { term.MoveCursorForward() }, winconsole.WindowsCoordinates{Row: 2, Col: 2}},
 		{"forward wrap", func(state *extrasTestWin32State) {
-			state.info.CursorPosition = WindowsCoordinates{Row: 2, Col: 19}
-		}, func(term *LegacyWindowsTerm) { term.MoveCursorForward() }, WindowsCoordinates{Row: 3, Col: 0}},
-		{"to column", nil, func(term *LegacyWindowsTerm) { term.MoveCursorToColumn(5) }, WindowsCoordinates{Row: 2, Col: 5}},
-		{"backward", nil, func(term *LegacyWindowsTerm) { term.MoveCursorBackward() }, WindowsCoordinates{Row: 2, Col: 0}},
+			state.info.CursorPosition = winconsole.WindowsCoordinates{Row: 2, Col: 19}
+		}, func(term *winconsole.LegacyWindowsTerm) { term.MoveCursorForward() }, winconsole.WindowsCoordinates{Row: 3, Col: 0}},
+		{"to column", nil, func(term *winconsole.LegacyWindowsTerm) { term.MoveCursorToColumn(5) }, winconsole.WindowsCoordinates{Row: 2, Col: 5}},
+		{"backward", nil, func(term *winconsole.LegacyWindowsTerm) { term.MoveCursorBackward() }, winconsole.WindowsCoordinates{Row: 2, Col: 0}},
 		{"backward wrap", func(state *extrasTestWin32State) {
-			state.info.CursorPosition = WindowsCoordinates{Row: 2, Col: 0}
-		}, func(term *LegacyWindowsTerm) { term.MoveCursorBackward() }, WindowsCoordinates{Row: 1, Col: 19}},
-		{"move to", nil, func(term *LegacyWindowsTerm) { term.MoveCursorTo(WindowsCoordinates{Row: 4, Col: 5}) }, WindowsCoordinates{Row: 4, Col: 5}},
+			state.info.CursorPosition = winconsole.WindowsCoordinates{Row: 2, Col: 0}
+		}, func(term *winconsole.LegacyWindowsTerm) { term.MoveCursorBackward() }, winconsole.WindowsCoordinates{Row: 1, Col: 19}},
+		{"move to", nil, func(term *winconsole.LegacyWindowsTerm) {
+			term.MoveCursorTo(winconsole.WindowsCoordinates{Row: 4, Col: 5})
+		}, winconsole.WindowsCoordinates{Row: 4, Col: 5}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -1070,7 +1067,7 @@ func TestLegacyWindowsTermCursorMovement(t *testing.T) {
 			if tt.setup != nil {
 				tt.setup(state)
 			}
-			term := NewLegacyWindowsTerm(&bytes.Buffer{})
+			term := winconsole.NewLegacyWindowsTerm(&bytes.Buffer{})
 			tt.move(term)
 			if len(state.cursorMoves) != 1 || state.cursorMoves[0] != tt.want {
 				t.Fatalf("cursor moves = %+v, want [%+v]", state.cursorMoves, tt.want)
@@ -1080,9 +1077,9 @@ func TestLegacyWindowsTermCursorMovement(t *testing.T) {
 }
 
 func TestLegacyWindowsTermMoveCursorToOutOfBounds(t *testing.T) {
-	for _, coords := range []WindowsCoordinates{{Row: -1, Col: 4}, {Row: 10, Col: -4}} {
+	for _, coords := range []winconsole.WindowsCoordinates{{Row: -1, Col: 4}, {Row: 10, Col: -4}} {
 		state := extrasTestStubWin32(t)
-		term := NewLegacyWindowsTerm(&bytes.Buffer{})
+		term := winconsole.NewLegacyWindowsTerm(&bytes.Buffer{})
 		term.MoveCursorTo(coords)
 		if len(state.cursorMoves) != 0 {
 			t.Fatalf("MoveCursorTo(%+v) should be ignored, got moves %+v", coords, state.cursorMoves)
@@ -1092,7 +1089,7 @@ func TestLegacyWindowsTermMoveCursorToOutOfBounds(t *testing.T) {
 
 func TestLegacyWindowsTermCursorVisibilityAndTitle(t *testing.T) {
 	state := extrasTestStubWin32(t)
-	term := NewLegacyWindowsTerm(&bytes.Buffer{})
+	term := winconsole.NewLegacyWindowsTerm(&bytes.Buffer{})
 	term.HideCursor()
 	term.ShowCursor()
 	if len(state.cursorInfos) != 2 {
@@ -1113,8 +1110,6 @@ func TestLegacyWindowsTermCursorVisibilityAndTitle(t *testing.T) {
 	}
 }
 
-// Windows renderer ---------------------------------------------------------
-
 // extrasTestMockTerm records the calls made by LegacyWindowsRender.
 type extrasTestMockTerm struct {
 	calls []string
@@ -1127,27 +1122,40 @@ func (m *extrasTestMockTerm) record(name string, args ...any) {
 }
 
 func (m *extrasTestMockTerm) WriteText(text string) { m.record("write_text", text) }
-func (m *extrasTestMockTerm) WriteStyled(text string, style *Style) {
+
+func (m *extrasTestMockTerm) WriteStyled(text string, style *stylepkg.Style) {
 	m.record("write_styled", text, style)
 }
-func (m *extrasTestMockTerm) MoveCursorTo(newPosition WindowsCoordinates) {
+
+func (m *extrasTestMockTerm) MoveCursorTo(newPosition winconsole.WindowsCoordinates) {
 	m.record("move_cursor_to", newPosition)
 }
-func (m *extrasTestMockTerm) MoveCursorUp()            { m.record("move_cursor_up") }
-func (m *extrasTestMockTerm) MoveCursorDown()          { m.record("move_cursor_down") }
-func (m *extrasTestMockTerm) MoveCursorForward()       { m.record("move_cursor_forward") }
-func (m *extrasTestMockTerm) MoveCursorBackward()      { m.record("move_cursor_backward") }
+
+func (m *extrasTestMockTerm) MoveCursorUp() { m.record("move_cursor_up") }
+
+func (m *extrasTestMockTerm) MoveCursorDown() { m.record("move_cursor_down") }
+
+func (m *extrasTestMockTerm) MoveCursorForward() { m.record("move_cursor_forward") }
+
+func (m *extrasTestMockTerm) MoveCursorBackward() { m.record("move_cursor_backward") }
+
 func (m *extrasTestMockTerm) MoveCursorToColumn(c int) { m.record("move_cursor_to_column", c) }
-func (m *extrasTestMockTerm) HideCursor()              { m.record("hide_cursor") }
-func (m *extrasTestMockTerm) ShowCursor()              { m.record("show_cursor") }
-func (m *extrasTestMockTerm) EraseEndOfLine()          { m.record("erase_end_of_line") }
-func (m *extrasTestMockTerm) EraseStartOfLine()        { m.record("erase_start_of_line") }
-func (m *extrasTestMockTerm) EraseLine()               { m.record("erase_line") }
-func (m *extrasTestMockTerm) SetTitle(title string)    { m.record("set_title", title) }
+
+func (m *extrasTestMockTerm) HideCursor() { m.record("hide_cursor") }
+
+func (m *extrasTestMockTerm) ShowCursor() { m.record("show_cursor") }
+
+func (m *extrasTestMockTerm) EraseEndOfLine() { m.record("erase_end_of_line") }
+
+func (m *extrasTestMockTerm) EraseStartOfLine() { m.record("erase_start_of_line") }
+
+func (m *extrasTestMockTerm) EraseLine() { m.record("erase_line") }
+
+func (m *extrasTestMockTerm) SetTitle(title string) { m.record("set_title", title) }
 
 func TestLegacyWindowsRenderText(t *testing.T) {
 	term := &extrasTestMockTerm{}
-	LegacyWindowsRender([]Segment{{Text: "Hello, "}, {Text: "world!"}}, term)
+	winconsole.LegacyWindowsRender([]core.Segment{{Text: "Hello, "}, {Text: "world!"}}, term)
 	if !reflect.DeepEqual(term.calls, []string{"write_text", "write_text"}) {
 		t.Fatalf("calls = %v", term.calls)
 	}
@@ -1159,7 +1167,7 @@ func TestLegacyWindowsRenderText(t *testing.T) {
 func TestLegacyWindowsRenderStyled(t *testing.T) {
 	term := &extrasTestMockTerm{}
 	style := extrasTestStyle(t, "black on red")
-	LegacyWindowsRender([]Segment{{Text: "Hello, world!", Style: style}}, term)
+	winconsole.LegacyWindowsRender([]core.Segment{{Text: "Hello, world!", Style: style}}, term)
 	if len(term.calls) != 1 || term.calls[0] != "write_styled" {
 		t.Fatalf("calls = %v", term.calls)
 	}
@@ -1172,29 +1180,29 @@ func TestLegacyWindowsRenderStyled(t *testing.T) {
 func TestLegacyWindowsRenderControls(t *testing.T) {
 	tests := []struct {
 		name       string
-		code       ControlCode
+		code       core.ControlCode
 		wantCall   string
 		wantParams []any
 	}{
-		{"cursor move to", NewControlCode(ControlTypeCursorMoveTo, 20, 30), "move_cursor_to", []any{WindowsCoordinates{Row: 29, Col: 19}}},
-		{"carriage return", NewControlCode(ControlTypeCarriageReturn), "write_text", []any{"\r"}},
-		{"home", NewControlCode(ControlTypeHome), "move_cursor_to", []any{WindowsCoordinates{Row: 0, Col: 0}}},
-		{"cursor up", NewControlCode(ControlTypeCursorUp), "move_cursor_up", nil},
-		{"cursor down", NewControlCode(ControlTypeCursorDown), "move_cursor_down", nil},
-		{"cursor forward", NewControlCode(ControlTypeCursorForward), "move_cursor_forward", nil},
-		{"cursor backward", NewControlCode(ControlTypeCursorBackward), "move_cursor_backward", nil},
-		{"cursor move to column", NewControlCode(ControlTypeCursorMoveToColumn, 3), "move_cursor_to_column", []any{2}},
-		{"hide cursor", NewControlCode(ControlTypeHideCursor), "hide_cursor", nil},
-		{"show cursor", NewControlCode(ControlTypeShowCursor), "show_cursor", nil},
-		{"erase end", NewControlCode(ControlTypeEraseInLine, 0), "erase_end_of_line", nil},
-		{"erase start", NewControlCode(ControlTypeEraseInLine, 1), "erase_start_of_line", nil},
-		{"erase line", NewControlCode(ControlTypeEraseInLine, 2), "erase_line", nil},
-		{"set title", NewControlCode(ControlTypeSetWindowTitle, "Hello, world!"), "set_title", []any{"Hello, world!"}},
+		{"cursor move to", core.NewControlCode(core.ControlTypeCursorMoveTo, 20, 30), "move_cursor_to", []any{winconsole.WindowsCoordinates{Row: 29, Col: 19}}},
+		{"carriage return", core.NewControlCode(core.ControlTypeCarriageReturn), "write_text", []any{"\r"}},
+		{"home", core.NewControlCode(core.ControlTypeHome), "move_cursor_to", []any{winconsole.WindowsCoordinates{Row: 0, Col: 0}}},
+		{"cursor up", core.NewControlCode(core.ControlTypeCursorUp), "move_cursor_up", nil},
+		{"cursor down", core.NewControlCode(core.ControlTypeCursorDown), "move_cursor_down", nil},
+		{"cursor forward", core.NewControlCode(core.ControlTypeCursorForward), "move_cursor_forward", nil},
+		{"cursor backward", core.NewControlCode(core.ControlTypeCursorBackward), "move_cursor_backward", nil},
+		{"cursor move to column", core.NewControlCode(core.ControlTypeCursorMoveToColumn, 3), "move_cursor_to_column", []any{2}},
+		{"hide cursor", core.NewControlCode(core.ControlTypeHideCursor), "hide_cursor", nil},
+		{"show cursor", core.NewControlCode(core.ControlTypeShowCursor), "show_cursor", nil},
+		{"erase end", core.NewControlCode(core.ControlTypeEraseInLine, 0), "erase_end_of_line", nil},
+		{"erase start", core.NewControlCode(core.ControlTypeEraseInLine, 1), "erase_start_of_line", nil},
+		{"erase line", core.NewControlCode(core.ControlTypeEraseInLine, 2), "erase_line", nil},
+		{"set title", core.NewControlCode(core.ControlTypeSetWindowTitle, "Hello, world!"), "set_title", []any{"Hello, world!"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			term := &extrasTestMockTerm{}
-			LegacyWindowsRender([]Segment{{Control: []ControlCode{tt.code}}}, term)
+			winconsole.LegacyWindowsRender([]core.Segment{{Control: []core.ControlCode{tt.code}}}, term)
 			if len(term.calls) != 1 || term.calls[0] != tt.wantCall {
 				t.Fatalf("calls = %v, want [%s]", term.calls, tt.wantCall)
 			}
@@ -1206,30 +1214,28 @@ func TestLegacyWindowsRenderControls(t *testing.T) {
 	}
 }
 
-// Windows features ---------------------------------------------------------
-
 func TestGetWindowsConsoleFeatures(t *testing.T) {
 	state := extrasTestStubWin32(t)
-	oldVersion := WindowsVersionInfo
-	t.Cleanup(func() { WindowsVersionInfo = oldVersion })
-	WindowsVersionInfo = func() (uint32, uint32) { return 10, 15063 }
+	oldVersion := winconsole.WindowsVersionInfo
+	t.Cleanup(func() { winconsole.WindowsVersionInfo = oldVersion })
+	winconsole.WindowsVersionInfo = func() (uint32, uint32) { return 10, 15063 }
 
 	// Without VT support (GetConsoleMode stub returns an error).
-	if features := GetWindowsConsoleFeatures(); features.VT || features.Truecolor {
+	if features := winconsole.GetWindowsConsoleFeatures(); features.VT || features.Truecolor {
 		t.Fatalf("features without VT = %+v, want false,false", features)
 	}
 	_ = state
 
-	GetConsoleMode = func(stdHandle uintptr) (int, error) {
-		return ENABLE_VIRTUAL_TERMINAL_PROCESSING, nil
+	winconsole.GetConsoleMode = func(stdHandle uintptr) (int, error) {
+		return winconsole.ENABLE_VIRTUAL_TERMINAL_PROCESSING, nil
 	}
-	features := GetWindowsConsoleFeatures()
+	features := winconsole.GetWindowsConsoleFeatures()
 	if runtime.GOOS == "windows" {
 		if !features.VT || !features.Truecolor {
 			t.Fatalf("features with VT = %+v, want true,true", features)
 		}
-		WindowsVersionInfo = func() (uint32, uint32) { return 10, 15062 }
-		if features := GetWindowsConsoleFeatures(); !features.VT || features.Truecolor {
+		winconsole.WindowsVersionInfo = func() (uint32, uint32) { return 10, 15062 }
+		if features := winconsole.GetWindowsConsoleFeatures(); !features.VT || features.Truecolor {
 			t.Fatalf("old Windows build features = %+v, want VT true, truecolor false", features)
 		}
 	} else if features.VT || features.Truecolor {
@@ -1240,27 +1246,25 @@ func TestGetWindowsConsoleFeatures(t *testing.T) {
 func TestPrintJSONHighlighted(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
 	buffer := &bytes.Buffer{}
-	Reconfigure(WithFile(buffer), WithColorSystem("truecolor"), WithForceTerminal(true), WithWidth(80), WithEnviron(map[string]string{}), WithHighlight(false), WithLegacyWindows(false))
-	PrintJSON(`[false, true, null, "foo"]`, WithJSONIndent(4))
+	consolepkg.Reconfigure(consolepkg.WithFile(buffer), consolepkg.WithColorSystem("truecolor"), consolepkg.WithForceTerminal(true), consolepkg.WithWidth(80), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false), consolepkg.WithLegacyWindows(false))
+	PrintJSON(`[false, true, null, "foo"]`, json.WithJSONIndent(4))
 	want := "\x1b[1m[\x1b[0m\n    \x1b[3;91mfalse\x1b[0m,\n    \x1b[3;92mtrue\x1b[0m,\n    \x1b[3;35mnull\x1b[0m,\n    \x1b[32m\"foo\"\x1b[0m\n\x1b[1m]\x1b[0m\n"
 	if buffer.String() != want {
 		t.Fatalf("PrintJSON highlighted = %q, want %q", buffer.String(), want)
 	}
 	buffer.Reset()
-	PrintJSON(`{"a": [1, 2.5, "x"]}`, WithJSONIndent(2))
+	PrintJSON(`{"a": [1, 2.5, "x"]}`, json.WithJSONIndent(2))
 	want = "\x1b[1m{\x1b[0m\n  \x1b[1;34m\"a\"\x1b[0m: \x1b[1m[\x1b[0m\n    \x1b[1;36m1\x1b[0m,\n    \x1b[1;36m2.5\x1b[0m,\n    \x1b[32m\"x\"\x1b[0m\n  \x1b[1m]\x1b[0m\n\x1b[1m}\x1b[0m\n"
 	if buffer.String() != want {
 		t.Fatalf("PrintJSON highlighted = %q, want %q", buffer.String(), want)
 	}
 }
 
-// Pretty / Scope -----------------------------------------------------------
-
-func extrasTestPretty(t *testing.T, value any, width int, opts ...PrettyOption) string {
+func extrasTestPretty(t *testing.T, value any, width int, opts ...pretty.PrettyOption) string {
 	t.Helper()
-	console, _ := extrasTestConsole(width, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(width, 25, nil, consolepkg.WithForceTerminal(false))
 	result := console.Capture(func() {
-		console.Print(NewPretty(value, opts...))
+		console.Print(pretty.NewPretty(value, opts...))
 	})
 	return result
 }
@@ -1270,7 +1274,7 @@ func TestPrettyRender(t *testing.T) {
 		name  string
 		value any
 		width int
-		opts  []PrettyOption
+		opts  []pretty.PrettyOption
 		want  string
 	}{
 		{"int", 1, 80, nil, "1\n"},
@@ -1284,16 +1288,16 @@ func TestPrettyRender(t *testing.T) {
 		{"map", map[string]any{"a": 1, "b": "x"}, 80, nil, "{'a': 1, 'b': 'x'}\n"},
 		{"empty slice", []any{}, 80, nil, "[]\n"},
 		{"empty map", map[string]any{}, 80, nil, "{}\n"},
-		{"max length", []any{1, 2, 3, 4, 5}, 80, []PrettyOption{WithPrettyMaxLength(3)}, "[1, 2, 3, ... +2]\n"},
-		{"max string", "xxxxxxxxxx", 80, []PrettyOption{WithPrettyMaxString(5)}, "'xxxxx'+5\n"},
-		{"max length map", map[string]any{"a": 1, "b": []any{1, 2}}, 80, []PrettyOption{WithPrettyMaxLength(1)}, "{'a': 1, ... +1}\n"},
-		{"max depth 0", []any{}, 80, []PrettyOption{WithPrettyMaxDepth(0)}, "[...]\n"},
-		{"max depth 1", []any{[]any{1}}, 80, []PrettyOption{WithPrettyMaxDepth(1)}, "[[...]]\n"},
-		{"max depth 2", []any{[]any{1}}, 80, []PrettyOption{WithPrettyMaxDepth(2)}, "[[1]]\n"},
-		{"expand all", []any{1, 2, 3}, 80, []PrettyOption{WithPrettyExpandAll(true)}, "[\n    1,\n    2,\n    3\n]\n"},
+		{"max length", []any{1, 2, 3, 4, 5}, 80, []pretty.PrettyOption{pretty.WithPrettyMaxLength(3)}, "[1, 2, 3, ... +2]\n"},
+		{"max string", "xxxxxxxxxx", 80, []pretty.PrettyOption{pretty.WithPrettyMaxString(5)}, "'xxxxx'+5\n"},
+		{"max length map", map[string]any{"a": 1, "b": []any{1, 2}}, 80, []pretty.PrettyOption{pretty.WithPrettyMaxLength(1)}, "{'a': 1, ... +1}\n"},
+		{"max depth 0", []any{}, 80, []pretty.PrettyOption{pretty.WithPrettyMaxDepth(0)}, "[...]\n"},
+		{"max depth 1", []any{[]any{1}}, 80, []pretty.PrettyOption{pretty.WithPrettyMaxDepth(1)}, "[[...]]\n"},
+		{"max depth 2", []any{[]any{1}}, 80, []pretty.PrettyOption{pretty.WithPrettyMaxDepth(2)}, "[[1]]\n"},
+		{"expand all", []any{1, 2, 3}, 80, []pretty.PrettyOption{pretty.WithPrettyExpandAll(true)}, "[\n    1,\n    2,\n    3\n]\n"},
 		{"wrap", map[string]any{"a": []any{1, 2, 3}, "b": "hello"}, 20, nil, "{\n    'a': [1, 2, 3],\n    'b': 'hello'\n}\n"},
-		{"wrap indent guides", map[string]any{"a": []any{1, 2, 3}, "b": "hello"}, 20, []PrettyOption{WithPrettyIndentGuides(true)}, "{\n│   'a': [1, 2, 3],\n│   'b': 'hello'\n}\n"},
-		{"nested wrap", map[string]any{"a": []any{1, 2, 3}, "b": "hello"}, 15, []PrettyOption{WithPrettyIndentGuides(true)}, "{\n│   'a': [\n│   │   1,\n│   │   2,\n│   │   3\n│   ],\n│   'b': \n'hello'\n}\n"},
+		{"wrap indent guides", map[string]any{"a": []any{1, 2, 3}, "b": "hello"}, 20, []pretty.PrettyOption{pretty.WithPrettyIndentGuides(true)}, "{\n│   'a': [1, 2, 3],\n│   'b': 'hello'\n}\n"},
+		{"nested wrap", map[string]any{"a": []any{1, 2, 3}, "b": "hello"}, 15, []pretty.PrettyOption{pretty.WithPrettyIndentGuides(true)}, "{\n│   'a': [\n│   │   1,\n│   │   2,\n│   │   3\n│   ],\n│   'b': \n'hello'\n}\n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -1326,11 +1330,11 @@ func TestPrettyStructAndCycle(t *testing.T) {
 }
 
 func TestRenderScope(t *testing.T) {
-	console, _ := extrasTestConsole(60, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(60, 25, nil, consolepkg.WithForceTerminal(false))
 	result := console.Capture(func() {
-		console.Print(RenderScope(
+		console.Print(scopepkg.RenderScope(
 			map[string]any{"foo": 1, "bar": "hello", "__name__": "x"},
-			WithScopeTitle("vars"),
+			scopepkg.WithScopeTitle("vars"),
 		))
 	})
 	want := "╭─────── vars ───────╮\n" +
@@ -1345,9 +1349,9 @@ func TestRenderScope(t *testing.T) {
 
 func TestRenderScopeWrappingAndGuides(t *testing.T) {
 	scope := map[string]any{"data": map[string]any{"a": []any{1, 2, 3}, "b": "hello"}}
-	plain, _ := extrasTestConsole(30, 25, nil, WithForceTerminal(false))
+	plain, _ := extrasTestConsole(30, 25, nil, consolepkg.WithForceTerminal(false))
 	plainResult := plain.Capture(func() {
-		plain.Print(RenderScope(scope))
+		plain.Print(scopepkg.RenderScope(scope))
 	})
 	wantPlain := "╭────────────────────────────╮\n" +
 		"│ data = {                   │\n" +
@@ -1362,9 +1366,9 @@ func TestRenderScopeWrappingAndGuides(t *testing.T) {
 	if plainResult != wantPlain {
 		t.Fatalf("RenderScope wrapped = %q, want %q", plainResult, wantPlain)
 	}
-	guided, _ := extrasTestConsole(30, 25, nil, WithForceTerminal(false))
+	guided, _ := extrasTestConsole(30, 25, nil, consolepkg.WithForceTerminal(false))
 	guidedResult := guided.Capture(func() {
-		guided.Print(RenderScope(scope, WithScopeIndentGuides(true)))
+		guided.Print(scopepkg.RenderScope(scope, scopepkg.WithScopeIndentGuides(true)))
 	})
 	wantGuided := "╭────────────────────────────╮\n" +
 		"│ data = {                   │\n" +
@@ -1382,13 +1386,13 @@ func TestRenderScopeWrappingAndGuides(t *testing.T) {
 }
 
 func TestRenderScopeOptions(t *testing.T) {
-	console, _ := extrasTestConsole(80, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(80, 25, nil, consolepkg.WithForceTerminal(false))
 	result := console.Capture(func() {
-		console.Print(RenderScope(
+		console.Print(scopepkg.RenderScope(
 			map[string]any{"numbers": []any{1, 2, 3, 4, 5}, "text": "xxxxxxxxxx"},
-			WithScopeSortKeys(false),
-			WithScopeMaxLength(3),
-			WithScopeMaxString(5),
+			scopepkg.WithScopeSortKeys(false),
+			scopepkg.WithScopeMaxLength(3),
+			scopepkg.WithScopeMaxString(5),
 		))
 	})
 	want := "╭─────────────────────────────╮\n" +
@@ -1400,15 +1404,14 @@ func TestRenderScopeOptions(t *testing.T) {
 	}
 }
 
-// Inspect ------------------------------------------------------------------
-
 type extrasInspectItem struct {
 	Alpha int
 	Beta  string
 }
 
 func (e extrasInspectItem) Method(x int) string { return "" }
-func (e *extrasInspectItem) PtrMethod()         {}
+
+func (e *extrasInspectItem) PtrMethod() {}
 
 type extrasInspectDocumented struct {
 	Value int
@@ -1431,7 +1434,7 @@ func (d extrasInspectDynamic) InspectAttributes() map[string]any {
 }
 
 func TestNewInspectorDefaults(t *testing.T) {
-	inspector := NewInspector(extrasInspectItem{})
+	inspector := inspect.NewInspector(extrasInspectItem{})
 	if !inspector.Methods || !inspector.Private || !inspector.Dunder {
 		t.Fatalf("NewInspector defaults should enable methods/private/dunder (all=true): %+v", inspector)
 	}
@@ -1444,9 +1447,9 @@ func TestNewInspectorDefaults(t *testing.T) {
 }
 
 func TestInspectStructOutput(t *testing.T) {
-	console, _ := extrasTestConsole(60, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(60, 25, nil, consolepkg.WithForceTerminal(false))
 	result := console.Capture(func() {
-		Inspect(extrasInspectItem{Alpha: 1, Beta: "hi"}, WithInspectConsole(console), WithInspectMethods(true), WithInspectValue(false))
+		inspect.Inspect(extrasInspectItem{Alpha: 1, Beta: "hi"}, inspect.WithInspectConsole(console), inspect.WithInspectMethods(true), inspect.WithInspectValue(false))
 	})
 	want := "╭─ <class 'rich.extrasInspectItem'> ──╮\n" +
 		"│     Alpha = 1                       │\n" +
@@ -1460,9 +1463,9 @@ func TestInspectStructOutput(t *testing.T) {
 }
 
 func TestInspectValuePanel(t *testing.T) {
-	console, _ := extrasTestConsole(60, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(60, 25, nil, consolepkg.WithForceTerminal(false))
 	result := console.Capture(func() {
-		Inspect(extrasInspectItem{Alpha: 1, Beta: "hi"}, WithInspectConsole(console), WithInspectValue(true))
+		inspect.Inspect(extrasInspectItem{Alpha: 1, Beta: "hi"}, inspect.WithInspectConsole(console), inspect.WithInspectValue(true))
 	})
 	// The default (all=false) hides methods.
 	if strings.Contains(result, "Method") {
@@ -1477,15 +1480,15 @@ func TestInspectValuePanel(t *testing.T) {
 }
 
 func TestInspectDocumented(t *testing.T) {
-	console, _ := extrasTestConsole(60, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(60, 25, nil, consolepkg.WithForceTerminal(false))
 	first := console.Capture(func() {
-		Inspect(extrasInspectDocumented{Value: 3}, WithInspectConsole(console), WithInspectValue(false))
+		inspect.Inspect(extrasInspectDocumented{Value: 3}, inspect.WithInspectConsole(console), inspect.WithInspectValue(false))
 	})
 	if !strings.Contains(first, "First paragraph.") || strings.Contains(first, "Second paragraph.") {
 		t.Fatalf("default Inspect should show only the first paragraph: %q", first)
 	}
 	full := console.Capture(func() {
-		Inspect(extrasInspectDocumented{Value: 3}, WithInspectConsole(console), WithInspectValue(false), WithInspectHelp(true))
+		inspect.Inspect(extrasInspectDocumented{Value: 3}, inspect.WithInspectConsole(console), inspect.WithInspectValue(false), inspect.WithInspectHelp(true))
 	})
 	if !strings.Contains(full, "First paragraph.") || !strings.Contains(full, "Second paragraph.") {
 		t.Fatalf("help Inspect should show the full doc: %q", full)
@@ -1493,11 +1496,11 @@ func TestInspectDocumented(t *testing.T) {
 }
 
 func TestInspectPrivateDunderAndNotShown(t *testing.T) {
-	console, _ := extrasTestConsole(60, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(60, 25, nil, consolepkg.WithForceTerminal(false))
 	// Hide private and dunder attributes: only Public and Visible remain, but
 	// 2 attributes are not shown.
 	hidden := console.Capture(func() {
-		Inspect(extrasInspectDynamic{Public: 1}, WithInspectConsole(console), WithInspectValue(false), WithInspectMethods(true))
+		inspect.Inspect(extrasInspectDynamic{Public: 1}, inspect.WithInspectConsole(console), inspect.WithInspectValue(false), inspect.WithInspectMethods(true))
 	})
 	if strings.Contains(hidden, "_private") || strings.Contains(hidden, "__dunder") {
 		t.Fatalf("private/dunder attributes should be hidden: %q", hidden)
@@ -1509,11 +1512,11 @@ func TestInspectPrivateDunderAndNotShown(t *testing.T) {
 	// When no attributes are shown, the "not shown" message is printed.
 	type empty struct{}
 	notShown := console.Capture(func() {
-		Inspect(extrasInspectDynamic{Public: 1}, WithInspectConsole(console), WithInspectValue(false), WithInspectDocs(false))
+		inspect.Inspect(extrasInspectDynamic{Public: 1}, inspect.WithInspectConsole(console), inspect.WithInspectValue(false), inspect.WithInspectDocs(false))
 	})
 	_ = notShown
 	onlyHidden := console.Capture(func() {
-		Inspect(&extrasInspectItem{}, WithInspectConsole(console), WithInspectValue(false), WithInspectMethods(false))
+		inspect.Inspect(&extrasInspectItem{}, inspect.WithInspectConsole(console), inspect.WithInspectValue(false), inspect.WithInspectMethods(false))
 	})
 	if !strings.Contains(onlyHidden, "attribute(s) not shown") && !strings.Contains(onlyHidden, "Alpha") {
 		t.Fatalf("expected either fields or not-shown message: %q", onlyHidden)
@@ -1522,9 +1525,9 @@ func TestInspectPrivateDunderAndNotShown(t *testing.T) {
 }
 
 func TestInspectClassTypeAndFunction(t *testing.T) {
-	console, _ := extrasTestConsole(80, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(80, 25, nil, consolepkg.WithForceTerminal(false))
 	classOutput := console.Capture(func() {
-		Inspect(reflect.TypeOf(extrasInspectItem{}), WithInspectConsole(console), WithInspectValue(false))
+		inspect.Inspect(reflect.TypeOf(extrasInspectItem{}), inspect.WithInspectConsole(console), inspect.WithInspectValue(false))
 	})
 	if !strings.Contains(classOutput, "class extrasInspectItem():") {
 		t.Fatalf("class inspect should show class signature: %q", classOutput)
@@ -1535,7 +1538,7 @@ func TestInspectClassTypeAndFunction(t *testing.T) {
 
 	fn := extrasInspectItem{}.Method
 	fnOutput := console.Capture(func() {
-		Inspect(fn, WithInspectConsole(console), WithInspectValue(false))
+		inspect.Inspect(fn, inspect.WithInspectConsole(console), inspect.WithInspectValue(false))
 	})
 	if !strings.Contains(fnOutput, "def ") || !strings.Contains(fnOutput, "(int) string:") {
 		t.Fatalf("function inspect should show its signature: %q", fnOutput)
@@ -1543,15 +1546,15 @@ func TestInspectClassTypeAndFunction(t *testing.T) {
 }
 
 func TestInspectFunctionSpecialCase(t *testing.T) {
-	if !inspectIsInspectFunction(Inspect) {
+	if !inspect.InspectIsInspectFunction(inspect.Inspect) {
 		t.Fatalf("inspectIsInspectFunction(Inspect) should be true")
 	}
-	if inspectIsInspectFunction(NewInspector) {
+	if inspect.InspectIsInspectFunction(inspect.NewInspector) {
 		t.Fatalf("inspectIsInspectFunction(NewInspector) should be false")
 	}
-	console, _ := extrasTestConsole(80, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(80, 25, nil, consolepkg.WithForceTerminal(false))
 	result := console.Capture(func() {
-		Inspect(Inspect, WithInspectConsole(console))
+		inspect.Inspect(inspect.Inspect, inspect.WithInspectConsole(console))
 	})
 	if !strings.Contains(result, "def ") {
 		t.Fatalf("Inspect(Inspect) should show the function signature: %q", result)
@@ -1563,9 +1566,9 @@ func TestInspectNilPointerAttributeError(t *testing.T) {
 		Item *extrasInspectItem
 	}
 	var nilHolder *holder
-	console, _ := extrasTestConsole(80, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(80, 25, nil, consolepkg.WithForceTerminal(false))
 	result := console.Capture(func() {
-		Inspect(nilHolder, WithInspectConsole(console), WithInspectValue(false))
+		inspect.Inspect(nilHolder, inspect.WithInspectConsole(console), inspect.WithInspectValue(false))
 	})
 	if !strings.Contains(result, "Item = ") || !strings.Contains(result, "errors.errorString(") || !strings.Contains(result, "invalid memory address or nil pointer") {
 		t.Fatalf("nil pointer inspect should report an error attribute: %q", result)
@@ -1573,9 +1576,9 @@ func TestInspectNilPointerAttributeError(t *testing.T) {
 }
 
 func TestInspectMapKeys(t *testing.T) {
-	console, _ := extrasTestConsole(60, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(60, 25, nil, consolepkg.WithForceTerminal(false))
 	result := console.Capture(func() {
-		Inspect(map[string]any{"b": 2, "a": "x"}, WithInspectConsole(console), WithInspectValue(false))
+		inspect.Inspect(map[string]any{"b": 2, "a": "x"}, inspect.WithInspectConsole(console), inspect.WithInspectValue(false))
 	})
 	if !strings.Contains(result, "a = 'x'") || !strings.Contains(result, "b = 2") {
 		t.Fatalf("map inspect should list keys: %q", result)
@@ -1585,8 +1588,8 @@ func TestInspectMapKeys(t *testing.T) {
 func TestInspectReprMimeBundle(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
 	buffer := &bytes.Buffer{}
-	Reconfigure(WithFile(buffer), WithColorSystem(nil), WithForceTerminal(false), WithWidth(60), WithEnviron(map[string]string{}), WithHighlight(false))
-	inspector := NewInspector(extrasInspectItem{Alpha: 1})
+	consolepkg.Reconfigure(consolepkg.WithFile(buffer), consolepkg.WithColorSystem(nil), consolepkg.WithForceTerminal(false), consolepkg.WithWidth(60), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
+	inspector := inspect.NewInspector(extrasInspectItem{Alpha: 1})
 	bundle := inspector.ReprMimeBundle([]string{"text/plain"}, nil)
 	if len(bundle) != 1 || !strings.Contains(bundle["text/plain"], "Alpha") {
 		t.Fatalf("ReprMimeBundle = %v", bundle)
@@ -1599,53 +1602,51 @@ func TestObjectTypesMRO(t *testing.T) {
 		base
 		B int
 	}
-	mro := GetObjectTypesMRO(derived{})
+	mro := inspect.GetObjectTypesMRO(derived{})
 	if len(mro) != 2 || mro[0] != reflect.TypeOf(derived{}) || mro[1] != reflect.TypeOf(base{}) {
 		t.Fatalf("GetObjectTypesMRO = %v", mro)
 	}
-	if mro := GetObjectTypesMRO(reflect.TypeOf(derived{})); len(mro) != 2 {
+	if mro := inspect.GetObjectTypesMRO(reflect.TypeOf(derived{})); len(mro) != 2 {
 		t.Fatalf("GetObjectTypesMRO(type) = %v", mro)
 	}
-	if mro := GetObjectTypesMRO(nil); mro != nil {
+	if mro := inspect.GetObjectTypesMRO(nil); mro != nil {
 		t.Fatalf("GetObjectTypesMRO(nil) = %v, want nil", mro)
 	}
-	names := GetObjectTypesMROAsStrings(derived{})
+	names := inspect.GetObjectTypesMROAsStrings(derived{})
 	if len(names) != 2 || !strings.HasSuffix(names[0], ".derived") || !strings.HasSuffix(names[1], ".base") {
 		t.Fatalf("GetObjectTypesMROAsStrings = %v", names)
 	}
-	if !IsObjectOneOfTypes(derived{}, names) {
+	if !inspect.IsObjectOneOfTypes(derived{}, names) {
 		t.Fatalf("IsObjectOneOfTypes should find derived type")
 	}
-	if IsObjectOneOfTypes(derived{}, []string{"example.DoesNotExist"}) {
+	if inspect.IsObjectOneOfTypes(derived{}, []string{"example.DoesNotExist"}) {
 		t.Fatalf("IsObjectOneOfTypes should not match unknown types")
 	}
-	strNames := GetObjectTypesMROAsStrings("hi")
+	strNames := inspect.GetObjectTypesMROAsStrings("hi")
 	if len(strNames) != 1 || strNames[0] != "builtins.string" {
 		t.Fatalf("string MRO = %v", strNames)
 	}
-	if !IsObjectOneOfTypes("hi", []string{"builtins.string"}) {
+	if !inspect.IsObjectOneOfTypes("hi", []string{"builtins.string"}) {
 		t.Fatalf("IsObjectOneOfTypes(string) should match builtins.string")
 	}
 }
 
 func TestInspectCleanDoc(t *testing.T) {
 	doc := "\n    First line.\n\n    Second line.\n        Indented.\n    "
-	got := inspectCleanDoc(doc)
+	got := inspect.InspectCleanDoc(doc)
 	want := "First line.\n\nSecond line.\n    Indented."
 	if got != want {
 		t.Fatalf("inspectCleanDoc = %q, want %q", got, want)
 	}
-	if got := inspectFirstParagraph("one\n\ntwo"); got != "one" {
+	if got := inspect.InspectFirstParagraph("one\n\ntwo"); got != "one" {
 		t.Fatalf("inspectFirstParagraph = %q", got)
 	}
 }
 
-// Diagnose -----------------------------------------------------------------
-
 func TestDiagnose(t *testing.T) {
-	console, _ := extrasTestConsole(100, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(100, 25, nil, consolepkg.WithForceTerminal(false))
 	result := console.Capture(func() {
-		Diagnose(console)
+		diagnose.Diagnose(console)
 	})
 	for _, want := range []string{
 		"<class 'rich.Console'>",
@@ -1658,30 +1659,28 @@ func TestDiagnose(t *testing.T) {
 			t.Fatalf("Diagnose output missing %q:\n%s", want, result)
 		}
 	}
-	if !strings.Contains(result, fmt.Sprintf("platform=%q", diagnosePlatformSystem())) {
+	if !strings.Contains(result, fmt.Sprintf("platform=%q", diagnose.DiagnosePlatformSystem())) {
 		t.Fatalf("Diagnose output missing platform line:\n%s", result)
 	}
 }
 
 func TestReportAlias(t *testing.T) {
-	console, _ := extrasTestConsole(100, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(100, 25, nil, consolepkg.WithForceTerminal(false))
 	result := console.Capture(func() {
-		Report(console)
+		diagnose.Report(console)
 	})
 	if !strings.Contains(result, "platform=") {
 		t.Fatalf("Report output missing platform line: %q", result)
 	}
 }
 
-// Global console concurrency -----------------------------------------------
-
 func TestGetConsoleConcurrent(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
-	first := GetConsole()
+	first := consolepkg.GetConsole()
 	const workers = 16
-	results := make(chan *Console, workers)
+	results := make(chan *consolepkg.Console, workers)
 	for i := 0; i < workers; i++ {
-		go func() { results <- GetConsole() }()
+		go func() { results <- consolepkg.GetConsole() }()
 	}
 	for i := 0; i < workers; i++ {
 		if got := <-results; got != first {
@@ -1689,8 +1688,6 @@ func TestGetConsoleConcurrent(t *testing.T) {
 		}
 	}
 }
-
-// Extended coverage ---------------------------------------------------------
 
 type extrasTestEmptyRepr struct{}
 
@@ -1708,7 +1705,7 @@ type extrasTestCountingHighlighter struct {
 	calls int
 }
 
-func (h *extrasTestCountingHighlighter) Highlight(text *Text) {
+func (h *extrasTestCountingHighlighter) Highlight(text *core.Text) {
 	h.calls++
 	text.Stylize("bold")
 }
@@ -1719,7 +1716,7 @@ func TestExtrasPrettySpecialValues(t *testing.T) {
 	tests := []struct {
 		name  string
 		value any
-		opts  []PrettyOption
+		opts  []pretty.PrettyOption
 		want  string
 	}{
 		{"array", [3]int{1, 2, 3}, nil, "[1, 2, 3]\n"},
@@ -1734,15 +1731,15 @@ func TestExtrasPrettySpecialValues(t *testing.T) {
 		{"error", fmt.Errorf("boom"), nil, "errorString('boom')\n"},
 		{"type", reflect.TypeOf(1), nil, "<class 'int'>\n"},
 		{"nil chan", (chan int)(nil), nil, "None\n"},
-		{"struct max depth", extrasInspectItem{Alpha: 1, Beta: "x"}, []PrettyOption{WithPrettyMaxDepth(0)}, "extrasInspectItem(...)\n"},
-		{"struct max length", extrasInspectItem{Alpha: 1, Beta: "x"}, []PrettyOption{WithPrettyMaxLength(1)}, "extrasInspectItem(Alpha=1, Beta='x')\n"},
+		{"struct max depth", extrasInspectItem{Alpha: 1, Beta: "x"}, []pretty.PrettyOption{pretty.WithPrettyMaxDepth(0)}, "extrasInspectItem(...)\n"},
+		{"struct max length", extrasInspectItem{Alpha: 1, Beta: "x"}, []pretty.PrettyOption{pretty.WithPrettyMaxLength(1)}, "extrasInspectItem(Alpha=1, Beta='x')\n"},
 		{"empty repr fallback", empty, nil, "rich.extrasTestEmptyRepr.__repr__ returned empty string\n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			console, _ := extrasTestConsole(80, 25, nil, WithForceTerminal(false))
+			console, _ := extrasTestConsole(80, 25, nil, consolepkg.WithForceTerminal(false))
 			got := console.Capture(func() {
-				console.Print(NewPretty(tt.value, tt.opts...))
+				console.Print(pretty.NewPretty(tt.value, tt.opts...))
 			})
 			if got != tt.want {
 				t.Fatalf("Pretty(%s) = %q, want %q", tt.name, got, tt.want)
@@ -1752,18 +1749,18 @@ func TestExtrasPrettySpecialValues(t *testing.T) {
 }
 
 func TestExtrasPrettyOptions(t *testing.T) {
-	console, _ := extrasTestConsole(80, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(80, 25, nil, consolepkg.WithForceTerminal(false))
 	got := console.Capture(func() {
-		console.Print(NewPretty([]any{1, 2},
-			WithPrettyIndentSize(2),
-			WithPrettyJustify(JustifyRight),
-			WithPrettyOverflow(OverflowEllipsis),
-			WithPrettyNoWrap(true),
-			WithPrettyExpandAll(true),
-			WithPrettyMargin(2),
-			WithPrettyInsertLine(true),
-			WithPrettyHighlighter(NullHighlighter{}),
-			WithPrettyIndentGuides(false),
+		console.Print(pretty.NewPretty([]any{1, 2},
+			pretty.WithPrettyIndentSize(2),
+			pretty.WithPrettyJustify(geometry.JustifyRight),
+			pretty.WithPrettyOverflow(geometry.OverflowEllipsis),
+			pretty.WithPrettyNoWrap(true),
+			pretty.WithPrettyExpandAll(true),
+			pretty.WithPrettyMargin(2),
+			pretty.WithPrettyInsertLine(true),
+			pretty.WithPrettyHighlighter(core.NullHighlighter{}),
+			pretty.WithPrettyIndentGuides(false),
 		))
 	})
 	if !strings.HasPrefix(got, "\n") {
@@ -1777,12 +1774,12 @@ func TestExtrasPrettyOptions(t *testing.T) {
 }
 
 func TestExtrasPrettyNode(t *testing.T) {
-	tuple := &PrettyNode{OpenBrace: "(", CloseBrace: ")", IsTuple: true, Children: []*PrettyNode{{ValueRepr: "1", Last: true}}}
+	tuple := &pretty.PrettyNode{OpenBrace: "(", CloseBrace: ")", IsTuple: true, Children: []*pretty.PrettyNode{{ValueRepr: "1", Last: true}}}
 	if got := tuple.String(); got != "(1,)" {
 		t.Fatalf("single tuple = %q, want (1,)", got)
 	}
-	line := prettyOutputLine{node: tuple, whitespace: "", suffix: ""}
-	expanded := line.expand(4)
+	line := pretty.PrettyOutputLine{Node: tuple, Whitespace: "", Suffix: ""}
+	expanded := line.Expand(4)
 	if len(expanded) != 3 {
 		t.Fatalf("tuple expand lines = %d, want 3", len(expanded))
 	}
@@ -1792,37 +1789,37 @@ func TestExtrasPrettyNode(t *testing.T) {
 	if got := expanded[2].String(); got != ")" {
 		t.Fatalf("tuple close line = %q", got)
 	}
-	empty := &PrettyNode{OpenBrace: "[", CloseBrace: "]", Empty: "[]", Children: []*PrettyNode{}}
+	empty := &pretty.PrettyNode{OpenBrace: "[", CloseBrace: "]", Empty: "[]", Children: []*pretty.PrettyNode{}}
 	if got := empty.String(); got != "[]" {
 		t.Fatalf("empty node = %q", got)
 	}
-	keyed := NewPrettyNode()
+	keyed := pretty.NewPrettyNode()
 	keyed.KeyRepr = "'a'"
 	keyed.OpenBrace = "["
 	keyed.CloseBrace = "]"
-	keyed.Children = []*PrettyNode{{ValueRepr: "1", Last: true}}
+	keyed.Children = []*pretty.PrettyNode{{ValueRepr: "1", Last: true}}
 	if got := keyed.String(); got != "'a': [1]" {
 		t.Fatalf("keyed node = %q", got)
 	}
-	if got := (&prettyOutputLine{node: keyed}).expand(2)[0].String(); got != "'a': [" {
+	if got := (&pretty.PrettyOutputLine{Node: keyed}).Expand(2)[0].String(); got != "'a': [" {
 		t.Fatalf("keyed expand first line = %q", got)
 	}
-	if (&prettyOutputLine{}).expandable() {
+	if (&pretty.PrettyOutputLine{}).Expandable() {
 		t.Fatalf("empty line should not be expandable")
 	}
-	if got := (&prettyOutputLine{text: "x", suffix: ", "}).String(); got != "x," {
+	if got := (&pretty.PrettyOutputLine{Text: "x", Suffix: ", "}).String(); got != "x," {
 		t.Fatalf("line String = %q", got)
 	}
-	if got := (&prettyOutputLine{text: "x", suffix: ",", last: true}).String(); got != "x" {
+	if got := (&pretty.PrettyOutputLine{Text: "x", Suffix: ",", Last: true}).String(); got != "x" {
 		t.Fatalf("last line String = %q", got)
 	}
 }
 
 func TestExtrasHelperRenderables(t *testing.T) {
-	console, _ := extrasTestConsole(20, 8, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(20, 8, nil, consolepkg.WithForceTerminal(false))
 
 	// Padding non-expanding with a height, rendered directly.
-	padding := Padding{Renderable: "hi", Top: 1, Right: 1, Bottom: 1, Left: 1, Expand: false, Style: "none"}
+	padding := paddingpkg.Padding{Renderable: "hi", Top: 1, Right: 1, Bottom: 1, Left: 1, Expand: false, Style: "none"}
 	got := console.Capture(func() {
 		console.Print(padding)
 	})
@@ -1831,7 +1828,7 @@ func TestExtrasHelperRenderables(t *testing.T) {
 	}
 
 	// Empty grid renders a single newline segment.
-	emptyGrid := NewTableGrid(WithTablePadding([2]int{0, 1}))
+	emptyGrid := table.NewTableGrid(table.WithTablePadding([2]int{0, 1}))
 	options := console.Options()
 	if segments := emptyGrid.Render(console, options); len(segments) != 1 || segments[0].Text != "\n" {
 		t.Fatalf("empty grid segments = %#v", segments)
@@ -1841,10 +1838,10 @@ func TestExtrasHelperRenderables(t *testing.T) {
 	}
 
 	// Expanding grid fills the available width.
-	grid := NewTableGrid(WithTablePadding([2]int{0, 1}))
+	grid := table.NewTableGrid(table.WithTablePadding([2]int{0, 1}))
 	grid.Expand = true
-	grid.AddColumn("", WithColumnJustify(JustifyLeft))
-	grid.AddColumn("", WithColumnJustify(JustifyRight))
+	grid.AddColumn("", table.WithColumnJustify(geometry.JustifyLeft))
+	grid.AddColumn("", table.WithColumnJustify(geometry.JustifyRight))
 	grid.AddRow("left", "right")
 	got = console.Capture(func() {
 		console.Print(grid)
@@ -1857,9 +1854,9 @@ func TestExtrasHelperRenderables(t *testing.T) {
 	}
 
 	// Grid with padding disabled at the edges and multiple rows.
-	grid2 := NewTableGrid(WithTablePadding([4]int{1, 2, 1, 2}))
+	grid2 := table.NewTableGrid(table.WithTablePadding([4]int{1, 2, 1, 2}))
 	grid2.PadEdge = true
-	grid2.AddColumn("", WithColumnJustify(JustifyCenter))
+	grid2.AddColumn("", table.WithColumnJustify(geometry.JustifyCenter))
 	grid2.AddRow("a")
 	grid2.AddRow("b", "extra")
 	got = console.Capture(func() {
@@ -1871,20 +1868,20 @@ func TestExtrasHelperRenderables(t *testing.T) {
 }
 
 func TestExtrasPanelBranches(t *testing.T) {
-	console, _ := extrasTestConsole(30, 10, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(30, 10, nil, consolepkg.WithForceTerminal(false))
 
-	titleText := NewText("TextTitle")
+	titleText := core.NewText("TextTitle")
 	width := 14
 	height := 5
 	safe := false
-	panel := &Panel{
+	panel := &panelpkg.Panel{
 		Renderable:  "body",
 		Title:       titleText,
 		BorderStyle: "scope.border",
 		Style:       "none",
 		Padding:     [4]int{1, 1, 1, 1},
 		Expand:      true,
-		Box:         ROUNDED,
+		Box:         box.ROUNDED,
 		Width:       &width,
 		Height:      &height,
 		SafeBox:     &safe,
@@ -1906,8 +1903,8 @@ func TestExtrasPanelBranches(t *testing.T) {
 	}
 
 	// Panel title given as a Text value (not pointer) with a newline and tab.
-	valueTitle := *NewText("Hello\nWorld\tTab")
-	valuePanel := &Panel{Renderable: "x", Title: valueTitle, Box: ROUNDED}
+	valueTitle := *core.NewText("Hello\nWorld\tTab")
+	valuePanel := &panelpkg.Panel{Renderable: "x", Title: valueTitle, Box: box.ROUNDED}
 	got = console.Capture(func() {
 		console.Print(valuePanel)
 	})
@@ -1916,16 +1913,16 @@ func TestExtrasPanelBranches(t *testing.T) {
 	}
 
 	// Markup title and a title in a panel that is too narrow.
-	markupPanel := &Panel{Renderable: "x", Title: "[b]Markup[/]", BorderStyle: "none", Box: ROUNDED}
+	markupPanel := &panelpkg.Panel{Renderable: "x", Title: "[b]Markup[/]", BorderStyle: "none", Box: box.ROUNDED}
 	got = console.Capture(func() {
 		console.Print(markupPanel)
 	})
 	if !strings.Contains(got, "Markup") {
 		t.Fatalf("markup title panel output = %q", got)
 	}
-	narrowConsole, _ := extrasTestConsole(3, 5, nil, WithForceTerminal(false))
+	narrowConsole, _ := extrasTestConsole(3, 5, nil, consolepkg.WithForceTerminal(false))
 	narrowWidth := 3
-	narrowPanel := &Panel{Renderable: "x", Title: "Hello", Width: &narrowWidth, Box: ROUNDED}
+	narrowPanel := &panelpkg.Panel{Renderable: "x", Title: "Hello", Width: &narrowWidth, Box: box.ROUNDED}
 	got = narrowConsole.Capture(func() {
 		narrowConsole.Print(narrowPanel)
 	})
@@ -1937,51 +1934,51 @@ func TestExtrasPanelBranches(t *testing.T) {
 	}
 
 	// Measure with an explicit width avoids measuring children.
-	measured := &Panel{Renderable: "hello world", Width: &width, Box: ROUNDED}
+	measured := &panelpkg.Panel{Renderable: "hello world", Width: &width, Box: box.ROUNDED}
 	if m := measured.Measure(console, console.Options()); m.Maximum != 14 || m.Minimum != 14 {
 		t.Fatalf("measured panel = %+v, want 14/14", m)
 	}
 
 	// panelAlignText left/right/center.
 	style := console.GetStyle("none")
-	left := panelAlignText(console, NewText("ab"), 6, AlignLeft, "-", style)
+	left := panelpkg.PanelAlignText(console, core.NewText("ab"), 6, geometry.AlignLeft, "-", style)
 	if left.Plain() != "ab----" {
 		t.Fatalf("align left = %q", left.Plain())
 	}
-	right := panelAlignText(console, NewText("ab"), 6, AlignRight, "-", style)
+	right := panelpkg.PanelAlignText(console, core.NewText("ab"), 6, geometry.AlignRight, "-", style)
 	if right.Plain() != "----ab" {
 		t.Fatalf("align right = %q", right.Plain())
 	}
-	center := panelAlignText(console, NewText("ab"), 6, AlignCenter, "-", style)
+	center := panelpkg.PanelAlignText(console, core.NewText("ab"), 6, geometry.AlignCenter, "-", style)
 	if center.Plain() != "--ab--" {
 		t.Fatalf("align center = %q", center.Plain())
 	}
-	exact := panelAlignText(console, NewText("abcdef", WithTextStyle("bold")), 6, AlignCenter, "-", style)
+	exact := panelpkg.PanelAlignText(console, core.NewText("abcdef", core.WithTextStyle("bold")), 6, geometry.AlignCenter, "-", style)
 	if exact.Plain() != "abcdef" {
 		t.Fatalf("align exact = %q", exact.Plain())
 	}
-	if !inspectTitleTruthy("x") || inspectTitleTruthy("") || inspectTitleTruthy(nil) {
+	if !inspect.InspectTitleTruthy("x") || inspect.InspectTitleTruthy("") || inspect.InspectTitleTruthy(nil) {
 		t.Fatalf("inspectTitleTruthy logic is wrong")
 	}
-	var nilText *Text
-	if inspectTitleTruthy(nilText) {
+	var nilText *core.Text
+	if inspect.InspectTitleTruthy(nilText) {
 		t.Fatalf("nil *Text title should be falsy")
 	}
-	emptyText := NewText("")
-	if inspectTitleTruthy(emptyText) || inspectTitleTruthy(*emptyText) {
+	emptyText := core.NewText("")
+	if inspect.InspectTitleTruthy(emptyText) || inspect.InspectTitleTruthy(*emptyText) {
 		t.Fatalf("empty Text title should be falsy")
 	}
 }
 
 func TestExtrasPanelMeasureBranches(t *testing.T) {
-	console, _ := extrasTestConsole(20, 10, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(20, 10, nil, consolepkg.WithForceTerminal(false))
 	// Measure renders title + renderable; also cover padding measurement when
 	// the max width leaves no room.
-	panel := &Panel{
+	panel := &panelpkg.Panel{
 		Renderable: "hello",
 		Title:      "Title",
 		Padding:    [2]int{0, 1},
-		Box:        ROUNDED,
+		Box:        box.ROUNDED,
 	}
 	if m := panel.Measure(console, console.Options()); m.Maximum < 5 {
 		t.Fatalf("panel measure = %+v", m)
@@ -1990,22 +1987,22 @@ func TestExtrasPanelMeasureBranches(t *testing.T) {
 	if m := panel.Measure(console, options); m.Maximum < 0 {
 		t.Fatalf("narrow panel measure = %+v", m)
 	}
-	padding := Padding{Renderable: "x", Left: 3, Right: 3}
+	padding := paddingpkg.Padding{Renderable: "x", Left: 3, Right: 3}
 	if m := padding.Measure(console, console.Options().WithWidth(4)); m.Maximum != 4 {
 		t.Fatalf("narrow padding measure = %+v, want 4", m)
 	}
 	// panelTitleText for a plain text value.
-	if text := panelTitleText(NewText("a\nb")); text == nil || text.Plain() != " a b " {
+	if text := panelpkg.PanelTitleText(core.NewText("a\nb")); text == nil || text.Plain() != " a b " {
 		t.Fatalf("panelTitleText = %v", text)
 	}
 }
 
 func TestExtrasPrettyInsertLineAndOverflow(t *testing.T) {
-	console, _ := extrasTestConsole(10, 10, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(10, 10, nil, consolepkg.WithForceTerminal(false))
 	got := console.Capture(func() {
-		console.Print(NewPretty(map[string]any{"key": "abcdefghij"},
-			WithPrettyOverflow(OverflowEllipsis),
-			WithPrettyNoWrap(true),
+		console.Print(pretty.NewPretty(map[string]any{"key": "abcdefghij"},
+			pretty.WithPrettyOverflow(geometry.OverflowEllipsis),
+			pretty.WithPrettyNoWrap(true),
 		))
 	})
 	if !strings.Contains(got, "key") {
@@ -2014,26 +2011,26 @@ func TestExtrasPrettyInsertLineAndOverflow(t *testing.T) {
 }
 
 func TestExtrasScopeLimits(t *testing.T) {
-	console, _ := extrasTestConsole(60, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(60, 25, nil, consolepkg.WithForceTerminal(false))
 	depthResult := console.Capture(func() {
-		console.Print(RenderScope(map[string]any{"nested": []any{[]any{1}}}, WithScopeMaxDepth(1)))
+		console.Print(scopepkg.RenderScope(map[string]any{"nested": []any{[]any{1}}}, scopepkg.WithScopeMaxDepth(1)))
 	})
 	if !strings.Contains(depthResult, "[[...]]") {
 		t.Fatalf("max depth scope output = %q", depthResult)
 	}
 	overflowResult := console.Capture(func() {
-		console.Print(RenderScope(map[string]any{"msg": "abcdefghijklmnopqrstuvwxyz"}, WithScopeOverflow(OverflowEllipsis), WithScopeTitle("s")))
+		console.Print(scopepkg.RenderScope(map[string]any{"msg": "abcdefghijklmnopqrstuvwxyz"}, scopepkg.WithScopeOverflow(geometry.OverflowEllipsis), scopepkg.WithScopeTitle("s")))
 	})
 	if !strings.Contains(overflowResult, "msg") || !strings.Contains(overflowResult, "abcdefghijklmnopqrstuvwxyz") {
 		t.Fatalf("overflow scope output = %q", overflowResult)
 	}
 	// Negative limits disable the corresponding limits.
 	result := console.Capture(func() {
-		console.Print(RenderScope(
+		console.Print(scopepkg.RenderScope(
 			map[string]any{"n": []any{1, 2, 3, 4, 5}, "s": "abcdef"},
-			WithScopeMaxLength(-1),
-			WithScopeMaxString(-1),
-			WithScopeMaxDepth(-1),
+			scopepkg.WithScopeMaxLength(-1),
+			scopepkg.WithScopeMaxString(-1),
+			scopepkg.WithScopeMaxDepth(-1),
 		))
 	})
 	if !strings.Contains(result, "[1, 2, 3, 4, 5]") || !strings.Contains(result, "'abcdef'") {
@@ -2042,37 +2039,37 @@ func TestExtrasScopeLimits(t *testing.T) {
 }
 
 func TestExtrasScreenMeasure(t *testing.T) {
-	console, _ := extrasTestConsole(10, 2, nil, WithForceTerminal(false))
-	screen := NewScreenWith(WithScreenRenderables("a", "b"))
+	console, _ := extrasTestConsole(10, 2, nil, consolepkg.WithForceTerminal(false))
+	screen := screenpkg.NewScreenWith(screenpkg.WithScreenRenderables("a", "b"))
 	if m := screen.Measure(console, console.Options()); m.Minimum != 0 || m.Maximum != 10 {
 		t.Fatalf("Screen.Measure = %+v, want 0/10", m)
 	}
 	if m := screen.Measure(console, console.Options().WithWidth(0)); m.Maximum != 0 {
 		t.Fatalf("Screen.Measure narrow = %+v, want 0", m)
 	}
-	group := screenGroup{Renderables: []RenderableType{"a", "b"}}
+	group := screenpkg.ScreenGroup{Renderables: []geometry.RenderableType{"a", "b"}}
 	if m := group.Measure(console, console.Options()); m.Maximum != 1 {
 		t.Fatalf("screenGroup.Measure = %+v, want 1", m)
 	}
 	// WithScreenRenderables appends to existing renderables.
-	screen = NewScreenWith(WithScreenRenderables("a"), WithScreenRenderables("b", "c"))
-	if got := len(screenRenderables(screen)); got != 3 {
+	screen = screenpkg.NewScreenWith(screenpkg.WithScreenRenderables("a"), screenpkg.WithScreenRenderables("b", "c"))
+	if got := len(screenpkg.ScreenRenderables(screen)); got != 3 {
 		t.Fatalf("screenRenderables count = %d, want 3", got)
 	}
-	if got := len(screenRenderables(&Screen{Renderable: &screenGroup{Renderables: []RenderableType{"x"}}})); got != 1 {
+	if got := len(screenpkg.ScreenRenderables(&screenpkg.Screen{Renderable: &screenpkg.ScreenGroup{Renderables: []geometry.RenderableType{"x"}}})); got != 1 {
 		t.Fatalf("screenRenderables pointer group count = %d, want 1", got)
 	}
-	if got := screenRenderables(&Screen{Renderable: (*screenGroup)(nil)}); got != nil {
+	if got := screenpkg.ScreenRenderables(&screenpkg.Screen{Renderable: (*screenpkg.ScreenGroup)(nil)}); got != nil {
 		t.Fatalf("screenRenderables nil group = %v", got)
 	}
-	if got := screenRenderables(&Screen{Renderable: "single"}); len(got) != 1 || got[0] != "single" {
+	if got := screenpkg.ScreenRenderables(&screenpkg.Screen{Renderable: "single"}); len(got) != 1 || got[0] != "single" {
 		t.Fatalf("screenRenderables single = %v", got)
 	}
 }
 
 func TestExtrasTimerHelpers(t *testing.T) {
 	buffer := &bytes.Buffer{}
-	timer := StartTimer("work")
+	timer := timerpkg.StartTimer("work")
 	timer.Output = buffer
 	if timer.Subject != "work" {
 		t.Fatalf("StartTimer subject = %q", timer.Subject)
@@ -2092,26 +2089,26 @@ func TestExtrasTimerHelpers(t *testing.T) {
 		t.Fatalf("Timer.String after stop = %q", got)
 	}
 	// Empty subject falls back to "time".
-	empty := NewTimer("")
+	empty := timerpkg.NewTimer("")
 	empty.Output = buffer
 	if got := empty.String(); !strings.HasPrefix(got, "time elapsed ") {
 		t.Fatalf("empty subject Timer.String = %q", got)
 	}
 	// PrintElapsed with nil Output writes to stdout (must not panic).
-	noOutput := NewTimer("silent")
+	noOutput := timerpkg.NewTimer("silent")
 	noOutput.Stop()
 	_ = noOutput
 }
 
 func TestExtrasNullFileAndFileProxyExtras(t *testing.T) {
-	file := NewNullFile()
+	file := consolepkg.NewNullFile()
 	file.Writelines([]string{"a", "b"})
 	file.Exit()
 
 	// FileProxy with a plain writer (no tty/fileno/encoding interfaces).
 	buffer := &bytes.Buffer{}
-	console := NewConsole(WithColorSystem(nil), WithEnviron(map[string]string{}))
-	proxy := NewFileProxy(console, buffer)
+	console := consolepkg.NewConsole(consolepkg.WithColorSystem(nil), consolepkg.WithEnviron(map[string]string{}))
+	proxy := fileproxy.NewFileProxy(console, buffer)
 	if proxy.Isatty() {
 		t.Fatalf("Isatty should be false for bytes.Buffer")
 	}
@@ -2131,7 +2128,7 @@ func TestExtrasNullFileAndFileProxyExtras(t *testing.T) {
 		t.Fatalf("CreateTemp: %v", err)
 	}
 	defer tmp.Close()
-	fileProxy := NewFileProxy(console, tmp)
+	fileProxy := fileproxy.NewFileProxy(console, tmp)
 	if fileProxy.Fileno() != int(tmp.Fd()) {
 		t.Fatalf("Fileno for *os.File = %d, want %d", fileProxy.Fileno(), int(tmp.Fd()))
 	}
@@ -2144,9 +2141,9 @@ func TestExtrasNullFileAndFileProxyExtras(t *testing.T) {
 func TestExtrasJupyterPrintHelpers(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
 	buffer := &bytes.Buffer{}
-	Reconfigure(WithFile(buffer), WithColorSystem(nil), WithForceTerminal(false), WithWidth(80), WithEnviron(map[string]string{}), WithHighlight(false))
+	consolepkg.Reconfigure(consolepkg.WithFile(buffer), consolepkg.WithColorSystem(nil), consolepkg.WithForceTerminal(false), consolepkg.WithWidth(80), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
 
-	renderable := NewJupyterRenderable("<b>hi</b>", "hi")
+	renderable := jupyter.NewJupyterRenderable("<b>hi</b>", "hi")
 	if renderable.HTML != "<b>hi</b>" || renderable.Text != "hi" {
 		t.Fatalf("NewJupyterRenderable = %#v", renderable)
 	}
@@ -2158,18 +2155,18 @@ func TestExtrasJupyterPrintHelpers(t *testing.T) {
 		t.Fatalf("JupyterRenderable include+exclude = %v", plainOnly)
 	}
 
-	JupyterPrint("hello")
-	JupyterPrintWith([]any{"a", "b"}, WithPrintSep("-"))
+	jupyter.JupyterPrint("hello")
+	jupyter.JupyterPrintWith([]any{"a", "b"}, core.WithPrintSep("-"))
 	if buffer.String() != "hello\na-b\n" {
 		t.Fatalf("JupyterPrint output = %q", buffer.String())
 	}
 
-	var mixin JupyterMixin
+	var mixin jupyter.JupyterMixin
 	bundle := mixin.ReprMimeBundle("hello", nil, nil)
 	if !strings.Contains(bundle["text/plain"], "hello") || !strings.Contains(bundle["text/html"], "hello") {
 		t.Fatalf("JupyterMixin.ReprMimeBundle = %v", bundle)
 	}
-	nilConsoleBundle := RenderMimeBundle(nil, "hello", []string{"text/plain"}, nil)
+	nilConsoleBundle := jupyter.RenderMimeBundle(nil, "hello", []string{"text/plain"}, nil)
 	if len(nilConsoleBundle) != 1 || !strings.Contains(nilConsoleBundle["text/plain"], "hello") {
 		t.Fatalf("RenderMimeBundle(nil console) = %v", nilConsoleBundle)
 	}
@@ -2178,7 +2175,7 @@ func TestExtrasJupyterPrintHelpers(t *testing.T) {
 func TestExtrasRichPrintln(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
 	buffer := &bytes.Buffer{}
-	Reconfigure(WithFile(buffer), WithColorSystem(nil), WithForceTerminal(false), WithWidth(80), WithEnviron(map[string]string{}), WithHighlight(false))
+	consolepkg.Reconfigure(consolepkg.WithFile(buffer), consolepkg.WithColorSystem(nil), consolepkg.WithForceTerminal(false), consolepkg.WithWidth(80), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
 	Println("foo", "bar")
 	if buffer.String() != "foo bar\n" {
 		t.Fatalf("Println output = %q", buffer.String())
@@ -2188,10 +2185,10 @@ func TestExtrasRichPrintln(t *testing.T) {
 func TestExtrasPrintJSONOptions(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
 	buffer := &bytes.Buffer{}
-	Reconfigure(WithFile(buffer), WithColorSystem(nil), WithForceTerminal(false), WithWidth(80), WithEnviron(map[string]string{}), WithHighlight(false))
+	consolepkg.Reconfigure(consolepkg.WithFile(buffer), consolepkg.WithColorSystem(nil), consolepkg.WithForceTerminal(false), consolepkg.WithWidth(80), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
 
 	// Highlight false produces plain output.
-	PrintJSON(`{"b": 1, "a": [true, null]}`, WithJSONHighlight(false), WithJSONSortKeys(true), WithJSONCheckCircular(true), WithJSONAllowNaN(true))
+	PrintJSON(`{"b": 1, "a": [true, null]}`, json.WithJSONHighlight(false), json.WithJSONSortKeys(true), json.WithJSONCheckCircular(true), json.WithJSONAllowNaN(true))
 	want := "{\n  \"a\": [\n    true,\n    null\n  ],\n  \"b\": 1\n}\n"
 	if buffer.String() != want {
 		t.Fatalf("plain PrintJSON = %q, want %q", buffer.String(), want)
@@ -2199,8 +2196,8 @@ func TestExtrasPrintJSONOptions(t *testing.T) {
 
 	// Highlight true emits ANSI codes when the console supports color.
 	colorBuffer := &bytes.Buffer{}
-	Reconfigure(WithFile(colorBuffer), WithColorSystem("truecolor"), WithForceTerminal(true), WithWidth(80), WithEnviron(map[string]string{}), WithHighlight(false))
-	PrintJSON(`{"a": 1}`, WithJSONHighlight(true))
+	consolepkg.Reconfigure(consolepkg.WithFile(colorBuffer), consolepkg.WithColorSystem("truecolor"), consolepkg.WithForceTerminal(true), consolepkg.WithWidth(80), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
+	PrintJSON(`{"a": 1}`, json.WithJSONHighlight(true))
 	if !strings.Contains(colorBuffer.String(), "\x1b[") {
 		t.Fatalf("highlighted PrintJSON has no ANSI escapes: %q", colorBuffer.String())
 	}
@@ -2208,16 +2205,16 @@ func TestExtrasPrintJSONOptions(t *testing.T) {
 	// skip_keys skips map keys which are not basic types.
 	extrasTestResetGlobalConsole(t)
 	skipBuffer := &bytes.Buffer{}
-	Reconfigure(WithFile(skipBuffer), WithColorSystem(nil), WithForceTerminal(false), WithWidth(80), WithEnviron(map[string]string{}), WithHighlight(false))
-	PrintJSONData(map[[2]int]int{{1, 2}: 2}, WithJSONSkipKeys(true), WithJSONHighlight(false))
+	consolepkg.Reconfigure(consolepkg.WithFile(skipBuffer), consolepkg.WithColorSystem(nil), consolepkg.WithForceTerminal(false), consolepkg.WithWidth(80), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
+	PrintJSONData(map[[2]int]int{{1, 2}: 2}, json.WithJSONSkipKeys(true), json.WithJSONHighlight(false))
 	if strings.TrimSpace(skipBuffer.String()) != "{}" {
 		t.Fatalf("skip_keys output = %q, want {}", skipBuffer.String())
 	}
 
 	// default function converts unsupported values.
 	defaultBuffer := &bytes.Buffer{}
-	Reconfigure(WithFile(defaultBuffer), WithColorSystem(nil), WithForceTerminal(false), WithWidth(80), WithEnviron(map[string]string{}), WithHighlight(false))
-	PrintJSONData(map[string]any{"value": extrasInspectItem{Alpha: 1}}, WithJSONDefault(func(any) any { return "custom" }), WithJSONHighlight(false))
+	consolepkg.Reconfigure(consolepkg.WithFile(defaultBuffer), consolepkg.WithColorSystem(nil), consolepkg.WithForceTerminal(false), consolepkg.WithWidth(80), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
+	PrintJSONData(map[string]any{"value": extrasInspectItem{Alpha: 1}}, json.WithJSONDefault(func(any) any { return "custom" }), json.WithJSONHighlight(false))
 	if !strings.Contains(defaultBuffer.String(), "\"value\": \"custom\"") {
 		t.Fatalf("default function output = %q", defaultBuffer.String())
 	}
@@ -2225,25 +2222,25 @@ func TestExtrasPrintJSONOptions(t *testing.T) {
 
 func TestExtrasReconfigureCopiesNewFields(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
-	globalConsoleMu.Lock()
-	globalConsole = nil
-	globalConsoleMu.Unlock()
+	consolepkg.GlobalConsoleMu.Lock()
+	consolepkg.GlobalConsole = nil
+	consolepkg.GlobalConsoleMu.Unlock()
 	buffer := &bytes.Buffer{}
-	Reconfigure(
-		WithFile(buffer),
-		WithColorSystem(nil),
-		WithForceTerminal(false),
-		WithWidth(66),
-		WithEnviron(map[string]string{}),
-		WithLogTime(true),
-		WithLogPath(true),
-		WithLogTimeFormat("[%X]"),
-		WithGetDatetime(func() time.Time { return time.Unix(0, 0) }),
-		WithGetTime(func() float64 { return 1.5 }),
-		WithRecord(true),
-		WithSafeBox(true),
+	consolepkg.Reconfigure(
+		consolepkg.WithFile(buffer),
+		consolepkg.WithColorSystem(nil),
+		consolepkg.WithForceTerminal(false),
+		consolepkg.WithWidth(66),
+		consolepkg.WithEnviron(map[string]string{}),
+		consolepkg.WithLogTime(true),
+		consolepkg.WithLogPath(true),
+		consolepkg.WithLogTimeFormat("[%X]"),
+		consolepkg.WithGetDatetime(func() time.Time { return time.Unix(0, 0) }),
+		consolepkg.WithGetTime(func() float64 { return 1.5 }),
+		consolepkg.WithRecord(true),
+		consolepkg.WithSafeBox(true),
 	)
-	console := GetConsole()
+	console := consolepkg.GetConsole()
 	if console.Width() != 66 || !console.LogTime || !console.LogPath || !console.Record || !console.SafeBox {
 		t.Fatalf("Reconfigure did not copy configuration: width=%d logtime=%v logpath=%v record=%v safebox=%v",
 			console.Width(), console.LogTime, console.LogPath, console.Record, console.SafeBox)
@@ -2257,18 +2254,18 @@ func TestExtrasReconfigureCopiesNewFields(t *testing.T) {
 }
 
 func TestExtrasInspectOptions(t *testing.T) {
-	console, _ := extrasTestConsole(70, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(70, 25, nil, consolepkg.WithForceTerminal(false))
 
 	// Custom title.
 	got := console.Capture(func() {
-		Inspect(extrasInspectItem{Alpha: 1}, WithInspectConsole(console), WithInspectValue(false), WithInspectTitle("Custom Title"))
+		inspect.Inspect(extrasInspectItem{Alpha: 1}, inspect.WithInspectConsole(console), inspect.WithInspectValue(false), inspect.WithInspectTitle("Custom Title"))
 	})
 	if !strings.Contains(got, "Custom Title") {
 		t.Fatalf("custom title missing: %q", got)
 	}
 	// Empty title is falsy and falls back to the derived title.
 	got = console.Capture(func() {
-		Inspect(extrasInspectItem{Alpha: 1}, WithInspectConsole(console), WithInspectValue(false), WithInspectTitle(""))
+		inspect.Inspect(extrasInspectItem{Alpha: 1}, inspect.WithInspectConsole(console), inspect.WithInspectValue(false), inspect.WithInspectTitle(""))
 	})
 	if !strings.Contains(got, "rich.extrasInspectItem") {
 		t.Fatalf("empty title should fall back to derived title: %q", got)
@@ -2276,8 +2273,8 @@ func TestExtrasInspectOptions(t *testing.T) {
 
 	// Private attributes are only shown with WithInspectPrivate.
 	got = console.Capture(func() {
-		Inspect(extrasInspectDynamic{Public: 1}, WithInspectConsole(console), WithInspectValue(false),
-			WithInspectPrivate(true), WithInspectDunder(false), WithInspectMethods(false), WithInspectDocs(false))
+		inspect.Inspect(extrasInspectDynamic{Public: 1}, inspect.WithInspectConsole(console), inspect.WithInspectValue(false),
+			inspect.WithInspectPrivate(true), inspect.WithInspectDunder(false), inspect.WithInspectMethods(false), inspect.WithInspectDocs(false))
 	})
 	if !strings.Contains(got, "_private") || strings.Contains(got, "__dunder") {
 		t.Fatalf("WithInspectPrivate output = %q", got)
@@ -2285,8 +2282,8 @@ func TestExtrasInspectOptions(t *testing.T) {
 
 	// Dunder enables both private and dunder attributes.
 	got = console.Capture(func() {
-		Inspect(extrasInspectDynamic{Public: 1}, WithInspectConsole(console), WithInspectValue(false),
-			WithInspectPrivate(false), WithInspectDunder(true), WithInspectMethods(false), WithInspectDocs(false))
+		inspect.Inspect(extrasInspectDynamic{Public: 1}, inspect.WithInspectConsole(console), inspect.WithInspectValue(false),
+			inspect.WithInspectPrivate(false), inspect.WithInspectDunder(true), inspect.WithInspectMethods(false), inspect.WithInspectDocs(false))
 	})
 	if !strings.Contains(got, "_private") || !strings.Contains(got, "__dunder") {
 		t.Fatalf("WithInspectDunder output = %q", got)
@@ -2294,8 +2291,8 @@ func TestExtrasInspectOptions(t *testing.T) {
 
 	// All enables methods, private and dunder even when explicitly disabled.
 	got = console.Capture(func() {
-		Inspect(extrasInspectDynamic{Public: 1}, WithInspectConsole(console), WithInspectValue(false),
-			WithInspectAll(true), WithInspectMethods(false), WithInspectPrivate(false), WithInspectDunder(false), WithInspectDocs(false))
+		inspect.Inspect(extrasInspectDynamic{Public: 1}, inspect.WithInspectConsole(console), inspect.WithInspectValue(false),
+			inspect.WithInspectAll(true), inspect.WithInspectMethods(false), inspect.WithInspectPrivate(false), inspect.WithInspectDunder(false), inspect.WithInspectDocs(false))
 	})
 	if !strings.Contains(got, "_private") || !strings.Contains(got, "__dunder") || !strings.Contains(got, "InspectAttributes") {
 		t.Fatalf("WithInspectAll output = %q", got)
@@ -2307,10 +2304,10 @@ func TestExtrasInspectOptions(t *testing.T) {
 	_ = sortable{}
 	_ = attrs
 	sorted := console.Capture(func() {
-		Inspect(inspectableMap(attrs), WithInspectConsole(console), WithInspectValue(false), WithInspectSort(true), WithInspectDocs(false))
+		inspect.Inspect(inspectableMap(attrs), inspect.WithInspectConsole(console), inspect.WithInspectValue(false), inspect.WithInspectSort(true), inspect.WithInspectDocs(false))
 	})
 	unsorted := console.Capture(func() {
-		Inspect(inspectableMap(attrs), WithInspectConsole(console), WithInspectValue(false), WithInspectSort(false), WithInspectDocs(false))
+		inspect.Inspect(inspectableMap(attrs), inspect.WithInspectConsole(console), inspect.WithInspectValue(false), inspect.WithInspectSort(false), inspect.WithInspectDocs(false))
 	})
 	if strings.Index(sorted, "alpha") > strings.Index(sorted, "Beta") || strings.Index(sorted, "Beta") > strings.Index(sorted, "Zed") {
 		t.Fatalf("sorted output order = %q", sorted)
@@ -2321,14 +2318,14 @@ func TestExtrasInspectOptions(t *testing.T) {
 
 	// Custom highlighter and default fallback.
 	highlighter := &extrasTestCountingHighlighter{}
-	inspector := NewInspector(extrasInspectItem{Alpha: 1}, WithInspectHighlighter(highlighter), WithInspectValue(false))
+	inspector := inspect.NewInspector(extrasInspectItem{Alpha: 1}, inspect.WithInspectHighlighter(highlighter), inspect.WithInspectValue(false))
 	if inspector.Highlighter != highlighter {
 		t.Fatalf("WithInspectHighlighter did not set the highlighter")
 	}
 	if got := inspector.Highlighter; got == nil {
 		t.Fatalf("highlighter should not be nil")
 	}
-	defaultInspector := NewInspector(extrasInspectItem{Alpha: 1}, WithInspectHighlighter(nil), WithInspectValue(false))
+	defaultInspector := inspect.NewInspector(extrasInspectItem{Alpha: 1}, inspect.WithInspectHighlighter(nil), inspect.WithInspectValue(false))
 	if defaultInspector.Highlighter == nil {
 		t.Fatalf("nil highlighter should fall back to the default")
 	}
@@ -2342,7 +2339,7 @@ func TestExtrasInspectOptions(t *testing.T) {
 		t.Fatalf("custom highlighter output = %q", got)
 	}
 	// Inspector without a highlighter field set uses the default.
-	bare := &Inspector{Obj: extrasInspectItem{Alpha: 2}, Docs: false, Value: false, Title: "bare"}
+	bare := &inspect.Inspector{Obj: extrasInspectItem{Alpha: 2}, Docs: false, Value: false, Title: "bare"}
 	got = console.Capture(func() {
 		console.Print(bare)
 	})
@@ -2357,11 +2354,11 @@ type inspectableMap map[string]any
 func (m inspectableMap) InspectAttributes() map[string]any { return map[string]any(m) }
 
 func TestExtrasInspectNotShown(t *testing.T) {
-	console, _ := extrasTestConsole(70, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(70, 25, nil, consolepkg.WithForceTerminal(false))
 	type hidden struct{}
 	obj := inspectableMap{"_private": 1, "__dunder": 2}
 	got := console.Capture(func() {
-		Inspect(obj, WithInspectConsole(console), WithInspectValue(false), WithInspectDocs(false))
+		inspect.Inspect(obj, inspect.WithInspectConsole(console), inspect.WithInspectValue(false), inspect.WithInspectDocs(false))
 	})
 	if !strings.Contains(got, "attribute(s) not shown") {
 		t.Fatalf("expected not-shown message: %q", got)
@@ -2370,19 +2367,19 @@ func TestExtrasInspectNotShown(t *testing.T) {
 }
 
 func TestExtrasInspectInterfaceTypeAndMeasure(t *testing.T) {
-	console, _ := extrasTestConsole(70, 25, nil, WithForceTerminal(false))
+	console, _ := extrasTestConsole(70, 25, nil, consolepkg.WithForceTerminal(false))
 
 	// Interface type: methods are listed via inspectCollectTypeAttributes.
 	interfaceType := reflect.TypeOf((*fmt.Stringer)(nil)).Elem()
 	got := console.Capture(func() {
-		Inspect(interfaceType, WithInspectConsole(console), WithInspectValue(false), WithInspectDocs(false))
+		inspect.Inspect(interfaceType, inspect.WithInspectConsole(console), inspect.WithInspectValue(false), inspect.WithInspectDocs(false))
 	})
 	if !strings.Contains(got, "String") {
 		t.Fatalf("interface inspect output = %q", got)
 	}
 
 	// Inspector.Measure.
-	inspector := NewInspector(extrasInspectItem{Alpha: 1, Beta: "hi"})
+	inspector := inspect.NewInspector(extrasInspectItem{Alpha: 1, Beta: "hi"})
 	options := console.Options()
 	if m := inspector.Measure(console, options); m.Maximum <= 0 {
 		t.Fatalf("Inspector.Measure = %+v", m)
@@ -2391,7 +2388,7 @@ func TestExtrasInspectInterfaceTypeAndMeasure(t *testing.T) {
 	// Inspector.ReprMimeBundle uses the global console.
 	extrasTestResetGlobalConsole(t)
 	buffer := &bytes.Buffer{}
-	Reconfigure(WithFile(buffer), WithColorSystem(nil), WithForceTerminal(false), WithWidth(70), WithEnviron(map[string]string{}), WithHighlight(false))
+	consolepkg.Reconfigure(consolepkg.WithFile(buffer), consolepkg.WithColorSystem(nil), consolepkg.WithForceTerminal(false), consolepkg.WithWidth(70), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
 	bundle := inspector.ReprMimeBundle([]string{"text/plain"}, nil)
 	if len(bundle) != 1 || !strings.Contains(bundle["text/plain"], "Alpha") {
 		t.Fatalf("Inspector.ReprMimeBundle = %v", bundle)
@@ -2402,7 +2399,7 @@ func TestExtrasInspectInterfaceTypeAndMeasure(t *testing.T) {
 	}
 
 	// Panel.ReprMimeBundle uses the global console.
-	panel := NewPanel("hello")
+	panel := panelpkg.NewPanel("hello")
 	panelBundle := panel.ReprMimeBundle([]string{"text/plain"}, nil)
 	if !strings.Contains(panelBundle["text/plain"], "hello") {
 		t.Fatalf("Panel.ReprMimeBundle = %v", panelBundle)
@@ -2411,16 +2408,16 @@ func TestExtrasInspectInterfaceTypeAndMeasure(t *testing.T) {
 
 func TestExtrasInspectHelpers(t *testing.T) {
 	// inspectSafeCall converts panics into errors.
-	if value, err := inspectSafeCall(func() (any, error) { return 42, nil }); value != 42 || err != nil {
+	if value, err := inspect.InspectSafeCall(func() (any, error) { return 42, nil }); value != 42 || err != nil {
 		t.Fatalf("inspectSafeCall success = %d, %v", value, err)
 	}
-	if value, err := inspectSafeCall(func() (any, error) { panic(fmt.Errorf("boom")) }); value != nil || err == nil || err.Error() != "boom" {
+	if value, err := inspect.InspectSafeCall(func() (any, error) { panic(fmt.Errorf("boom")) }); value != nil || err == nil || err.Error() != "boom" {
 		t.Fatalf("inspectSafeCall error panic = %v, %v", value, err)
 	}
-	if value, err := inspectSafeCall(func() (any, error) { panic("boom string") }); value != nil || err == nil || err.Error() != "boom string" {
+	if value, err := inspect.InspectSafeCall(func() (any, error) { panic("boom string") }); value != nil || err == nil || err.Error() != "boom string" {
 		t.Fatalf("inspectSafeCall string panic = %v, %v", value, err)
 	}
-	if value, err := inspectSafeCall(func() (any, error) { return 1, fmt.Errorf("failed") }); value != 1 || err == nil || err.Error() != "failed" {
+	if value, err := inspect.InspectSafeCall(func() (any, error) { return 1, fmt.Errorf("failed") }); value != 1 || err == nil || err.Error() != "failed" {
 		t.Fatalf("inspectSafeCall error return = %v, %v", value, err)
 	}
 
@@ -2430,94 +2427,94 @@ func TestExtrasInspectHelpers(t *testing.T) {
 			t.Fatalf("attribute with empty name")
 		}
 	}
-	inspectCollectTypeAttributes(reflect.TypeOf(extrasInspectItem{}), reflect.ValueOf(extrasInspectItem{}), add)
-	inspectCollectTypeAttributes(reflect.TypeOf(&extrasInspectItem{}), reflect.ValueOf(&extrasInspectItem{}), add)
-	inspectCollectTypeAttributes(reflect.TypeOf(extrasInspectItem{}), reflect.ValueOf(&extrasInspectItem{}), add)
+	inspect.InspectCollectTypeAttributes(reflect.TypeOf(extrasInspectItem{}), reflect.ValueOf(extrasInspectItem{}), add)
+	inspect.InspectCollectTypeAttributes(reflect.TypeOf(&extrasInspectItem{}), reflect.ValueOf(&extrasInspectItem{}), add)
+	inspect.InspectCollectTypeAttributes(reflect.TypeOf(extrasInspectItem{}), reflect.ValueOf(&extrasInspectItem{}), add)
 
 	// inspectCollectMethods with an unaddressable receiver is ignored.
-	inspectCollectMethods(reflect.ValueOf(struct{ A int }{A: 1}), func(string, any, error) {})
-	inspectCollectMethods(reflect.ValueOf(extrasInspectItem{}), func(string, any, error) {})
+	inspect.InspectCollectMethods(reflect.ValueOf(struct{ A int }{A: 1}), func(string, any, error) {})
+	inspect.InspectCollectMethods(reflect.ValueOf(extrasInspectItem{}), func(string, any, error) {})
 
 	// Signatures.
-	if _, ok := inspectSignature(nil); ok {
+	if _, ok := inspect.InspectSignature(nil); ok {
 		t.Fatalf("nil has no signature")
 	}
-	if _, ok := inspectSignature(1); ok {
+	if _, ok := inspect.InspectSignature(1); ok {
 		t.Fatalf("int has no signature")
 	}
-	sig, ok := inspectSignature(reflect.TypeOf(extrasInspectItem{}))
+	sig, ok := inspect.InspectSignature(reflect.TypeOf(extrasInspectItem{}))
 	if !ok || sig != "():" {
 		t.Fatalf("type signature = %q, %v", sig, ok)
 	}
-	sig, ok = inspectSignature(extrasInspectItem{}.Method)
+	sig, ok = inspect.InspectSignature(extrasInspectItem{}.Method)
 	if !ok || sig != "(int) string:" {
 		t.Fatalf("method signature = %q, %v", sig, ok)
 	}
-	emptyInspector := &Inspector{}
-	if got := emptyInspector.getSignature("", reflect.TypeOf(extrasInspectItem{})); got == nil || !strings.Contains(got.Plain(), "class extrasInspectItem():") {
+	emptyInspector := &inspect.Inspector{}
+	if got := emptyInspector.GetSignature("", reflect.TypeOf(extrasInspectItem{})); got == nil || !strings.Contains(got.Plain(), "class extrasInspectItem():") {
 		t.Fatalf("getSignature type = %v", got)
 	}
 	unnamed := reflect.TypeOf(struct{ A int }{})
-	if got := emptyInspector.getSignature("", unnamed); got == nil || !strings.Contains(got.Plain(), "class struct { A int }():") {
+	if got := emptyInspector.GetSignature("", unnamed); got == nil || !strings.Contains(got.Plain(), "class struct { A int }():") {
 		t.Fatalf("getSignature unnamed type = %v", got)
 	}
-	if got := inspectorFuncName(1); got != "" {
+	if got := inspect.InspectorFuncName(1); got != "" {
 		t.Fatalf("inspectorFuncName(1) = %q", got)
 	}
-	if got := inspectorFuncName(extrasInspectItem{}.Method); !strings.Contains(got, "Method") {
+	if got := inspect.InspectorFuncName(extrasInspectItem{}.Method); !strings.Contains(got, "Method") {
 		t.Fatalf("inspectorFuncName(method) = %q", got)
 	}
 
 	// Titles.
-	if got := inspectorMakeTitle(nil, nil).Plain(); got != "<class 'NoneType'>" {
+	if got := inspect.InspectorMakeTitle(nil, nil).Plain(); got != "<class 'NoneType'>" {
 		t.Fatalf("nil title = %q", got)
 	}
-	if got := inspectorMakeTitle(reflect.TypeOf(extrasInspectItem{}), nil).Plain(); !strings.Contains(got, "extrasInspectItem") {
+	if got := inspect.InspectorMakeTitle(reflect.TypeOf(extrasInspectItem{}), nil).Plain(); !strings.Contains(got, "extrasInspectItem") {
 		t.Fatalf("type title = %q", got)
 	}
-	if got := inspectorMakeTitle(extrasInspectItem{}.Method, nil).Plain(); !strings.HasPrefix(got, "<function ") {
+	if got := inspect.InspectorMakeTitle(extrasInspectItem{}.Method, nil).Plain(); !strings.HasPrefix(got, "<function ") {
 		t.Fatalf("func title = %q", got)
 	}
 	var nilFunc func()
-	if got := inspectorMakeTitle(nilFunc, nil).Plain(); got != "<function func()>" {
+	if got := inspect.InspectorMakeTitle(nilFunc, nil).Plain(); got != "<function func()>" {
 		t.Fatalf("nil func title = %q", got)
 	}
-	if got := inspectorTypeTitle(nil); got != "<class 'NoneType'>" {
+	if got := inspect.InspectorTypeTitle(nil); got != "<class 'NoneType'>" {
 		t.Fatalf("inspectorTypeTitle(nil) = %q", got)
 	}
 	ptrType := reflect.TypeOf(&extrasInspectItem{})
-	if got := inspectorTypeTitle(ptrType); !strings.Contains(got, "rich.extrasInspectItem") || strings.Contains(got, "*") {
+	if got := inspect.InspectorTypeTitle(ptrType); !strings.Contains(got, "rich.extrasInspectItem") || strings.Contains(got, "*") {
 		t.Fatalf("ptr title = %q", got)
 	}
 
 	// Type names.
-	if got := inspectTypeName(nil); got != "builtins.NoneType" {
+	if got := inspect.InspectTypeName(nil); got != "builtins.NoneType" {
 		t.Fatalf("inspectTypeName(nil) = %q", got)
 	}
-	if got := inspectTypeName(reflect.TypeOf(1)); got != "builtins.int" {
+	if got := inspect.InspectTypeName(reflect.TypeOf(1)); got != "builtins.int" {
 		t.Fatalf("inspectTypeName(int) = %q", got)
 	}
-	if got := inspectTypeName(reflect.TypeOf(extrasInspectItem{})); !strings.Contains(got, "rich.extrasInspectItem") {
+	if got := inspect.InspectTypeName(reflect.TypeOf(extrasInspectItem{})); !strings.Contains(got, "rich.extrasInspectItem") {
 		t.Fatalf("inspectTypeName(struct) = %q", got)
 	}
-	if got := inspectTypeName(reflect.TypeOf(struct{ A int }{})); !strings.Contains(got, "struct { A int }") {
+	if got := inspect.InspectTypeName(reflect.TypeOf(struct{ A int }{})); !strings.Contains(got, "struct { A int }") {
 		t.Fatalf("inspectTypeName(unnamed) = %q", got)
 	}
-	if got := inspectTypeName(reflect.TypeOf(&extrasInspectItem{})); !strings.Contains(got, "rich.extrasInspectItem") {
+	if got := inspect.InspectTypeName(reflect.TypeOf(&extrasInspectItem{})); !strings.Contains(got, "rich.extrasInspectItem") {
 		t.Fatalf("inspectTypeName(ptr) = %q", got)
 	}
 
 	// Error repr with a Repr method.
 	reprErr := extrasTestReprError{}
-	if got := inspectErrorRepr(reprErr); got != "CustomError(1)" {
+	if got := inspect.InspectErrorRepr(reprErr); got != "CustomError(1)" {
 		t.Fatalf("inspectErrorRepr(Repr) = %q", got)
 	}
-	if got := inspectErrorRepr(fmt.Errorf("boom")); !strings.Contains(got, "errors.errorString") {
+	if got := inspect.InspectErrorRepr(fmt.Errorf("boom")); !strings.Contains(got, "errors.errorString") {
 		t.Fatalf("inspectErrorRepr(error) = %q", got)
 	}
 
 	// Code points for non-bool truthy titles.
-	if !inspectTitleTruthy(42) {
+	if !inspect.InspectTitleTruthy(42) {
 		t.Fatalf("non-bool title should be truthy")
 	}
 }
@@ -2525,25 +2522,26 @@ func TestExtrasInspectHelpers(t *testing.T) {
 type extrasTestReprError struct{}
 
 func (extrasTestReprError) Error() string { return "custom" }
-func (extrasTestReprError) Repr() string  { return "CustomError(1)" }
+
+func (extrasTestReprError) Repr() string { return "CustomError(1)" }
 
 func TestExtrasInspectCleanDocEdgeCases(t *testing.T) {
-	if got := inspectCleanDoc(""); got != "" {
+	if got := inspect.InspectCleanDoc(""); got != "" {
 		t.Fatalf("inspectCleanDoc empty = %q", got)
 	}
-	if got := inspectCleanDoc("single line"); got != "single line" {
+	if got := inspect.InspectCleanDoc("single line"); got != "single line" {
 		t.Fatalf("inspectCleanDoc single = %q", got)
 	}
-	if got := inspectCleanDoc("first\n    second\n  third"); got != "first\n  second\nthird" {
+	if got := inspect.InspectCleanDoc("first\n    second\n  third"); got != "first\n  second\nthird" {
 		t.Fatalf("inspectCleanDoc mixed indent = %q", got)
 	}
-	if got := inspectFirstParagraph("only"); got != "only" {
+	if got := inspect.InspectFirstParagraph("only"); got != "only" {
 		t.Fatalf("inspectFirstParagraph only = %q", got)
 	}
 }
 
 func TestExtrasWin32Helpers(t *testing.T) {
-	err := &LegacyWindowsError{}
+	err := &winconsole.LegacyWindowsError{}
 	if got := err.Error(); got != "LegacyWindowsError" {
 		t.Fatalf("empty LegacyWindowsError.Error = %q", got)
 	}
@@ -2551,32 +2549,32 @@ func TestExtrasWin32Helpers(t *testing.T) {
 	if got := err.Error(); got != "failure" {
 		t.Fatalf("LegacyWindowsError.Error = %q", got)
 	}
-	var nilErr *LegacyWindowsError
+	var nilErr *winconsole.LegacyWindowsError
 	if got := nilErr.Error(); got != "" {
 		t.Fatalf("nil LegacyWindowsError.Error = %q", got)
 	}
-	coords := NewWindowsCoordinates(3, 5)
+	coords := winconsole.NewWindowsCoordinates(3, 5)
 	if coords.Row != 3 || coords.Col != 5 {
 		t.Fatalf("NewWindowsCoordinates = %+v", coords)
 	}
-	if got := coords.coordPacked(); got != uintptr(5)|uintptr(3)<<16 {
+	if got := coords.CoordPacked(); got != uintptr(5)|uintptr(3)<<16 {
 		t.Fatalf("coordPacked = %#x", got)
 	}
 }
 
 func TestExtrasWindowsRendererParamBranches(t *testing.T) {
 	term := &extrasTestMockTerm{}
-	LegacyWindowsRender([]Segment{{Control: []ControlCode{
-		{Type: ControlTypeCursorMoveTo, Params: []any{int16(4), int32(6)}},
-		{Type: ControlTypeCursorMoveToColumn, Params: []any{uint8(3)}},
-		{Type: ControlTypeEraseInLine, Params: []any{float64(2)}},
-		{Type: ControlTypeSetWindowTitle, Params: []any{42}},
-		{Type: ControlTypeCursorMoveTo, Params: []any{"bad", "params"}},
+	winconsole.LegacyWindowsRender([]core.Segment{{Control: []core.ControlCode{
+		{Type: core.ControlTypeCursorMoveTo, Params: []any{int16(4), int32(6)}},
+		{Type: core.ControlTypeCursorMoveToColumn, Params: []any{uint8(3)}},
+		{Type: core.ControlTypeEraseInLine, Params: []any{float64(2)}},
+		{Type: core.ControlTypeSetWindowTitle, Params: []any{42}},
+		{Type: core.ControlTypeCursorMoveTo, Params: []any{"bad", "params"}},
 	}}}, term)
 	if len(term.calls) != 5 {
 		t.Fatalf("calls = %v", term.calls)
 	}
-	if got := term.args[0].([]any)[0]; got != (WindowsCoordinates{Row: 5, Col: 3}) {
+	if got := term.args[0].([]any)[0]; got != (winconsole.WindowsCoordinates{Row: 5, Col: 3}) {
 		t.Fatalf("typed cursor move = %v", got)
 	}
 	if got := term.args[1].([]any)[0]; got != 2 {
@@ -2588,29 +2586,29 @@ func TestExtrasWindowsRendererParamBranches(t *testing.T) {
 	if got := term.args[3].([]any)[0]; got != "" {
 		t.Fatalf("non-string title = %v, want empty", got)
 	}
-	if got := term.args[4].([]any)[0]; got != (WindowsCoordinates{Row: -1, Col: -1}) {
+	if got := term.args[4].([]any)[0]; got != (winconsole.WindowsCoordinates{Row: -1, Col: -1}) {
 		t.Fatalf("bad cursor move = %v", got)
 	}
 	// Missing parameters default to zero.
-	if got := legacyWindowsIntParam(ControlCode{Type: ControlTypeCursorUp}, 0); got != 0 {
+	if got := winconsole.LegacyWindowsIntParam(core.ControlCode{Type: core.ControlTypeCursorUp}, 0); got != 0 {
 		t.Fatalf("missing int param = %d", got)
 	}
-	if got := legacyWindowsIntParam(NewControlCode(ControlTypeCursorMoveToColumn, 2), -1); got != 0 {
+	if got := winconsole.LegacyWindowsIntParam(core.NewControlCode(core.ControlTypeCursorMoveToColumn, 2), -1); got != 0 {
 		t.Fatalf("negative index param = %d", got)
 	}
-	if got := legacyWindowsIntParam(NewControlCode(ControlTypeCursorMoveToColumn, "x"), 0); got != 0 {
+	if got := winconsole.LegacyWindowsIntParam(core.NewControlCode(core.ControlTypeCursorMoveToColumn, "x"), 0); got != 0 {
 		t.Fatalf("non-numeric param = %d", got)
 	}
-	if got := legacyWindowsStringParam(NewControlCode(ControlTypeSetWindowTitle, "t"), 1); got != "" {
+	if got := winconsole.LegacyWindowsStringParam(core.NewControlCode(core.ControlTypeSetWindowTitle, "t"), 1); got != "" {
 		t.Fatalf("out-of-range string param = %q", got)
 	}
-	if got := legacyWindowsStringParam(ControlCode{}, -1); got != "" {
+	if got := winconsole.LegacyWindowsStringParam(core.ControlCode{}, -1); got != "" {
 		t.Fatalf("negative string param = %q", got)
 	}
-	if got := legacyWindowsANSIToWindows(-1); got != 7 {
+	if got := winconsole.LegacyWindowsANSIToWindows(-1); got != 7 {
 		t.Fatalf("legacyWindowsANSIToWindows(-1) = %d, want 7", got)
 	}
-	if got := legacyWindowsANSIToWindows(999); got != 7 {
+	if got := winconsole.LegacyWindowsANSIToWindows(999); got != 7 {
 		t.Fatalf("legacyWindowsANSIToWindows(999) = %d, want 7", got)
 	}
 }
@@ -2618,7 +2616,7 @@ func TestExtrasWindowsRendererParamBranches(t *testing.T) {
 func TestExtrasWriteTextWithoutFileAndWriteStyledNil(t *testing.T) {
 	state := extrasTestStubWin32(t)
 	_ = state
-	term := &LegacyWindowsTerm{}
+	term := &winconsole.LegacyWindowsTerm{}
 	term.WriteText("ignored") // nil file: no panic
 	term.File = &bytes.Buffer{}
 	term.WriteStyled("plain", nil)
@@ -2634,18 +2632,18 @@ func TestExtrasWriteTextWithoutFileAndWriteStyledNil(t *testing.T) {
 }
 
 func TestExtrasPagerCommandVariants(t *testing.T) {
-	pager := NewSystemPager()
+	pager := pagerpkg.NewSystemPager()
 	t.Setenv("PAGER", "more -s")
-	if got := pager.pagerCommand(); !reflect.DeepEqual(got, []string{"more", "-s"}) {
+	if got := pager.PagerCommand(); !reflect.DeepEqual(got, []string{"more", "-s"}) {
 		t.Fatalf("pagerCommand with PAGER = %v", got)
 	}
 	pager.Command = "   "
-	if got := pager.pagerCommand(); got != nil {
+	if got := pager.PagerCommand(); got != nil {
 		t.Fatalf("pagerCommand blank = %v, want nil", got)
 	}
 	pager.Command = ""
 	t.Setenv("PAGER", "")
-	got := pager.pagerCommand()
+	got := pager.PagerCommand()
 	if len(got) == 0 {
 		t.Fatalf("pagerCommand default is empty")
 	}
@@ -2661,12 +2659,12 @@ func TestExtrasPagerCommandVariants(t *testing.T) {
 
 func TestExtrasNewPagerContextNilConsole(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
-	ctx := NewPagerContext(nil, nil, false, false)
+	ctx := pagerpkg.NewPagerContext(nil, nil, false, false)
 	if ctx.Console == nil || ctx.Pager != nil {
 		t.Fatalf("NewPagerContext = %+v", ctx)
 	}
 	var shown []string
-	ctx.Pager = PagerFunc(func(content string) { shown = append(shown, content) })
+	ctx.Pager = pagerpkg.PagerFunc(func(content string) { shown = append(shown, content) })
 	ctx.Enter()
 	ctx.Console.Print("paged")
 	ctx.Exit()
@@ -2678,14 +2676,14 @@ func TestExtrasNewPagerContextNilConsole(t *testing.T) {
 func TestExtrasDiagnoseDefaultConsole(t *testing.T) {
 	extrasTestResetGlobalConsole(t)
 	buffer := &bytes.Buffer{}
-	Reconfigure(WithFile(buffer), WithColorSystem(nil), WithForceTerminal(false), WithWidth(100), WithEnviron(map[string]string{}), WithHighlight(false))
-	Diagnose()
+	consolepkg.Reconfigure(consolepkg.WithFile(buffer), consolepkg.WithColorSystem(nil), consolepkg.WithForceTerminal(false), consolepkg.WithWidth(100), consolepkg.WithEnviron(map[string]string{}), consolepkg.WithHighlight(false))
+	diagnose.Diagnose()
 	if !strings.Contains(buffer.String(), "Environment Variables") || !strings.Contains(buffer.String(), "platform=") {
 		t.Fatalf("Diagnose() output = %q", buffer.String())
 	}
 	// A nil console argument falls back to the global console.
 	buffer.Reset()
-	Diagnose(nil)
+	diagnose.Diagnose(nil)
 	if !strings.Contains(buffer.String(), "Environment Variables") {
 		t.Fatalf("Diagnose(nil) output = %q", buffer.String())
 	}

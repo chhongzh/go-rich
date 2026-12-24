@@ -1,33 +1,33 @@
 package rich
 
 import (
+	"github.com/chhongzh/go-rich/cells"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	stylepkg "github.com/chhongzh/go-rich/style"
 	"reflect"
 	"strings"
 	"testing"
 )
 
-// ---------------------------------------------------------------------------
-// Test helpers
-// ---------------------------------------------------------------------------
-
-func segTestStyle(t *testing.T, definition string) *Style {
+func segTestStyle(t *testing.T, definition string) *stylepkg.Style {
 	t.Helper()
-	style, err := ParseStyle(definition)
+	style, err := stylepkg.ParseStyle(definition)
 	if err != nil {
 		t.Fatalf("ParseStyle(%q) failed: %v", definition, err)
 	}
 	return &style
 }
 
-func segTestPtr(style Style) *Style {
+func segTestPtr(style stylepkg.Style) *stylepkg.Style {
 	return &style
 }
 
-func segTestHome() ControlCode {
-	return NewControlCode(ControlTypeHome, 0)
+func segTestHome() core.ControlCode {
+	return core.NewControlCode(core.ControlTypeHome, 0)
 }
 
-func segTestAssertSegments(t *testing.T, got, want []Segment) {
+func segTestAssertSegments(t *testing.T, got, want []core.Segment) {
 	t.Helper()
 	if len(got) != len(want) {
 		t.Fatalf("segment count: got %d (%#v), want %d (%#v)", len(got), got, len(want), want)
@@ -39,7 +39,7 @@ func segTestAssertSegments(t *testing.T, got, want []Segment) {
 	}
 }
 
-func segTestAssertLines(t *testing.T, got, want [][]Segment) {
+func segTestAssertLines(t *testing.T, got, want [][]core.Segment) {
 	t.Helper()
 	if len(got) != len(want) {
 		t.Fatalf("line count: got %d (%#v), want %d (%#v)", len(got), got, len(want), want)
@@ -59,32 +59,28 @@ func segTestAssertLines(t *testing.T, got, want [][]Segment) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// ControlType
-// ---------------------------------------------------------------------------
-
 func TestControlTypeValues(t *testing.T) {
 	want := []struct {
-		controlType ControlType
+		controlType core.ControlType
 		name        string
 		value       int
 	}{
-		{ControlTypeBell, "BELL", 1},
-		{ControlTypeCarriageReturn, "CARRIAGE_RETURN", 2},
-		{ControlTypeHome, "HOME", 3},
-		{ControlTypeClear, "CLEAR", 4},
-		{ControlTypeShowCursor, "SHOW_CURSOR", 5},
-		{ControlTypeHideCursor, "HIDE_CURSOR", 6},
-		{ControlTypeEnableAltScreen, "ENABLE_ALT_SCREEN", 7},
-		{ControlTypeDisableAltScreen, "DISABLE_ALT_SCREEN", 8},
-		{ControlTypeCursorUp, "CURSOR_UP", 9},
-		{ControlTypeCursorDown, "CURSOR_DOWN", 10},
-		{ControlTypeCursorForward, "CURSOR_FORWARD", 11},
-		{ControlTypeCursorBackward, "CURSOR_BACKWARD", 12},
-		{ControlTypeCursorMoveToColumn, "CURSOR_MOVE_TO_COLUMN", 13},
-		{ControlTypeCursorMoveTo, "CURSOR_MOVE_TO", 14},
-		{ControlTypeEraseInLine, "ERASE_IN_LINE", 15},
-		{ControlTypeSetWindowTitle, "SET_WINDOW_TITLE", 16},
+		{core.ControlTypeBell, "BELL", 1},
+		{core.ControlTypeCarriageReturn, "CARRIAGE_RETURN", 2},
+		{core.ControlTypeHome, "HOME", 3},
+		{core.ControlTypeClear, "CLEAR", 4},
+		{core.ControlTypeShowCursor, "SHOW_CURSOR", 5},
+		{core.ControlTypeHideCursor, "HIDE_CURSOR", 6},
+		{core.ControlTypeEnableAltScreen, "ENABLE_ALT_SCREEN", 7},
+		{core.ControlTypeDisableAltScreen, "DISABLE_ALT_SCREEN", 8},
+		{core.ControlTypeCursorUp, "CURSOR_UP", 9},
+		{core.ControlTypeCursorDown, "CURSOR_DOWN", 10},
+		{core.ControlTypeCursorForward, "CURSOR_FORWARD", 11},
+		{core.ControlTypeCursorBackward, "CURSOR_BACKWARD", 12},
+		{core.ControlTypeCursorMoveToColumn, "CURSOR_MOVE_TO_COLUMN", 13},
+		{core.ControlTypeCursorMoveTo, "CURSOR_MOVE_TO", 14},
+		{core.ControlTypeEraseInLine, "ERASE_IN_LINE", 15},
+		{core.ControlTypeSetWindowTitle, "SET_WINDOW_TITLE", 16},
 	}
 	for _, tc := range want {
 		if int(tc.controlType) != tc.value {
@@ -123,56 +119,56 @@ func itoa(value int) string {
 }
 
 func TestControlTypeUnknown(t *testing.T) {
-	if got := ControlType(0).Name(); got != "" {
+	if got := core.ControlType(0).Name(); got != "" {
 		t.Errorf("Name() of 0: got %q, want empty", got)
 	}
-	if got := ControlType(99).Name(); got != "" {
+	if got := core.ControlType(99).Name(); got != "" {
 		t.Errorf("Name() of 99: got %q, want empty", got)
 	}
-	if got := ControlType(99).Repr(); got != "<ControlType: 99>" {
+	if got := core.ControlType(99).Repr(); got != "<ControlType: 99>" {
 		t.Errorf("Repr() of 99: got %q", got)
 	}
-	if got := ControlType(99).String(); got != "99" {
+	if got := core.ControlType(99).String(); got != "99" {
 		t.Errorf("String() of 99: got %q", got)
 	}
 }
 
 func TestControlCode(t *testing.T) {
-	home := NewControlCode(ControlTypeHome, 0)
-	if home.Type != ControlTypeHome {
+	home := core.NewControlCode(core.ControlTypeHome, 0)
+	if home.Type != core.ControlTypeHome {
 		t.Errorf("Type: got %v, want HOME", home.Type)
 	}
-	if !home.Equal(ControlCode{Type: ControlTypeHome, Params: []any{0}}) {
+	if !home.Equal(core.ControlCode{Type: core.ControlTypeHome, Params: []any{0}}) {
 		t.Errorf("Equal: expected equal control codes")
 	}
-	if home.Equal(ControlCode{Type: ControlTypeHome}) {
+	if home.Equal(core.ControlCode{Type: core.ControlTypeHome}) {
 		t.Errorf("Equal: different parameter counts should differ")
 	}
-	if home.Equal(NewControlCode(ControlTypeClear, 0)) {
+	if home.Equal(core.NewControlCode(core.ControlTypeClear, 0)) {
 		t.Errorf("Equal: different types should differ")
 	}
-	if home.Equal(NewControlCode(ControlTypeHome, 1)) {
+	if home.Equal(core.NewControlCode(core.ControlTypeHome, 1)) {
 		t.Errorf("Equal: different parameter values should differ")
 	}
-	if NewControlCode(ControlTypeSetWindowTitle, "a").Equal(NewControlCode(ControlTypeSetWindowTitle, "b")) {
+	if core.NewControlCode(core.ControlTypeSetWindowTitle, "a").Equal(core.NewControlCode(core.ControlTypeSetWindowTitle, "b")) {
 		t.Errorf("Equal: different string parameters should differ")
 	}
-	if !NewControlCode(ControlTypeBell).Equal(ControlCode{Type: ControlTypeBell}) {
+	if !core.NewControlCode(core.ControlTypeBell).Equal(core.ControlCode{Type: core.ControlTypeBell}) {
 		t.Errorf("Equal: nil and empty params should differ in length only")
 	}
 
 	cases := []struct {
-		code ControlCode
+		code core.ControlCode
 		repr string
 	}{
-		{NewControlCode(ControlTypeBell), "(<ControlType.BELL: 1>,)"},
-		{NewControlCode(ControlTypeHome, 0), "(<ControlType.HOME: 3>, 0)"},
-		{NewControlCode(ControlTypeCursorMoveTo, 5, 10), "(<ControlType.CURSOR_MOVE_TO: 14>, 5, 10)"},
-		{NewControlCode(ControlTypeSetWindowTitle, "hi"), "(<ControlType.SET_WINDOW_TITLE: 16>, 'hi')"},
-		{NewControlCode(ControlTypeSetWindowTitle, nil), "(<ControlType.SET_WINDOW_TITLE: 16>, None)"},
-		{NewControlCode(ControlTypeBell, true), "(<ControlType.BELL: 1>, True)"},
-		{NewControlCode(ControlTypeBell, false), "(<ControlType.BELL: 1>, False)"},
-		{NewControlCode(ControlTypeBell, 1.5), "(<ControlType.BELL: 1>, 1.5)"},
+		{core.NewControlCode(core.ControlTypeBell), "(<ControlType.BELL: 1>,)"},
+		{core.NewControlCode(core.ControlTypeHome, 0), "(<ControlType.HOME: 3>, 0)"},
+		{core.NewControlCode(core.ControlTypeCursorMoveTo, 5, 10), "(<ControlType.CURSOR_MOVE_TO: 14>, 5, 10)"},
+		{core.NewControlCode(core.ControlTypeSetWindowTitle, "hi"), "(<ControlType.SET_WINDOW_TITLE: 16>, 'hi')"},
+		{core.NewControlCode(core.ControlTypeSetWindowTitle, nil), "(<ControlType.SET_WINDOW_TITLE: 16>, None)"},
+		{core.NewControlCode(core.ControlTypeBell, true), "(<ControlType.BELL: 1>, True)"},
+		{core.NewControlCode(core.ControlTypeBell, false), "(<ControlType.BELL: 1>, False)"},
+		{core.NewControlCode(core.ControlTypeBell, 1.5), "(<ControlType.BELL: 1>, 1.5)"},
 	}
 	for _, tc := range cases {
 		if got := tc.code.Repr(); got != tc.repr {
@@ -184,25 +180,21 @@ func TestControlCode(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Segment basics
-// ---------------------------------------------------------------------------
-
 func TestSegmentCellLength(t *testing.T) {
 	bold := segTestStyle(t, "bold")
 	cases := []struct {
 		name    string
-		segment Segment
+		segment core.Segment
 		want    int
 	}{
-		{"empty", Segment{}, 0},
-		{"ascii", Segment{Text: "foo"}, 3},
-		{"styled", Segment{Text: "foo", Style: bold}, 3},
-		{"wide", Segment{Text: "あい"}, 4},
-		{"emoji", Segment{Text: "💩"}, 2},
-		{"control", Segment{Text: "foo", Style: bold, Control: []ControlCode{segTestHome()}}, 0},
-		{"empty control list", Segment{Text: "foo", Style: bold, Control: []ControlCode{}}, 3},
-		{"control text", Segment{Text: "\x1b[H", Control: []ControlCode{{Type: ControlTypeHome}}}, 0},
+		{"empty", core.Segment{}, 0},
+		{"ascii", core.Segment{Text: "foo"}, 3},
+		{"styled", core.Segment{Text: "foo", Style: bold}, 3},
+		{"wide", core.Segment{Text: "あい"}, 4},
+		{"emoji", core.Segment{Text: "💩"}, 2},
+		{"control", core.Segment{Text: "foo", Style: bold, Control: []core.ControlCode{segTestHome()}}, 0},
+		{"empty control list", core.Segment{Text: "foo", Style: bold, Control: []core.ControlCode{}}, 3},
+		{"control text", core.Segment{Text: "\x1b[H", Control: []core.ControlCode{{Type: core.ControlTypeHome}}}, 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -215,55 +207,55 @@ func TestSegmentCellLength(t *testing.T) {
 
 func TestSegmentIsControl(t *testing.T) {
 	bold := segTestStyle(t, "bold")
-	if (Segment{Text: "foo", Style: bold}).IsControl() {
+	if (core.Segment{Text: "foo", Style: bold}).IsControl() {
 		t.Errorf("segment without control list should not be a control segment")
 	}
-	if !(Segment{Text: "foo", Style: bold, Control: []ControlCode{}}).IsControl() {
+	if !(core.Segment{Text: "foo", Style: bold, Control: []core.ControlCode{}}).IsControl() {
 		t.Errorf("segment with empty non-nil control list should be a control segment")
 	}
-	if !(Segment{Text: "foo", Style: bold, Control: []ControlCode{segTestHome()}}).IsControl() {
+	if !(core.Segment{Text: "foo", Style: bold, Control: []core.ControlCode{segTestHome()}}).IsControl() {
 		t.Errorf("segment with control codes should be a control segment")
 	}
 }
 
 func TestSegmentBool(t *testing.T) {
-	if !(Segment{Text: "foo"}).Bool() {
+	if !(core.Segment{Text: "foo"}).Bool() {
 		t.Errorf("segment with text should be true")
 	}
-	if (Segment{}).Bool() {
+	if (core.Segment{}).Bool() {
 		t.Errorf("segment without text should be false")
 	}
-	if (Segment{Text: "", Control: []ControlCode{segTestHome()}}).Bool() {
+	if (core.Segment{Text: "", Control: []core.ControlCode{segTestHome()}}).Bool() {
 		t.Errorf("segment without text should be false even with control codes")
 	}
 }
 
 func TestSegmentEqual(t *testing.T) {
 	bold := segTestStyle(t, "bold")
-	a := Segment{Text: "foo", Style: bold, Control: []ControlCode{segTestHome()}}
-	b := Segment{Text: "foo", Style: segTestStyle(t, "bold"), Control: []ControlCode{segTestHome()}}
+	a := core.Segment{Text: "foo", Style: bold, Control: []core.ControlCode{segTestHome()}}
+	b := core.Segment{Text: "foo", Style: segTestStyle(t, "bold"), Control: []core.ControlCode{segTestHome()}}
 	if !a.Equal(b) {
 		t.Errorf("equal segments should compare equal")
 	}
-	if a.Equal(Segment{Text: "foo", Style: bold}) {
+	if a.Equal(core.Segment{Text: "foo", Style: bold}) {
 		t.Errorf("nil control should differ from non-nil control")
 	}
-	if (Segment{Text: "foo"}).Equal(Segment{Text: "foo", Style: segTestPtr(NullStyle())}) {
+	if (core.Segment{Text: "foo"}).Equal(core.Segment{Text: "foo", Style: segTestPtr(stylepkg.NullStyle())}) {
 		t.Errorf("nil style should differ from NullStyle instance")
 	}
-	if !(Segment{Text: "foo"}).Equal(Segment{Text: "foo", Control: nil}) {
+	if !(core.Segment{Text: "foo"}).Equal(core.Segment{Text: "foo", Control: nil}) {
 		t.Errorf("identical segments should be equal")
 	}
-	if a.Equal(Segment{Text: "bar", Style: bold, Control: []ControlCode{segTestHome()}}) {
+	if a.Equal(core.Segment{Text: "bar", Style: bold, Control: []core.ControlCode{segTestHome()}}) {
 		t.Errorf("different text should differ")
 	}
-	if a.Equal(Segment{Text: "foo", Style: segTestStyle(t, "italic"), Control: []ControlCode{segTestHome()}}) {
+	if a.Equal(core.Segment{Text: "foo", Style: segTestStyle(t, "italic"), Control: []core.ControlCode{segTestHome()}}) {
 		t.Errorf("different style should differ")
 	}
-	if a.Equal(Segment{Text: "foo", Style: bold, Control: []ControlCode{segTestHome(), segTestHome()}}) {
+	if a.Equal(core.Segment{Text: "foo", Style: bold, Control: []core.ControlCode{segTestHome(), segTestHome()}}) {
 		t.Errorf("different control length should differ")
 	}
-	if a.Equal(Segment{Text: "foo", Style: bold, Control: []ControlCode{NewControlCode(ControlTypeHome, 1)}}) {
+	if a.Equal(core.Segment{Text: "foo", Style: bold, Control: []core.ControlCode{core.NewControlCode(core.ControlTypeHome, 1)}}) {
 		t.Errorf("different control code should differ")
 	}
 }
@@ -271,22 +263,22 @@ func TestSegmentEqual(t *testing.T) {
 func TestSegmentRepr(t *testing.T) {
 	bold := segTestStyle(t, "bold")
 	cases := []struct {
-		segment Segment
+		segment core.Segment
 		want    string
 	}{
-		{Segment{Text: "foo"}, "Segment('foo')"},
+		{core.Segment{Text: "foo"}, "Segment('foo')"},
 		{
-			Segment{Text: "foo", Control: []ControlCode{segTestHome()}},
+			core.Segment{Text: "foo", Control: []core.ControlCode{segTestHome()}},
 			"Segment('foo', None, [(<ControlType.HOME: 3>, 0)])",
 		},
-		{Segment{Text: "foo", Style: bold}, "Segment('foo', Style(bold=True))"},
-		{Segment{Text: "foo", Style: bold, Control: []ControlCode{}}, "Segment('foo', Style(bold=True), [])"},
-		{Segment{Text: "foo", Control: []ControlCode{}}, "Segment('foo', None, [])"},
-		{Segment{Text: "a\nb"}, "Segment('a\\nb')"},
+		{core.Segment{Text: "foo", Style: bold}, "Segment('foo', Style(bold=True))"},
+		{core.Segment{Text: "foo", Style: bold, Control: []core.ControlCode{}}, "Segment('foo', Style(bold=True), [])"},
+		{core.Segment{Text: "foo", Control: []core.ControlCode{}}, "Segment('foo', None, [])"},
+		{core.Segment{Text: "a\nb"}, "Segment('a\\nb')"},
 		{
-			Segment{Text: "foo", Control: []ControlCode{
-				{Type: ControlTypeBell},
-				NewControlCode(ControlTypeCursorMoveTo, 1, 2),
+			core.Segment{Text: "foo", Control: []core.ControlCode{
+				{Type: core.ControlTypeBell},
+				core.NewControlCode(core.ControlTypeCursorMoveTo, 1, 2),
 			}},
 			"Segment('foo', None, [(<ControlType.BELL: 1>,), (<ControlType.CURSOR_MOVE_TO: 14>, 1, 2)])",
 		},
@@ -302,17 +294,13 @@ func TestSegmentRepr(t *testing.T) {
 }
 
 func TestSegmentLine(t *testing.T) {
-	if got := SegmentLine(); !got.Equal(Segment{Text: "\n"}) {
+	if got := core.SegmentLine(); !got.Equal(core.Segment{Text: "\n"}) {
 		t.Errorf("SegmentLine(): got %s, want newline segment", got.Repr())
 	}
-	if got := Line(); !got.Equal(Segment{Text: "\n"}) {
+	if got := core.Line(); !got.Equal(core.Segment{Text: "\n"}) {
 		t.Errorf("Line(): got %s, want newline segment", got.Repr())
 	}
 }
-
-// ---------------------------------------------------------------------------
-// SplitCells
-// ---------------------------------------------------------------------------
 
 func TestSplitCells(t *testing.T) {
 	cases := []struct {
@@ -360,14 +348,14 @@ func TestSplitCells(t *testing.T) {
 	for _, tc := range cases {
 		name := "split_" + tc.text + "_at_" + itoa(tc.cut)
 		t.Run(name, func(t *testing.T) {
-			left, right := SplitCells(Segment{Text: tc.text}, tc.cut)
+			left, right := core.SplitCells(core.Segment{Text: tc.text}, tc.cut)
 			if left.Text != tc.left {
 				t.Errorf("left text: got %q, want %q", left.Text, tc.left)
 			}
 			if right.Text != tc.right {
 				t.Errorf("right text: got %q, want %q", right.Text, tc.right)
 			}
-			if got, want := CellLen(left.Text)+CellLen(right.Text), CellLen(tc.text); got != want && tc.cut <= want {
+			if got, want := cells.CellLen(left.Text)+cells.CellLen(right.Text), cells.CellLen(tc.text); got != want && tc.cut <= want {
 				// When the cut is within the text the total width is preserved.
 				t.Errorf("cell width not preserved: got %d, want %d", got, want)
 			}
@@ -377,33 +365,33 @@ func TestSplitCells(t *testing.T) {
 
 func TestSplitCellsPreservesStyleAndControl(t *testing.T) {
 	bold := segTestStyle(t, "bold")
-	segment := Segment{Text: "foo", Style: bold, Control: []ControlCode{segTestHome()}}
-	left, right := SplitCells(segment, 2)
-	segTestAssertSegments(t, []Segment{left, right}, []Segment{
-		{Text: "fo", Style: bold, Control: []ControlCode{segTestHome()}},
-		{Text: "o", Style: bold, Control: []ControlCode{segTestHome()}},
+	segment := core.Segment{Text: "foo", Style: bold, Control: []core.ControlCode{segTestHome()}}
+	left, right := core.SplitCells(segment, 2)
+	segTestAssertSegments(t, []core.Segment{left, right}, []core.Segment{
+		{Text: "fo", Style: bold, Control: []core.ControlCode{segTestHome()}},
+		{Text: "o", Style: bold, Control: []core.ControlCode{segTestHome()}},
 	})
 
 	// A wide-character segment with control codes has cell length 0, so every
 	// non-negative cut returns the original segment and an empty segment.
-	controlSegment := Segment{Text: "\x1b[1A", Control: []ControlCode{segTestHome()}}
+	controlSegment := core.Segment{Text: "\x1b[1A", Control: []core.ControlCode{segTestHome()}}
 	for _, cut := range []int{0, 1, 2} {
-		left, right = SplitCells(controlSegment, cut)
+		left, right = core.SplitCells(controlSegment, cut)
 		if !left.Equal(controlSegment) {
 			t.Errorf("cut %d: left = %s, want original segment", cut, left.Repr())
 		}
-		if !right.Equal(Segment{Text: "", Control: []ControlCode{segTestHome()}}) {
+		if !right.Equal(core.Segment{Text: "", Control: []core.ControlCode{segTestHome()}}) {
 			t.Errorf("cut %d: right = %s, want empty control segment", cut, right.Repr())
 		}
 	}
 
 	// Split at or beyond the end returns the original segment and an empty one
 	// carrying style and control.
-	left, right = SplitCells(segment, 3)
+	left, right = core.SplitCells(segment, 3)
 	if !left.Equal(segment) {
 		t.Errorf("cut 3: left = %s", left.Repr())
 	}
-	if !right.Equal(Segment{Text: "", Style: bold, Control: []ControlCode{segTestHome()}}) {
+	if !right.Equal(core.Segment{Text: "", Style: bold, Control: []core.ControlCode{segTestHome()}}) {
 		t.Errorf("cut 3: right = %s", right.Repr())
 	}
 }
@@ -414,7 +402,7 @@ func TestSplitCellsNegativePanics(t *testing.T) {
 			t.Errorf("expected panic for negative cut")
 		}
 	}()
-	SplitCells(Segment{Text: "foo"}, -1)
+	core.SplitCells(core.Segment{Text: "foo"}, -1)
 }
 
 func TestSplitCellsMixedWideText(t *testing.T) {
@@ -431,14 +419,14 @@ func TestSplitCellsMixedWideText(t *testing.T) {
 		"  メルク (CV: 水瀬いのり)      ",
 	}
 	for _, text := range texts {
-		segment := Segment{Text: text}
+		segment := core.Segment{Text: text}
 		cellLength := segment.CellLength()
 		for position := 0; position <= cellLength; position++ {
-			left, right := SplitCells(segment, position)
-			if got := CellLen(left.Text); got != position {
+			left, right := core.SplitCells(segment, position)
+			if got := cells.CellLen(left.Text); got != position {
 				t.Errorf("text %q position %d: left cell len %d", text, position, got)
 			}
-			if got := CellLen(right.Text); got != cellLength-position {
+			if got := cells.CellLen(right.Text); got != cellLength-position {
 				t.Errorf("text %q position %d: right cell len %d, want %d", text, position, got, cellLength-position)
 			}
 		}
@@ -446,19 +434,19 @@ func TestSplitCellsMixedWideText(t *testing.T) {
 }
 
 func TestSplitCellsDoublesAndSingles(t *testing.T) {
-	doubles := Segment{Text: strings.Repeat("早", 20)}
+	doubles := core.Segment{Text: strings.Repeat("早", 20)}
 	for position := 1; position < doubles.CellLength(); position++ {
-		left, right := SplitCells(doubles, position)
-		if CellLen(left.Text) != position {
-			t.Fatalf("doubles position %d: left cell len %d", position, CellLen(left.Text))
+		left, right := core.SplitCells(doubles, position)
+		if cells.CellLen(left.Text) != position {
+			t.Fatalf("doubles position %d: left cell len %d", position, cells.CellLen(left.Text))
 		}
-		if CellLen(right.Text) != doubles.CellLength()-position {
-			t.Fatalf("doubles position %d: right cell len %d", position, CellLen(right.Text))
+		if cells.CellLen(right.Text) != doubles.CellLength()-position {
+			t.Fatalf("doubles position %d: right cell len %d", position, cells.CellLen(right.Text))
 		}
 	}
-	singles := Segment{Text: strings.Repeat("A", 20)}
+	singles := core.Segment{Text: strings.Repeat("A", 20)}
 	for position := 1; position < singles.CellLength(); position++ {
-		left, right := SplitCells(singles, position)
+		left, right := core.SplitCells(singles, position)
 		if left.Text != singles.Text[:position] {
 			t.Fatalf("singles position %d: left %q", position, left.Text)
 		}
@@ -468,146 +456,138 @@ func TestSplitCellsDoublesAndSingles(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// ApplyStyle / FilterControl
-// ---------------------------------------------------------------------------
-
 func TestApplyStyle(t *testing.T) {
 	bold := segTestStyle(t, "bold")
 	italic := segTestStyle(t, "italic")
-	segments := []Segment{
+	segments := []core.Segment{
 		{Text: "foo"},
 		{Text: "bar", Style: bold},
 	}
 
 	// No style at all returns the input unchanged.
-	got := ApplyStyle(segments, nil, nil)
+	got := core.ApplyStyle(segments, nil, nil)
 	if len(got) != len(segments) || &got[0] != &segments[0] {
 		t.Errorf("ApplyStyle with no styles should return the input slice unchanged")
 	}
-	got = ApplyStyle(segments, segTestPtr(NullStyle()), segTestPtr(NullStyle()))
+	got = core.ApplyStyle(segments, segTestPtr(stylepkg.NullStyle()), segTestPtr(stylepkg.NullStyle()))
 	if &got[0] != &segments[0] {
 		t.Errorf("ApplyStyle with null styles should return the input slice unchanged")
 	}
 
-	segTestAssertSegments(t, ApplyStyle(segments, italic, nil), []Segment{
+	segTestAssertSegments(t, core.ApplyStyle(segments, italic, nil), []core.Segment{
 		{Text: "foo", Style: italic},
 		{Text: "bar", Style: segTestStyle(t, "bold italic")},
 	})
-	segTestAssertSegments(t, ApplyStyle(segments, nil, italic), []Segment{
+	segTestAssertSegments(t, core.ApplyStyle(segments, nil, italic), []core.Segment{
 		{Text: "foo", Style: italic},
 		{Text: "bar", Style: segTestStyle(t, "bold italic")},
 	})
-	segTestAssertSegments(t, ApplyStyle(segments, bold, italic), []Segment{
+	segTestAssertSegments(t, core.ApplyStyle(segments, bold, italic), []core.Segment{
 		{Text: "foo", Style: segTestStyle(t, "bold italic")},
 		{Text: "bar", Style: segTestStyle(t, "bold italic")},
 	})
 
 	// Control segments are never styled.
-	controlled := []Segment{{Text: "foo", Style: bold, Control: []ControlCode{segTestHome()}}}
-	segTestAssertSegments(t, ApplyStyle(controlled, italic, nil), []Segment{
-		{Text: "foo", Style: nil, Control: []ControlCode{segTestHome()}},
+	controlled := []core.Segment{{Text: "foo", Style: bold, Control: []core.ControlCode{segTestHome()}}}
+	segTestAssertSegments(t, core.ApplyStyle(controlled, italic, nil), []core.Segment{
+		{Text: "foo", Style: nil, Control: []core.ControlCode{segTestHome()}},
 	})
-	segTestAssertSegments(t, ApplyStyle(controlled, nil, italic), []Segment{
-		{Text: "foo", Style: nil, Control: []ControlCode{segTestHome()}},
+	segTestAssertSegments(t, core.ApplyStyle(controlled, nil, italic), []core.Segment{
+		{Text: "foo", Style: nil, Control: []core.ControlCode{segTestHome()}},
 	})
 
 	// A segment with an empty (non-nil) control list counts as plain text for
 	// styling and keeps its control list.
-	emptyControl := []Segment{{Text: "foo", Style: bold, Control: []ControlCode{}}}
-	segTestAssertSegments(t, ApplyStyle(emptyControl, italic, nil), []Segment{
-		{Text: "foo", Style: segTestStyle(t, "bold italic"), Control: []ControlCode{}},
+	emptyControl := []core.Segment{{Text: "foo", Style: bold, Control: []core.ControlCode{}}}
+	segTestAssertSegments(t, core.ApplyStyle(emptyControl, italic, nil), []core.Segment{
+		{Text: "foo", Style: segTestStyle(t, "bold italic"), Control: []core.ControlCode{}},
 	})
-	segTestAssertSegments(t, ApplyStyle(emptyControl, nil, italic), []Segment{
-		{Text: "foo", Style: segTestStyle(t, "bold italic"), Control: []ControlCode{}},
+	segTestAssertSegments(t, core.ApplyStyle(emptyControl, nil, italic), []core.Segment{
+		{Text: "foo", Style: segTestStyle(t, "bold italic"), Control: []core.ControlCode{}},
 	})
-	segTestAssertSegments(t, ApplyStyle([]Segment{{Text: "foo", Control: []ControlCode{}}}, bold, italic), []Segment{
-		{Text: "foo", Style: segTestStyle(t, "bold italic"), Control: []ControlCode{}},
+	segTestAssertSegments(t, core.ApplyStyle([]core.Segment{{Text: "foo", Control: []core.ControlCode{}}}, bold, italic), []core.Segment{
+		{Text: "foo", Style: segTestStyle(t, "bold italic"), Control: []core.ControlCode{}},
 	})
 }
 
 func TestFilterControl(t *testing.T) {
 	home := segTestHome()
-	segments := []Segment{
+	segments := []core.Segment{
 		{Text: "foo"},
-		{Text: "bar", Control: []ControlCode{home}},
-		{Text: "baz", Control: []ControlCode{}},
+		{Text: "bar", Control: []core.ControlCode{home}},
+		{Text: "baz", Control: []core.ControlCode{}},
 	}
-	segTestAssertSegments(t, FilterControl(segments), []Segment{{Text: "foo"}, {Text: "baz", Control: []ControlCode{}}})
-	segTestAssertSegments(t, FilterControl(segments, false), []Segment{{Text: "foo"}, {Text: "baz", Control: []ControlCode{}}})
-	segTestAssertSegments(t, FilterControl(segments, true), []Segment{{Text: "bar", Control: []ControlCode{home}}})
-	segTestAssertSegments(t, FilterControl(nil), []Segment{})
-	if got := FilterControl(nil); got == nil {
+	segTestAssertSegments(t, core.FilterControl(segments), []core.Segment{{Text: "foo"}, {Text: "baz", Control: []core.ControlCode{}}})
+	segTestAssertSegments(t, core.FilterControl(segments, false), []core.Segment{{Text: "foo"}, {Text: "baz", Control: []core.ControlCode{}}})
+	segTestAssertSegments(t, core.FilterControl(segments, true), []core.Segment{{Text: "bar", Control: []core.ControlCode{home}}})
+	segTestAssertSegments(t, core.FilterControl(nil), []core.Segment{})
+	if got := core.FilterControl(nil); got == nil {
 		t.Errorf("FilterControl(nil) should return a non-nil slice")
 	}
 }
-
-// ---------------------------------------------------------------------------
-// SplitLines / SplitLinesTerminator / SplitAndCropLines
-// ---------------------------------------------------------------------------
 
 func TestSplitLines(t *testing.T) {
 	home := segTestHome()
 	bold := segTestStyle(t, "bold")
 	cases := []struct {
 		name     string
-		segments []Segment
-		want     [][]Segment
+		segments []core.Segment
+		want     [][]core.Segment
 	}{
 		{
 			"upstream",
-			[]Segment{{Text: "Hello\nWorld"}},
-			[][]Segment{{{Text: "Hello"}}, {{Text: "World"}}},
+			[]core.Segment{{Text: "Hello\nWorld"}},
+			[][]core.Segment{{{Text: "Hello"}}, {{Text: "World"}}},
 		},
 		{
 			"trailing newline",
-			[]Segment{{Text: "Hello\n"}},
-			[][]Segment{{{Text: "Hello"}}},
+			[]core.Segment{{Text: "Hello\n"}},
+			[][]core.Segment{{{Text: "Hello"}}},
 		},
 		{
 			"single newline",
-			[]Segment{{Text: "\n"}},
-			[][]Segment{{}},
+			[]core.Segment{{Text: "\n"}},
+			[][]core.Segment{{}},
 		},
 		{
 			"leading newline",
-			[]Segment{{Text: "\nfoo"}},
-			[][]Segment{{}, {{Text: "foo"}}},
+			[]core.Segment{{Text: "\nfoo"}},
+			[][]core.Segment{{}, {{Text: "foo"}}},
 		},
 		{
 			"consecutive newlines",
-			[]Segment{{Text: "a\n\nb"}},
-			[][]Segment{{{Text: "a"}}, {}, {{Text: "b"}}},
+			[]core.Segment{{Text: "a\n\nb"}},
+			[][]core.Segment{{{Text: "a"}}, {}, {{Text: "b"}}},
 		},
 		{
 			"empty text segment",
-			[]Segment{{Text: ""}},
-			[][]Segment{{{Text: ""}}},
+			[]core.Segment{{Text: ""}},
+			[][]core.Segment{{{Text: ""}}},
 		},
 		{
 			"style preserved",
-			[]Segment{{Text: "a\nb", Style: bold}, {Text: "c", Style: bold}},
-			[][]Segment{{{Text: "a", Style: bold}}, {{Text: "b", Style: bold}, {Text: "c", Style: bold}}},
+			[]core.Segment{{Text: "a\nb", Style: bold}, {Text: "c", Style: bold}},
+			[][]core.Segment{{{Text: "a", Style: bold}}, {{Text: "b", Style: bold}, {Text: "c", Style: bold}}},
 		},
 		{
 			"control segment not split",
-			[]Segment{{Text: "a\nb", Control: []ControlCode{home}}},
-			[][]Segment{{{Text: "a\nb", Control: []ControlCode{home}}}},
+			[]core.Segment{{Text: "a\nb", Control: []core.ControlCode{home}}},
+			[][]core.Segment{{{Text: "a\nb", Control: []core.ControlCode{home}}}},
 		},
 		{
 			"empty control list treated as text",
-			[]Segment{{Text: "Hello\n", Control: []ControlCode{}}, {Text: "X"}},
-			[][]Segment{{{Text: "Hello"}}, {{Text: "X"}}},
+			[]core.Segment{{Text: "Hello\n", Control: []core.ControlCode{}}, {Text: "X"}},
+			[][]core.Segment{{{Text: "Hello"}}, {{Text: "X"}}},
 		},
 		{
 			"empty input",
 			nil,
-			[][]Segment{},
+			[][]core.Segment{},
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := SplitLines(tc.segments)
+			got := core.SplitLines(tc.segments)
 			if got == nil {
 				t.Errorf("SplitLines returned nil slice")
 			}
@@ -620,57 +600,57 @@ func TestSplitLinesTerminator(t *testing.T) {
 	home := segTestHome()
 	cases := []struct {
 		name     string
-		segments []Segment
-		want     []LineTerminator
+		segments []core.Segment
+		want     []core.LineTerminator
 	}{
 		{
 			"upstream",
-			[]Segment{{Text: "Hello\nWorld"}},
-			[]LineTerminator{
-				{Line: []Segment{{Text: "Hello"}}, NewLine: true},
-				{Line: []Segment{{Text: "World"}}, NewLine: false},
+			[]core.Segment{{Text: "Hello\nWorld"}},
+			[]core.LineTerminator{
+				{Line: []core.Segment{{Text: "Hello"}}, NewLine: true},
+				{Line: []core.Segment{{Text: "World"}}, NewLine: false},
 			},
 		},
 		{
 			"single line",
-			[]Segment{{Text: "Hello"}},
-			[]LineTerminator{{Line: []Segment{{Text: "Hello"}}, NewLine: false}},
+			[]core.Segment{{Text: "Hello"}},
+			[]core.LineTerminator{{Line: []core.Segment{{Text: "Hello"}}, NewLine: false}},
 		},
 		{
 			"trailing newline",
-			[]Segment{{Text: "Hello\n"}},
-			[]LineTerminator{{Line: []Segment{{Text: "Hello"}}, NewLine: true}},
+			[]core.Segment{{Text: "Hello\n"}},
+			[]core.LineTerminator{{Line: []core.Segment{{Text: "Hello"}}, NewLine: true}},
 		},
 		{
 			"only newline",
-			[]Segment{{Text: "\n"}},
-			[]LineTerminator{{Line: []Segment{}, NewLine: true}},
+			[]core.Segment{{Text: "\n"}},
+			[]core.LineTerminator{{Line: []core.Segment{}, NewLine: true}},
 		},
 		{
 			"consecutive newlines",
-			[]Segment{{Text: "a\n\nb"}},
-			[]LineTerminator{
-				{Line: []Segment{{Text: "a"}}, NewLine: true},
-				{Line: []Segment{}, NewLine: true},
-				{Line: []Segment{{Text: "b"}}, NewLine: false},
+			[]core.Segment{{Text: "a\n\nb"}},
+			[]core.LineTerminator{
+				{Line: []core.Segment{{Text: "a"}}, NewLine: true},
+				{Line: []core.Segment{}, NewLine: true},
+				{Line: []core.Segment{{Text: "b"}}, NewLine: false},
 			},
 		},
 		{
 			"control segment with newline",
-			[]Segment{{Text: "Hello\n", Control: []ControlCode{home}}, {Text: "X\n"}},
-			[]LineTerminator{
-				{Line: []Segment{{Text: "Hello\n", Control: []ControlCode{home}}, {Text: "X"}}, NewLine: true},
+			[]core.Segment{{Text: "Hello\n", Control: []core.ControlCode{home}}, {Text: "X\n"}},
+			[]core.LineTerminator{
+				{Line: []core.Segment{{Text: "Hello\n", Control: []core.ControlCode{home}}, {Text: "X"}}, NewLine: true},
 			},
 		},
 		{
 			"empty input",
 			nil,
-			[]LineTerminator{},
+			[]core.LineTerminator{},
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := SplitLinesTerminator(tc.segments)
+			got := core.SplitLinesTerminator(tc.segments)
 			if len(got) != len(tc.want) {
 				t.Fatalf("count: got %d (%#v), want %d", len(got), got, len(tc.want))
 			}
@@ -690,16 +670,16 @@ func TestSplitAndCropLines(t *testing.T) {
 	home := segTestHome()
 	cases := []struct {
 		name     string
-		segments []Segment
+		segments []core.Segment
 		length   int
-		opts     []SegmentOption
-		want     [][]Segment
+		opts     []core.SegmentOption
+		want     [][]core.Segment
 	}{
 		{
 			name:     "upstream",
-			segments: []Segment{{Text: "Hello\nWorld!\n"}, {Text: "foo"}},
+			segments: []core.Segment{{Text: "Hello\nWorld!\n"}, {Text: "foo"}},
 			length:   4,
-			want: [][]Segment{
+			want: [][]core.Segment{
 				{{Text: "Hell"}, {Text: "\n"}},
 				{{Text: "Worl"}, {Text: "\n"}},
 				{{Text: "foo"}, {Text: " "}},
@@ -707,10 +687,10 @@ func TestSplitAndCropLines(t *testing.T) {
 		},
 		{
 			name:     "style padding",
-			segments: []Segment{{Text: "Hello\nWorld!\n"}, {Text: "foo"}},
+			segments: []core.Segment{{Text: "Hello\nWorld!\n"}, {Text: "foo"}},
 			length:   4,
-			opts:     []SegmentOption{WithSegmentStyle(padStyle)},
-			want: [][]Segment{
+			opts:     []core.SegmentOption{core.WithSegmentStyle(padStyle)},
+			want: [][]core.Segment{
 				{{Text: "Hell"}, {Text: "\n"}},
 				{{Text: "Worl"}, {Text: "\n"}},
 				{{Text: "foo"}, {Text: " ", Style: padStyle}},
@@ -718,64 +698,64 @@ func TestSplitAndCropLines(t *testing.T) {
 		},
 		{
 			name:     "pad false",
-			segments: []Segment{{Text: "Hi\nWorld\n"}},
+			segments: []core.Segment{{Text: "Hi\nWorld\n"}},
 			length:   4,
-			opts:     []SegmentOption{WithSegmentPad(false)},
-			want: [][]Segment{
+			opts:     []core.SegmentOption{core.WithSegmentPad(false)},
+			want: [][]core.Segment{
 				{{Text: "Hi"}, {Text: "\n"}},
 				{{Text: "Worl"}, {Text: "\n"}},
 			},
 		},
 		{
 			name:     "include new lines false",
-			segments: []Segment{{Text: "Hello\nX\n"}},
+			segments: []core.Segment{{Text: "Hello\nX\n"}},
 			length:   4,
-			opts:     []SegmentOption{WithSegmentIncludeNewLines(false)},
-			want: [][]Segment{
+			opts:     []core.SegmentOption{core.WithSegmentIncludeNewLines(false)},
+			want: [][]core.Segment{
 				{{Text: "Hell"}},
 				{{Text: "X"}, {Text: "   "}},
 			},
 		},
 		{
 			name:     "control segment",
-			segments: []Segment{{Text: "Hi", Control: []ControlCode{home}}},
+			segments: []core.Segment{{Text: "Hi", Control: []core.ControlCode{home}}},
 			length:   4,
-			want:     [][]Segment{{{Text: "Hi", Control: []ControlCode{home}}, {Text: "    "}}},
+			want:     [][]core.Segment{{{Text: "Hi", Control: []core.ControlCode{home}}, {Text: "    "}}},
 		},
 		{
 			name:     "style preserved in split pieces",
-			segments: []Segment{{Text: "a\nb", Style: bold}},
+			segments: []core.Segment{{Text: "a\nb", Style: bold}},
 			length:   3,
-			opts:     []SegmentOption{WithSegmentPad(false)},
-			want: [][]Segment{
+			opts:     []core.SegmentOption{core.WithSegmentPad(false)},
+			want: [][]core.Segment{
 				{{Text: "a", Style: bold}, {Text: "\n"}},
 				{{Text: "b", Style: bold}},
 			},
 		},
 		{
 			name:     "no trailing line when no content",
-			segments: []Segment{{Text: "abc\n"}},
+			segments: []core.Segment{{Text: "abc\n"}},
 			length:   4,
-			opts:     []SegmentOption{WithSegmentPad(false)},
-			want:     [][]Segment{{{Text: "abc"}, {Text: "\n"}}},
+			opts:     []core.SegmentOption{core.WithSegmentPad(false)},
+			want:     [][]core.Segment{{{Text: "abc"}, {Text: "\n"}}},
 		},
 		{
 			name:     "empty segments",
 			segments: nil,
 			length:   4,
-			want:     [][]Segment{},
+			want:     [][]core.Segment{},
 		},
 		{
 			name:     "new line only segments",
-			segments: []Segment{{Text: ""}},
+			segments: []core.Segment{{Text: ""}},
 			length:   4,
-			opts:     []SegmentOption{WithSegmentPad(false)},
-			want:     [][]Segment{{{Text: ""}}},
+			opts:     []core.SegmentOption{core.WithSegmentPad(false)},
+			want:     [][]core.Segment{{{Text: ""}}},
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := SplitAndCropLines(tc.segments, tc.length, tc.opts...)
+			got := core.SplitAndCropLines(tc.segments, tc.length, tc.opts...)
 			if got == nil {
 				t.Errorf("SplitAndCropLines returned nil slice")
 			}
@@ -784,113 +764,109 @@ func TestSplitAndCropLines(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// AdjustLineLength
-// ---------------------------------------------------------------------------
-
 func TestAdjustLineLength(t *testing.T) {
 	foo := segTestStyle(t, "red")
 	bar := segTestStyle(t, "green")
 	home := segTestHome()
 	cases := []struct {
 		name   string
-		line   []Segment
+		line   []core.Segment
 		length int
-		opts   []SegmentOption
-		want   []Segment
+		opts   []core.SegmentOption
+		want   []core.Segment
 	}{
 		{
 			name:   "pad with style",
-			line:   []Segment{{Text: "Hello", Style: foo}},
+			line:   []core.Segment{{Text: "Hello", Style: foo}},
 			length: 10,
-			opts:   []SegmentOption{WithSegmentStyle(bar)},
-			want:   []Segment{{Text: "Hello", Style: foo}, {Text: "     ", Style: bar}},
+			opts:   []core.SegmentOption{core.WithSegmentStyle(bar)},
+			want:   []core.Segment{{Text: "Hello", Style: foo}, {Text: "     ", Style: bar}},
 		},
 		{
 			name:   "crop across segments",
-			line:   []Segment{{Text: "H"}, {Text: "ello, World!"}},
+			line:   []core.Segment{{Text: "H"}, {Text: "ello, World!"}},
 			length: 5,
-			want:   []Segment{{Text: "H"}, {Text: "ello"}},
+			want:   []core.Segment{{Text: "H"}, {Text: "ello"}},
 		},
 		{
 			name:   "exact length",
-			line:   []Segment{{Text: "Hello"}},
+			line:   []core.Segment{{Text: "Hello"}},
 			length: 5,
-			want:   []Segment{{Text: "Hello"}},
+			want:   []core.Segment{{Text: "Hello"}},
 		},
 		{
 			name:   "pad false short line",
-			line:   []Segment{{Text: "Hello"}},
+			line:   []core.Segment{{Text: "Hello"}},
 			length: 5,
-			opts:   []SegmentOption{WithSegmentPad(false)},
-			want:   []Segment{{Text: "Hello"}},
+			opts:   []core.SegmentOption{core.WithSegmentPad(false)},
+			want:   []core.Segment{{Text: "Hello"}},
 		},
 		{
 			name:   "pad false shorter than length",
-			line:   []Segment{{Text: "Hi"}},
+			line:   []core.Segment{{Text: "Hi"}},
 			length: 10,
-			opts:   []SegmentOption{WithSegmentPad(false)},
-			want:   []Segment{{Text: "Hi"}},
+			opts:   []core.SegmentOption{core.WithSegmentPad(false)},
+			want:   []core.Segment{{Text: "Hi"}},
 		},
 		{
 			name:   "crop to zero",
-			line:   []Segment{{Text: "Hello"}},
+			line:   []core.Segment{{Text: "Hello"}},
 			length: 0,
-			want:   []Segment{{Text: ""}},
+			want:   []core.Segment{{Text: ""}},
 		},
 		{
 			name:   "crop exactly on segment boundary",
-			line:   []Segment{{Text: "Hi"}, {Text: "There"}},
+			line:   []core.Segment{{Text: "Hi"}, {Text: "There"}},
 			length: 2,
-			want:   []Segment{{Text: "Hi"}},
+			want:   []core.Segment{{Text: "Hi"}},
 		},
 		{
 			name:   "crop into second segment",
-			line:   []Segment{{Text: "Hi"}, {Text: "There"}},
+			line:   []core.Segment{{Text: "Hi"}, {Text: "There"}},
 			length: 3,
-			want:   []Segment{{Text: "Hi"}, {Text: "T"}},
+			want:   []core.Segment{{Text: "Hi"}, {Text: "T"}},
 		},
 		{
 			name:   "control segment does not consume cells",
-			line:   []Segment{{Text: "Hi"}, {Text: "", Control: []ControlCode{home}}},
+			line:   []core.Segment{{Text: "Hi"}, {Text: "", Control: []core.ControlCode{home}}},
 			length: 3,
-			want:   []Segment{{Text: "Hi"}, {Text: "", Control: []ControlCode{home}}, {Text: " "}},
+			want:   []core.Segment{{Text: "Hi"}, {Text: "", Control: []core.ControlCode{home}}, {Text: " "}},
 		},
 		{
 			name:   "empty control list counts as empty text",
-			line:   []Segment{{Text: "Hi"}, {Text: "", Control: []ControlCode{}}},
+			line:   []core.Segment{{Text: "Hi"}, {Text: "", Control: []core.ControlCode{}}},
 			length: 2,
-			want:   []Segment{{Text: "Hi"}, {Text: "", Control: []ControlCode{}}},
+			want:   []core.Segment{{Text: "Hi"}, {Text: "", Control: []core.ControlCode{}}},
 		},
 		{
 			name:   "empty line padded",
 			line:   nil,
 			length: 3,
-			want:   []Segment{{Text: "   "}},
+			want:   []core.Segment{{Text: "   "}},
 		},
 		{
 			name:   "empty line pad false",
 			line:   nil,
 			length: 3,
-			opts:   []SegmentOption{WithSegmentPad(false)},
-			want:   []Segment{},
+			opts:   []core.SegmentOption{core.WithSegmentPad(false)},
+			want:   []core.Segment{},
 		},
 		{
 			name:   "wide characters cropped",
-			line:   []Segment{{Text: "あいう"}},
+			line:   []core.Segment{{Text: "あいう"}},
 			length: 3,
-			want:   []Segment{{Text: "あ "}},
+			want:   []core.Segment{{Text: "あ "}},
 		},
 		{
 			name:   "wide characters padded",
-			line:   []Segment{{Text: "あ"}},
+			line:   []core.Segment{{Text: "あ"}},
 			length: 4,
-			want:   []Segment{{Text: "あ"}, {Text: "  "}},
+			want:   []core.Segment{{Text: "あ"}, {Text: "  "}},
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := AdjustLineLength(tc.line, tc.length, tc.opts...)
+			got := core.AdjustLineLength(tc.line, tc.length, tc.opts...)
 			if got == nil {
 				t.Errorf("AdjustLineLength returned nil slice")
 			}
@@ -899,32 +875,28 @@ func TestAdjustLineLength(t *testing.T) {
 	}
 
 	// Padding uses the exact style pointer supplied.
-	padded := AdjustLineLength([]Segment{{Text: "a"}}, 2, WithSegmentStyle(bar))
+	padded := core.AdjustLineLength([]core.Segment{{Text: "a"}}, 2, core.WithSegmentStyle(bar))
 	if padded[1].Style != bar {
 		t.Errorf("padding style should be the supplied style pointer")
 	}
 }
 
-// ---------------------------------------------------------------------------
-// GetLineLength / GetShape / SetShape
-// ---------------------------------------------------------------------------
-
 func TestGetLineLength(t *testing.T) {
 	home := segTestHome()
 	cases := []struct {
 		name string
-		line []Segment
+		line []core.Segment
 		want int
 	}{
-		{"upstream", []Segment{{Text: "foo"}, {Text: "bar"}}, 6},
+		{"upstream", []core.Segment{{Text: "foo"}, {Text: "bar"}}, 6},
 		{"empty", nil, 0},
-		{"wide", []Segment{{Text: "あい"}}, 4},
-		{"control ignored", []Segment{{Text: "foo", Control: []ControlCode{home}}, {Text: "bar"}}, 3},
-		{"empty control counted", []Segment{{Text: "foo", Control: []ControlCode{}}}, 3},
+		{"wide", []core.Segment{{Text: "あい"}}, 4},
+		{"control ignored", []core.Segment{{Text: "foo", Control: []core.ControlCode{home}}, {Text: "bar"}}, 3},
+		{"empty control counted", []core.Segment{{Text: "foo", Control: []core.ControlCode{}}}, 3},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := GetLineLength(tc.line); got != tc.want {
+			if got := core.GetLineLength(tc.line); got != tc.want {
 				t.Errorf("GetLineLength(): got %d, want %d", got, tc.want)
 			}
 		})
@@ -934,18 +906,18 @@ func TestGetLineLength(t *testing.T) {
 func TestGetShape(t *testing.T) {
 	cases := []struct {
 		name  string
-		lines [][]Segment
-		want  Size
+		lines [][]core.Segment
+		want  geometry.Size
 	}{
-		{"empty", nil, Size{0, 0}},
-		{"upstream one line", [][]Segment{{{Text: "Hello"}}}, Size{5, 1}},
-		{"upstream two lines", [][]Segment{{{Text: "Hello"}}, {{Text: "World!"}}}, Size{6, 2}},
-		{"wide", [][]Segment{{{Text: "あ"}}, {{Text: "a"}}}, Size{2, 2}},
-		{"control", [][]Segment{{{Text: "abc", Control: []ControlCode{segTestHome()}}}}, Size{0, 1}},
+		{"empty", nil, geometry.Size{Width: 0, Height: 0}},
+		{"upstream one line", [][]core.Segment{{{Text: "Hello"}}}, geometry.Size{Width: 5, Height: 1}},
+		{"upstream two lines", [][]core.Segment{{{Text: "Hello"}}, {{Text: "World!"}}}, geometry.Size{Width: 6, Height: 2}},
+		{"wide", [][]core.Segment{{{Text: "あ"}}, {{Text: "a"}}}, geometry.Size{Width: 2, Height: 2}},
+		{"control", [][]core.Segment{{{Text: "abc", Control: []core.ControlCode{segTestHome()}}}}, geometry.Size{Width: 0, Height: 1}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := GetShape(tc.lines); got != tc.want {
+			if got := core.GetShape(tc.lines); got != tc.want {
 				t.Errorf("GetShape(): got %+v, want %+v", got, tc.want)
 			}
 		})
@@ -956,59 +928,59 @@ func TestSetShape(t *testing.T) {
 	bold := segTestStyle(t, "bold")
 	cases := []struct {
 		name  string
-		lines [][]Segment
+		lines [][]core.Segment
 		width int
-		opts  []SegmentOption
-		want  [][]Segment
+		opts  []core.SegmentOption
+		want  [][]core.Segment
 	}{
 		{
 			name:  "upstream default height",
-			lines: [][]Segment{{{Text: "Hello"}}},
+			lines: [][]core.Segment{{{Text: "Hello"}}},
 			width: 10,
-			want:  [][]Segment{{{Text: "Hello"}, {Text: "     "}}},
+			want:  [][]core.Segment{{{Text: "Hello"}, {Text: "     "}}},
 		},
 		{
 			name:  "upstream height two",
-			lines: [][]Segment{{{Text: "Hello"}}},
+			lines: [][]core.Segment{{{Text: "Hello"}}},
 			width: 10,
-			opts:  []SegmentOption{WithSegmentHeight(2)},
-			want: [][]Segment{
+			opts:  []core.SegmentOption{core.WithSegmentHeight(2)},
+			want: [][]core.Segment{
 				{{Text: "Hello"}, {Text: "     "}},
 				{{Text: "          "}},
 			},
 		},
 		{
 			name:  "height zero means no change",
-			lines: [][]Segment{{{Text: "Hello"}}},
+			lines: [][]core.Segment{{{Text: "Hello"}}},
 			width: 3,
-			opts:  []SegmentOption{WithSegmentHeight(0)},
-			want:  [][]Segment{{{Text: "Hel"}}},
+			opts:  []core.SegmentOption{core.WithSegmentHeight(0)},
+			want:  [][]core.Segment{{{Text: "Hel"}}},
 		},
 		{
 			// Python replaces the contents of lines[:height] with all adjusted
 			// lines, so a height smaller than the line count does not truncate.
 			name:  "height smaller than line count",
-			lines: [][]Segment{{{Text: "Hello"}}, {{Text: "World!"}}},
+			lines: [][]core.Segment{{{Text: "Hello"}}, {{Text: "World!"}}},
 			width: 10,
-			opts:  []SegmentOption{WithSegmentHeight(1)},
-			want: [][]Segment{
+			opts:  []core.SegmentOption{core.WithSegmentHeight(1)},
+			want: [][]core.Segment{
 				{{Text: "Hello"}, {Text: "     "}},
 				{{Text: "World!"}, {Text: "    "}},
 			},
 		},
 		{
 			name:  "negative height",
-			lines: [][]Segment{{{Text: "Hello"}}, {{Text: "World!"}}},
+			lines: [][]core.Segment{{{Text: "Hello"}}, {{Text: "World!"}}},
 			width: 3,
-			opts:  []SegmentOption{WithSegmentHeight(-1)},
-			want:  [][]Segment{{{Text: "Hel"}}, {{Text: "Wor"}}},
+			opts:  []core.SegmentOption{core.WithSegmentHeight(-1)},
+			want:  [][]core.Segment{{{Text: "Hel"}}, {{Text: "Wor"}}},
 		},
 		{
 			name:  "style and new lines",
-			lines: [][]Segment{{{Text: "Hi"}}},
+			lines: [][]core.Segment{{{Text: "Hi"}}},
 			width: 4,
-			opts:  []SegmentOption{WithSegmentHeight(2), WithSegmentStyle(bold), WithSegmentNewLines(true)},
-			want: [][]Segment{
+			opts:  []core.SegmentOption{core.WithSegmentHeight(2), core.WithSegmentStyle(bold), core.WithSegmentNewLines(true)},
+			want: [][]core.Segment{
 				{{Text: "Hi"}, {Text: "  ", Style: bold}},
 				{{Text: "    \n", Style: bold}},
 			},
@@ -1017,18 +989,18 @@ func TestSetShape(t *testing.T) {
 			name:  "empty lines",
 			lines: nil,
 			width: 3,
-			opts:  []SegmentOption{WithSegmentHeight(2), WithSegmentPad(false)},
+			opts:  []core.SegmentOption{core.WithSegmentHeight(2), core.WithSegmentPad(false)},
 			want:  nil, // checked separately below
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := SetShape(tc.lines, tc.width, tc.opts...)
+			got := core.SetShape(tc.lines, tc.width, tc.opts...)
 			if tc.name == "empty lines" {
 				if len(got) != 2 {
 					t.Fatalf("expected 2 blank lines, got %d", len(got))
 				}
-				segTestAssertLines(t, got, [][]Segment{
+				segTestAssertLines(t, got, [][]core.Segment{
 					{{Text: "   "}},
 					{{Text: "   "}},
 				})
@@ -1039,10 +1011,6 @@ func TestSetShape(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Simplify
-// ---------------------------------------------------------------------------
-
 func TestSimplify(t *testing.T) {
 	red := segTestStyle(t, "red")
 	blue := segTestStyle(t, "blue")
@@ -1051,60 +1019,60 @@ func TestSimplify(t *testing.T) {
 
 	cases := []struct {
 		name     string
-		segments []Segment
-		want     []Segment
+		segments []core.Segment
+		want     []core.Segment
 	}{
 		{
 			"plain",
-			[]Segment{{Text: "Hello"}, {Text: " "}, {Text: "World!"}},
-			[]Segment{{Text: "Hello World!"}},
+			[]core.Segment{{Text: "Hello"}, {Text: " "}, {Text: "World!"}},
+			[]core.Segment{{Text: "Hello World!"}},
 		},
 		{
 			"styled",
-			[]Segment{{Text: "Hello", Style: red}, {Text: " ", Style: red}, {Text: "World!", Style: blue}},
-			[]Segment{{Text: "Hello ", Style: red}, {Text: "World!", Style: blue}},
+			[]core.Segment{{Text: "Hello", Style: red}, {Text: " ", Style: red}, {Text: "World!", Style: blue}},
+			[]core.Segment{{Text: "Hello ", Style: red}, {Text: "World!", Style: blue}},
 		},
 		{
 			"empty",
-			[]Segment{},
-			[]Segment{},
+			[]core.Segment{},
+			[]core.Segment{},
 		},
 		{
 			"equal styles different instances",
-			[]Segment{{Text: "a", Style: bold}, {Text: "b", Style: segTestStyle(t, "bold")}},
-			[]Segment{{Text: "ab", Style: bold}},
+			[]core.Segment{{Text: "a", Style: bold}, {Text: "b", Style: segTestStyle(t, "bold")}},
+			[]core.Segment{{Text: "ab", Style: bold}},
 		},
 		{
 			"control segment merged with plain segment",
-			[]Segment{{Text: "a", Control: []ControlCode{home}}, {Text: "b"}},
-			[]Segment{{Text: "ab"}},
+			[]core.Segment{{Text: "a", Control: []core.ControlCode{home}}, {Text: "b"}},
+			[]core.Segment{{Text: "ab"}},
 		},
 		{
 			"control segments not merged",
-			[]Segment{
-				{Text: "a", Control: []ControlCode{home}},
-				{Text: "b", Control: []ControlCode{{Type: ControlTypeBell}}},
+			[]core.Segment{
+				{Text: "a", Control: []core.ControlCode{home}},
+				{Text: "b", Control: []core.ControlCode{{Type: core.ControlTypeBell}}},
 				{Text: "c"},
 			},
-			[]Segment{
-				{Text: "a", Control: []ControlCode{home}},
+			[]core.Segment{
+				{Text: "a", Control: []core.ControlCode{home}},
 				{Text: "bc"},
 			},
 		},
 		{
 			"empty control list merged",
-			[]Segment{{Text: "a", Control: []ControlCode{}}, {Text: "b"}},
-			[]Segment{{Text: "ab"}},
+			[]core.Segment{{Text: "a", Control: []core.ControlCode{}}, {Text: "b"}},
+			[]core.Segment{{Text: "ab"}},
 		},
 		{
 			"null style and nil style are different",
-			[]Segment{{Text: "a", Style: segTestPtr(NullStyle())}, {Text: "b"}},
-			[]Segment{{Text: "a", Style: segTestPtr(NullStyle())}, {Text: "b"}},
+			[]core.Segment{{Text: "a", Style: segTestPtr(stylepkg.NullStyle())}, {Text: "b"}},
+			[]core.Segment{{Text: "a", Style: segTestPtr(stylepkg.NullStyle())}, {Text: "b"}},
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := Simplify(tc.segments)
+			got := core.Simplify(tc.segments)
 			if got == nil {
 				t.Errorf("Simplify returned nil slice")
 			}
@@ -1113,75 +1081,71 @@ func TestSimplify(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// StripLinks / StripStyles / RemoveColor
-// ---------------------------------------------------------------------------
-
 func TestStripStyles(t *testing.T) {
 	bold := segTestStyle(t, "bold")
 	home := segTestHome()
-	segments := []Segment{{Text: "foo", Style: bold}}
-	segTestAssertSegments(t, StripStyles(segments), []Segment{{Text: "foo"}})
+	segments := []core.Segment{{Text: "foo", Style: bold}}
+	segTestAssertSegments(t, core.StripStyles(segments), []core.Segment{{Text: "foo"}})
 
 	segTestAssertSegments(t,
-		StripStyles([]Segment{{Text: "foo", Style: bold, Control: []ControlCode{}}}),
-		[]Segment{{Text: "foo", Control: []ControlCode{}}})
+		core.StripStyles([]core.Segment{{Text: "foo", Style: bold, Control: []core.ControlCode{}}}),
+		[]core.Segment{{Text: "foo", Control: []core.ControlCode{}}})
 	segTestAssertSegments(t,
-		StripStyles([]Segment{{Text: "bar", Style: bold, Control: []ControlCode{home}}}),
-		[]Segment{{Text: "bar", Control: []ControlCode{home}}})
+		core.StripStyles([]core.Segment{{Text: "bar", Style: bold, Control: []core.ControlCode{home}}}),
+		[]core.Segment{{Text: "bar", Control: []core.ControlCode{home}}})
 }
 
 func TestStripLinks(t *testing.T) {
 	boldLink := segTestStyle(t, "bold link https://www.example.org")
 	bold := segTestStyle(t, "bold")
 	home := segTestHome()
-	segments := []Segment{{Text: "foo", Style: boldLink}}
-	segTestAssertSegments(t, StripLinks(segments), []Segment{{Text: "foo", Style: bold}})
+	segments := []core.Segment{{Text: "foo", Style: boldLink}}
+	segTestAssertSegments(t, core.StripLinks(segments), []core.Segment{{Text: "foo", Style: bold}})
 
 	// Control segments are unchanged.
 	segTestAssertSegments(t,
-		StripLinks([]Segment{{Text: "foo", Style: boldLink, Control: []ControlCode{home}}}),
-		[]Segment{{Text: "foo", Style: boldLink, Control: []ControlCode{home}}})
+		core.StripLinks([]core.Segment{{Text: "foo", Style: boldLink, Control: []core.ControlCode{home}}}),
+		[]core.Segment{{Text: "foo", Style: boldLink, Control: []core.ControlCode{home}}})
 	// Segments without a style are unchanged.
 	segTestAssertSegments(t,
-		StripLinks([]Segment{{Text: "foo"}}),
-		[]Segment{{Text: "foo"}})
+		core.StripLinks([]core.Segment{{Text: "foo"}}),
+		[]core.Segment{{Text: "foo"}})
 	segTestAssertSegments(t,
-		StripLinks([]Segment{{Text: "foo", Control: []ControlCode{}}}),
-		[]Segment{{Text: "foo", Control: []ControlCode{}}})
+		core.StripLinks([]core.Segment{{Text: "foo", Control: []core.ControlCode{}}}),
+		[]core.Segment{{Text: "foo", Control: []core.ControlCode{}}})
 	// A styled segment with an empty control list drops the empty control list.
 	segTestAssertSegments(t,
-		StripLinks([]Segment{{Text: "foo", Style: boldLink, Control: []ControlCode{}}}),
-		[]Segment{{Text: "foo", Style: bold}})
+		core.StripLinks([]core.Segment{{Text: "foo", Style: boldLink, Control: []core.ControlCode{}}}),
+		[]core.Segment{{Text: "foo", Style: bold}})
 	// The null style behaves like no style (result style nil).
 	segTestAssertSegments(t,
-		StripLinks([]Segment{{Text: "foo", Style: segTestPtr(NullStyle()), Control: []ControlCode{}}}),
-		[]Segment{{Text: "foo"}})
+		core.StripLinks([]core.Segment{{Text: "foo", Style: segTestPtr(stylepkg.NullStyle()), Control: []core.ControlCode{}}}),
+		[]core.Segment{{Text: "foo"}})
 }
 
 func TestRemoveColor(t *testing.T) {
 	boldRed := segTestStyle(t, "bold red")
 	bold := segTestStyle(t, "bold")
-	segments := []Segment{
+	segments := []core.Segment{
 		{Text: "foo", Style: boldRed},
 		{Text: "bar"},
 	}
-	segTestAssertSegments(t, RemoveColor(segments), []Segment{
+	segTestAssertSegments(t, core.RemoveColor(segments), []core.Segment{
 		{Text: "foo", Style: bold},
 		{Text: "bar"},
 	})
 
 	// Control list is preserved.
 	segTestAssertSegments(t,
-		RemoveColor([]Segment{{Text: "foo", Style: boldRed, Control: []ControlCode{}}}),
-		[]Segment{{Text: "foo", Style: bold, Control: []ControlCode{}}})
+		core.RemoveColor([]core.Segment{{Text: "foo", Style: boldRed, Control: []core.ControlCode{}}}),
+		[]core.Segment{{Text: "foo", Style: bold, Control: []core.ControlCode{}}})
 	// Null style becomes nil style.
 	segTestAssertSegments(t,
-		RemoveColor([]Segment{{Text: "foo", Style: segTestPtr(NullStyle()), Control: []ControlCode{}}}),
-		[]Segment{{Text: "foo", Control: []ControlCode{}}})
+		core.RemoveColor([]core.Segment{{Text: "foo", Style: segTestPtr(stylepkg.NullStyle()), Control: []core.ControlCode{}}}),
+		[]core.Segment{{Text: "foo", Control: []core.ControlCode{}}})
 	// Links survive removing color (without_color keeps the link).
 	withLink := segTestStyle(t, "bold red link https://example.org")
-	got := RemoveColor([]Segment{{Text: "foo", Style: withLink}})
+	got := core.RemoveColor([]core.Segment{{Text: "foo", Style: withLink}})
 	if len(got) != 1 || got[0].Style == nil || got[0].Style.Link == nil || *got[0].Style.Link != "https://example.org" {
 		t.Errorf("RemoveColor should preserve links: %s", got[0].Repr())
 	}
@@ -1190,31 +1154,27 @@ func TestRemoveColor(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Divide
-// ---------------------------------------------------------------------------
-
 func TestDivide(t *testing.T) {
 	bold := segTestStyle(t, "bold")
 	italic := segTestStyle(t, "italic")
-	segments := []Segment{
+	segments := []core.Segment{
 		{Text: "Hello", Style: bold},
 		{Text: " World!", Style: italic},
 	}
 
-	segTestAssertLines(t, Divide(segments, []int{}), [][]Segment{})
-	segTestAssertLines(t, Divide(nil, []int{1}), [][]Segment{{}})
-	segTestAssertLines(t, Divide(segments, []int{1}), [][]Segment{{{Text: "H", Style: bold}}})
-	segTestAssertLines(t, Divide(segments, []int{1, 2}), [][]Segment{
+	segTestAssertLines(t, core.Divide(segments, []int{}), [][]core.Segment{})
+	segTestAssertLines(t, core.Divide(nil, []int{1}), [][]core.Segment{{}})
+	segTestAssertLines(t, core.Divide(segments, []int{1}), [][]core.Segment{{{Text: "H", Style: bold}}})
+	segTestAssertLines(t, core.Divide(segments, []int{1, 2}), [][]core.Segment{
 		{{Text: "H", Style: bold}},
 		{{Text: "e", Style: bold}},
 	})
-	segTestAssertLines(t, Divide(segments, []int{1, 2, 12}), [][]Segment{
+	segTestAssertLines(t, core.Divide(segments, []int{1, 2, 12}), [][]core.Segment{
 		{{Text: "H", Style: bold}},
 		{{Text: "e", Style: bold}},
 		{{Text: "llo", Style: bold}, {Text: " World!", Style: italic}},
 	})
-	segTestAssertLines(t, Divide(segments, []int{4, 20}), [][]Segment{
+	segTestAssertLines(t, core.Divide(segments, []int{4, 20}), [][]core.Segment{
 		{{Text: "Hell", Style: bold}},
 		{{Text: "o", Style: bold}, {Text: " World!", Style: italic}},
 	})
@@ -1223,272 +1183,260 @@ func TestDivide(t *testing.T) {
 func TestDivideEmoji(t *testing.T) {
 	bold := segTestStyle(t, "bold")
 	italic := segTestStyle(t, "italic")
-	segments := []Segment{
+	segments := []core.Segment{
 		{Text: "Hello", Style: bold},
 		{Text: "💩💩💩", Style: italic},
 	}
-	segTestAssertLines(t, Divide(segments, []int{7}), [][]Segment{
+	segTestAssertLines(t, core.Divide(segments, []int{7}), [][]core.Segment{
 		{{Text: "Hello", Style: bold}, {Text: "💩", Style: italic}},
 	})
-	segTestAssertLines(t, Divide(segments, []int{8}), [][]Segment{
+	segTestAssertLines(t, core.Divide(segments, []int{8}), [][]core.Segment{
 		{{Text: "Hello", Style: bold}, {Text: "💩 ", Style: italic}},
 	})
-	segTestAssertLines(t, Divide(segments, []int{9}), [][]Segment{
+	segTestAssertLines(t, core.Divide(segments, []int{9}), [][]core.Segment{
 		{{Text: "Hello", Style: bold}, {Text: "💩💩", Style: italic}},
 	})
-	segTestAssertLines(t, Divide(segments, []int{8, 11}), [][]Segment{
+	segTestAssertLines(t, core.Divide(segments, []int{8, 11}), [][]core.Segment{
 		{{Text: "Hello", Style: bold}, {Text: "💩 ", Style: italic}},
 		{{Text: " 💩", Style: italic}},
 	})
-	segTestAssertLines(t, Divide(segments, []int{9, 11}), [][]Segment{
+	segTestAssertLines(t, core.Divide(segments, []int{9, 11}), [][]core.Segment{
 		{{Text: "Hello", Style: bold}, {Text: "💩💩", Style: italic}},
 		{{Text: "💩", Style: italic}},
 	})
 }
 
 func TestDivideEdge(t *testing.T) {
-	segments := []Segment{{Text: "foo"}, {Text: "bar"}, {Text: "baz"}}
-	segTestAssertLines(t, Divide(segments, []int{1, 3, 9}), [][]Segment{
+	segments := []core.Segment{{Text: "foo"}, {Text: "bar"}, {Text: "baz"}}
+	segTestAssertLines(t, core.Divide(segments, []int{1, 3, 9}), [][]core.Segment{
 		{{Text: "f"}},
 		{{Text: "oo"}},
 		{{Text: "bar"}, {Text: "baz"}},
 	})
 
-	boxSegments := []Segment{
+	boxSegments := []core.Segment{
 		{Text: "╭─"},
 		{Text: "────── Placeholder ───────"},
 		{Text: "─╮"},
 	}
-	got := Divide(boxSegments, []int{30, 60})
-	segTestAssertLines(t, got, [][]Segment{boxSegments, {}})
+	got := core.Divide(boxSegments, []int{30, 60})
+	segTestAssertLines(t, got, [][]core.Segment{boxSegments, {}})
 
 	// Zero cuts yield empty portions.
-	segTestAssertLines(t, Divide([]Segment{{Text: "Hello"}}, []int{0, 0}), [][]Segment{{}, {}})
-	segTestAssertLines(t, Divide([]Segment{{Text: "Hello"}}, []int{0, 1}), [][]Segment{{}, {{Text: "H"}}})
+	segTestAssertLines(t, core.Divide([]core.Segment{{Text: "Hello"}}, []int{0, 0}), [][]core.Segment{{}, {}})
+	segTestAssertLines(t, core.Divide([]core.Segment{{Text: "Hello"}}, []int{0, 1}), [][]core.Segment{{}, {{Text: "H"}}})
 	// Negative cut is treated as the sentinel meaning "no more cuts".
-	segTestAssertLines(t, Divide([]Segment{{Text: "Hello"}}, []int{-1}), [][]Segment{})
+	segTestAssertLines(t, core.Divide([]core.Segment{{Text: "Hello"}}, []int{-1}), [][]core.Segment{})
 	// Empty text segments are skipped.
-	segTestAssertLines(t, Divide([]Segment{{Text: "Hello"}, {Text: ""}}, []int{5}), [][]Segment{{{Text: "Hello"}}})
-	segTestAssertLines(t, Divide([]Segment{{Text: "Hello"}, {Text: ""}}, []int{2}), [][]Segment{{{Text: "He"}}})
-	segTestAssertLines(t, Divide([]Segment{{Text: ""}}, []int{1}), [][]Segment{{}})
+	segTestAssertLines(t, core.Divide([]core.Segment{{Text: "Hello"}, {Text: ""}}, []int{5}), [][]core.Segment{{{Text: "Hello"}}})
+	segTestAssertLines(t, core.Divide([]core.Segment{{Text: "Hello"}, {Text: ""}}, []int{2}), [][]core.Segment{{{Text: "He"}}})
+	segTestAssertLines(t, core.Divide([]core.Segment{{Text: ""}}, []int{1}), [][]core.Segment{{}})
 	// Wide characters.
-	segTestAssertLines(t, Divide([]Segment{{Text: "あい"}}, []int{1, 3}), [][]Segment{
+	segTestAssertLines(t, core.Divide([]core.Segment{{Text: "あい"}}, []int{1, 3}), [][]core.Segment{
 		{{Text: " "}},
 		{{Text: "  "}},
 	})
 	// Newline text is measured by cell length (newline has zero width).
-	segTestAssertLines(t, Divide([]Segment{{Text: "a\nb"}}, []int{1}), [][]Segment{{{Text: "a"}}})
+	segTestAssertLines(t, core.Divide([]core.Segment{{Text: "a\nb"}}, []int{1}), [][]core.Segment{{{Text: "a"}}})
 }
 
 func TestDivideWithControlSegments(t *testing.T) {
 	home := segTestHome()
-	ctrl := func() Segment {
-		return Segment{Text: "X", Control: []ControlCode{home}}
+	ctrl := func() core.Segment {
+		return core.Segment{Text: "X", Control: []core.ControlCode{home}}
 	}
 	segTestAssertLines(t,
-		Divide([]Segment{{Text: "ab"}, ctrl(), {Text: "cd"}}, []int{2}),
-		[][]Segment{{{Text: "ab"}}})
+		core.Divide([]core.Segment{{Text: "ab"}, ctrl(), {Text: "cd"}}, []int{2}),
+		[][]core.Segment{{{Text: "ab"}}})
 	segTestAssertLines(t,
-		Divide([]Segment{{Text: "ab"}, ctrl(), {Text: "cd"}}, []int{1, 3}),
-		[][]Segment{
+		core.Divide([]core.Segment{{Text: "ab"}, ctrl(), {Text: "cd"}}, []int{1, 3}),
+		[][]core.Segment{
 			{{Text: "a"}},
 			{{Text: "b"}, ctrl(), {Text: "c"}},
 		})
 	segTestAssertLines(t,
-		Divide([]Segment{ctrl(), {Text: "cd"}}, []int{1}),
-		[][]Segment{{ctrl(), {Text: "c"}}})
+		core.Divide([]core.Segment{ctrl(), {Text: "cd"}}, []int{1}),
+		[][]core.Segment{{ctrl(), {Text: "c"}}})
 	segTestAssertLines(t,
-		Divide([]Segment{{Text: "ab"}, ctrl()}, []int{2}),
-		[][]Segment{{{Text: "ab"}}})
+		core.Divide([]core.Segment{{Text: "ab"}, ctrl()}, []int{2}),
+		[][]core.Segment{{{Text: "ab"}}})
 	segTestAssertLines(t,
-		Divide([]Segment{{Text: "ab"}, ctrl()}, []int{1, 2}),
-		[][]Segment{{{Text: "a"}}, {{Text: "b"}}})
+		core.Divide([]core.Segment{{Text: "ab"}, ctrl()}, []int{1, 2}),
+		[][]core.Segment{{{Text: "a"}}, {{Text: "b"}}})
 	segTestAssertLines(t,
-		Divide([]Segment{{Text: "ab"}, ctrl(), {Text: "cd"}}, []int{0, 2}),
-		[][]Segment{{}, {{Text: "ab"}}})
+		core.Divide([]core.Segment{{Text: "ab"}, ctrl(), {Text: "cd"}}, []int{0, 2}),
+		[][]core.Segment{{}, {{Text: "ab"}}})
 	// Empty control segments with empty text are skipped entirely.
-	emptyCtrl := Segment{Text: "", Control: []ControlCode{home}}
+	emptyCtrl := core.Segment{Text: "", Control: []core.ControlCode{home}}
 	segTestAssertLines(t,
-		Divide([]Segment{{Text: "ab"}, emptyCtrl, {Text: "cd"}}, []int{3}),
-		[][]Segment{{{Text: "ab"}, {Text: "c"}}})
+		core.Divide([]core.Segment{{Text: "ab"}, emptyCtrl, {Text: "cd"}}, []int{3}),
+		[][]core.Segment{{{Text: "ab"}, {Text: "c"}}})
 }
 
-// ---------------------------------------------------------------------------
-// Segments / SegmentLines renderables
-// ---------------------------------------------------------------------------
-
 func TestSegmentsRenderable(t *testing.T) {
-	segments := NewSegments([]Segment{{Text: "foo"}})
-	got := segments.Render(nil, ConsoleOptions{})
-	segTestAssertSegments(t, got, []Segment{{Text: "foo"}})
+	segments := core.NewSegments([]core.Segment{{Text: "foo"}})
+	got := segments.Render(nil, geometry.ConsoleOptions{})
+	segTestAssertSegments(t, got, []core.Segment{{Text: "foo"}})
 
-	segments = NewSegments([]Segment{{Text: "foo"}}, true)
-	got = segments.Render(nil, ConsoleOptions{})
-	segTestAssertSegments(t, got, []Segment{{Text: "foo"}, {Text: "\n"}})
+	segments = core.NewSegments([]core.Segment{{Text: "foo"}}, true)
+	got = segments.Render(nil, geometry.ConsoleOptions{})
+	segTestAssertSegments(t, got, []core.Segment{{Text: "foo"}, {Text: "\n"}})
 
 	// Value literal is also a Renderable.
-	var renderable Renderable = Segments{Segments: []Segment{{Text: "a"}, {Text: "b"}}, NewLines: true}
-	got = renderable.Render(nil, ConsoleOptions{})
-	segTestAssertSegments(t, got, []Segment{
+	var renderable core.Renderable = core.Segments{Segments: []core.Segment{{Text: "a"}, {Text: "b"}}, NewLines: true}
+	got = renderable.Render(nil, geometry.ConsoleOptions{})
+	segTestAssertSegments(t, got, []core.Segment{
 		{Text: "a"}, {Text: "\n"},
 		{Text: "b"}, {Text: "\n"},
 	})
 
 	// The constructor copies the slice.
-	input := []Segment{{Text: "foo"}}
-	segments = NewSegments(input)
-	input[0] = Segment{Text: "changed"}
-	segTestAssertSegments(t, segments.Render(nil, ConsoleOptions{}), []Segment{{Text: "foo"}})
+	input := []core.Segment{{Text: "foo"}}
+	segments = core.NewSegments(input)
+	input[0] = core.Segment{Text: "changed"}
+	segTestAssertSegments(t, segments.Render(nil, geometry.ConsoleOptions{}), []core.Segment{{Text: "foo"}})
 
 	// Empty renders nothing.
-	got = NewSegments(nil).Render(nil, ConsoleOptions{})
+	got = core.NewSegments(nil).Render(nil, geometry.ConsoleOptions{})
 	if len(got) != 0 || got == nil {
 		t.Errorf("empty Segments should render an empty non-nil slice, got %#v", got)
 	}
 }
 
 func TestSegmentLinesRenderable(t *testing.T) {
-	lines := [][]Segment{
+	lines := [][]core.Segment{
 		{{Text: "hello"}, {Text: " "}, {Text: "world"}},
 		{{Text: "foo"}},
 	}
-	segmentLines := NewSegmentLines(lines)
-	got := segmentLines.Render(nil, ConsoleOptions{})
-	segTestAssertSegments(t, got, []Segment{
+	segmentLines := core.NewSegmentLines(lines)
+	got := segmentLines.Render(nil, geometry.ConsoleOptions{})
+	segTestAssertSegments(t, got, []core.Segment{
 		{Text: "hello"}, {Text: " "}, {Text: "world"}, {Text: "foo"},
 	})
 
-	segmentLines = NewSegmentLines(lines, true)
-	got = segmentLines.Render(nil, ConsoleOptions{})
-	segTestAssertSegments(t, got, []Segment{
+	segmentLines = core.NewSegmentLines(lines, true)
+	got = segmentLines.Render(nil, geometry.ConsoleOptions{})
+	segTestAssertSegments(t, got, []core.Segment{
 		{Text: "hello"}, {Text: " "}, {Text: "world"}, {Text: "\n"},
 		{Text: "foo"}, {Text: "\n"},
 	})
 
-	var renderable Renderable = SegmentLines{Lines: lines, NewLines: true}
-	got = renderable.Render(nil, ConsoleOptions{})
+	var renderable core.Renderable = core.SegmentLines{Lines: lines, NewLines: true}
+	got = renderable.Render(nil, geometry.ConsoleOptions{})
 	if len(got) != 6 {
 		t.Errorf("SegmentLines literal render: got %d segments, want 6", len(got))
 	}
 
 	// The constructor copies the outer slice.
-	input := [][]Segment{{{Text: "first"}}}
-	segmentLines = NewSegmentLines(input)
-	input[0] = []Segment{{Text: "changed"}}
-	segTestAssertSegments(t, segmentLines.Render(nil, ConsoleOptions{}), []Segment{{Text: "first"}})
+	input := [][]core.Segment{{{Text: "first"}}}
+	segmentLines = core.NewSegmentLines(input)
+	input[0] = []core.Segment{{Text: "changed"}}
+	segTestAssertSegments(t, segmentLines.Render(nil, geometry.ConsoleOptions{}), []core.Segment{{Text: "first"}})
 
-	empty := NewSegmentLines(nil).Render(nil, ConsoleOptions{})
+	empty := core.NewSegmentLines(nil).Render(nil, geometry.ConsoleOptions{})
 	if len(empty) != 0 || empty == nil {
 		t.Errorf("empty SegmentLines should render an empty non-nil slice, got %#v", empty)
 	}
 }
 
-// ---------------------------------------------------------------------------
-// AlignTop / AlignMiddle / AlignBottom
-// ---------------------------------------------------------------------------
-
 func TestAlignTop(t *testing.T) {
-	null := segTestPtr(NullStyle())
+	null := segTestPtr(stylepkg.NullStyle())
 	bold := segTestStyle(t, "bold")
-	lines := [][]Segment{{{Text: "X"}}}
+	lines := [][]core.Segment{{{Text: "X"}}}
 
 	// No extra lines returns a copy.
-	got := AlignTop(lines, 3, 1, null)
+	got := core.AlignTop(lines, 3, 1, null)
 	segTestAssertLines(t, got, lines)
-	got[0] = []Segment{{Text: "changed"}}
-	if !lines[0][0].Equal(Segment{Text: "X"}) {
+	got[0] = []core.Segment{{Text: "changed"}}
+	if !lines[0][0].Equal(core.Segment{Text: "X"}) {
 		t.Errorf("AlignTop should copy the outer slice")
 	}
 
-	segTestAssertLines(t, AlignTop(lines, 3, 3, null), [][]Segment{
+	segTestAssertLines(t, core.AlignTop(lines, 3, 3, null), [][]core.Segment{
 		{{Text: "X"}},
 		{{Text: "   ", Style: null}},
 		{{Text: "   ", Style: null}},
 	})
-	segTestAssertLines(t, AlignTop(lines, 3, 3, bold, true), [][]Segment{
+	segTestAssertLines(t, core.AlignTop(lines, 3, 3, bold, true), [][]core.Segment{
 		{{Text: "X"}},
 		{{Text: "   \n", Style: bold}},
 		{{Text: "   \n", Style: bold}},
 	})
 	// Cropping when height is smaller.
-	segTestAssertLines(t, AlignTop([][]Segment{{{Text: "X"}}, {{Text: "Y"}}}, 3, 1, null), [][]Segment{
+	segTestAssertLines(t, core.AlignTop([][]core.Segment{{{Text: "X"}}, {{Text: "Y"}}}, 3, 1, null), [][]core.Segment{
 		{{Text: "X"}},
 	})
-	segTestAssertLines(t, AlignTop([][]Segment{{{Text: "X"}}, {{Text: "Y"}}}, 3, -1, null), [][]Segment{
+	segTestAssertLines(t, core.AlignTop([][]core.Segment{{{Text: "X"}}, {{Text: "Y"}}}, 3, -1, null), [][]core.Segment{
 		{{Text: "X"}},
 	})
 }
 
 func TestAlignMiddle(t *testing.T) {
-	null := segTestPtr(NullStyle())
+	null := segTestPtr(stylepkg.NullStyle())
 	bold := segTestStyle(t, "bold")
-	lines := [][]Segment{{{Text: "X"}}}
+	lines := [][]core.Segment{{{Text: "X"}}}
 
-	got := AlignMiddle(lines, 3, 1, null)
+	got := core.AlignMiddle(lines, 3, 1, null)
 	segTestAssertLines(t, got, lines)
-	got[0] = []Segment{{Text: "changed"}}
-	if !lines[0][0].Equal(Segment{Text: "X"}) {
+	got[0] = []core.Segment{{Text: "changed"}}
+	if !lines[0][0].Equal(core.Segment{Text: "X"}) {
 		t.Errorf("AlignMiddle should copy the outer slice")
 	}
 
-	segTestAssertLines(t, AlignMiddle(lines, 3, 3, null), [][]Segment{
+	segTestAssertLines(t, core.AlignMiddle(lines, 3, 3, null), [][]core.Segment{
 		{{Text: "   ", Style: null}},
 		{{Text: "X"}},
 		{{Text: "   ", Style: null}},
 	})
-	segTestAssertLines(t, AlignMiddle(lines, 3, 2, null), [][]Segment{
+	segTestAssertLines(t, core.AlignMiddle(lines, 3, 2, null), [][]core.Segment{
 		{{Text: "X"}},
 		{{Text: "   ", Style: null}},
 	})
-	segTestAssertLines(t, AlignMiddle(lines, 3, 4, bold, true), [][]Segment{
+	segTestAssertLines(t, core.AlignMiddle(lines, 3, 4, bold, true), [][]core.Segment{
 		{{Text: "   \n", Style: bold}},
 		{{Text: "X"}},
 		{{Text: "   \n", Style: bold}},
 		{{Text: "   \n", Style: bold}},
 	})
 	// Cropping.
-	segTestAssertLines(t, AlignMiddle([][]Segment{{{Text: "X"}}, {{Text: "Y"}}}, 3, -1, null), [][]Segment{
+	segTestAssertLines(t, core.AlignMiddle([][]core.Segment{{{Text: "X"}}, {{Text: "Y"}}}, 3, -1, null), [][]core.Segment{
 		{{Text: "X"}},
 	})
-	segTestAssertLines(t, AlignMiddle([][]Segment{{{Text: "X"}}, {{Text: "Y"}}}, 3, 1, null), [][]Segment{
+	segTestAssertLines(t, core.AlignMiddle([][]core.Segment{{{Text: "X"}}, {{Text: "Y"}}}, 3, 1, null), [][]core.Segment{
 		{{Text: "X"}},
 	})
 }
 
 func TestAlignBottom(t *testing.T) {
-	null := segTestPtr(NullStyle())
+	null := segTestPtr(stylepkg.NullStyle())
 	bold := segTestStyle(t, "bold")
-	lines := [][]Segment{{{Text: "X"}}}
+	lines := [][]core.Segment{{{Text: "X"}}}
 
-	got := AlignBottom(lines, 3, 1, null)
+	got := core.AlignBottom(lines, 3, 1, null)
 	segTestAssertLines(t, got, lines)
-	got[0] = []Segment{{Text: "changed"}}
-	if !lines[0][0].Equal(Segment{Text: "X"}) {
+	got[0] = []core.Segment{{Text: "changed"}}
+	if !lines[0][0].Equal(core.Segment{Text: "X"}) {
 		t.Errorf("AlignBottom should copy the outer slice")
 	}
 
-	segTestAssertLines(t, AlignBottom(lines, 3, 3, null), [][]Segment{
+	segTestAssertLines(t, core.AlignBottom(lines, 3, 3, null), [][]core.Segment{
 		{{Text: "   ", Style: null}},
 		{{Text: "   ", Style: null}},
 		{{Text: "X"}},
 	})
-	segTestAssertLines(t, AlignBottom(lines, 3, 3, bold, true), [][]Segment{
+	segTestAssertLines(t, core.AlignBottom(lines, 3, 3, bold, true), [][]core.Segment{
 		{{Text: "   \n", Style: bold}},
 		{{Text: "   \n", Style: bold}},
 		{{Text: "X"}},
 	})
 	// Cropping.
-	segTestAssertLines(t, AlignBottom([][]Segment{{{Text: "X"}}, {{Text: "Y"}}}, 3, 1, null), [][]Segment{
+	segTestAssertLines(t, core.AlignBottom([][]core.Segment{{{Text: "X"}}, {{Text: "Y"}}}, 3, 1, null), [][]core.Segment{
 		{{Text: "X"}},
 	})
-	segTestAssertLines(t, AlignBottom([][]Segment{{{Text: "X"}}, {{Text: "Y"}}}, 3, -1, null), [][]Segment{
+	segTestAssertLines(t, core.AlignBottom([][]core.Segment{{{Text: "X"}}, {{Text: "Y"}}}, 3, -1, null), [][]core.Segment{
 		{{Text: "X"}},
 	})
 }
-
-// ---------------------------------------------------------------------------
-// control.py: ControlType formatting and helpers
-// ---------------------------------------------------------------------------
 
 func TestStripControlCodes(t *testing.T) {
 	cases := []struct {
@@ -1504,7 +1452,7 @@ func TestStripControlCodes(t *testing.T) {
 		{"héllo\rwörld", "héllowörld"},
 	}
 	for _, tc := range cases {
-		if got := StripControlCodes(tc.text); got != tc.want {
+		if got := core.StripControlCodes(tc.text); got != tc.want {
 			t.Errorf("StripControlCodes(%q): got %q, want %q", tc.text, got, tc.want)
 		}
 	}
@@ -1527,65 +1475,65 @@ func TestEscapeControlCodes(t *testing.T) {
 		{"héllo\nworld", "héllo\nworld"},
 	}
 	for _, tc := range cases {
-		if got := EscapeControlCodes(tc.text); got != tc.want {
+		if got := core.EscapeControlCodes(tc.text); got != tc.want {
 			t.Errorf("EscapeControlCodes(%q): got %q, want %q", tc.text, got, tc.want)
 		}
 	}
 }
 
 func TestStripAndEscapeTables(t *testing.T) {
-	if !reflect.DeepEqual(StripControlCodePoints, []rune{7, 8, 11, 12, 13}) {
-		t.Errorf("StripControlCodePoints: got %v", StripControlCodePoints)
+	if !reflect.DeepEqual(core.StripControlCodePoints, []rune{7, 8, 11, 12, 13}) {
+		t.Errorf("StripControlCodePoints: got %v", core.StripControlCodePoints)
 	}
 	wantEscape := map[rune]string{7: `\a`, 8: `\b`, 11: `\v`, 12: `\f`, 13: `\r`}
-	if !reflect.DeepEqual(ControlEscape, wantEscape) {
-		t.Errorf("ControlEscape: got %v, want %v", ControlEscape, wantEscape)
+	if !reflect.DeepEqual(core.ControlEscape, wantEscape) {
+		t.Errorf("ControlEscape: got %v, want %v", core.ControlEscape, wantEscape)
 	}
 }
 
 func TestControlCodesFormatTable(t *testing.T) {
-	if len(ControlCodesFormat) != 16 {
-		t.Errorf("ControlCodesFormat has %d entries, want 16", len(ControlCodesFormat))
+	if len(core.ControlCodesFormat) != 16 {
+		t.Errorf("ControlCodesFormat has %d entries, want 16", len(core.ControlCodesFormat))
 	}
-	for controlType := ControlType(1); controlType <= 16; controlType++ {
-		if _, ok := ControlCodesFormat[controlType]; !ok {
+	for controlType := core.ControlType(1); controlType <= 16; controlType++ {
+		if _, ok := core.ControlCodesFormat[controlType]; !ok {
 			t.Errorf("ControlCodesFormat missing %s", controlType.Name())
 		}
 	}
 
 	cases := []struct {
-		code   ControlCode
+		code   core.ControlCode
 		format string
 	}{
-		{NewControlCode(ControlTypeBell), "\x07"},
-		{NewControlCode(ControlTypeCarriageReturn), "\r"},
-		{NewControlCode(ControlTypeHome), "\x1b[H"},
-		{NewControlCode(ControlTypeClear), "\x1b[2J"},
-		{NewControlCode(ControlTypeEnableAltScreen), "\x1b[?1049h"},
-		{NewControlCode(ControlTypeDisableAltScreen), "\x1b[?1049l"},
-		{NewControlCode(ControlTypeShowCursor), "\x1b[?25h"},
-		{NewControlCode(ControlTypeHideCursor), "\x1b[?25l"},
-		{NewControlCode(ControlTypeCursorUp, 3), "\x1b[3A"},
-		{NewControlCode(ControlTypeCursorDown, 4), "\x1b[4B"},
-		{NewControlCode(ControlTypeCursorForward, 5), "\x1b[5C"},
-		{NewControlCode(ControlTypeCursorBackward, 6), "\x1b[6D"},
-		{NewControlCode(ControlTypeCursorMoveToColumn, 0), "\x1b[1G"},
-		{NewControlCode(ControlTypeCursorMoveToColumn, 5), "\x1b[6G"},
-		{NewControlCode(ControlTypeCursorMoveTo, 5, 10), "\x1b[11;6H"},
-		{NewControlCode(ControlTypeCursorMoveTo, 0, 0), "\x1b[1;1H"},
-		{NewControlCode(ControlTypeEraseInLine, 2), "\x1b[2K"},
-		{NewControlCode(ControlTypeEraseInLine, 0), "\x1b[0K"},
-		{NewControlCode(ControlTypeSetWindowTitle, "hello"), "\x1b]0;hello\x07"},
-		{NewControlCode(ControlTypeSetWindowTitle, "🚀 Loading"), "\x1b]0;🚀 Loading\x07"},
+		{core.NewControlCode(core.ControlTypeBell), "\x07"},
+		{core.NewControlCode(core.ControlTypeCarriageReturn), "\r"},
+		{core.NewControlCode(core.ControlTypeHome), "\x1b[H"},
+		{core.NewControlCode(core.ControlTypeClear), "\x1b[2J"},
+		{core.NewControlCode(core.ControlTypeEnableAltScreen), "\x1b[?1049h"},
+		{core.NewControlCode(core.ControlTypeDisableAltScreen), "\x1b[?1049l"},
+		{core.NewControlCode(core.ControlTypeShowCursor), "\x1b[?25h"},
+		{core.NewControlCode(core.ControlTypeHideCursor), "\x1b[?25l"},
+		{core.NewControlCode(core.ControlTypeCursorUp, 3), "\x1b[3A"},
+		{core.NewControlCode(core.ControlTypeCursorDown, 4), "\x1b[4B"},
+		{core.NewControlCode(core.ControlTypeCursorForward, 5), "\x1b[5C"},
+		{core.NewControlCode(core.ControlTypeCursorBackward, 6), "\x1b[6D"},
+		{core.NewControlCode(core.ControlTypeCursorMoveToColumn, 0), "\x1b[1G"},
+		{core.NewControlCode(core.ControlTypeCursorMoveToColumn, 5), "\x1b[6G"},
+		{core.NewControlCode(core.ControlTypeCursorMoveTo, 5, 10), "\x1b[11;6H"},
+		{core.NewControlCode(core.ControlTypeCursorMoveTo, 0, 0), "\x1b[1;1H"},
+		{core.NewControlCode(core.ControlTypeEraseInLine, 2), "\x1b[2K"},
+		{core.NewControlCode(core.ControlTypeEraseInLine, 0), "\x1b[0K"},
+		{core.NewControlCode(core.ControlTypeSetWindowTitle, "hello"), "\x1b]0;hello\x07"},
+		{core.NewControlCode(core.ControlTypeSetWindowTitle, "🚀 Loading"), "\x1b]0;🚀 Loading\x07"},
 	}
 	for _, tc := range cases {
-		if got := FormatControlCode(tc.code); got != tc.format {
+		if got := core.FormatControlCode(tc.code); got != tc.format {
 			t.Errorf("FormatControlCode(%s): got %q, want %q", tc.code.Repr(), got, tc.format)
 		}
 		if got := tc.code.Format(); got != tc.format {
 			t.Errorf("ControlCode.Format(%s): got %q, want %q", tc.code.Repr(), got, tc.format)
 		}
-		formatter := ControlCodesFormat[tc.code.Type]
+		formatter := core.ControlCodesFormat[tc.code.Type]
 		if got := formatter(tc.code.Params...); got != tc.format {
 			t.Errorf("ControlCodesFormat[%s]: got %q, want %q", tc.code.Type.Name(), got, tc.format)
 		}
@@ -1611,15 +1559,15 @@ func TestControlParamConversions(t *testing.T) {
 		{uintptr(2), "\x1b[2A"},
 	}
 	for _, tc := range intCases {
-		if got := FormatControlCode(NewControlCode(ControlTypeCursorUp, tc.param)); got != tc.want {
+		if got := core.FormatControlCode(core.NewControlCode(core.ControlTypeCursorUp, tc.param)); got != tc.want {
 			t.Errorf("parameter %T: got %q, want %q", tc.param, got, tc.want)
 		}
 	}
 	// Non-string titles are converted like Python f-strings.
-	if got := FormatControlCode(NewControlCode(ControlTypeSetWindowTitle, 42)); got != "\x1b]0;42\x07" {
+	if got := core.FormatControlCode(core.NewControlCode(core.ControlTypeSetWindowTitle, 42)); got != "\x1b]0;42\x07" {
 		t.Errorf("int title: got %q", got)
 	}
-	if got := FormatControlCode(NewControlCode(ControlTypeSetWindowTitle, nil)); got != "\x1b]0;None\x07" {
+	if got := core.FormatControlCode(core.NewControlCode(core.ControlTypeSetWindowTitle, nil)); got != "\x1b]0;None\x07" {
 		t.Errorf("nil title: got %q", got)
 	}
 }
@@ -1627,13 +1575,13 @@ func TestControlParamConversions(t *testing.T) {
 func TestFormatControlCodePanics(t *testing.T) {
 	cases := []struct {
 		name string
-		code ControlCode
+		code core.ControlCode
 	}{
-		{"unknown type", NewControlCode(ControlType(99))},
-		{"missing int parameter", NewControlCode(ControlTypeCursorUp)},
-		{"missing second parameter", NewControlCode(ControlTypeCursorMoveTo, 1)},
-		{"wrong parameter type", NewControlCode(ControlTypeCursorUp, "x")},
-		{"missing title", NewControlCode(ControlTypeSetWindowTitle)},
+		{"unknown type", core.NewControlCode(core.ControlType(99))},
+		{"missing int parameter", core.NewControlCode(core.ControlTypeCursorUp)},
+		{"missing second parameter", core.NewControlCode(core.ControlTypeCursorMoveTo, 1)},
+		{"wrong parameter type", core.NewControlCode(core.ControlTypeCursorUp, "x")},
+		{"missing title", core.NewControlCode(core.ControlTypeSetWindowTitle)},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1642,136 +1590,132 @@ func TestFormatControlCodePanics(t *testing.T) {
 					t.Errorf("expected panic for %s", tc.name)
 				}
 			}()
-			FormatControlCode(tc.code)
+			core.FormatControlCode(tc.code)
 		})
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Control
-// ---------------------------------------------------------------------------
-
 func TestControl(t *testing.T) {
-	home := []ControlCode{{Type: ControlTypeHome}}
+	home := []core.ControlCode{{Type: core.ControlTypeHome}}
 	cases := []struct {
 		name    string
-		control *Control
+		control *core.Control
 		text    string
-		codes   []ControlCode
+		codes   []core.ControlCode
 	}{
 		{
 			"bell",
-			ControlBell(),
+			core.ControlBell(),
 			"\x07",
-			[]ControlCode{{Type: ControlTypeBell}},
+			[]core.ControlCode{{Type: core.ControlTypeBell}},
 		},
 		{
 			"home",
-			ControlHome(),
+			core.ControlHome(),
 			"\x1b[H",
 			home,
 		},
 		{
 			"clear",
-			ControlClear(),
+			core.ControlClear(),
 			"\x1b[2J",
-			[]ControlCode{{Type: ControlTypeClear}},
+			[]core.ControlCode{{Type: core.ControlTypeClear}},
 		},
 		{
 			"show cursor",
-			ControlShowCursor(true),
+			core.ControlShowCursor(true),
 			"\x1b[?25h",
-			[]ControlCode{{Type: ControlTypeShowCursor}},
+			[]core.ControlCode{{Type: core.ControlTypeShowCursor}},
 		},
 		{
 			"hide cursor",
-			ControlShowCursor(false),
+			core.ControlShowCursor(false),
 			"\x1b[?25l",
-			[]ControlCode{{Type: ControlTypeHideCursor}},
+			[]core.ControlCode{{Type: core.ControlTypeHideCursor}},
 		},
 		{
 			"alt screen enable",
-			ControlAltScreen(true),
+			core.ControlAltScreen(true),
 			"\x1b[?1049h\x1b[H",
-			[]ControlCode{{Type: ControlTypeEnableAltScreen}, {Type: ControlTypeHome}},
+			[]core.ControlCode{{Type: core.ControlTypeEnableAltScreen}, {Type: core.ControlTypeHome}},
 		},
 		{
 			"alt screen disable",
-			ControlAltScreen(false),
+			core.ControlAltScreen(false),
 			"\x1b[?1049l",
-			[]ControlCode{{Type: ControlTypeDisableAltScreen}},
+			[]core.ControlCode{{Type: core.ControlTypeDisableAltScreen}},
 		},
 		{
 			"title",
-			ControlTitle("hello"),
+			core.ControlTitle("hello"),
 			"\x1b]0;hello\x07",
-			[]ControlCode{NewControlCode(ControlTypeSetWindowTitle, "hello")},
+			[]core.ControlCode{core.NewControlCode(core.ControlTypeSetWindowTitle, "hello")},
 		},
 		{
 			"move to",
-			ControlMoveTo(5, 10),
+			core.ControlMoveTo(5, 10),
 			"\x1b[11;6H",
-			[]ControlCode{NewControlCode(ControlTypeCursorMoveTo, 5, 10)},
+			[]core.ControlCode{core.NewControlCode(core.ControlTypeCursorMoveTo, 5, 10)},
 		},
 		{
 			"move",
-			ControlMove(3, 4),
+			core.ControlMove(3, 4),
 			"\x1b[3C\x1b[4B",
-			[]ControlCode{
-				NewControlCode(ControlTypeCursorForward, 3),
-				NewControlCode(ControlTypeCursorDown, 4),
+			[]core.ControlCode{
+				core.NewControlCode(core.ControlTypeCursorForward, 3),
+				core.NewControlCode(core.ControlTypeCursorDown, 4),
 			},
 		},
 		{
 			"move negative",
-			ControlMove(-3, -4),
+			core.ControlMove(-3, -4),
 			"\x1b[3D\x1b[4A",
-			[]ControlCode{
-				NewControlCode(ControlTypeCursorBackward, 3),
-				NewControlCode(ControlTypeCursorUp, 4),
+			[]core.ControlCode{
+				core.NewControlCode(core.ControlTypeCursorBackward, 3),
+				core.NewControlCode(core.ControlTypeCursorUp, 4),
 			},
 		},
 		{
 			"move zero",
-			ControlMove(0, 0),
+			core.ControlMove(0, 0),
 			"",
-			[]ControlCode{},
+			[]core.ControlCode{},
 		},
 		{
 			"move to column with y",
-			ControlMoveToColumn(10, 20),
+			core.ControlMoveToColumn(10, 20),
 			"\x1b[11G\x1b[20B",
-			[]ControlCode{
-				NewControlCode(ControlTypeCursorMoveToColumn, 10),
-				NewControlCode(ControlTypeCursorDown, 20),
+			[]core.ControlCode{
+				core.NewControlCode(core.ControlTypeCursorMoveToColumn, 10),
+				core.NewControlCode(core.ControlTypeCursorDown, 20),
 			},
 		},
 		{
 			"move to column negative y",
-			ControlMoveToColumn(10, -20),
+			core.ControlMoveToColumn(10, -20),
 			"\x1b[11G\x1b[20A",
-			[]ControlCode{
-				NewControlCode(ControlTypeCursorMoveToColumn, 10),
-				NewControlCode(ControlTypeCursorUp, 20),
+			[]core.ControlCode{
+				core.NewControlCode(core.ControlTypeCursorMoveToColumn, 10),
+				core.NewControlCode(core.ControlTypeCursorUp, 20),
 			},
 		},
 		{
 			"move to column default y",
-			ControlMoveToColumn(5),
+			core.ControlMoveToColumn(5),
 			"\x1b[6G",
-			[]ControlCode{NewControlCode(ControlTypeCursorMoveToColumn, 5)},
+			[]core.ControlCode{core.NewControlCode(core.ControlTypeCursorMoveToColumn, 5)},
 		},
 		{
 			"move to column zero y",
-			ControlMoveToColumn(5, 0),
+			core.ControlMoveToColumn(5, 0),
 			"\x1b[6G",
-			[]ControlCode{NewControlCode(ControlTypeCursorMoveToColumn, 5)},
+			[]core.ControlCode{core.NewControlCode(core.ControlTypeCursorMoveToColumn, 5)},
 		},
 		{
 			"empty",
-			NewControl(),
+			core.NewControl(),
 			"",
-			[]ControlCode{},
+			[]core.ControlCode{},
 		},
 	}
 	for _, tc := range cases {
@@ -1779,7 +1723,7 @@ func TestControl(t *testing.T) {
 			if tc.control.String() != tc.text {
 				t.Errorf("String(): got %q, want %q", tc.control.String(), tc.text)
 			}
-			want := Segment{Text: tc.text, Control: tc.codes}
+			want := core.Segment{Text: tc.text, Control: tc.codes}
 			if !tc.control.Segment.Equal(want) {
 				t.Errorf("Segment:\n got: %s\nwant: %s", tc.control.Segment.Repr(), want.Repr())
 			}
@@ -1794,7 +1738,7 @@ func TestControl(t *testing.T) {
 }
 
 func TestControlMoveZeroCodesNonNil(t *testing.T) {
-	control := ControlMove(0, 0)
+	control := core.ControlMove(0, 0)
 	if control.Segment.Control == nil || len(control.Segment.Control) != 0 {
 		t.Errorf("ControlMove(0, 0) should have a non-nil empty control list, got %#v", control.Segment.Control)
 	}
@@ -1807,32 +1751,32 @@ func TestControlMoveZeroCodesNonNil(t *testing.T) {
 }
 
 func TestControlRender(t *testing.T) {
-	control := ControlBell()
-	got := control.Render(nil, ConsoleOptions{})
-	segTestAssertSegments(t, got, []Segment{control.Segment})
+	control := core.ControlBell()
+	got := control.Render(nil, geometry.ConsoleOptions{})
+	segTestAssertSegments(t, got, []core.Segment{control.Segment})
 
 	// An empty control renders nothing.
-	empty := NewControl()
-	got = empty.Render(nil, ConsoleOptions{})
+	empty := core.NewControl()
+	got = empty.Render(nil, geometry.ConsoleOptions{})
 	if len(got) != 0 || got == nil {
 		t.Errorf("empty Control should render an empty non-nil slice, got %#v", got)
 	}
 
 	// Both Control and *Control satisfy Renderable.
-	var _ Renderable = Control{}
-	var renderable Renderable = control
-	if len(renderable.Render(nil, ConsoleOptions{})) != 1 {
+	var _ = core.Control.Render
+	var renderable core.Renderable = control
+	if len(renderable.Render(nil, geometry.ConsoleOptions{})) != 1 {
 		t.Errorf("Renderable control should render one segment")
 	}
 }
 
 func TestNewControlMixedCodes(t *testing.T) {
-	control := NewControl(ControlTypeCarriageReturn, NewControlCode(ControlTypeEraseInLine, 2))
-	want := Segment{
+	control := core.NewControl(core.ControlTypeCarriageReturn, core.NewControlCode(core.ControlTypeEraseInLine, 2))
+	want := core.Segment{
 		Text: "\r\x1b[2K",
-		Control: []ControlCode{
-			{Type: ControlTypeCarriageReturn},
-			NewControlCode(ControlTypeEraseInLine, 2),
+		Control: []core.ControlCode{
+			{Type: core.ControlTypeCarriageReturn},
+			core.NewControlCode(core.ControlTypeEraseInLine, 2),
 		},
 	}
 	if !control.Segment.Equal(want) {
@@ -1840,8 +1784,8 @@ func TestNewControlMixedCodes(t *testing.T) {
 	}
 
 	// Pointer control codes are accepted too.
-	code := NewControlCode(ControlTypeCursorUp, 1)
-	control = NewControl(&code)
+	code := core.NewControlCode(core.ControlTypeCursorUp, 1)
+	control = core.NewControl(&code)
 	if control.Segment.Text != "\x1b[1A" {
 		t.Errorf("pointer code: got %q", control.Segment.Text)
 	}
@@ -1855,7 +1799,7 @@ func TestNewControlInvalidPanics(t *testing.T) {
 		{"nil", nil},
 		{"string", "bell"},
 		{"int", 3},
-		{"nil pointer", (*ControlCode)(nil)},
+		{"nil pointer", (*core.ControlCode)(nil)},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1864,13 +1808,13 @@ func TestNewControlInvalidPanics(t *testing.T) {
 					t.Errorf("expected panic for %s code", tc.name)
 				}
 			}()
-			NewControl(tc.code)
+			core.NewControl(tc.code)
 		})
 	}
 }
 
 func TestControlReprAndString(t *testing.T) {
-	control := ControlTitle("hello")
+	control := core.ControlTitle("hello")
 	if got := control.String(); got != "\x1b]0;hello\x07" {
 		t.Errorf("String(): got %q", got)
 	}

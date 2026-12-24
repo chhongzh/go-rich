@@ -3,26 +3,28 @@ package rich
 import (
 	"errors"
 	"fmt"
+	"github.com/chhongzh/go-rich/core"
+	stylepkg "github.com/chhongzh/go-rich/style"
 	"reflect"
 	"strings"
 	"testing"
 )
 
-func markupTestTextToken(position int, text string) MarkupToken {
-	return MarkupToken{Position: position, Text: text}
+func markupTestTextToken(position int, text string) core.MarkupToken {
+	return core.MarkupToken{Position: position, Text: text}
 }
 
-func markupTestTagToken(position int, name string) MarkupToken {
-	tag := NewTag(name)
-	return MarkupToken{Position: position, Tag: &tag}
+func markupTestTagToken(position int, name string) core.MarkupToken {
+	tag := core.NewTag(name)
+	return core.MarkupToken{Position: position, Tag: &tag}
 }
 
-func markupTestTagParamsToken(position int, name, parameters string) MarkupToken {
-	tag := NewTag(name, parameters)
-	return MarkupToken{Position: position, Tag: &tag}
+func markupTestTagParamsToken(position int, name, parameters string) core.MarkupToken {
+	tag := core.NewTag(name, parameters)
+	return core.MarkupToken{Position: position, Tag: &tag}
 }
 
-func markupTestFormatSpans(spans []Span) []string {
+func markupTestFormatSpans(spans []core.Span) []string {
 	formatted := make([]string, len(spans))
 	for index, span := range spans {
 		formatted[index] = fmt.Sprintf("Span(%d, %d, %#v)", span.Start, span.End, span.Style)
@@ -30,14 +32,14 @@ func markupTestFormatSpans(spans []Span) []string {
 	return formatted
 }
 
-func markupTestCheck(t *testing.T, markup string, emoji bool, variant EmojiVariant, wantPlain string, wantSpans []Span, wantErr string) {
+func markupTestCheck(t *testing.T, markup string, emoji bool, variant core.EmojiVariant, wantPlain string, wantSpans []core.Span, wantErr string) {
 	t.Helper()
-	got, err := RenderMarkup(markup, "", emoji, variant)
+	got, err := core.RenderMarkup(markup, "", emoji, variant)
 	if wantErr != "" {
 		if err == nil {
 			t.Fatalf("RenderMarkup(%q): expected error %q, got text %q", markup, wantErr, got.Plain())
 		}
-		var markupErr *MarkupError
+		var markupErr *core.MarkupError
 		if !errors.As(err, &markupErr) {
 			t.Fatalf("RenderMarkup(%q): error type %T, want *MarkupError (%v)", markup, err, err)
 		}
@@ -55,7 +57,7 @@ func markupTestCheck(t *testing.T, markup string, emoji bool, variant EmojiVaria
 	if got.Plain() != wantPlain {
 		t.Errorf("RenderMarkup(%q): plain = %q, want %q", markup, got.Plain(), wantPlain)
 	}
-	wantText := NewText(wantPlain)
+	wantText := core.NewText(wantPlain)
 	wantText.SetSpans(wantSpans)
 	if !got.Equal(wantText) {
 		t.Errorf("RenderMarkup(%q): spans = %v, want %v", markup, markupTestFormatSpans(got.Spans()), markupTestFormatSpans(wantSpans))
@@ -63,23 +65,23 @@ func markupTestCheck(t *testing.T, markup string, emoji bool, variant EmojiVaria
 }
 
 func TestMarkupErrorType(t *testing.T) {
-	err := &MarkupError{Message: "boom"}
+	err := &core.MarkupError{Message: "boom"}
 	if err.Error() != "boom" {
 		t.Errorf("Error() = %q", err.Error())
 	}
-	var nilErr *MarkupError
+	var nilErr *core.MarkupError
 	if nilErr.Error() != "" {
 		t.Errorf("nil Error() = %q", nilErr.Error())
 	}
 	var wrapped error = err
-	var target *MarkupError
+	var target *core.MarkupError
 	if !errors.As(wrapped, &target) || target != err {
 		t.Error("errors.As failed for *MarkupError")
 	}
 }
 
 func TestMarkupTag(t *testing.T) {
-	tag := NewTag("bold")
+	tag := core.NewTag("bold")
 	if tag.Name != "bold" || tag.Parameters != nil {
 		t.Fatalf("NewTag(bold) = %+v", tag)
 	}
@@ -91,7 +93,7 @@ func TestMarkupTag(t *testing.T) {
 	}
 
 	params := "https://example.org"
-	link := NewTag("link", params)
+	link := core.NewTag("link", params)
 	if link.Parameters == nil || *link.Parameters != params {
 		t.Fatalf("link parameters = %v", link.Parameters)
 	}
@@ -102,7 +104,7 @@ func TestMarkupTag(t *testing.T) {
 		t.Errorf("link Markup() = %q", link.Markup())
 	}
 
-	empty := NewTag("bold", "")
+	empty := core.NewTag("bold", "")
 	if empty.Parameters == nil || *empty.Parameters != "" {
 		t.Fatalf("empty parameters not preserved: %v", empty.Parameters)
 	}
@@ -113,11 +115,11 @@ func TestMarkupTag(t *testing.T) {
 		t.Errorf("empty Markup() = %q", empty.Markup())
 	}
 
-	literal := Tag{Name: "/bold"}
+	literal := core.Tag{Name: "/bold"}
 	if literal.String() != "/bold" || literal.Markup() != "[/bold]" {
 		t.Errorf("literal tag = %q / %q", literal.String(), literal.Markup())
 	}
-	var zero Tag
+	var zero core.Tag
 	if zero.String() != "" || zero.Markup() != "[]" {
 		t.Errorf("zero tag = %q / %q", zero.String(), zero.Markup())
 	}
@@ -125,11 +127,11 @@ func TestMarkupTag(t *testing.T) {
 
 func TestMarkupRETags(t *testing.T) {
 	matchAtStart := func(s string) []string {
-		indices := RETags.FindStringSubmatchIndex(s)
+		indices := core.RETags.FindStringSubmatchIndex(s)
 		if len(indices) == 0 || indices[0] != 0 {
 			return nil
 		}
-		return RETags.FindStringSubmatch(s)
+		return core.RETags.FindStringSubmatch(s)
 	}
 
 	matchCases := []struct {
@@ -165,12 +167,12 @@ func TestMarkupRETags(t *testing.T) {
 			t.Errorf("RETags unexpectedly matched at start of %q: %v", input, got)
 		}
 	}
-	if got := RETags.FindString("x[a]"); got != "[a]" {
+	if got := core.RETags.FindString("x[a]"); got != "[a]" {
 		t.Errorf("RETags.FindString(x[a]) = %q", got)
 	}
 
 	// Multiple tags are located independently.
-	all := RETags.FindAllString("[bold]x[red]y[/]", -1)
+	all := core.RETags.FindAllString("[bold]x[red]y[/]", -1)
 	wantAll := []string{"[bold]", "[red]", "[/]"}
 	if !reflect.DeepEqual(all, wantAll) {
 		t.Errorf("FindAllString = %v, want %v", all, wantAll)
@@ -197,7 +199,7 @@ func TestMarkupREHandler(t *testing.T) {
 		{"a b", nil},
 	}
 	for _, test := range cases {
-		got := REHandler.FindStringSubmatch(test.input)
+		got := core.REHandler.FindStringSubmatch(test.input)
 		if test.want == nil {
 			if got != nil {
 				t.Errorf("REHandler(%q) = %v, want no match", test.input, got)
@@ -213,118 +215,118 @@ func TestMarkupREHandler(t *testing.T) {
 func TestMarkupParse(t *testing.T) {
 	cases := []struct {
 		markup string
-		want   []MarkupToken
+		want   []core.MarkupToken
 	}{
-		{"", []MarkupToken{}},
-		{"hello", []MarkupToken{markupTestTextToken(0, "hello")}},
-		{"[bold]Hello[/bold]", []MarkupToken{
+		{"", []core.MarkupToken{}},
+		{"hello", []core.MarkupToken{markupTestTextToken(0, "hello")}},
+		{"[bold]Hello[/bold]", []core.MarkupToken{
 			markupTestTagToken(0, "bold"),
 			markupTestTextToken(11, "Hello"), // position is where the closing tag starts
 			markupTestTagToken(11, "/bold"),
 		}},
-		{"[bold]Hello", []MarkupToken{
+		{"[bold]Hello", []core.MarkupToken{
 			markupTestTagToken(0, "bold"),
 			markupTestTextToken(6, "Hello"),
 		}},
-		{"hello [bold]world[/]", []MarkupToken{
+		{"hello [bold]world[/]", []core.MarkupToken{
 			markupTestTextToken(6, "hello "),
 			markupTestTagToken(6, "bold"),
 			markupTestTextToken(17, "world"),
 			markupTestTagToken(17, "/"),
 		}},
-		{`\[bold]not bold`, []MarkupToken{
+		{`\[bold]not bold`, []core.MarkupToken{
 			markupTestTextToken(0, "[bold]"),
 			markupTestTextToken(7, "not bold"),
 		}},
-		{`\\[bold]literal backslashes and tag`, []MarkupToken{
+		{`\\[bold]literal backslashes and tag`, []core.MarkupToken{
 			markupTestTextToken(0, `\`),
 			markupTestTagToken(2, "bold"),
 			markupTestTextToken(8, "literal backslashes and tag"),
 		}},
-		{`\\\[bold]`, []MarkupToken{
+		{`\\\[bold]`, []core.MarkupToken{
 			markupTestTextToken(0, `\`),
 			markupTestTextToken(2, "[bold]"),
 		}},
-		{`a\b`, []MarkupToken{markupTestTextToken(0, `a\b`)}},
-		{"[bold red]x[/bold red]", []MarkupToken{
+		{`a\b`, []core.MarkupToken{markupTestTextToken(0, `a\b`)}},
+		{"[bold red]x[/bold red]", []core.MarkupToken{
 			markupTestTagToken(0, "bold red"),
 			markupTestTextToken(11, "x"),
 			markupTestTagToken(11, "/bold red"),
 		}},
-		{"[link=https://example.org]text[/link]", []MarkupToken{
+		{"[link=https://example.org]text[/link]", []core.MarkupToken{
 			markupTestTagParamsToken(0, "link", "https://example.org"),
 			markupTestTextToken(30, "text"),
 			markupTestTagToken(30, "/link"),
 		}},
-		{"[@click='alert(1)']Click[/]", []MarkupToken{
+		{"[@click='alert(1)']Click[/]", []core.MarkupToken{
 			markupTestTagParamsToken(0, "@click", "'alert(1)'"),
 			markupTestTextToken(24, "Click"),
 			markupTestTagToken(24, "/"),
 		}},
-		{"[@click]Click[/]", []MarkupToken{
+		{"[@click]Click[/]", []core.MarkupToken{
 			markupTestTagToken(0, "@click"),
 			markupTestTextToken(13, "Click"),
 			markupTestTagToken(13, "/"),
 		}},
-		{"[@click=]Click[/]", []MarkupToken{
+		{"[@click=]Click[/]", []core.MarkupToken{
 			markupTestTagParamsToken(0, "@click", ""),
 			markupTestTextToken(14, "Click"),
 			markupTestTagToken(14, "/"),
 		}},
-		{"x[bold]y", []MarkupToken{
+		{"x[bold]y", []core.MarkupToken{
 			markupTestTextToken(1, "x"),
 			markupTestTagToken(1, "bold"),
 			markupTestTextToken(7, "y"),
 		}},
 		// Positions are character (rune) offsets, not byte offsets.
-		{"é[bold]x[/bold]", []MarkupToken{
+		{"é[bold]x[/bold]", []core.MarkupToken{
 			markupTestTextToken(1, "é"),
 			markupTestTagToken(1, "bold"),
 			markupTestTextToken(8, "x"),
 			markupTestTagToken(8, "/bold"),
 		}},
-		{"[bold][red]x[/red][/bold]", []MarkupToken{
+		{"[bold][red]x[/red][/bold]", []core.MarkupToken{
 			markupTestTagToken(0, "bold"),
 			markupTestTagToken(6, "red"),
 			markupTestTextToken(12, "x"),
 			markupTestTagToken(12, "/red"),
 			markupTestTagToken(18, "/bold"),
 		}},
-		{"[bold][/]", []MarkupToken{
+		{"[bold][/]", []core.MarkupToken{
 			markupTestTagToken(0, "bold"),
 			markupTestTagToken(6, "/"),
 		}},
-		{"[/]", []MarkupToken{markupTestTagToken(0, "/")}},
-		{"[/bold]", []MarkupToken{markupTestTagToken(0, "/bold")}},
-		{"[bold]x[/bold]y", []MarkupToken{
+		{"[/]", []core.MarkupToken{markupTestTagToken(0, "/")}},
+		{"[/bold]", []core.MarkupToken{markupTestTagToken(0, "/bold")}},
+		{"[bold]x[/bold]y", []core.MarkupToken{
 			markupTestTagToken(0, "bold"),
 			markupTestTextToken(7, "x"),
 			markupTestTagToken(7, "/bold"),
 			markupTestTextToken(14, "y"),
 		}},
-		{"[bold red]é[/]", []MarkupToken{
+		{"[bold red]é[/]", []core.MarkupToken{
 			markupTestTagToken(0, "bold red"),
 			markupTestTextToken(11, "é"),
 			markupTestTagToken(11, "/"),
 		}},
-		{"[Bold]", []MarkupToken{markupTestTextToken(0, "[Bold]")}},
-		{"[[bold]]", []MarkupToken{
+		{"[Bold]", []core.MarkupToken{markupTestTextToken(0, "[Bold]")}},
+		{"[[bold]]", []core.MarkupToken{
 			markupTestTextToken(1, "["),
 			markupTestTagToken(1, "bold"),
 			markupTestTextToken(7, "]"),
 		}},
-		{"[bold=red]x[/]", []MarkupToken{
+		{"[bold=red]x[/]", []core.MarkupToken{
 			markupTestTagParamsToken(0, "bold", "red"),
 			markupTestTextToken(11, "x"),
 			markupTestTagToken(11, "/"),
 		}},
-		{"[bold=]x[/]", []MarkupToken{
+		{"[bold=]x[/]", []core.MarkupToken{
 			markupTestTagParamsToken(0, "bold", ""),
 			markupTestTextToken(8, "x"),
 			markupTestTagToken(8, "/"),
 		}},
-		{"[=x]", []MarkupToken{markupTestTextToken(0, "[=x]")}},
-		{"[bold][bold]x[/bold]y[/bold]", []MarkupToken{
+		{"[=x]", []core.MarkupToken{markupTestTextToken(0, "[=x]")}},
+		{"[bold][bold]x[/bold]y[/bold]", []core.MarkupToken{
 			markupTestTagToken(0, "bold"),
 			markupTestTagToken(6, "bold"),
 			markupTestTextToken(13, "x"),
@@ -332,20 +334,20 @@ func TestMarkupParse(t *testing.T) {
 			markupTestTextToken(21, "y"),
 			markupTestTagToken(21, "/bold"),
 		}},
-		{"[red]x[/RED]", []MarkupToken{
+		{"[red]x[/RED]", []core.MarkupToken{
 			markupTestTagToken(0, "red"),
 			markupTestTextToken(6, "x"),
 			markupTestTagToken(6, "/RED"),
 		}},
-		{`\\\[red]x`, []MarkupToken{
+		{`\\\[red]x`, []core.MarkupToken{
 			markupTestTextToken(0, `\`),
 			markupTestTextToken(2, "[red]"),
 			markupTestTextToken(8, "x"),
 		}},
-		{"a[b", []MarkupToken{markupTestTextToken(0, "a[b")}},
-		{"[a]", []MarkupToken{markupTestTagToken(0, "a")}},
+		{"a[b", []core.MarkupToken{markupTestTextToken(0, "a[b")}},
+		{"[a]", []core.MarkupToken{markupTestTagToken(0, "a")}},
 		// Upstream test_parse case.
-		{`[foo]hello[/foo][bar]world[/]\[escaped]`, []MarkupToken{
+		{`[foo]hello[/foo][bar]world[/]\[escaped]`, []core.MarkupToken{
 			markupTestTagToken(0, "foo"),
 			markupTestTextToken(10, "hello"),
 			markupTestTagToken(10, "/foo"),
@@ -357,11 +359,11 @@ func TestMarkupParse(t *testing.T) {
 	}
 
 	for _, test := range cases {
-		got := ParseMarkup(test.markup)
+		got := core.ParseMarkup(test.markup)
 		if len(got) == 0 && len(test.want) == 0 {
 			// Also ensure an empty result is an empty slice, not nil? Only
 			// length matters for equivalence with Python's iterable.
-			if reflect.DeepEqual(TokenizeMarkup(test.markup), got) == false {
+			if reflect.DeepEqual(core.TokenizeMarkup(test.markup), got) == false {
 				t.Errorf("TokenizeMarkup(%q) differs from ParseMarkup", test.markup)
 			}
 			continue
@@ -370,7 +372,7 @@ func TestMarkupParse(t *testing.T) {
 			t.Errorf("ParseMarkup(%q) =\n %#v\nwant\n %#v", test.markup, got, test.want)
 			continue
 		}
-		if !reflect.DeepEqual(TokenizeMarkup(test.markup), got) {
+		if !reflect.DeepEqual(core.TokenizeMarkup(test.markup), got) {
 			t.Errorf("TokenizeMarkup(%q) differs from ParseMarkup", test.markup)
 		}
 		for _, token := range got {
@@ -418,7 +420,7 @@ func TestMarkupEscape(t *testing.T) {
 		{`a [b] \[c]`, `a \[b] \\\[c]`},
 	}
 	for _, test := range cases {
-		if got := EscapeMarkup(test.input); got != test.want {
+		if got := core.EscapeMarkup(test.input); got != test.want {
 			t.Errorf("EscapeMarkup(%q) = %q, want %q", test.input, got, test.want)
 		}
 	}
@@ -443,14 +445,14 @@ func TestMarkupEscapeRoundTrip(t *testing.T) {
 		`[[x]]`,
 	}
 	for _, value := range values {
-		markup := "[red]" + EscapeMarkup(value) + "[/red]"
-		got, err := RenderMarkup(markup, "", false, "")
+		markup := "[red]" + core.EscapeMarkup(value) + "[/red]"
+		got, err := core.RenderMarkup(markup, "", false, "")
 		if err != nil {
 			t.Errorf("RenderMarkup(%q): unexpected error: %v", markup, err)
 			continue
 		}
-		want := NewText(value)
-		want.SetSpans([]Span{{Start: 0, End: want.Len(), Style: "red"}})
+		want := core.NewText(value)
+		want.SetSpans([]core.Span{{Start: 0, End: want.Len(), Style: "red"}})
 		if !got.Equal(want) {
 			t.Errorf("round trip %q via %q: plain=%q spans=%v, want plain=%q spans=%v",
 				value, markup, got.Plain(), markupTestFormatSpans(got.Spans()), value, markupTestFormatSpans(want.Spans()))
@@ -462,61 +464,61 @@ func TestMarkupRender(t *testing.T) {
 	cases := []struct {
 		markup string
 		plain  string
-		spans  []Span
+		spans  []core.Span
 	}{
-		{"[bold]FOO[/bold]", "FOO", []Span{{0, 3, "bold"}}},
+		{"[bold]FOO[/bold]", "FOO", []core.Span{{Start: 0, End: 3, Style: "bold"}}},
 		{`[[1], [1,2,3,4], ["hello"], [None], [False], [True]] []`, `[[1], [1,2,3,4], ["hello"], [None], [False], [True]] []`, nil},
-		{"[link=foo]FOO[/link]", "FOO", []Span{{0, 3, "link foo"}}},
-		{"[green]X[blue]Y[/blue]Z[/green]", "XYZ", []Span{{0, 3, "green"}, {1, 2, "blue"}}},
-		{"[green]X[bold]Y[/green]Z[/bold]", "XYZ", []Span{{0, 2, "green"}, {1, 3, "bold"}}},
-		{"[red][blue]B[/blue]R[/red]", "BR", []Span{{0, 2, "red"}, {0, 1, "blue"}}},
-		{"[bold]X[/]Y", "XY", []Span{{0, 1, "bold"}}},
-		{"[green]X[bold]Y[/]Z[/]", "XYZ", []Span{{0, 3, "green"}, {1, 2, "bold"}}},
-		{"[dim white][url=[/]", "[url=", []Span{{0, 5, "dim white"}}},
-		{`\\[bold]FOO`, `\FOO`, []Span{{1, 4, "bold"}}},
+		{"[link=foo]FOO[/link]", "FOO", []core.Span{{Start: 0, End: 3, Style: "link foo"}}},
+		{"[green]X[blue]Y[/blue]Z[/green]", "XYZ", []core.Span{{Start: 0, End: 3, Style: "green"}, {Start: 1, End: 2, Style: "blue"}}},
+		{"[green]X[bold]Y[/green]Z[/bold]", "XYZ", []core.Span{{Start: 0, End: 2, Style: "green"}, {Start: 1, End: 3, Style: "bold"}}},
+		{"[red][blue]B[/blue]R[/red]", "BR", []core.Span{{Start: 0, End: 2, Style: "red"}, {Start: 0, End: 1, Style: "blue"}}},
+		{"[bold]X[/]Y", "XY", []core.Span{{Start: 0, End: 1, Style: "bold"}}},
+		{"[green]X[bold]Y[/]Z[/]", "XYZ", []core.Span{{Start: 0, End: 3, Style: "green"}, {Start: 1, End: 2, Style: "bold"}}},
+		{"[dim white][url=[/]", "[url=", []core.Span{{Start: 0, End: 5, Style: "dim white"}}},
+		{`\\[bold]FOO`, `\FOO`, []core.Span{{Start: 1, End: 4, Style: "bold"}}},
 		{`\[bold]FOO`, "[bold]FOO", nil},
-		{`\\[bold]some text[/]`, `\some text`, []Span{{1, 10, "bold"}}},
+		{`\\[bold]some text[/]`, `\some text`, []core.Span{{Start: 1, End: 10, Style: "bold"}}},
 		{`\\\[bold]some text\[/]`, `\[bold]some text[/]`, nil},
 		{`\\`, `\\`, nil},
 		{`\\\\`, `\\\\`, nil},
-		{"[bold]unclosed", "unclosed", []Span{{0, 8, "bold"}}},
-		{"[red]a[bold]b[/red]c[/bold]", "abc", []Span{{0, 2, "red"}, {1, 3, "bold"}}},
-		{"[red]é[/red]", "é", []Span{{0, 1, "red"}}},
-		{"é[red]x[/red]", "éx", []Span{{1, 2, "red"}}},
-		{"[#ff0000]x[/#ff0000]", "x", []Span{{0, 1, "#ff0000"}}},
-		{"[bold red on blue]x[/]", "x", []Span{{0, 1, "bold red on blue"}}},
-		{":smile: [bold]x[/]", ":smile: x", []Span{{8, 9, "bold"}}},
-		{"[bold]:smile:[/]", ":smile:", []Span{{0, 7, "bold"}}},
-		{`[a\b]x[/a\b]`, "x", []Span{{0, 1, `a\b`}}},
-		{"[a=b=c]x[/a=b=c]", "x", []Span{{0, 1, "a b=c"}}},
+		{"[bold]unclosed", "unclosed", []core.Span{{Start: 0, End: 8, Style: "bold"}}},
+		{"[red]a[bold]b[/red]c[/bold]", "abc", []core.Span{{Start: 0, End: 2, Style: "red"}, {Start: 1, End: 3, Style: "bold"}}},
+		{"[red]é[/red]", "é", []core.Span{{Start: 0, End: 1, Style: "red"}}},
+		{"é[red]x[/red]", "éx", []core.Span{{Start: 1, End: 2, Style: "red"}}},
+		{"[#ff0000]x[/#ff0000]", "x", []core.Span{{Start: 0, End: 1, Style: "#ff0000"}}},
+		{"[bold red on blue]x[/]", "x", []core.Span{{Start: 0, End: 1, Style: "bold red on blue"}}},
+		{":smile: [bold]x[/]", ":smile: x", []core.Span{{Start: 8, End: 9, Style: "bold"}}},
+		{"[bold]:smile:[/]", ":smile:", []core.Span{{Start: 0, End: 7, Style: "bold"}}},
+		{`[a\b]x[/a\b]`, "x", []core.Span{{Start: 0, End: 1, Style: `a\b`}}},
+		{"[a=b=c]x[/a=b=c]", "x", []core.Span{{Start: 0, End: 1, Style: "a b=c"}}},
 		{"[ / ]", "[ / ]", nil},
-		{"[bold][/bold]", "", []Span{{0, 0, "bold"}}},
-		{"[red][/]", "", []Span{{0, 0, "red"}}},
-		{"[red]x[/red][blue]y[/blue]", "xy", []Span{{0, 1, "red"}, {1, 2, "blue"}}},
-		{"[a]x[/a][b]y[/b]", "xy", []Span{{0, 1, "a"}, {1, 2, "bold"}}},
-		{"[b]x[/b]", "x", []Span{{0, 1, "bold"}}},
-		{"[red][red]x[/red]y[/red]", "xy", []Span{{0, 2, "red"}, {0, 1, "red"}}},
-		{"[red][bold]x", "x", []Span{{0, 1, "red"}, {0, 1, "bold"}}},
-		{"[red]x[/ red ]", "x", []Span{{0, 1, "red"}}},
-		{"[red]x[/RED]", "x", []Span{{0, 1, "red"}}},
-		{"[bold=1]x[/bold=1]", "x", []Span{{0, 1, "bold 1"}}},
-		{"[bold=1]x[/bold]", "x", []Span{{0, 1, "bold 1"}}},
-		{"[bold]x[/bold=1]", "x", []Span{{0, 1, "bold"}}},
-		{"[bold=]x[/]", "x", []Span{{0, 1, "bold "}}},
-		{"[color(1)]x[/color(1)]", "x", []Span{{0, 1, "color(1)"}}},
-		{"[not bold]x[/]", "x", []Span{{0, 1, "not bold"}}},
-		{"[#ff0000 on #00ff00]x[/]", "x", []Span{{0, 1, "#ff0000 on #00ff00"}}},
-		{"[bold underline]x[/]", "x", []Span{{0, 1, "bold underline"}}},
-		{"[red]x[bold]y[/]", "xy", []Span{{0, 2, "red"}, {1, 2, "bold"}}},
+		{"[bold][/bold]", "", []core.Span{{Start: 0, End: 0, Style: "bold"}}},
+		{"[red][/]", "", []core.Span{{Start: 0, End: 0, Style: "red"}}},
+		{"[red]x[/red][blue]y[/blue]", "xy", []core.Span{{Start: 0, End: 1, Style: "red"}, {Start: 1, End: 2, Style: "blue"}}},
+		{"[a]x[/a][b]y[/b]", "xy", []core.Span{{Start: 0, End: 1, Style: "a"}, {Start: 1, End: 2, Style: "bold"}}},
+		{"[b]x[/b]", "x", []core.Span{{Start: 0, End: 1, Style: "bold"}}},
+		{"[red][red]x[/red]y[/red]", "xy", []core.Span{{Start: 0, End: 2, Style: "red"}, {Start: 0, End: 1, Style: "red"}}},
+		{"[red][bold]x", "x", []core.Span{{Start: 0, End: 1, Style: "red"}, {Start: 0, End: 1, Style: "bold"}}},
+		{"[red]x[/ red ]", "x", []core.Span{{Start: 0, End: 1, Style: "red"}}},
+		{"[red]x[/RED]", "x", []core.Span{{Start: 0, End: 1, Style: "red"}}},
+		{"[bold=1]x[/bold=1]", "x", []core.Span{{Start: 0, End: 1, Style: "bold 1"}}},
+		{"[bold=1]x[/bold]", "x", []core.Span{{Start: 0, End: 1, Style: "bold 1"}}},
+		{"[bold]x[/bold=1]", "x", []core.Span{{Start: 0, End: 1, Style: "bold"}}},
+		{"[bold=]x[/]", "x", []core.Span{{Start: 0, End: 1, Style: "bold "}}},
+		{"[color(1)]x[/color(1)]", "x", []core.Span{{Start: 0, End: 1, Style: "color(1)"}}},
+		{"[not bold]x[/]", "x", []core.Span{{Start: 0, End: 1, Style: "not bold"}}},
+		{"[#ff0000 on #00ff00]x[/]", "x", []core.Span{{Start: 0, End: 1, Style: "#ff0000 on #00ff00"}}},
+		{"[bold underline]x[/]", "x", []core.Span{{Start: 0, End: 1, Style: "bold underline"}}},
+		{"[red]x[bold]y[/]", "xy", []core.Span{{Start: 0, End: 2, Style: "red"}, {Start: 1, End: 2, Style: "bold"}}},
 		{"[]", "[]", nil},
-		{"[bold]", "", []Span{{0, 0, "bold"}}},
-		{"[bold][/bold]x", "x", []Span{{0, 0, "bold"}}},
-		{"x[bold][/bold]y", "xy", []Span{{1, 1, "bold"}}},
-		{"[red]x[/]", "x", []Span{{0, 1, "red"}}},
+		{"[bold]", "", []core.Span{{Start: 0, End: 0, Style: "bold"}}},
+		{"[bold][/bold]x", "x", []core.Span{{Start: 0, End: 0, Style: "bold"}}},
+		{"x[bold][/bold]y", "xy", []core.Span{{Start: 1, End: 1, Style: "bold"}}},
+		{"[red]x[/]", "x", []core.Span{{Start: 0, End: 1, Style: "red"}}},
 		// Ordering when several spans start at the same offset.
-		{"[a][b][c]x[/c][/b][/a]", "x", []Span{{0, 1, "a"}, {0, 1, "bold"}, {0, 1, "conceal"}}},
-		{"[a]x[b]y[c]z[/c][/b][/a]", "xyz", []Span{{0, 3, "a"}, {1, 3, "bold"}, {2, 3, "conceal"}}},
-		{"[a][/][b][/]", "", []Span{{0, 0, "bold"}, {0, 0, "a"}}},
+		{"[a][b][c]x[/c][/b][/a]", "x", []core.Span{{Start: 0, End: 1, Style: "a"}, {Start: 0, End: 1, Style: "bold"}, {Start: 0, End: 1, Style: "conceal"}}},
+		{"[a]x[b]y[c]z[/c][/b][/a]", "xyz", []core.Span{{Start: 0, End: 3, Style: "a"}, {Start: 1, End: 3, Style: "bold"}, {Start: 2, End: 3, Style: "conceal"}}},
+		{"[a][/][b][/]", "", []core.Span{{Start: 0, End: 0, Style: "bold"}, {Start: 0, End: 0, Style: "a"}}},
 	}
 	for _, test := range cases {
 		markupTestCheck(t, test.markup, false, "", test.plain, test.spans, "")
@@ -524,41 +526,41 @@ func TestMarkupRender(t *testing.T) {
 }
 
 func TestMarkupRenderBaseStyle(t *testing.T) {
-	text, err := RenderMarkup("[bold]x[/]", "red", false, "")
+	text, err := core.RenderMarkup("[bold]x[/]", "red", false, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := textStyleString(text.Style()); got != "red" {
+	if got := core.TextStyleString(text.Style()); got != "red" {
 		t.Errorf("base style = %q, want red", got)
 	}
-	if want := ([]Span{{0, 1, "bold"}}); !reflect.DeepEqual(text.Spans(), want) {
+	if want := ([]core.Span{{Start: 0, End: 1, Style: "bold"}}); !reflect.DeepEqual(text.Spans(), want) {
 		t.Errorf("spans = %v", text.Spans())
 	}
 
-	style := NewStyle(WithBold(true))
-	text, err = RenderMarkup("plain", style, false, "")
+	style := stylepkg.NewStyle(stylepkg.WithBold(true))
+	text, err = core.RenderMarkup("plain", style, false, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !textStyleEqual(text.Style(), style) {
+	if !core.TextStyleEqual(text.Style(), style) {
 		t.Errorf("base style = %#v, want %#v", text.Style(), style)
 	}
 
-	text, err = RenderMarkup("plain", nil, false, "")
+	text, err = core.RenderMarkup("plain", nil, false, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if textStyleString(text.Style()) != "" {
-		t.Errorf("nil base style = %q, want empty", textStyleString(text.Style()))
+	if core.TextStyleString(text.Style()) != "" {
+		t.Errorf("nil base style = %q, want empty", core.TextStyleString(text.Style()))
 	}
 
 	// Fast path (no "[" in markup) and slow path both keep the base style.
 	for _, markup := range []string{"plain", "[bold]plain[/]"} {
-		text, err = RenderMarkup(markup, "blue on white", false, "")
+		text, err = core.RenderMarkup(markup, "blue on white", false, "")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := textStyleString(text.Style()); got != "blue on white" {
+		if got := core.TextStyleString(text.Style()); got != "blue on white" {
 			t.Errorf("RenderMarkup(%q) base style = %q", markup, got)
 		}
 	}
@@ -590,43 +592,43 @@ func TestMarkupRenderEmoji(t *testing.T) {
 	cases := []struct {
 		markup  string
 		emoji   bool
-		variant EmojiVariant
+		variant core.EmojiVariant
 		plain   string
-		spans   []Span
+		spans   []core.Span
 	}{
 		{":smile:", false, "", ":smile:", nil},
-		{":smile:", false, EmojiVariantText, ":smile:", nil},
-		{":smile:", false, EmojiVariantEmoji, ":smile:", nil},
+		{":smile:", false, core.EmojiVariantText, ":smile:", nil},
+		{":smile:", false, core.EmojiVariantEmoji, ":smile:", nil},
 		{":smile:", true, "", "😄", nil},
-		{":smile:", true, EmojiVariantText, "\U0001F604\uFE0E", nil},
-		{":smile:", true, EmojiVariantEmoji, "\U0001F604\uFE0F", nil},
+		{":smile:", true, core.EmojiVariantText, "\U0001F604\uFE0E", nil},
+		{":smile:", true, core.EmojiVariantEmoji, "\U0001F604\uFE0F", nil},
 		{":smile-emoji:", true, "", "\U0001F604\uFE0F", nil},
-		{":smile-emoji:", true, EmojiVariantText, "\U0001F604\uFE0F", nil},
+		{":smile-emoji:", true, core.EmojiVariantText, "\U0001F604\uFE0F", nil},
 		{":smile-text:", true, "", "\U0001F604\uFE0E", nil},
-		{":smile-text:", true, EmojiVariantEmoji, "\U0001F604\uFE0E", nil},
+		{":smile-text:", true, core.EmojiVariantEmoji, "\U0001F604\uFE0E", nil},
 		{":heart:", true, "", "\u2764", nil},
-		{":heart:", true, EmojiVariantText, "\u2764\uFE0E", nil},
-		{":heart:", true, EmojiVariantEmoji, "\u2764\uFE0F", nil},
+		{":heart:", true, core.EmojiVariantText, "\u2764\uFE0E", nil},
+		{":heart:", true, core.EmojiVariantEmoji, "\u2764\uFE0F", nil},
 		{":warning:\n:+1:", true, "", "\u26A0\n\U0001F44D", nil},
-		{":warning:", true, EmojiVariantText, "\u26A0\uFE0E", nil},
-		{":warning:", true, EmojiVariantEmoji, "\u26A0\uFE0F", nil},
-		{":+1:", true, EmojiVariantText, "\U0001F44D\uFE0E", nil},
-		{":+1:", true, EmojiVariantEmoji, "\U0001F44D\uFE0F", nil},
+		{":warning:", true, core.EmojiVariantText, "\u26A0\uFE0E", nil},
+		{":warning:", true, core.EmojiVariantEmoji, "\u26A0\uFE0F", nil},
+		{":+1:", true, core.EmojiVariantText, "\U0001F44D\uFE0E", nil},
+		{":+1:", true, core.EmojiVariantEmoji, "\U0001F44D\uFE0F", nil},
 		{":notanemoji:", true, "", ":notanemoji:", nil},
-		{"hello", true, EmojiVariantEmoji, "hello", nil},
+		{"hello", true, core.EmojiVariantEmoji, "hello", nil},
 		// When markup contains "[" the slow path does not apply the variant.
-		{":smile: [bold]x[/]", false, "", ":smile: x", []Span{{8, 9, "bold"}}},
-		{":smile: [bold]x[/]", true, "", "😄 x", []Span{{2, 3, "bold"}}},
-		{":smile: [bold]x[/]", true, EmojiVariantText, "😄 x", []Span{{2, 3, "bold"}}},
-		{":smile: [bold]x[/]", true, EmojiVariantEmoji, "😄 x", []Span{{2, 3, "bold"}}},
-		{"[bold]:smile:[/]", false, "", ":smile:", []Span{{0, 7, "bold"}}},
-		{"[bold]:smile:[/]", true, "", "😄", []Span{{0, 1, "bold"}}},
-		{"[bold]:smile:[/]", true, EmojiVariantEmoji, "😄", []Span{{0, 1, "bold"}}},
-		{"[bold] :smile:[/]", true, EmojiVariantText, " 😄", []Span{{0, 2, "bold"}}},
-		{":smile-text: [red]x[/]", true, EmojiVariantEmoji, "\U0001F604\uFE0E x", []Span{{3, 4, "red"}}},
-		{`\[bold] :smile:`, true, EmojiVariantText, "[bold] 😄", nil},
+		{":smile: [bold]x[/]", false, "", ":smile: x", []core.Span{{Start: 8, End: 9, Style: "bold"}}},
+		{":smile: [bold]x[/]", true, "", "😄 x", []core.Span{{Start: 2, End: 3, Style: "bold"}}},
+		{":smile: [bold]x[/]", true, core.EmojiVariantText, "😄 x", []core.Span{{Start: 2, End: 3, Style: "bold"}}},
+		{":smile: [bold]x[/]", true, core.EmojiVariantEmoji, "😄 x", []core.Span{{Start: 2, End: 3, Style: "bold"}}},
+		{"[bold]:smile:[/]", false, "", ":smile:", []core.Span{{Start: 0, End: 7, Style: "bold"}}},
+		{"[bold]:smile:[/]", true, "", "😄", []core.Span{{Start: 0, End: 1, Style: "bold"}}},
+		{"[bold]:smile:[/]", true, core.EmojiVariantEmoji, "😄", []core.Span{{Start: 0, End: 1, Style: "bold"}}},
+		{"[bold] :smile:[/]", true, core.EmojiVariantText, " 😄", []core.Span{{Start: 0, End: 2, Style: "bold"}}},
+		{":smile-text: [red]x[/]", true, core.EmojiVariantEmoji, "\U0001F604\uFE0E x", []core.Span{{Start: 3, End: 4, Style: "red"}}},
+		{`\[bold] :smile:`, true, core.EmojiVariantText, "[bold] 😄", nil},
 		{`\[bold] :smile:`, false, "", "[bold] :smile:", nil},
-		{":smile:[bold]x[/]", true, "", "😄x", []Span{{1, 2, "bold"}}},
+		{":smile:[bold]x[/]", true, "", "😄x", []core.Span{{Start: 1, End: 2, Style: "bold"}}},
 	}
 	for _, test := range cases {
 		markupTestCheck(t, test.markup, test.emoji, test.variant, test.plain, test.spans, "")
@@ -639,52 +641,52 @@ func TestMarkupRenderMeta(t *testing.T) {
 		key    string
 		value  any
 	}{
-		{"[@click]x[/]", "@click", Tuple{}},
-		{"[@click]x[/@click]", "@click", Tuple{}},
-		{"[@click=]x[/]", "@click", Tuple{}},
-		{"[@click=]x[/@click]", "@click", Tuple{}},
-		{"[@click=close]x[/]", "@click", Tuple{"close", Tuple{}}},
-		{"[@click=close()]x[/]", "@click", Tuple{"close", Tuple{}}},
-		{"[@click=close('dialog')]x[/]", "@click", Tuple{"close", Tuple{"dialog"}}},
-		{"[@click=close('dialog', 3)]x[/]", "@click", Tuple{"close", Tuple{"dialog", 3}}},
-		{"[@click=(1, 2, 3)]x[/]", "@click", Tuple{1, 2, 3}},
-		{"[@click=dot.name()]x[/]", "@click", Tuple{"dot.name", Tuple{}}},
-		{"[@click=alert(1)]x[/]", "@click", Tuple{"alert", Tuple{1}}},
-		{"[@click=alert(1,2)]x[/]", "@click", Tuple{"alert", Tuple{1, 2}}},
-		{"[@click=alert]x[/]", "@click", Tuple{"alert", Tuple{}}},
-		{"[@click=1.5]x[/]", "@click", Tuple{"1.5", Tuple{}}},
-		{"[@click=1]x[/]", "@click", Tuple{"1", Tuple{}}},
-		{"[@click=1,2]x[/]", "@click", Tuple{1, 2}},
-		{"[@click=True]x[/]", "@click", Tuple{"True", Tuple{}}},
+		{"[@click]x[/]", "@click", core.Tuple{}},
+		{"[@click]x[/@click]", "@click", core.Tuple{}},
+		{"[@click=]x[/]", "@click", core.Tuple{}},
+		{"[@click=]x[/@click]", "@click", core.Tuple{}},
+		{"[@click=close]x[/]", "@click", core.Tuple{"close", core.Tuple{}}},
+		{"[@click=close()]x[/]", "@click", core.Tuple{"close", core.Tuple{}}},
+		{"[@click=close('dialog')]x[/]", "@click", core.Tuple{"close", core.Tuple{"dialog"}}},
+		{"[@click=close('dialog', 3)]x[/]", "@click", core.Tuple{"close", core.Tuple{"dialog", 3}}},
+		{"[@click=(1, 2, 3)]x[/]", "@click", core.Tuple{1, 2, 3}},
+		{"[@click=dot.name()]x[/]", "@click", core.Tuple{"dot.name", core.Tuple{}}},
+		{"[@click=alert(1)]x[/]", "@click", core.Tuple{"alert", core.Tuple{1}}},
+		{"[@click=alert(1,2)]x[/]", "@click", core.Tuple{"alert", core.Tuple{1, 2}}},
+		{"[@click=alert]x[/]", "@click", core.Tuple{"alert", core.Tuple{}}},
+		{"[@click=1.5]x[/]", "@click", core.Tuple{"1.5", core.Tuple{}}},
+		{"[@click=1]x[/]", "@click", core.Tuple{"1", core.Tuple{}}},
+		{"[@click=1,2]x[/]", "@click", core.Tuple{1, 2}},
+		{"[@click=True]x[/]", "@click", core.Tuple{"True", core.Tuple{}}},
 		{"[@click=(True)]x[/]", "@click", true},
 		{"[@click=(None)]x[/]", "@click", nil},
 		{"[@click='hello']x[/]", "@click", "hello"},
-		{"[@click={'a': (1, 2), 'b': 3}]x[/]", "@click", map[string]any{"a": Tuple{1, 2}, "b": 3}},
-		{"[@click={(1, 2)}]x[/]", "@click", Set{Tuple{1, 2}}},
+		{"[@click={'a': (1, 2), 'b': 3}]x[/]", "@click", map[string]any{"a": core.Tuple{1, 2}, "b": 3}},
+		{"[@click={(1, 2)}]x[/]", "@click", core.Set{core.Tuple{1, 2}}},
 		{"[@click=(1+2j)]x[/]", "@click", complex(1, 2)},
 		{"[@click=1+2j]x[/]", "@click", complex(1, 2)},
-		{"[@click=b'abc']x[/]", "@click", Bytes("abc")},
-		{"[@click=(...)]x[/]", "@click", Ellipsis},
-		{"[@click=(1,)]x[/]", "@click", Tuple{1}},
-		{"[@click=()]x[/]", "@click", Tuple{}},
-		{"[@click=0x10]x[/]", "@click", Tuple{"0x10", Tuple{}}},
+		{"[@click=b'abc']x[/]", "@click", core.Bytes("abc")},
+		{"[@click=(...)]x[/]", "@click", core.Ellipsis},
+		{"[@click=(1,)]x[/]", "@click", core.Tuple{1}},
+		{"[@click=()]x[/]", "@click", core.Tuple{}},
+		{"[@click=0x10]x[/]", "@click", core.Tuple{"0x10", core.Tuple{}}},
 		{"[@click=(0x10)]x[/]", "@click", 16},
 		{"[@click=-1]x[/]", "@click", -1},
-		{"[@click=(-1, +2)]x[/]", "@click", Tuple{-1, 2}},
-		{"[@click=(1.5, -2.5e3)]x[/]", "@click", Tuple{1.5, -2500.0}},
-		{"[@click=foo(1,2,3)]x[/]", "@click", Tuple{"foo", Tuple{1, 2, 3}}},
-		{"[@click=foo(1,)]x[/]", "@click", Tuple{"foo", Tuple{1}}},
+		{"[@click=(-1, +2)]x[/]", "@click", core.Tuple{-1, 2}},
+		{"[@click=(1.5, -2.5e3)]x[/]", "@click", core.Tuple{1.5, -2500.0}},
+		{"[@click=foo(1,2,3)]x[/]", "@click", core.Tuple{"foo", core.Tuple{1, 2, 3}}},
+		{"[@click=foo(1,)]x[/]", "@click", core.Tuple{"foo", core.Tuple{1}}},
 		{"[@click={}]x[/]", "@click", map[string]any{}},
-		{"[@click=set()]x[/]", "@click", Tuple{"set", Tuple{}}},
-		{"[@click=foo('a\\'b')]x[/]", "@click", Tuple{"foo", Tuple{"a'b"}}},
+		{"[@click=set()]x[/]", "@click", core.Tuple{"set", core.Tuple{}}},
+		{"[@click=foo('a\\'b')]x[/]", "@click", core.Tuple{"foo", core.Tuple{"a'b"}}},
 		{"[@click={1: 22}]x[/]", "@click", map[any]any{1: 22}},
-		{"[@click={(1, 2): 'x'}]x[/]", "@click", map[any]any{TupleKey("(1, 2)"): "x"}},
+		{"[@click={(1, 2): 'x'}]x[/]", "@click", map[any]any{core.TupleKey("(1, 2)"): "x"}},
 		{"[@click={True: 1}]x[/]", "@click", map[any]any{true: 1}},
-		{"[@foo=bar]x[/]", "@foo", Tuple{"bar", Tuple{}}},
-		{"[@click][/]", "@click", Tuple{}},
+		{"[@foo=bar]x[/]", "@foo", core.Tuple{"bar", core.Tuple{}}},
+		{"[@click][/]", "@click", core.Tuple{}},
 	}
 	for _, test := range cases {
-		got, err := RenderMarkup(test.markup, "", false, "")
+		got, err := core.RenderMarkup(test.markup, "", false, "")
 		if err != nil {
 			t.Errorf("RenderMarkup(%q): unexpected error: %v", test.markup, err)
 			continue
@@ -694,7 +696,7 @@ func TestMarkupRenderMeta(t *testing.T) {
 			continue
 		}
 		span := got.Spans()[0]
-		style, ok := span.Style.(Style)
+		style, ok := span.Style.(stylepkg.Style)
 		if !ok {
 			t.Errorf("RenderMarkup(%q): style type %T, want rich.Style", test.markup, span.Style)
 			continue
@@ -714,7 +716,7 @@ func TestMarkupRenderMeta(t *testing.T) {
 	}
 
 	// Span ranges for meta tags.
-	text, err := RenderMarkup("foo[@click=close]bar[/]baz", "", false, "")
+	text, err := core.RenderMarkup("foo[@click=close]bar[/]baz", "", false, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -726,7 +728,7 @@ func TestMarkupRenderMeta(t *testing.T) {
 	}
 
 	// Explicit and implicit closing tags; multiple meta spans.
-	text, err = RenderMarkup("[@click=close('dialog', 3)]x[/][@click=other]y[/]", "", false, "")
+	text, err = core.RenderMarkup("[@click=close('dialog', 3)]x[/][@click=other]y[/]", "", false, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -739,7 +741,7 @@ func TestMarkupRenderMeta(t *testing.T) {
 
 	// Nested meta tags produce spans ordered by start; equal start order is
 	// reversed creation order followed by a stable sort by start.
-	text, err = RenderMarkup("[@a]x[@b]y[/]z[/]", "", false, "")
+	text, err = core.RenderMarkup("[@a]x[@b]y[/]z[/]", "", false, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -751,12 +753,12 @@ func TestMarkupRenderMeta(t *testing.T) {
 	if first.Start != 0 || first.End != 3 || second.Start != 1 || second.End != 2 {
 		t.Fatalf("nested spans ranges = %v", text.Spans())
 	}
-	firstStyle := first.Style.(Style)
-	secondStyle := second.Style.(Style)
-	if !reflect.DeepEqual(firstStyle.Meta, map[string]any{"@a": Tuple{}}) {
+	firstStyle := first.Style.(stylepkg.Style)
+	secondStyle := second.Style.(stylepkg.Style)
+	if !reflect.DeepEqual(firstStyle.Meta, map[string]any{"@a": core.Tuple{}}) {
 		t.Errorf("first meta = %#v", firstStyle.Meta)
 	}
-	if !reflect.DeepEqual(secondStyle.Meta, map[string]any{"@b": Tuple{}}) {
+	if !reflect.DeepEqual(secondStyle.Meta, map[string]any{"@b": core.Tuple{}}) {
 		t.Errorf("second meta = %#v", secondStyle.Meta)
 	}
 }
@@ -858,21 +860,21 @@ func TestMarkupLiteralEvalValues(t *testing.T) {
 		{"True", true},
 		{"False", false},
 		{"None", nil},
-		{"...", Ellipsis},
+		{"...", core.Ellipsis},
 		{"'hello'", "hello"},
 		{`'a\nb'`, "a\nb"},
 		{`'\u00e9'`, "é"},
 		{`r'\n'`, `\n`},
-		{"b'abc'", Bytes("abc")},
+		{"b'abc'", core.Bytes("abc")},
 		{`"x"`, "x"},
 		{"'''a\nb'''", "a\nb"},
 		{"'a' 'b'", "ab"},
-		{"()", Tuple{}},
-		{"(1,)", Tuple{1}},
-		{"(1,2)", Tuple{1, 2}},
-		{"1,2", Tuple{1, 2}},
-		{"1,", Tuple{1}},
-		{"(1,(2,3))", Tuple{1, Tuple{2, 3}}},
+		{"()", core.Tuple{}},
+		{"(1,)", core.Tuple{1}},
+		{"(1,2)", core.Tuple{1, 2}},
+		{"1,2", core.Tuple{1, 2}},
+		{"1,", core.Tuple{1}},
+		{"(1,(2,3))", core.Tuple{1, core.Tuple{2, 3}}},
 		{"[]", []any{}},
 		{"[1]", []any{1}},
 		{"[1,2]", []any{1, 2}},
@@ -881,16 +883,16 @@ func TestMarkupLiteralEvalValues(t *testing.T) {
 		{"{'a':1}", map[string]any{"a": 1}},
 		{"{'a':1, 'b':2}", map[string]any{"a": 1, "b": 2}},
 		{"{1:'a'}", map[any]any{1: "a"}},
-		{"{(1,2): 'x'}", map[any]any{TupleKey("(1, 2)"): "x"}},
+		{"{(1,2): 'x'}", map[any]any{core.TupleKey("(1, 2)"): "x"}},
 		{"{True: 1}", map[any]any{true: 1}},
-		{"set()", Set{}},
-		{"{1,2}", Set{1, 2}},
-		{"{1,2,1}", Set{1, 2}},
-		{"{(1,2)}", Set{Tuple{1, 2}}},
-		{"{'a'}", Set{"a"}},
+		{"set()", core.Set{}},
+		{"{1,2}", core.Set{1, 2}},
+		{"{1,2,1}", core.Set{1, 2}},
+		{"{(1,2)}", core.Set{core.Tuple{1, 2}}},
+		{"{'a'}", core.Set{"a"}},
 	}
 	for _, test := range cases {
-		got, err := markupLiteralEval(test.source)
+		got, err := core.MarkupLiteralEval(test.source)
 		if err != nil {
 			t.Errorf("markupLiteralEval(%q): unexpected error: %v", test.source, err)
 			continue
@@ -1032,7 +1034,7 @@ func TestMarkupLiteralEvalErrors(t *testing.T) {
 		{"{{1:2}: 3}", `cannot use 'dict' as a dict key (unhashable type: 'dict')`},
 	}
 	for _, test := range cases {
-		got, err := markupLiteralEval(test.source)
+		got, err := core.MarkupLiteralEval(test.source)
 		if err == nil {
 			t.Errorf("markupLiteralEval(%q) = %#v, want error %q", test.source, got, test.errMsg)
 			continue
@@ -1044,17 +1046,17 @@ func TestMarkupLiteralEvalErrors(t *testing.T) {
 }
 
 func TestMarkupTextFromMarkup(t *testing.T) {
-	text, err := TextFromMarkup("[bold]hi[/]")
+	text, err := core.TextFromMarkup("[bold]hi[/]")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := NewText("hi")
-	want.SetSpans([]Span{{0, 2, "bold"}})
+	want := core.NewText("hi")
+	want.SetSpans([]core.Span{{Start: 0, End: 2, Style: "bold"}})
 	if !text.Equal(want) {
 		t.Errorf("TextFromMarkup plain=%q spans=%v", text.Plain(), text.Spans())
 	}
 
-	text, err = TextFromMarkup(":smile:", WithTextEmoji(false))
+	text, err = core.TextFromMarkup(":smile:", core.WithTextEmoji(false))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1062,7 +1064,7 @@ func TestMarkupTextFromMarkup(t *testing.T) {
 		t.Errorf("emoji disabled plain = %q", text.Plain())
 	}
 
-	text, err = TextFromMarkup(":heart:", WithTextEmojiVariant(EmojiVariantText))
+	text, err = core.TextFromMarkup(":heart:", core.WithTextEmojiVariant(core.EmojiVariantText))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1070,7 +1072,7 @@ func TestMarkupTextFromMarkup(t *testing.T) {
 		t.Errorf("emoji variant plain = %q", text.Plain())
 	}
 
-	text, err = TextFromMarkup(":smile:")
+	text, err = core.TextFromMarkup(":smile:")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1078,10 +1080,10 @@ func TestMarkupTextFromMarkup(t *testing.T) {
 		t.Errorf("default emoji plain = %q", text.Plain())
 	}
 
-	if _, err := TextFromMarkup("foo[/]"); err == nil {
+	if _, err := core.TextFromMarkup("foo[/]"); err == nil {
 		t.Error("TextFromMarkup(foo[/]) expected error")
 	} else {
-		var markupErr *MarkupError
+		var markupErr *core.MarkupError
 		if !errors.As(err, &markupErr) {
 			t.Errorf("TextFromMarkup error type = %T", err)
 		}
@@ -1100,14 +1102,14 @@ func TestMarkupEscapeLargeAndMixed(t *testing.T) {
 		`a\[b]c\\[d]e`,
 	}
 	for _, input := range inputs {
-		escaped := EscapeMarkup(input)
-		got, err := RenderMarkup("[red]"+escaped+"[/red]", "", false, "")
+		escaped := core.EscapeMarkup(input)
+		got, err := core.RenderMarkup("[red]"+escaped+"[/red]", "", false, "")
 		if err != nil {
 			t.Errorf("round trip %q: %v", input, err)
 			continue
 		}
-		want := NewText(input)
-		want.SetSpans([]Span{{0, want.Len(), "red"}})
+		want := core.NewText(input)
+		want.SetSpans([]core.Span{{Start: 0, End: want.Len(), Style: "red"}})
 		if !got.Equal(want) {
 			t.Errorf("round trip %q: got plain=%q spans=%v, want plain=%q spans=%v",
 				input, got.Plain(), markupTestFormatSpans(got.Spans()), want.Plain(), markupTestFormatSpans(want.Spans()))

@@ -3,15 +3,17 @@ package rich
 import (
 	"errors"
 	"fmt"
+	boxpkg "github.com/chhongzh/go-rich/box"
+	"github.com/chhongzh/go-rich/geometry"
 	"reflect"
 	"strings"
 	"testing"
 )
 
 // boxTestOptions builds ConsoleOptions mirroring the upstream test_box.py helper.
-func boxTestOptions(legacyWindows bool, encoding string) ConsoleOptions {
-	return ConsoleOptions{
-		Size:          Size{Width: 80, Height: 25},
+func boxTestOptions(legacyWindows bool, encoding string) geometry.ConsoleOptions {
+	return geometry.ConsoleOptions{
+		Size:          geometry.Size{Width: 80, Height: 25},
 		LegacyWindows: legacyWindows,
 		MinWidth:      1,
 		MaxWidth:      100,
@@ -24,37 +26,37 @@ func boxTestOptions(legacyWindows bool, encoding string) ConsoleOptions {
 // boxAllConstants lists every exported box constant in rich.box.
 func boxAllConstants() []struct {
 	name string
-	box  Box
+	box  boxpkg.Box
 } {
 	return []struct {
 		name string
-		box  Box
+		box  boxpkg.Box
 	}{
-		{"ASCII", ASCII},
-		{"ASCII2", ASCII2},
-		{"ASCII_DOUBLE_HEAD", ASCII_DOUBLE_HEAD},
-		{"SQUARE", SQUARE},
-		{"SQUARE_DOUBLE_HEAD", SQUARE_DOUBLE_HEAD},
-		{"MINIMAL", MINIMAL},
-		{"MINIMAL_HEAVY_HEAD", MINIMAL_HEAVY_HEAD},
-		{"MINIMAL_DOUBLE_HEAD", MINIMAL_DOUBLE_HEAD},
-		{"SIMPLE", SIMPLE},
-		{"SIMPLE_HEAD", SIMPLE_HEAD},
-		{"SIMPLE_HEAVY", SIMPLE_HEAVY},
-		{"HORIZONTALS", HORIZONTALS},
-		{"ROUNDED", ROUNDED},
-		{"HEAVY", HEAVY},
-		{"HEAVY_EDGE", HEAVY_EDGE},
-		{"HEAVY_HEAD", HEAVY_HEAD},
-		{"DOUBLE", DOUBLE},
-		{"DOUBLE_EDGE", DOUBLE_EDGE},
-		{"MARKDOWN", MARKDOWN},
+		{"ASCII", boxpkg.ASCII},
+		{"ASCII2", boxpkg.ASCII2},
+		{"ASCII_DOUBLE_HEAD", boxpkg.ASCII_DOUBLE_HEAD},
+		{"SQUARE", boxpkg.SQUARE},
+		{"SQUARE_DOUBLE_HEAD", boxpkg.SQUARE_DOUBLE_HEAD},
+		{"MINIMAL", boxpkg.MINIMAL},
+		{"MINIMAL_HEAVY_HEAD", boxpkg.MINIMAL_HEAVY_HEAD},
+		{"MINIMAL_DOUBLE_HEAD", boxpkg.MINIMAL_DOUBLE_HEAD},
+		{"SIMPLE", boxpkg.SIMPLE},
+		{"SIMPLE_HEAD", boxpkg.SIMPLE_HEAD},
+		{"SIMPLE_HEAVY", boxpkg.SIMPLE_HEAVY},
+		{"HORIZONTALS", boxpkg.HORIZONTALS},
+		{"ROUNDED", boxpkg.ROUNDED},
+		{"HEAVY", boxpkg.HEAVY},
+		{"HEAVY_EDGE", boxpkg.HEAVY_EDGE},
+		{"HEAVY_HEAD", boxpkg.HEAVY_HEAD},
+		{"DOUBLE", boxpkg.DOUBLE},
+		{"DOUBLE_EDGE", boxpkg.DOUBLE_EDGE},
+		{"MARKDOWN", boxpkg.MARKDOWN},
 	}
 }
 
 // boxFieldsOf concatenates every character field of a Box in a fixed order so
 // its parsed definition can be compared against the Python oracle.
-func boxFieldsOf(b Box) string {
+func boxFieldsOf(b boxpkg.Box) string {
 	return strings.Join([]string{
 		b.TopLeft, b.Top, b.TopDivider, b.TopRight,
 		b.HeadLeft, b.HeadVertical, b.HeadRight,
@@ -69,49 +71,49 @@ func boxFieldsOf(b Box) string {
 
 func TestBoxString(t *testing.T) {
 	want := "+--+\n| ||\n|-+|\n| ||\n|-+|\n|-+|\n| ||\n+--+\n"
-	if got := ASCII.String(); got != want {
+	if got := boxpkg.ASCII.String(); got != want {
 		t.Errorf("ASCII.String() = %q, want %q", got, want)
 	}
-	if got := fmt.Sprint(ASCII); got != want {
+	if got := fmt.Sprint(boxpkg.ASCII); got != want {
 		t.Errorf("fmt.Sprint(ASCII) = %q, want %q", got, want)
 	}
 }
 
 func TestBoxRepr(t *testing.T) {
-	if got := ASCII.GoString(); got != "Box(...)" {
+	if got := boxpkg.ASCII.GoString(); got != "Box(...)" {
 		t.Errorf("ASCII.GoString() = %q, want %q", got, "Box(...)")
 	}
-	if got := ASCII.Repr(); got != "Box(...)" {
+	if got := boxpkg.ASCII.Repr(); got != "Box(...)" {
 		t.Errorf("ASCII.Repr() = %q, want %q", got, "Box(...)")
 	}
-	if got := fmt.Sprintf("%#v", ASCII); got != "Box(...)" {
+	if got := fmt.Sprintf("%#v", boxpkg.ASCII); got != "Box(...)" {
 		t.Errorf("fmt.Sprintf(%#v, ASCII) = %q, want %q", "#v", got, "Box(...)")
 	}
 }
 
 func TestBoxGetTopUpstream(t *testing.T) {
-	if got, want := HEAVY.GetTop([]int{1, 2}), "┏━┳━━┓"; got != want {
+	if got, want := boxpkg.HEAVY.GetTop([]int{1, 2}), "┏━┳━━┓"; got != want {
 		t.Errorf("HEAVY.GetTop([1, 2]) = %q, want %q", got, want)
 	}
 }
 
 func TestBoxGetRowUpstream(t *testing.T) {
-	if got, want := DOUBLE.GetRow([]int{3, 2, 1}, "head"), "╠═══╬══╬═╣"; got != want {
+	if got, want := boxpkg.DOUBLE.GetRow([]int{3, 2, 1}, "head"), "╠═══╬══╬═╣"; got != want {
 		t.Errorf("DOUBLE.GetRow([3, 2, 1], head) = %q, want %q", got, want)
 	}
-	if got, want := ASCII.GetRow([]int{1, 2, 3}, "row"), "|-+--+---|"; got != want {
+	if got, want := boxpkg.ASCII.GetRow([]int{1, 2, 3}, "row"), "|-+--+---|"; got != want {
 		t.Errorf("ASCII.GetRow([1, 2, 3], row) = %q, want %q", got, want)
 	}
-	if got, want := ROUNDED.GetRow([]int{2, 1, 3}, "foot"), "├──┼─┼───┤"; got != want {
+	if got, want := boxpkg.ROUNDED.GetRow([]int{2, 1, 3}, "foot"), "├──┼─┼───┤"; got != want {
 		t.Errorf("ROUNDED.GetRow([2, 1, 3], foot) = %q, want %q", got, want)
 	}
-	mustPanicBoxError(t, ErrBoxInvalidRowLevel, func() {
-		ROUNDED.GetRow([]int{1, 2, 3}, "FOO")
+	mustPanicBoxError(t, boxpkg.ErrBoxInvalidRowLevel, func() {
+		boxpkg.ROUNDED.GetRow([]int{1, 2, 3}, "FOO")
 	})
 }
 
 func TestBoxGetBottomUpstream(t *testing.T) {
-	if got, want := HEAVY.GetBottom([]int{1, 2, 3}), "┗━┻━━┻━━━┛"; got != want {
+	if got, want := boxpkg.HEAVY.GetBottom([]int{1, 2, 3}), "┗━┻━━┻━━━┛"; got != want {
 		t.Errorf("HEAVY.GetBottom([1, 2, 3]) = %q, want %q", got, want)
 	}
 }
@@ -141,30 +143,30 @@ func TestBoxGetRowLevels(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		box   Box
+		box   boxpkg.Box
 		level any
 		want  string
 	}{
-		{"head string", HEAVY_HEAD, "head", "┡━╇━━┩"},
-		{"row string", HEAVY_HEAD, "row", "├─┼──┤"},
-		{"mid string", HEAVY_HEAD, "mid", "│ │  │"},
-		{"foot string", SIMPLE, "foot", " ──── "},
-		{"head constant", HEAVY_HEAD, BoxRowHead, "┡━╇━━┩"},
-		{"row constant", HEAVY_HEAD, BoxRowRow, "├─┼──┤"},
-		{"mid constant", HEAVY_HEAD, BoxRowMid, "│ │  │"},
-		{"foot constant", SIMPLE, BoxRowFoot, " ──── "},
-		{"head int constant", HEAVY_HEAD, BoxLevelHead, "┡━╇━━┩"},
-		{"row int constant", HEAVY_HEAD, BoxLevelRow, "├─┼──┤"},
-		{"mid int constant", HEAVY_HEAD, BoxLevelMid, "│ │  │"},
-		{"foot int constant", SIMPLE, BoxLevelFoot, " ──── "},
-		{"head literal int", HEAVY_HEAD, 0, "┡━╇━━┩"},
-		{"row literal int", HEAVY_HEAD, 1, "├─┼──┤"},
-		{"mid literal int", HEAVY_HEAD, 2, "│ │  │"},
-		{"foot literal int", SIMPLE, 3, " ──── "},
-		{"nil defaults to row", HEAVY_HEAD, nil, "├─┼──┤"},
-		{"named string type", HEAVY_HEAD, namedLevel("head"), "┡━╇━━┩"},
-		{"named int type", HEAVY_HEAD, namedLevelInt(BoxLevelMid), "│ │  │"},
-		{"uint8 level", SIMPLE, uint8(BoxLevelFoot), " ──── "},
+		{"head string", boxpkg.HEAVY_HEAD, "head", "┡━╇━━┩"},
+		{"row string", boxpkg.HEAVY_HEAD, "row", "├─┼──┤"},
+		{"mid string", boxpkg.HEAVY_HEAD, "mid", "│ │  │"},
+		{"foot string", boxpkg.SIMPLE, "foot", " ──── "},
+		{"head constant", boxpkg.HEAVY_HEAD, boxpkg.BoxRowHead, "┡━╇━━┩"},
+		{"row constant", boxpkg.HEAVY_HEAD, boxpkg.BoxRowRow, "├─┼──┤"},
+		{"mid constant", boxpkg.HEAVY_HEAD, boxpkg.BoxRowMid, "│ │  │"},
+		{"foot constant", boxpkg.SIMPLE, boxpkg.BoxRowFoot, " ──── "},
+		{"head int constant", boxpkg.HEAVY_HEAD, boxpkg.BoxLevelHead, "┡━╇━━┩"},
+		{"row int constant", boxpkg.HEAVY_HEAD, boxpkg.BoxLevelRow, "├─┼──┤"},
+		{"mid int constant", boxpkg.HEAVY_HEAD, boxpkg.BoxLevelMid, "│ │  │"},
+		{"foot int constant", boxpkg.SIMPLE, boxpkg.BoxLevelFoot, " ──── "},
+		{"head literal int", boxpkg.HEAVY_HEAD, 0, "┡━╇━━┩"},
+		{"row literal int", boxpkg.HEAVY_HEAD, 1, "├─┼──┤"},
+		{"mid literal int", boxpkg.HEAVY_HEAD, 2, "│ │  │"},
+		{"foot literal int", boxpkg.SIMPLE, 3, " ──── "},
+		{"nil defaults to row", boxpkg.HEAVY_HEAD, nil, "├─┼──┤"},
+		{"named string type", boxpkg.HEAVY_HEAD, namedLevel("head"), "┡━╇━━┩"},
+		{"named int type", boxpkg.HEAVY_HEAD, namedLevelInt(boxpkg.BoxLevelMid), "│ │  │"},
+		{"uint8 level", boxpkg.SIMPLE, uint8(boxpkg.BoxLevelFoot), " ──── "},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -178,8 +180,8 @@ func TestBoxGetRowLevels(t *testing.T) {
 	for _, level := range invalidLevels {
 		level := level
 		t.Run(fmt.Sprintf("invalid %#v", level), func(t *testing.T) {
-			mustPanicBoxError(t, ErrBoxInvalidRowLevel, func() {
-				ROUNDED.GetRow([]int{1, 2, 3}, level)
+			mustPanicBoxError(t, boxpkg.ErrBoxInvalidRowLevel, func() {
+				boxpkg.ROUNDED.GetRow([]int{1, 2, 3}, level)
 			})
 		})
 	}
@@ -188,15 +190,15 @@ func TestBoxGetRowLevels(t *testing.T) {
 func TestBoxGetRowEdge(t *testing.T) {
 	tests := []struct {
 		name string
-		box  Box
+		box  boxpkg.Box
 		args []bool
 		want string
 	}{
-		{"default edge true", SQUARE, nil, "├─┼──┤"},
-		{"explicit edge true", SQUARE, []bool{true}, "├─┼──┤"},
-		{"edge false", SQUARE, []bool{false}, "─┼──"},
-		{"head edge false", HEAVY_HEAD, []bool{false}, "━╇━━"},
-		{"mid edge false", HEAVY_HEAD, []bool{false}, " │  "},
+		{"default edge true", boxpkg.SQUARE, nil, "├─┼──┤"},
+		{"explicit edge true", boxpkg.SQUARE, []bool{true}, "├─┼──┤"},
+		{"edge false", boxpkg.SQUARE, []bool{false}, "─┼──"},
+		{"head edge false", boxpkg.HEAVY_HEAD, []bool{false}, "━╇━━"},
+		{"mid edge false", boxpkg.HEAVY_HEAD, []bool{false}, " │  "},
 	}
 	levels := []any{"row", "row", "row", "head", "mid"}
 	for index, test := range tests {
@@ -222,11 +224,11 @@ func TestBoxSubstitute(t *testing.T) {
 	emptyEncoding := boxTestOptions(false, "")
 	upperUTF8 := boxTestOptions(false, "UTF-8")
 
-	same := []Box{
-		ROUNDED, MINIMAL_HEAVY_HEAD, SIMPLE_HEAVY, HEAVY, HEAVY_EDGE, HEAVY_HEAD,
-		ASCII, ASCII2, ASCII_DOUBLE_HEAD, SQUARE, SQUARE_DOUBLE_HEAD, MINIMAL,
-		MINIMAL_DOUBLE_HEAD, SIMPLE, SIMPLE_HEAD, HORIZONTALS, DOUBLE,
-		DOUBLE_EDGE, MARKDOWN,
+	same := []boxpkg.Box{
+		boxpkg.ROUNDED, boxpkg.MINIMAL_HEAVY_HEAD, boxpkg.SIMPLE_HEAVY, boxpkg.HEAVY, boxpkg.HEAVY_EDGE, boxpkg.HEAVY_HEAD,
+		boxpkg.ASCII, boxpkg.ASCII2, boxpkg.ASCII_DOUBLE_HEAD, boxpkg.SQUARE, boxpkg.SQUARE_DOUBLE_HEAD, boxpkg.MINIMAL,
+		boxpkg.MINIMAL_DOUBLE_HEAD, boxpkg.SIMPLE, boxpkg.SIMPLE_HEAD, boxpkg.HORIZONTALS, boxpkg.DOUBLE,
+		boxpkg.DOUBLE_EDGE, boxpkg.MARKDOWN,
 	}
 
 	// Upstream test_box_substitute_for_same_box.
@@ -242,27 +244,27 @@ func TestBoxSubstitute(t *testing.T) {
 
 	// Upstream test_box_substitute_for_different_box_legacy_windows.
 	legacyWant := []struct {
-		in, want Box
+		in, want boxpkg.Box
 	}{
-		{ROUNDED, SQUARE},
-		{MINIMAL_HEAVY_HEAD, MINIMAL},
-		{SIMPLE_HEAVY, SIMPLE},
-		{HEAVY, SQUARE},
-		{HEAVY_EDGE, SQUARE},
-		{HEAVY_HEAD, SQUARE},
-		{ASCII, ASCII},
-		{ASCII2, ASCII2},
-		{ASCII_DOUBLE_HEAD, ASCII_DOUBLE_HEAD},
-		{SQUARE, SQUARE},
-		{SQUARE_DOUBLE_HEAD, SQUARE_DOUBLE_HEAD},
-		{MINIMAL, MINIMAL},
-		{MINIMAL_DOUBLE_HEAD, MINIMAL_DOUBLE_HEAD},
-		{SIMPLE, SIMPLE},
-		{SIMPLE_HEAD, SIMPLE_HEAD},
-		{HORIZONTALS, HORIZONTALS},
-		{DOUBLE, DOUBLE},
-		{DOUBLE_EDGE, DOUBLE_EDGE},
-		{MARKDOWN, MARKDOWN},
+		{boxpkg.ROUNDED, boxpkg.SQUARE},
+		{boxpkg.MINIMAL_HEAVY_HEAD, boxpkg.MINIMAL},
+		{boxpkg.SIMPLE_HEAVY, boxpkg.SIMPLE},
+		{boxpkg.HEAVY, boxpkg.SQUARE},
+		{boxpkg.HEAVY_EDGE, boxpkg.SQUARE},
+		{boxpkg.HEAVY_HEAD, boxpkg.SQUARE},
+		{boxpkg.ASCII, boxpkg.ASCII},
+		{boxpkg.ASCII2, boxpkg.ASCII2},
+		{boxpkg.ASCII_DOUBLE_HEAD, boxpkg.ASCII_DOUBLE_HEAD},
+		{boxpkg.SQUARE, boxpkg.SQUARE},
+		{boxpkg.SQUARE_DOUBLE_HEAD, boxpkg.SQUARE_DOUBLE_HEAD},
+		{boxpkg.MINIMAL, boxpkg.MINIMAL},
+		{boxpkg.MINIMAL_DOUBLE_HEAD, boxpkg.MINIMAL_DOUBLE_HEAD},
+		{boxpkg.SIMPLE, boxpkg.SIMPLE},
+		{boxpkg.SIMPLE_HEAD, boxpkg.SIMPLE_HEAD},
+		{boxpkg.HORIZONTALS, boxpkg.HORIZONTALS},
+		{boxpkg.DOUBLE, boxpkg.DOUBLE},
+		{boxpkg.DOUBLE_EDGE, boxpkg.DOUBLE_EDGE},
+		{boxpkg.MARKDOWN, boxpkg.MARKDOWN},
 	}
 	for _, test := range legacyWant {
 		if got := test.in.Substitute(legacyUTF8, true); got != test.want {
@@ -282,31 +284,31 @@ func TestBoxSubstitute(t *testing.T) {
 
 	// ASCII encoding substitutions (upstream test_box_substitute_for_different_box_ascii_encoding).
 	asciiWant := []struct {
-		in, want Box
+		in, want boxpkg.Box
 	}{
-		{ROUNDED, ASCII},
-		{MINIMAL_HEAVY_HEAD, ASCII},
-		{SIMPLE_HEAVY, ASCII},
-		{HEAVY, ASCII},
-		{HEAVY_EDGE, ASCII},
-		{HEAVY_HEAD, ASCII},
-		{SQUARE, ASCII},
-		{SQUARE_DOUBLE_HEAD, ASCII},
-		{MINIMAL, ASCII},
-		{MINIMAL_DOUBLE_HEAD, ASCII},
-		{SIMPLE, ASCII},
-		{SIMPLE_HEAD, ASCII},
-		{HORIZONTALS, ASCII},
-		{DOUBLE, ASCII},
-		{DOUBLE_EDGE, ASCII},
-		{ASCII, ASCII},
-		{ASCII2, ASCII2},
-		{ASCII_DOUBLE_HEAD, ASCII_DOUBLE_HEAD},
-		{MARKDOWN, MARKDOWN},
+		{boxpkg.ROUNDED, boxpkg.ASCII},
+		{boxpkg.MINIMAL_HEAVY_HEAD, boxpkg.ASCII},
+		{boxpkg.SIMPLE_HEAVY, boxpkg.ASCII},
+		{boxpkg.HEAVY, boxpkg.ASCII},
+		{boxpkg.HEAVY_EDGE, boxpkg.ASCII},
+		{boxpkg.HEAVY_HEAD, boxpkg.ASCII},
+		{boxpkg.SQUARE, boxpkg.ASCII},
+		{boxpkg.SQUARE_DOUBLE_HEAD, boxpkg.ASCII},
+		{boxpkg.MINIMAL, boxpkg.ASCII},
+		{boxpkg.MINIMAL_DOUBLE_HEAD, boxpkg.ASCII},
+		{boxpkg.SIMPLE, boxpkg.ASCII},
+		{boxpkg.SIMPLE_HEAD, boxpkg.ASCII},
+		{boxpkg.HORIZONTALS, boxpkg.ASCII},
+		{boxpkg.DOUBLE, boxpkg.ASCII},
+		{boxpkg.DOUBLE_EDGE, boxpkg.ASCII},
+		{boxpkg.ASCII, boxpkg.ASCII},
+		{boxpkg.ASCII2, boxpkg.ASCII2},
+		{boxpkg.ASCII_DOUBLE_HEAD, boxpkg.ASCII_DOUBLE_HEAD},
+		{boxpkg.MARKDOWN, boxpkg.MARKDOWN},
 	}
 	for _, options := range []struct {
 		name string
-		opts ConsoleOptions
+		opts geometry.ConsoleOptions
 	}{
 		{"legacy windows + ascii", legacyASCII},
 		{"non legacy + ascii", asciiOnly},
@@ -322,18 +324,18 @@ func TestBoxSubstitute(t *testing.T) {
 	}
 
 	// An empty encoding is treated as ascii_only.
-	if got := SQUARE.Substitute(emptyEncoding, true); got != ASCII {
+	if got := boxpkg.SQUARE.Substitute(emptyEncoding, true); got != boxpkg.ASCII {
 		t.Errorf("empty encoding SQUARE -> %q, want ASCII", got.String())
 	}
-	if got := ASCII_DOUBLE_HEAD.Substitute(emptyEncoding, true); got != ASCII_DOUBLE_HEAD {
+	if got := boxpkg.ASCII_DOUBLE_HEAD.Substitute(emptyEncoding, true); got != boxpkg.ASCII_DOUBLE_HEAD {
 		t.Errorf("empty encoding ASCII_DOUBLE_HEAD -> %q, want ASCII_DOUBLE_HEAD", got.String())
 	}
 	// Python checks startswith("utf") case-sensitively, so "UTF-8" is ascii-only.
-	if got := SQUARE.Substitute(upperUTF8, true); got != ASCII {
+	if got := boxpkg.SQUARE.Substitute(upperUTF8, true); got != boxpkg.ASCII {
 		t.Errorf("UTF-8 encoding SQUARE -> %q, want ASCII", got.String())
 	}
 	// utf-16 also starts with "utf" and counts as unicode.
-	if got := SQUARE.Substitute(boxTestOptions(false, "utf-16"), true); got != SQUARE {
+	if got := boxpkg.SQUARE.Substitute(boxTestOptions(false, "utf-16"), true); got != boxpkg.SQUARE {
 		t.Errorf("utf-16 encoding SQUARE -> %q, want SQUARE", got.String())
 	}
 }
@@ -346,7 +348,7 @@ func TestBoxGetPlainHeadedBox(t *testing.T) {
 		"MINIMAL_HEAVY_HEAD":  "MINIMAL",
 		"ASCII_DOUBLE_HEAD":   "ASCII2",
 	}
-	byName := make(map[string]Box)
+	byName := make(map[string]boxpkg.Box)
 	for _, item := range boxAllConstants() {
 		byName[item.name] = item.box
 	}
@@ -362,33 +364,33 @@ func TestBoxGetPlainHeadedBox(t *testing.T) {
 }
 
 func TestBoxSubstitutionMaps(t *testing.T) {
-	wantLegacy := map[Box]Box{
-		ROUNDED:            SQUARE,
-		MINIMAL_HEAVY_HEAD: MINIMAL,
-		SIMPLE_HEAVY:       SIMPLE,
-		HEAVY:              SQUARE,
-		HEAVY_EDGE:         SQUARE,
-		HEAVY_HEAD:         SQUARE,
+	wantLegacy := map[boxpkg.Box]boxpkg.Box{
+		boxpkg.ROUNDED:            boxpkg.SQUARE,
+		boxpkg.MINIMAL_HEAVY_HEAD: boxpkg.MINIMAL,
+		boxpkg.SIMPLE_HEAVY:       boxpkg.SIMPLE,
+		boxpkg.HEAVY:              boxpkg.SQUARE,
+		boxpkg.HEAVY_EDGE:         boxpkg.SQUARE,
+		boxpkg.HEAVY_HEAD:         boxpkg.SQUARE,
 	}
-	if !reflect.DeepEqual(LegacyWindowsSubstitutions, wantLegacy) {
-		t.Errorf("LegacyWindowsSubstitutions = %#v, want %#v", LegacyWindowsSubstitutions, wantLegacy)
+	if !reflect.DeepEqual(boxpkg.LegacyWindowsSubstitutions, wantLegacy) {
+		t.Errorf("LegacyWindowsSubstitutions = %#v, want %#v", boxpkg.LegacyWindowsSubstitutions, wantLegacy)
 	}
-	if !reflect.DeepEqual(LEGACY_WINDOWS_SUBSTITUTIONS, wantLegacy) {
-		t.Errorf("LEGACY_WINDOWS_SUBSTITUTIONS = %#v, want %#v", LEGACY_WINDOWS_SUBSTITUTIONS, wantLegacy)
+	if !reflect.DeepEqual(boxpkg.LEGACY_WINDOWS_SUBSTITUTIONS, wantLegacy) {
+		t.Errorf("LEGACY_WINDOWS_SUBSTITUTIONS = %#v, want %#v", boxpkg.LEGACY_WINDOWS_SUBSTITUTIONS, wantLegacy)
 	}
 
-	wantPlain := map[Box]Box{
-		HEAVY_HEAD:          SQUARE,
-		SQUARE_DOUBLE_HEAD:  SQUARE,
-		MINIMAL_DOUBLE_HEAD: MINIMAL,
-		MINIMAL_HEAVY_HEAD:  MINIMAL,
-		ASCII_DOUBLE_HEAD:   ASCII2,
+	wantPlain := map[boxpkg.Box]boxpkg.Box{
+		boxpkg.HEAVY_HEAD:          boxpkg.SQUARE,
+		boxpkg.SQUARE_DOUBLE_HEAD:  boxpkg.SQUARE,
+		boxpkg.MINIMAL_DOUBLE_HEAD: boxpkg.MINIMAL,
+		boxpkg.MINIMAL_HEAVY_HEAD:  boxpkg.MINIMAL,
+		boxpkg.ASCII_DOUBLE_HEAD:   boxpkg.ASCII2,
 	}
-	if !reflect.DeepEqual(PlainHeadedSubstitutions, wantPlain) {
-		t.Errorf("PlainHeadedSubstitutions = %#v, want %#v", PlainHeadedSubstitutions, wantPlain)
+	if !reflect.DeepEqual(boxpkg.PlainHeadedSubstitutions, wantPlain) {
+		t.Errorf("PlainHeadedSubstitutions = %#v, want %#v", boxpkg.PlainHeadedSubstitutions, wantPlain)
 	}
-	if !reflect.DeepEqual(PLAIN_HEADED_SUBSTITUTIONS, wantPlain) {
-		t.Errorf("PLAIN_HEADED_SUBSTITUTIONS = %#v, want %#v", PLAIN_HEADED_SUBSTITUTIONS, wantPlain)
+	if !reflect.DeepEqual(boxpkg.PLAIN_HEADED_SUBSTITUTIONS, wantPlain) {
+		t.Errorf("PLAIN_HEADED_SUBSTITUTIONS = %#v, want %#v", boxpkg.PLAIN_HEADED_SUBSTITUTIONS, wantPlain)
 	}
 }
 
@@ -461,16 +463,16 @@ func TestBoxOracle(t *testing.T) {
 			if got := test.box.GetRow(test.widths, "foot"); got != test.foot {
 				t.Errorf("GetRow(%v, foot) = %q, want %q", test.widths, got, test.foot)
 			}
-			if got := test.box.GetRow(test.widths, BoxLevelHead); got != test.head {
+			if got := test.box.GetRow(test.widths, boxpkg.BoxLevelHead); got != test.head {
 				t.Errorf("GetRow(%v, BoxLevelHead) = %q, want %q", test.widths, got, test.head)
 			}
-			if got := test.box.GetRow(test.widths, BoxLevelRow); got != test.row {
+			if got := test.box.GetRow(test.widths, boxpkg.BoxLevelRow); got != test.row {
 				t.Errorf("GetRow(%v, BoxLevelRow) = %q, want %q", test.widths, got, test.row)
 			}
-			if got := test.box.GetRow(test.widths, BoxLevelMid); got != test.mid {
+			if got := test.box.GetRow(test.widths, boxpkg.BoxLevelMid); got != test.mid {
 				t.Errorf("GetRow(%v, BoxLevelMid) = %q, want %q", test.widths, got, test.mid)
 			}
-			if got := test.box.GetRow(test.widths, BoxLevelFoot); got != test.foot {
+			if got := test.box.GetRow(test.widths, boxpkg.BoxLevelFoot); got != test.foot {
 				t.Errorf("GetRow(%v, BoxLevelFoot) = %q, want %q", test.widths, got, test.foot)
 			}
 			if got := test.box.GetRow(test.widths, nil); got != test.row {
@@ -502,7 +504,7 @@ func TestBoxOracle(t *testing.T) {
 
 func TestParseBoxCustom(t *testing.T) {
 	definition := "1234\n5678\n9abc\ndefg\nhijk\nlmno\npqrs\ntuvw\n"
-	box, err := ParseBox(definition)
+	box, err := boxpkg.ParseBox(definition)
 	if err != nil {
 		t.Fatalf("ParseBox returned error: %v", err)
 	}
@@ -572,7 +574,7 @@ func TestParseBoxCustom(t *testing.T) {
 	}
 
 	// WithBoxASCII and nil options.
-	asciiBox, err := ParseBox(definition, nil, WithBoxASCII(true))
+	asciiBox, err := boxpkg.ParseBox(definition, nil, boxpkg.WithBoxASCII(true))
 	if err != nil {
 		t.Fatalf("ParseBox with options returned error: %v", err)
 	}
@@ -582,17 +584,17 @@ func TestParseBoxCustom(t *testing.T) {
 	if asciiBox.GetTop([]int{1}) != "124" {
 		t.Errorf("asciiBox.GetTop([1]) = %q, want 124", asciiBox.GetTop([]int{1}))
 	}
-	if got := NewBox(definition, WithBoxASCII(true)); !got.ASCII {
+	if got := boxpkg.NewBox(definition, boxpkg.WithBoxASCII(true)); !got.ASCII {
 		t.Error("NewBox did not apply WithBoxASCII(true)")
 	}
-	if got := NewBox(definition, WithBoxASCII(false)); got.ASCII {
+	if got := boxpkg.NewBox(definition, boxpkg.WithBoxASCII(false)); got.ASCII {
 		t.Error("NewBox(WithBoxASCII(false)).ASCII = true, want false")
 	}
 }
 
 func TestParseBoxMultiByteRunes(t *testing.T) {
 	definition := "🙂─┬┐\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n"
-	box, err := ParseBox(definition)
+	box, err := boxpkg.ParseBox(definition)
 	if err != nil {
 		t.Fatalf("ParseBox returned error: %v", err)
 	}
@@ -605,9 +607,9 @@ func TestParseBoxMultiByteRunes(t *testing.T) {
 }
 
 func TestParseBoxRoundTrip(t *testing.T) {
-	seen := make(map[Box]bool)
+	seen := make(map[boxpkg.Box]bool)
 	for _, test := range boxOracleCases {
-		parsed, err := ParseBox(test.str, WithBoxASCII(test.ascii))
+		parsed, err := boxpkg.ParseBox(test.str, boxpkg.WithBoxASCII(test.ascii))
 		if err != nil {
 			t.Fatalf("ParseBox(%q) returned error: %v", test.name, err)
 		}
@@ -620,7 +622,7 @@ func TestParseBoxRoundTrip(t *testing.T) {
 
 		// Python str.splitlines also accepts CRLF line endings.
 		crlf := strings.ReplaceAll(test.str, "\n", "\r\n")
-		parsedCRLF, err := ParseBox(crlf)
+		parsedCRLF, err := boxpkg.ParseBox(crlf)
 		if err != nil {
 			t.Fatalf("ParseBox(CRLF %q) returned error: %v", test.name, err)
 		}
@@ -633,7 +635,7 @@ func TestParseBoxRoundTrip(t *testing.T) {
 
 		// Trailing newline is optional.
 		noTrailing := strings.TrimSuffix(test.str, "\n")
-		parsedNoTrailing, err := ParseBox(noTrailing)
+		parsedNoTrailing, err := boxpkg.ParseBox(noTrailing)
 		if err != nil {
 			t.Fatalf("ParseBox(no trailing newline %q) returned error: %v", test.name, err)
 		}
@@ -670,21 +672,21 @@ func TestParseBoxInvalid(t *testing.T) {
 	for _, test := range tests {
 		test := test
 		t.Run(test.name, func(t *testing.T) {
-			got, err := ParseBox(test.definition)
+			got, err := boxpkg.ParseBox(test.definition)
 			if err == nil {
 				t.Fatalf("ParseBox(%q) succeeded with %#v, want error", test.definition, got)
 			}
 			if !strings.Contains(err.Error(), "box definition") {
 				t.Errorf("error %q does not mention box definition", err.Error())
 			}
-			if got != (Box{}) {
+			if got != (boxpkg.Box{}) {
 				t.Errorf("ParseBox on invalid input returned non-zero Box: %#v", got)
 			}
 
 			var recovered any
 			func() {
 				defer func() { recovered = recover() }()
-				NewBox(test.definition)
+				boxpkg.NewBox(test.definition)
 			}()
 			if recovered == nil {
 				t.Fatalf("NewBox(%q) did not panic", test.definition)
@@ -724,7 +726,7 @@ func TestBoxSplitLines(t *testing.T) {
 	for _, test := range tests {
 		test := test
 		t.Run(test.name, func(t *testing.T) {
-			if got := boxSplitLines(test.in); !reflect.DeepEqual(got, test.want) {
+			if got := boxpkg.BoxSplitLines(test.in); !reflect.DeepEqual(got, test.want) {
 				t.Errorf("boxSplitLines(%q) = %#v, want %#v", test.in, got, test.want)
 			}
 		})
@@ -732,7 +734,7 @@ func TestBoxSplitLines(t *testing.T) {
 }
 
 func TestBoxZeroValue(t *testing.T) {
-	var zero Box
+	var zero boxpkg.Box
 	if got := zero.String(); got != "" {
 		t.Errorf("zero.String() = %q, want empty", got)
 	}
@@ -754,7 +756,7 @@ func TestBoxZeroValue(t *testing.T) {
 	if got := zero.Substitute(boxTestOptions(false, "utf-8"), true); got != zero {
 		t.Errorf("zero.Substitute(utf-8) = %#v, want zero", got)
 	}
-	if got := zero.Substitute(boxTestOptions(false, "ascii"), true); got != ASCII {
+	if got := zero.Substitute(boxTestOptions(false, "ascii"), true); got != boxpkg.ASCII {
 		t.Errorf("zero.Substitute(ascii) = %q, want ASCII", got.String())
 	}
 }
@@ -773,7 +775,7 @@ func TestBoxRepeat(t *testing.T) {
 		{"ab", 2, "abab"},
 	}
 	for _, test := range tests {
-		if got := boxRepeat(test.text, test.width); got != test.want {
+		if got := boxpkg.BoxRepeat(test.text, test.width); got != test.want {
 			t.Errorf("boxRepeat(%q, %d) = %q, want %q", test.text, test.width, got, test.want)
 		}
 	}
@@ -782,28 +784,28 @@ func TestBoxRepeat(t *testing.T) {
 func TestBoxNegativeAndZeroWidths(t *testing.T) {
 	// Python's str * negative returns "", so columns with non-positive widths
 	// contribute nothing but still render their dividers.
-	if got, want := SQUARE.GetTop([]int{-1, 2}), "┌┬──┐"; got != want {
+	if got, want := boxpkg.SQUARE.GetTop([]int{-1, 2}), "┌┬──┐"; got != want {
 		t.Errorf("SQUARE.GetTop([-1, 2]) = %q, want %q", got, want)
 	}
-	if got, want := SQUARE.GetTop([]int{0, 0}), "┌┬┐"; got != want {
+	if got, want := boxpkg.SQUARE.GetTop([]int{0, 0}), "┌┬┐"; got != want {
 		t.Errorf("SQUARE.GetTop([0, 0]) = %q, want %q", got, want)
 	}
-	if got, want := SQUARE.GetRow([]int{0, 0}, "row"), "├┼┤"; got != want {
+	if got, want := boxpkg.SQUARE.GetRow([]int{0, 0}, "row"), "├┼┤"; got != want {
 		t.Errorf("SQUARE.GetRow([0, 0], row) = %q, want %q", got, want)
 	}
-	if got, want := SQUARE.GetBottom([]int{0, 0}), "└┴┘"; got != want {
+	if got, want := boxpkg.SQUARE.GetBottom([]int{0, 0}), "└┴┘"; got != want {
 		t.Errorf("SQUARE.GetBottom([0, 0]) = %q, want %q", got, want)
 	}
-	if got, want := SQUARE.GetTop(nil), "┌┐"; got != want {
+	if got, want := boxpkg.SQUARE.GetTop(nil), "┌┐"; got != want {
 		t.Errorf("SQUARE.GetTop(nil) = %q, want %q", got, want)
 	}
-	if got, want := SQUARE.GetRow(nil, "row"), "├┤"; got != want {
+	if got, want := boxpkg.SQUARE.GetRow(nil, "row"), "├┤"; got != want {
 		t.Errorf("SQUARE.GetRow(nil, row) = %q, want %q", got, want)
 	}
-	if got, want := SQUARE.GetRow(nil, "row", false), ""; got != want {
+	if got, want := boxpkg.SQUARE.GetRow(nil, "row", false), ""; got != want {
 		t.Errorf("SQUARE.GetRow(nil, row, false) = %q, want %q", got, want)
 	}
-	if got, want := SQUARE.GetBottom(nil), "└┘"; got != want {
+	if got, want := boxpkg.SQUARE.GetBottom(nil), "└┘"; got != want {
 		t.Errorf("SQUARE.GetBottom(nil) = %q, want %q", got, want)
 	}
 }
@@ -811,7 +813,7 @@ func TestBoxNegativeAndZeroWidths(t *testing.T) {
 // boxOracleCases is generated from ref/rich/rich/box.py (Python oracle).
 var boxOracleCases = []struct {
 	name                                         string
-	box                                          Box
+	box                                          boxpkg.Box
 	str, fields                                  string
 	ascii                                        bool
 	widths                                       []int
@@ -819,383 +821,383 @@ var boxOracleCases = []struct {
 	head, row, mid, foot                         string
 	headNoEdge, rowNoEdge, midNoEdge, footNoEdge string
 }{
-	{name: "ASCII", box: ASCII, str: "+--+\n| ||\n|-+|\n| ||\n|-+|\n|-+|\n| ||\n+--+\n", fields: "+--+||||-+|||||-+||-+||||+--+", ascii: true, widths: []int{3, 2, 1},
+	{name: "ASCII", box: boxpkg.ASCII, str: "+--+\n| ||\n|-+|\n| ||\n|-+|\n|-+|\n| ||\n+--+\n", fields: "+--+||||-+|||||-+||-+||||+--+", ascii: true, widths: []int{3, 2, 1},
 		top: "+--------+", bottom: "+--------+",
 		head: "|---+--+-|", row: "|---+--+-|", mid: "|   |  | |", foot: "|---+--+-|",
 		headNoEdge: "---+--+-", rowNoEdge: "---+--+-", midNoEdge: "   |  | ", footNoEdge: "---+--+-"},
-	{name: "ASCII", box: ASCII, str: "+--+\n| ||\n|-+|\n| ||\n|-+|\n|-+|\n| ||\n+--+\n", fields: "+--+||||-+|||||-+||-+||||+--+", ascii: true, widths: []int{1, 2},
+	{name: "ASCII", box: boxpkg.ASCII, str: "+--+\n| ||\n|-+|\n| ||\n|-+|\n|-+|\n| ||\n+--+\n", fields: "+--+||||-+|||||-+||-+||||+--+", ascii: true, widths: []int{1, 2},
 		top: "+----+", bottom: "+----+",
 		head: "|-+--|", row: "|-+--|", mid: "| |  |", foot: "|-+--|",
 		headNoEdge: "-+--", rowNoEdge: "-+--", midNoEdge: " |  ", footNoEdge: "-+--"},
-	{name: "ASCII", box: ASCII, str: "+--+\n| ||\n|-+|\n| ||\n|-+|\n|-+|\n| ||\n+--+\n", fields: "+--+||||-+|||||-+||-+||||+--+", ascii: true, widths: []int{},
+	{name: "ASCII", box: boxpkg.ASCII, str: "+--+\n| ||\n|-+|\n| ||\n|-+|\n|-+|\n| ||\n+--+\n", fields: "+--+||||-+|||||-+||-+||||+--+", ascii: true, widths: []int{},
 		top: "++", bottom: "++",
 		head: "||", row: "||", mid: "||", foot: "||",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "ASCII", box: ASCII, str: "+--+\n| ||\n|-+|\n| ||\n|-+|\n|-+|\n| ||\n+--+\n", fields: "+--+||||-+|||||-+||-+||||+--+", ascii: true, widths: []int{0},
+	{name: "ASCII", box: boxpkg.ASCII, str: "+--+\n| ||\n|-+|\n| ||\n|-+|\n|-+|\n| ||\n+--+\n", fields: "+--+||||-+|||||-+||-+||||+--+", ascii: true, widths: []int{0},
 		top: "++", bottom: "++",
 		head: "||", row: "||", mid: "||", foot: "||",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "ASCII", box: ASCII, str: "+--+\n| ||\n|-+|\n| ||\n|-+|\n|-+|\n| ||\n+--+\n", fields: "+--+||||-+|||||-+||-+||||+--+", ascii: true, widths: []int{-1, 2},
+	{name: "ASCII", box: boxpkg.ASCII, str: "+--+\n| ||\n|-+|\n| ||\n|-+|\n|-+|\n| ||\n+--+\n", fields: "+--+||||-+|||||-+||-+||||+--+", ascii: true, widths: []int{-1, 2},
 		top: "+---+", bottom: "+---+",
 		head: "|+--|", row: "|+--|", mid: "||  |", foot: "|+--|",
 		headNoEdge: "+--", rowNoEdge: "+--", midNoEdge: "|  ", footNoEdge: "+--"},
-	{name: "ASCII2", box: ASCII2, str: "+-++\n| ||\n+-++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+-++|||+-+++-++|||+-++", ascii: true, widths: []int{3, 2, 1},
+	{name: "ASCII2", box: boxpkg.ASCII2, str: "+-++\n| ||\n+-++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+-++|||+-+++-++|||+-++", ascii: true, widths: []int{3, 2, 1},
 		top: "+---+--+-+", bottom: "+---+--+-+",
 		head: "+---+--+-+", row: "+---+--+-+", mid: "|   |  | |", foot: "+---+--+-+",
 		headNoEdge: "---+--+-", rowNoEdge: "---+--+-", midNoEdge: "   |  | ", footNoEdge: "---+--+-"},
-	{name: "ASCII2", box: ASCII2, str: "+-++\n| ||\n+-++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+-++|||+-+++-++|||+-++", ascii: true, widths: []int{1, 2},
+	{name: "ASCII2", box: boxpkg.ASCII2, str: "+-++\n| ||\n+-++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+-++|||+-+++-++|||+-++", ascii: true, widths: []int{1, 2},
 		top: "+-+--+", bottom: "+-+--+",
 		head: "+-+--+", row: "+-+--+", mid: "| |  |", foot: "+-+--+",
 		headNoEdge: "-+--", rowNoEdge: "-+--", midNoEdge: " |  ", footNoEdge: "-+--"},
-	{name: "ASCII2", box: ASCII2, str: "+-++\n| ||\n+-++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+-++|||+-+++-++|||+-++", ascii: true, widths: []int{},
+	{name: "ASCII2", box: boxpkg.ASCII2, str: "+-++\n| ||\n+-++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+-++|||+-+++-++|||+-++", ascii: true, widths: []int{},
 		top: "++", bottom: "++",
 		head: "++", row: "++", mid: "||", foot: "++",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "ASCII2", box: ASCII2, str: "+-++\n| ||\n+-++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+-++|||+-+++-++|||+-++", ascii: true, widths: []int{0},
+	{name: "ASCII2", box: boxpkg.ASCII2, str: "+-++\n| ||\n+-++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+-++|||+-+++-++|||+-++", ascii: true, widths: []int{0},
 		top: "++", bottom: "++",
 		head: "++", row: "++", mid: "||", foot: "++",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "ASCII2", box: ASCII2, str: "+-++\n| ||\n+-++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+-++|||+-+++-++|||+-++", ascii: true, widths: []int{-1, 2},
+	{name: "ASCII2", box: boxpkg.ASCII2, str: "+-++\n| ||\n+-++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+-++|||+-+++-++|||+-++", ascii: true, widths: []int{-1, 2},
 		top: "++--+", bottom: "++--+",
 		head: "++--+", row: "++--+", mid: "||  |", foot: "++--+",
 		headNoEdge: "+--", rowNoEdge: "+--", midNoEdge: "|  ", footNoEdge: "+--"},
-	{name: "ASCII_DOUBLE_HEAD", box: ASCII_DOUBLE_HEAD, str: "+-++\n| ||\n+=++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+=++|||+-+++-++|||+-++", ascii: true, widths: []int{3, 2, 1},
+	{name: "ASCII_DOUBLE_HEAD", box: boxpkg.ASCII_DOUBLE_HEAD, str: "+-++\n| ||\n+=++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+=++|||+-+++-++|||+-++", ascii: true, widths: []int{3, 2, 1},
 		top: "+---+--+-+", bottom: "+---+--+-+",
 		head: "+===+==+=+", row: "+---+--+-+", mid: "|   |  | |", foot: "+---+--+-+",
 		headNoEdge: "===+==+=", rowNoEdge: "---+--+-", midNoEdge: "   |  | ", footNoEdge: "---+--+-"},
-	{name: "ASCII_DOUBLE_HEAD", box: ASCII_DOUBLE_HEAD, str: "+-++\n| ||\n+=++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+=++|||+-+++-++|||+-++", ascii: true, widths: []int{1, 2},
+	{name: "ASCII_DOUBLE_HEAD", box: boxpkg.ASCII_DOUBLE_HEAD, str: "+-++\n| ||\n+=++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+=++|||+-+++-++|||+-++", ascii: true, widths: []int{1, 2},
 		top: "+-+--+", bottom: "+-+--+",
 		head: "+=+==+", row: "+-+--+", mid: "| |  |", foot: "+-+--+",
 		headNoEdge: "=+==", rowNoEdge: "-+--", midNoEdge: " |  ", footNoEdge: "-+--"},
-	{name: "ASCII_DOUBLE_HEAD", box: ASCII_DOUBLE_HEAD, str: "+-++\n| ||\n+=++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+=++|||+-+++-++|||+-++", ascii: true, widths: []int{},
+	{name: "ASCII_DOUBLE_HEAD", box: boxpkg.ASCII_DOUBLE_HEAD, str: "+-++\n| ||\n+=++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+=++|||+-+++-++|||+-++", ascii: true, widths: []int{},
 		top: "++", bottom: "++",
 		head: "++", row: "++", mid: "||", foot: "++",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "ASCII_DOUBLE_HEAD", box: ASCII_DOUBLE_HEAD, str: "+-++\n| ||\n+=++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+=++|||+-+++-++|||+-++", ascii: true, widths: []int{0},
+	{name: "ASCII_DOUBLE_HEAD", box: boxpkg.ASCII_DOUBLE_HEAD, str: "+-++\n| ||\n+=++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+=++|||+-+++-++|||+-++", ascii: true, widths: []int{0},
 		top: "++", bottom: "++",
 		head: "++", row: "++", mid: "||", foot: "++",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "ASCII_DOUBLE_HEAD", box: ASCII_DOUBLE_HEAD, str: "+-++\n| ||\n+=++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+=++|||+-+++-++|||+-++", ascii: true, widths: []int{-1, 2},
+	{name: "ASCII_DOUBLE_HEAD", box: boxpkg.ASCII_DOUBLE_HEAD, str: "+-++\n| ||\n+=++\n| ||\n+-++\n+-++\n| ||\n+-++\n", fields: "+-++|||+=++|||+-+++-++|||+-++", ascii: true, widths: []int{-1, 2},
 		top: "++--+", bottom: "++--+",
 		head: "++==+", row: "++--+", mid: "||  |", foot: "++--+",
 		headNoEdge: "+==", rowNoEdge: "+--", midNoEdge: "|  ", footNoEdge: "+--"},
-	{name: "SQUARE", box: SQUARE, str: "┌─┬┐\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││├─┼┤│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{3, 2, 1},
+	{name: "SQUARE", box: boxpkg.SQUARE, str: "┌─┬┐\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││├─┼┤│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{3, 2, 1},
 		top: "┌───┬──┬─┐", bottom: "└───┴──┴─┘",
 		head: "├───┼──┼─┤", row: "├───┼──┼─┤", mid: "│   │  │ │", foot: "├───┼──┼─┤",
 		headNoEdge: "───┼──┼─", rowNoEdge: "───┼──┼─", midNoEdge: "   │  │ ", footNoEdge: "───┼──┼─"},
-	{name: "SQUARE", box: SQUARE, str: "┌─┬┐\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││├─┼┤│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{1, 2},
+	{name: "SQUARE", box: boxpkg.SQUARE, str: "┌─┬┐\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││├─┼┤│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{1, 2},
 		top: "┌─┬──┐", bottom: "└─┴──┘",
 		head: "├─┼──┤", row: "├─┼──┤", mid: "│ │  │", foot: "├─┼──┤",
 		headNoEdge: "─┼──", rowNoEdge: "─┼──", midNoEdge: " │  ", footNoEdge: "─┼──"},
-	{name: "SQUARE", box: SQUARE, str: "┌─┬┐\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││├─┼┤│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{},
+	{name: "SQUARE", box: boxpkg.SQUARE, str: "┌─┬┐\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││├─┼┤│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{},
 		top: "┌┐", bottom: "└┘",
 		head: "├┤", row: "├┤", mid: "││", foot: "├┤",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "SQUARE", box: SQUARE, str: "┌─┬┐\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││├─┼┤│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{0},
+	{name: "SQUARE", box: boxpkg.SQUARE, str: "┌─┬┐\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││├─┼┤│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{0},
 		top: "┌┐", bottom: "└┘",
 		head: "├┤", row: "├┤", mid: "││", foot: "├┤",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "SQUARE", box: SQUARE, str: "┌─┬┐\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││├─┼┤│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{-1, 2},
+	{name: "SQUARE", box: boxpkg.SQUARE, str: "┌─┬┐\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││├─┼┤│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{-1, 2},
 		top: "┌┬──┐", bottom: "└┴──┘",
 		head: "├┼──┤", row: "├┼──┤", mid: "││  │", foot: "├┼──┤",
 		headNoEdge: "┼──", rowNoEdge: "┼──", midNoEdge: "│  ", footNoEdge: "┼──"},
-	{name: "SQUARE_DOUBLE_HEAD", box: SQUARE_DOUBLE_HEAD, str: "┌─┬┐\n│ ││\n╞═╪╡\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││╞═╪╡│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{3, 2, 1},
+	{name: "SQUARE_DOUBLE_HEAD", box: boxpkg.SQUARE_DOUBLE_HEAD, str: "┌─┬┐\n│ ││\n╞═╪╡\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││╞═╪╡│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{3, 2, 1},
 		top: "┌───┬──┬─┐", bottom: "└───┴──┴─┘",
 		head: "╞═══╪══╪═╡", row: "├───┼──┼─┤", mid: "│   │  │ │", foot: "├───┼──┼─┤",
 		headNoEdge: "═══╪══╪═", rowNoEdge: "───┼──┼─", midNoEdge: "   │  │ ", footNoEdge: "───┼──┼─"},
-	{name: "SQUARE_DOUBLE_HEAD", box: SQUARE_DOUBLE_HEAD, str: "┌─┬┐\n│ ││\n╞═╪╡\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││╞═╪╡│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{1, 2},
+	{name: "SQUARE_DOUBLE_HEAD", box: boxpkg.SQUARE_DOUBLE_HEAD, str: "┌─┬┐\n│ ││\n╞═╪╡\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││╞═╪╡│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{1, 2},
 		top: "┌─┬──┐", bottom: "└─┴──┘",
 		head: "╞═╪══╡", row: "├─┼──┤", mid: "│ │  │", foot: "├─┼──┤",
 		headNoEdge: "═╪══", rowNoEdge: "─┼──", midNoEdge: " │  ", footNoEdge: "─┼──"},
-	{name: "SQUARE_DOUBLE_HEAD", box: SQUARE_DOUBLE_HEAD, str: "┌─┬┐\n│ ││\n╞═╪╡\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││╞═╪╡│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{},
+	{name: "SQUARE_DOUBLE_HEAD", box: boxpkg.SQUARE_DOUBLE_HEAD, str: "┌─┬┐\n│ ││\n╞═╪╡\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││╞═╪╡│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{},
 		top: "┌┐", bottom: "└┘",
 		head: "╞╡", row: "├┤", mid: "││", foot: "├┤",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "SQUARE_DOUBLE_HEAD", box: SQUARE_DOUBLE_HEAD, str: "┌─┬┐\n│ ││\n╞═╪╡\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││╞═╪╡│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{0},
+	{name: "SQUARE_DOUBLE_HEAD", box: boxpkg.SQUARE_DOUBLE_HEAD, str: "┌─┬┐\n│ ││\n╞═╪╡\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││╞═╪╡│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{0},
 		top: "┌┐", bottom: "└┘",
 		head: "╞╡", row: "├┤", mid: "││", foot: "├┤",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "SQUARE_DOUBLE_HEAD", box: SQUARE_DOUBLE_HEAD, str: "┌─┬┐\n│ ││\n╞═╪╡\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││╞═╪╡│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{-1, 2},
+	{name: "SQUARE_DOUBLE_HEAD", box: boxpkg.SQUARE_DOUBLE_HEAD, str: "┌─┬┐\n│ ││\n╞═╪╡\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┌─┬┐│││╞═╪╡│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{-1, 2},
 		top: "┌┬──┐", bottom: "└┴──┘",
 		head: "╞╪══╡", row: "├┼──┤", mid: "││  │", foot: "├┼──┤",
 		headNoEdge: "╪══", rowNoEdge: "┼──", midNoEdge: "│  ", footNoEdge: "┼──"},
-	{name: "MINIMAL", box: MINIMAL, str: "  ╷ \n  │ \n╶─┼╴\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╶─┼╴ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{3, 2, 1},
+	{name: "MINIMAL", box: boxpkg.MINIMAL, str: "  ╷ \n  │ \n╶─┼╴\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╶─┼╴ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{3, 2, 1},
 		top: "    ╷  ╷  ", bottom: "    ╵  ╵  ",
 		head: "╶───┼──┼─╴", row: "╶───┼──┼─╴", mid: "    │  │  ", foot: "╶───┼──┼─╴",
 		headNoEdge: "───┼──┼─", rowNoEdge: "───┼──┼─", midNoEdge: "   │  │ ", footNoEdge: "───┼──┼─"},
-	{name: "MINIMAL", box: MINIMAL, str: "  ╷ \n  │ \n╶─┼╴\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╶─┼╴ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{1, 2},
+	{name: "MINIMAL", box: boxpkg.MINIMAL, str: "  ╷ \n  │ \n╶─┼╴\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╶─┼╴ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{1, 2},
 		top: "  ╷   ", bottom: "  ╵   ",
 		head: "╶─┼──╴", row: "╶─┼──╴", mid: "  │   ", foot: "╶─┼──╴",
 		headNoEdge: "─┼──", rowNoEdge: "─┼──", midNoEdge: " │  ", footNoEdge: "─┼──"},
-	{name: "MINIMAL", box: MINIMAL, str: "  ╷ \n  │ \n╶─┼╴\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╶─┼╴ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{},
+	{name: "MINIMAL", box: boxpkg.MINIMAL, str: "  ╷ \n  │ \n╶─┼╴\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╶─┼╴ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{},
 		top: "  ", bottom: "  ",
 		head: "╶╴", row: "╶╴", mid: "  ", foot: "╶╴",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "MINIMAL", box: MINIMAL, str: "  ╷ \n  │ \n╶─┼╴\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╶─┼╴ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{0},
+	{name: "MINIMAL", box: boxpkg.MINIMAL, str: "  ╷ \n  │ \n╶─┼╴\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╶─┼╴ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{0},
 		top: "  ", bottom: "  ",
 		head: "╶╴", row: "╶╴", mid: "  ", foot: "╶╴",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "MINIMAL", box: MINIMAL, str: "  ╷ \n  │ \n╶─┼╴\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╶─┼╴ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{-1, 2},
+	{name: "MINIMAL", box: boxpkg.MINIMAL, str: "  ╷ \n  │ \n╶─┼╴\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╶─┼╴ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{-1, 2},
 		top: " ╷   ", bottom: " ╵   ",
 		head: "╶┼──╴", row: "╶┼──╴", mid: " │   ", foot: "╶┼──╴",
 		headNoEdge: "┼──", rowNoEdge: "┼──", midNoEdge: "│  ", footNoEdge: "┼──"},
-	{name: "MINIMAL_HEAVY_HEAD", box: MINIMAL_HEAVY_HEAD, str: "  ╷ \n  │ \n╺━┿╸\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╺━┿╸ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{3, 2, 1},
+	{name: "MINIMAL_HEAVY_HEAD", box: boxpkg.MINIMAL_HEAVY_HEAD, str: "  ╷ \n  │ \n╺━┿╸\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╺━┿╸ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{3, 2, 1},
 		top: "    ╷  ╷  ", bottom: "    ╵  ╵  ",
 		head: "╺━━━┿━━┿━╸", row: "╶───┼──┼─╴", mid: "    │  │  ", foot: "╶───┼──┼─╴",
 		headNoEdge: "━━━┿━━┿━", rowNoEdge: "───┼──┼─", midNoEdge: "   │  │ ", footNoEdge: "───┼──┼─"},
-	{name: "MINIMAL_HEAVY_HEAD", box: MINIMAL_HEAVY_HEAD, str: "  ╷ \n  │ \n╺━┿╸\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╺━┿╸ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{1, 2},
+	{name: "MINIMAL_HEAVY_HEAD", box: boxpkg.MINIMAL_HEAVY_HEAD, str: "  ╷ \n  │ \n╺━┿╸\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╺━┿╸ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{1, 2},
 		top: "  ╷   ", bottom: "  ╵   ",
 		head: "╺━┿━━╸", row: "╶─┼──╴", mid: "  │   ", foot: "╶─┼──╴",
 		headNoEdge: "━┿━━", rowNoEdge: "─┼──", midNoEdge: " │  ", footNoEdge: "─┼──"},
-	{name: "MINIMAL_HEAVY_HEAD", box: MINIMAL_HEAVY_HEAD, str: "  ╷ \n  │ \n╺━┿╸\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╺━┿╸ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{},
+	{name: "MINIMAL_HEAVY_HEAD", box: boxpkg.MINIMAL_HEAVY_HEAD, str: "  ╷ \n  │ \n╺━┿╸\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╺━┿╸ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{},
 		top: "  ", bottom: "  ",
 		head: "╺╸", row: "╶╴", mid: "  ", foot: "╶╴",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "MINIMAL_HEAVY_HEAD", box: MINIMAL_HEAVY_HEAD, str: "  ╷ \n  │ \n╺━┿╸\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╺━┿╸ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{0},
+	{name: "MINIMAL_HEAVY_HEAD", box: boxpkg.MINIMAL_HEAVY_HEAD, str: "  ╷ \n  │ \n╺━┿╸\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╺━┿╸ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{0},
 		top: "  ", bottom: "  ",
 		head: "╺╸", row: "╶╴", mid: "  ", foot: "╶╴",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "MINIMAL_HEAVY_HEAD", box: MINIMAL_HEAVY_HEAD, str: "  ╷ \n  │ \n╺━┿╸\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╺━┿╸ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{-1, 2},
+	{name: "MINIMAL_HEAVY_HEAD", box: boxpkg.MINIMAL_HEAVY_HEAD, str: "  ╷ \n  │ \n╺━┿╸\n  │ \n╶─┼╴\n╶─┼╴\n  │ \n  ╵ \n", fields: "  ╷  │ ╺━┿╸ │ ╶─┼╴╶─┼╴ │   ╵ ", ascii: false, widths: []int{-1, 2},
 		top: " ╷   ", bottom: " ╵   ",
 		head: "╺┿━━╸", row: "╶┼──╴", mid: " │   ", foot: "╶┼──╴",
 		headNoEdge: "┿━━", rowNoEdge: "┼──", midNoEdge: "│  ", footNoEdge: "┼──"},
-	{name: "MINIMAL_DOUBLE_HEAD", box: MINIMAL_DOUBLE_HEAD, str: "  ╷ \n  │ \n ═╪ \n  │ \n ─┼ \n ─┼ \n  │ \n  ╵ \n", fields: "  ╷  │  ═╪  │  ─┼  ─┼  │   ╵ ", ascii: false, widths: []int{3, 2, 1},
+	{name: "MINIMAL_DOUBLE_HEAD", box: boxpkg.MINIMAL_DOUBLE_HEAD, str: "  ╷ \n  │ \n ═╪ \n  │ \n ─┼ \n ─┼ \n  │ \n  ╵ \n", fields: "  ╷  │  ═╪  │  ─┼  ─┼  │   ╵ ", ascii: false, widths: []int{3, 2, 1},
 		top: "    ╷  ╷  ", bottom: "    ╵  ╵  ",
 		head: " ═══╪══╪═ ", row: " ───┼──┼─ ", mid: "    │  │  ", foot: " ───┼──┼─ ",
 		headNoEdge: "═══╪══╪═", rowNoEdge: "───┼──┼─", midNoEdge: "   │  │ ", footNoEdge: "───┼──┼─"},
-	{name: "MINIMAL_DOUBLE_HEAD", box: MINIMAL_DOUBLE_HEAD, str: "  ╷ \n  │ \n ═╪ \n  │ \n ─┼ \n ─┼ \n  │ \n  ╵ \n", fields: "  ╷  │  ═╪  │  ─┼  ─┼  │   ╵ ", ascii: false, widths: []int{1, 2},
+	{name: "MINIMAL_DOUBLE_HEAD", box: boxpkg.MINIMAL_DOUBLE_HEAD, str: "  ╷ \n  │ \n ═╪ \n  │ \n ─┼ \n ─┼ \n  │ \n  ╵ \n", fields: "  ╷  │  ═╪  │  ─┼  ─┼  │   ╵ ", ascii: false, widths: []int{1, 2},
 		top: "  ╷   ", bottom: "  ╵   ",
 		head: " ═╪══ ", row: " ─┼── ", mid: "  │   ", foot: " ─┼── ",
 		headNoEdge: "═╪══", rowNoEdge: "─┼──", midNoEdge: " │  ", footNoEdge: "─┼──"},
-	{name: "MINIMAL_DOUBLE_HEAD", box: MINIMAL_DOUBLE_HEAD, str: "  ╷ \n  │ \n ═╪ \n  │ \n ─┼ \n ─┼ \n  │ \n  ╵ \n", fields: "  ╷  │  ═╪  │  ─┼  ─┼  │   ╵ ", ascii: false, widths: []int{},
+	{name: "MINIMAL_DOUBLE_HEAD", box: boxpkg.MINIMAL_DOUBLE_HEAD, str: "  ╷ \n  │ \n ═╪ \n  │ \n ─┼ \n ─┼ \n  │ \n  ╵ \n", fields: "  ╷  │  ═╪  │  ─┼  ─┼  │   ╵ ", ascii: false, widths: []int{},
 		top: "  ", bottom: "  ",
 		head: "  ", row: "  ", mid: "  ", foot: "  ",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "MINIMAL_DOUBLE_HEAD", box: MINIMAL_DOUBLE_HEAD, str: "  ╷ \n  │ \n ═╪ \n  │ \n ─┼ \n ─┼ \n  │ \n  ╵ \n", fields: "  ╷  │  ═╪  │  ─┼  ─┼  │   ╵ ", ascii: false, widths: []int{0},
+	{name: "MINIMAL_DOUBLE_HEAD", box: boxpkg.MINIMAL_DOUBLE_HEAD, str: "  ╷ \n  │ \n ═╪ \n  │ \n ─┼ \n ─┼ \n  │ \n  ╵ \n", fields: "  ╷  │  ═╪  │  ─┼  ─┼  │   ╵ ", ascii: false, widths: []int{0},
 		top: "  ", bottom: "  ",
 		head: "  ", row: "  ", mid: "  ", foot: "  ",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "MINIMAL_DOUBLE_HEAD", box: MINIMAL_DOUBLE_HEAD, str: "  ╷ \n  │ \n ═╪ \n  │ \n ─┼ \n ─┼ \n  │ \n  ╵ \n", fields: "  ╷  │  ═╪  │  ─┼  ─┼  │   ╵ ", ascii: false, widths: []int{-1, 2},
+	{name: "MINIMAL_DOUBLE_HEAD", box: boxpkg.MINIMAL_DOUBLE_HEAD, str: "  ╷ \n  │ \n ═╪ \n  │ \n ─┼ \n ─┼ \n  │ \n  ╵ \n", fields: "  ╷  │  ═╪  │  ─┼  ─┼  │   ╵ ", ascii: false, widths: []int{-1, 2},
 		top: " ╷   ", bottom: " ╵   ",
 		head: " ╪══ ", row: " ┼── ", mid: " │   ", foot: " ┼── ",
 		headNoEdge: "╪══", rowNoEdge: "┼──", midNoEdge: "│  ", footNoEdge: "┼──"},
-	{name: "SIMPLE", box: SIMPLE, str: "    \n    \n ── \n    \n    \n ── \n    \n    \n", fields: "        ──         ──        ", ascii: false, widths: []int{3, 2, 1},
+	{name: "SIMPLE", box: boxpkg.SIMPLE, str: "    \n    \n ── \n    \n    \n ── \n    \n    \n", fields: "        ──         ──        ", ascii: false, widths: []int{3, 2, 1},
 		top: "          ", bottom: "          ",
 		head: " ──────── ", row: "          ", mid: "          ", foot: " ──────── ",
 		headNoEdge: "────────", rowNoEdge: "        ", midNoEdge: "        ", footNoEdge: "────────"},
-	{name: "SIMPLE", box: SIMPLE, str: "    \n    \n ── \n    \n    \n ── \n    \n    \n", fields: "        ──         ──        ", ascii: false, widths: []int{1, 2},
+	{name: "SIMPLE", box: boxpkg.SIMPLE, str: "    \n    \n ── \n    \n    \n ── \n    \n    \n", fields: "        ──         ──        ", ascii: false, widths: []int{1, 2},
 		top: "      ", bottom: "      ",
 		head: " ──── ", row: "      ", mid: "      ", foot: " ──── ",
 		headNoEdge: "────", rowNoEdge: "    ", midNoEdge: "    ", footNoEdge: "────"},
-	{name: "SIMPLE", box: SIMPLE, str: "    \n    \n ── \n    \n    \n ── \n    \n    \n", fields: "        ──         ──        ", ascii: false, widths: []int{},
+	{name: "SIMPLE", box: boxpkg.SIMPLE, str: "    \n    \n ── \n    \n    \n ── \n    \n    \n", fields: "        ──         ──        ", ascii: false, widths: []int{},
 		top: "  ", bottom: "  ",
 		head: "  ", row: "  ", mid: "  ", foot: "  ",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "SIMPLE", box: SIMPLE, str: "    \n    \n ── \n    \n    \n ── \n    \n    \n", fields: "        ──         ──        ", ascii: false, widths: []int{0},
+	{name: "SIMPLE", box: boxpkg.SIMPLE, str: "    \n    \n ── \n    \n    \n ── \n    \n    \n", fields: "        ──         ──        ", ascii: false, widths: []int{0},
 		top: "  ", bottom: "  ",
 		head: "  ", row: "  ", mid: "  ", foot: "  ",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "SIMPLE", box: SIMPLE, str: "    \n    \n ── \n    \n    \n ── \n    \n    \n", fields: "        ──         ──        ", ascii: false, widths: []int{-1, 2},
+	{name: "SIMPLE", box: boxpkg.SIMPLE, str: "    \n    \n ── \n    \n    \n ── \n    \n    \n", fields: "        ──         ──        ", ascii: false, widths: []int{-1, 2},
 		top: "     ", bottom: "     ",
 		head: " ─── ", row: "     ", mid: "     ", foot: " ─── ",
 		headNoEdge: "───", rowNoEdge: "   ", midNoEdge: "   ", footNoEdge: "───"},
-	{name: "SIMPLE_HEAD", box: SIMPLE_HEAD, str: "    \n    \n ── \n    \n    \n    \n    \n    \n", fields: "        ──                   ", ascii: false, widths: []int{3, 2, 1},
+	{name: "SIMPLE_HEAD", box: boxpkg.SIMPLE_HEAD, str: "    \n    \n ── \n    \n    \n    \n    \n    \n", fields: "        ──                   ", ascii: false, widths: []int{3, 2, 1},
 		top: "          ", bottom: "          ",
 		head: " ──────── ", row: "          ", mid: "          ", foot: "          ",
 		headNoEdge: "────────", rowNoEdge: "        ", midNoEdge: "        ", footNoEdge: "        "},
-	{name: "SIMPLE_HEAD", box: SIMPLE_HEAD, str: "    \n    \n ── \n    \n    \n    \n    \n    \n", fields: "        ──                   ", ascii: false, widths: []int{1, 2},
+	{name: "SIMPLE_HEAD", box: boxpkg.SIMPLE_HEAD, str: "    \n    \n ── \n    \n    \n    \n    \n    \n", fields: "        ──                   ", ascii: false, widths: []int{1, 2},
 		top: "      ", bottom: "      ",
 		head: " ──── ", row: "      ", mid: "      ", foot: "      ",
 		headNoEdge: "────", rowNoEdge: "    ", midNoEdge: "    ", footNoEdge: "    "},
-	{name: "SIMPLE_HEAD", box: SIMPLE_HEAD, str: "    \n    \n ── \n    \n    \n    \n    \n    \n", fields: "        ──                   ", ascii: false, widths: []int{},
+	{name: "SIMPLE_HEAD", box: boxpkg.SIMPLE_HEAD, str: "    \n    \n ── \n    \n    \n    \n    \n    \n", fields: "        ──                   ", ascii: false, widths: []int{},
 		top: "  ", bottom: "  ",
 		head: "  ", row: "  ", mid: "  ", foot: "  ",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "SIMPLE_HEAD", box: SIMPLE_HEAD, str: "    \n    \n ── \n    \n    \n    \n    \n    \n", fields: "        ──                   ", ascii: false, widths: []int{0},
+	{name: "SIMPLE_HEAD", box: boxpkg.SIMPLE_HEAD, str: "    \n    \n ── \n    \n    \n    \n    \n    \n", fields: "        ──                   ", ascii: false, widths: []int{0},
 		top: "  ", bottom: "  ",
 		head: "  ", row: "  ", mid: "  ", foot: "  ",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "SIMPLE_HEAD", box: SIMPLE_HEAD, str: "    \n    \n ── \n    \n    \n    \n    \n    \n", fields: "        ──                   ", ascii: false, widths: []int{-1, 2},
+	{name: "SIMPLE_HEAD", box: boxpkg.SIMPLE_HEAD, str: "    \n    \n ── \n    \n    \n    \n    \n    \n", fields: "        ──                   ", ascii: false, widths: []int{-1, 2},
 		top: "     ", bottom: "     ",
 		head: " ─── ", row: "     ", mid: "     ", foot: "     ",
 		headNoEdge: "───", rowNoEdge: "   ", midNoEdge: "   ", footNoEdge: "   "},
-	{name: "SIMPLE_HEAVY", box: SIMPLE_HEAVY, str: "    \n    \n ━━ \n    \n    \n ━━ \n    \n    \n", fields: "        ━━         ━━        ", ascii: false, widths: []int{3, 2, 1},
+	{name: "SIMPLE_HEAVY", box: boxpkg.SIMPLE_HEAVY, str: "    \n    \n ━━ \n    \n    \n ━━ \n    \n    \n", fields: "        ━━         ━━        ", ascii: false, widths: []int{3, 2, 1},
 		top: "          ", bottom: "          ",
 		head: " ━━━━━━━━ ", row: "          ", mid: "          ", foot: " ━━━━━━━━ ",
 		headNoEdge: "━━━━━━━━", rowNoEdge: "        ", midNoEdge: "        ", footNoEdge: "━━━━━━━━"},
-	{name: "SIMPLE_HEAVY", box: SIMPLE_HEAVY, str: "    \n    \n ━━ \n    \n    \n ━━ \n    \n    \n", fields: "        ━━         ━━        ", ascii: false, widths: []int{1, 2},
+	{name: "SIMPLE_HEAVY", box: boxpkg.SIMPLE_HEAVY, str: "    \n    \n ━━ \n    \n    \n ━━ \n    \n    \n", fields: "        ━━         ━━        ", ascii: false, widths: []int{1, 2},
 		top: "      ", bottom: "      ",
 		head: " ━━━━ ", row: "      ", mid: "      ", foot: " ━━━━ ",
 		headNoEdge: "━━━━", rowNoEdge: "    ", midNoEdge: "    ", footNoEdge: "━━━━"},
-	{name: "SIMPLE_HEAVY", box: SIMPLE_HEAVY, str: "    \n    \n ━━ \n    \n    \n ━━ \n    \n    \n", fields: "        ━━         ━━        ", ascii: false, widths: []int{},
+	{name: "SIMPLE_HEAVY", box: boxpkg.SIMPLE_HEAVY, str: "    \n    \n ━━ \n    \n    \n ━━ \n    \n    \n", fields: "        ━━         ━━        ", ascii: false, widths: []int{},
 		top: "  ", bottom: "  ",
 		head: "  ", row: "  ", mid: "  ", foot: "  ",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "SIMPLE_HEAVY", box: SIMPLE_HEAVY, str: "    \n    \n ━━ \n    \n    \n ━━ \n    \n    \n", fields: "        ━━         ━━        ", ascii: false, widths: []int{0},
+	{name: "SIMPLE_HEAVY", box: boxpkg.SIMPLE_HEAVY, str: "    \n    \n ━━ \n    \n    \n ━━ \n    \n    \n", fields: "        ━━         ━━        ", ascii: false, widths: []int{0},
 		top: "  ", bottom: "  ",
 		head: "  ", row: "  ", mid: "  ", foot: "  ",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "SIMPLE_HEAVY", box: SIMPLE_HEAVY, str: "    \n    \n ━━ \n    \n    \n ━━ \n    \n    \n", fields: "        ━━         ━━        ", ascii: false, widths: []int{-1, 2},
+	{name: "SIMPLE_HEAVY", box: boxpkg.SIMPLE_HEAVY, str: "    \n    \n ━━ \n    \n    \n ━━ \n    \n    \n", fields: "        ━━         ━━        ", ascii: false, widths: []int{-1, 2},
 		top: "     ", bottom: "     ",
 		head: " ━━━ ", row: "     ", mid: "     ", foot: " ━━━ ",
 		headNoEdge: "━━━", rowNoEdge: "   ", midNoEdge: "   ", footNoEdge: "━━━"},
-	{name: "HORIZONTALS", box: HORIZONTALS, str: " ── \n    \n ── \n    \n ── \n ── \n    \n ── \n", fields: " ──     ──     ──  ──     ── ", ascii: false, widths: []int{3, 2, 1},
+	{name: "HORIZONTALS", box: boxpkg.HORIZONTALS, str: " ── \n    \n ── \n    \n ── \n ── \n    \n ── \n", fields: " ──     ──     ──  ──     ── ", ascii: false, widths: []int{3, 2, 1},
 		top: " ──────── ", bottom: " ──────── ",
 		head: " ──────── ", row: " ──────── ", mid: "          ", foot: " ──────── ",
 		headNoEdge: "────────", rowNoEdge: "────────", midNoEdge: "        ", footNoEdge: "────────"},
-	{name: "HORIZONTALS", box: HORIZONTALS, str: " ── \n    \n ── \n    \n ── \n ── \n    \n ── \n", fields: " ──     ──     ──  ──     ── ", ascii: false, widths: []int{1, 2},
+	{name: "HORIZONTALS", box: boxpkg.HORIZONTALS, str: " ── \n    \n ── \n    \n ── \n ── \n    \n ── \n", fields: " ──     ──     ──  ──     ── ", ascii: false, widths: []int{1, 2},
 		top: " ──── ", bottom: " ──── ",
 		head: " ──── ", row: " ──── ", mid: "      ", foot: " ──── ",
 		headNoEdge: "────", rowNoEdge: "────", midNoEdge: "    ", footNoEdge: "────"},
-	{name: "HORIZONTALS", box: HORIZONTALS, str: " ── \n    \n ── \n    \n ── \n ── \n    \n ── \n", fields: " ──     ──     ──  ──     ── ", ascii: false, widths: []int{},
+	{name: "HORIZONTALS", box: boxpkg.HORIZONTALS, str: " ── \n    \n ── \n    \n ── \n ── \n    \n ── \n", fields: " ──     ──     ──  ──     ── ", ascii: false, widths: []int{},
 		top: "  ", bottom: "  ",
 		head: "  ", row: "  ", mid: "  ", foot: "  ",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "HORIZONTALS", box: HORIZONTALS, str: " ── \n    \n ── \n    \n ── \n ── \n    \n ── \n", fields: " ──     ──     ──  ──     ── ", ascii: false, widths: []int{0},
+	{name: "HORIZONTALS", box: boxpkg.HORIZONTALS, str: " ── \n    \n ── \n    \n ── \n ── \n    \n ── \n", fields: " ──     ──     ──  ──     ── ", ascii: false, widths: []int{0},
 		top: "  ", bottom: "  ",
 		head: "  ", row: "  ", mid: "  ", foot: "  ",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "HORIZONTALS", box: HORIZONTALS, str: " ── \n    \n ── \n    \n ── \n ── \n    \n ── \n", fields: " ──     ──     ──  ──     ── ", ascii: false, widths: []int{-1, 2},
+	{name: "HORIZONTALS", box: boxpkg.HORIZONTALS, str: " ── \n    \n ── \n    \n ── \n ── \n    \n ── \n", fields: " ──     ──     ──  ──     ── ", ascii: false, widths: []int{-1, 2},
 		top: " ─── ", bottom: " ─── ",
 		head: " ─── ", row: " ─── ", mid: "     ", foot: " ─── ",
 		headNoEdge: "───", rowNoEdge: "───", midNoEdge: "   ", footNoEdge: "───"},
-	{name: "ROUNDED", box: ROUNDED, str: "╭─┬╮\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n╰─┴╯\n", fields: "╭─┬╮│││├─┼┤│││├─┼┤├─┼┤│││╰─┴╯", ascii: false, widths: []int{3, 2, 1},
+	{name: "ROUNDED", box: boxpkg.ROUNDED, str: "╭─┬╮\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n╰─┴╯\n", fields: "╭─┬╮│││├─┼┤│││├─┼┤├─┼┤│││╰─┴╯", ascii: false, widths: []int{3, 2, 1},
 		top: "╭───┬──┬─╮", bottom: "╰───┴──┴─╯",
 		head: "├───┼──┼─┤", row: "├───┼──┼─┤", mid: "│   │  │ │", foot: "├───┼──┼─┤",
 		headNoEdge: "───┼──┼─", rowNoEdge: "───┼──┼─", midNoEdge: "   │  │ ", footNoEdge: "───┼──┼─"},
-	{name: "ROUNDED", box: ROUNDED, str: "╭─┬╮\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n╰─┴╯\n", fields: "╭─┬╮│││├─┼┤│││├─┼┤├─┼┤│││╰─┴╯", ascii: false, widths: []int{1, 2},
+	{name: "ROUNDED", box: boxpkg.ROUNDED, str: "╭─┬╮\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n╰─┴╯\n", fields: "╭─┬╮│││├─┼┤│││├─┼┤├─┼┤│││╰─┴╯", ascii: false, widths: []int{1, 2},
 		top: "╭─┬──╮", bottom: "╰─┴──╯",
 		head: "├─┼──┤", row: "├─┼──┤", mid: "│ │  │", foot: "├─┼──┤",
 		headNoEdge: "─┼──", rowNoEdge: "─┼──", midNoEdge: " │  ", footNoEdge: "─┼──"},
-	{name: "ROUNDED", box: ROUNDED, str: "╭─┬╮\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n╰─┴╯\n", fields: "╭─┬╮│││├─┼┤│││├─┼┤├─┼┤│││╰─┴╯", ascii: false, widths: []int{},
+	{name: "ROUNDED", box: boxpkg.ROUNDED, str: "╭─┬╮\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n╰─┴╯\n", fields: "╭─┬╮│││├─┼┤│││├─┼┤├─┼┤│││╰─┴╯", ascii: false, widths: []int{},
 		top: "╭╮", bottom: "╰╯",
 		head: "├┤", row: "├┤", mid: "││", foot: "├┤",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "ROUNDED", box: ROUNDED, str: "╭─┬╮\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n╰─┴╯\n", fields: "╭─┬╮│││├─┼┤│││├─┼┤├─┼┤│││╰─┴╯", ascii: false, widths: []int{0},
+	{name: "ROUNDED", box: boxpkg.ROUNDED, str: "╭─┬╮\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n╰─┴╯\n", fields: "╭─┬╮│││├─┼┤│││├─┼┤├─┼┤│││╰─┴╯", ascii: false, widths: []int{0},
 		top: "╭╮", bottom: "╰╯",
 		head: "├┤", row: "├┤", mid: "││", foot: "├┤",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "ROUNDED", box: ROUNDED, str: "╭─┬╮\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n╰─┴╯\n", fields: "╭─┬╮│││├─┼┤│││├─┼┤├─┼┤│││╰─┴╯", ascii: false, widths: []int{-1, 2},
+	{name: "ROUNDED", box: boxpkg.ROUNDED, str: "╭─┬╮\n│ ││\n├─┼┤\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n╰─┴╯\n", fields: "╭─┬╮│││├─┼┤│││├─┼┤├─┼┤│││╰─┴╯", ascii: false, widths: []int{-1, 2},
 		top: "╭┬──╮", bottom: "╰┴──╯",
 		head: "├┼──┤", row: "├┼──┤", mid: "││  │", foot: "├┼──┤",
 		headNoEdge: "┼──", rowNoEdge: "┼──", midNoEdge: "│  ", footNoEdge: "┼──"},
-	{name: "HEAVY", box: HEAVY, str: "┏━┳┓\n┃ ┃┃\n┣━╋┫\n┃ ┃┃\n┣━╋┫\n┣━╋┫\n┃ ┃┃\n┗━┻┛\n", fields: "┏━┳┓┃┃┃┣━╋┫┃┃┃┣━╋┫┣━╋┫┃┃┃┗━┻┛", ascii: false, widths: []int{3, 2, 1},
+	{name: "HEAVY", box: boxpkg.HEAVY, str: "┏━┳┓\n┃ ┃┃\n┣━╋┫\n┃ ┃┃\n┣━╋┫\n┣━╋┫\n┃ ┃┃\n┗━┻┛\n", fields: "┏━┳┓┃┃┃┣━╋┫┃┃┃┣━╋┫┣━╋┫┃┃┃┗━┻┛", ascii: false, widths: []int{3, 2, 1},
 		top: "┏━━━┳━━┳━┓", bottom: "┗━━━┻━━┻━┛",
 		head: "┣━━━╋━━╋━┫", row: "┣━━━╋━━╋━┫", mid: "┃   ┃  ┃ ┃", foot: "┣━━━╋━━╋━┫",
 		headNoEdge: "━━━╋━━╋━", rowNoEdge: "━━━╋━━╋━", midNoEdge: "   ┃  ┃ ", footNoEdge: "━━━╋━━╋━"},
-	{name: "HEAVY", box: HEAVY, str: "┏━┳┓\n┃ ┃┃\n┣━╋┫\n┃ ┃┃\n┣━╋┫\n┣━╋┫\n┃ ┃┃\n┗━┻┛\n", fields: "┏━┳┓┃┃┃┣━╋┫┃┃┃┣━╋┫┣━╋┫┃┃┃┗━┻┛", ascii: false, widths: []int{1, 2},
+	{name: "HEAVY", box: boxpkg.HEAVY, str: "┏━┳┓\n┃ ┃┃\n┣━╋┫\n┃ ┃┃\n┣━╋┫\n┣━╋┫\n┃ ┃┃\n┗━┻┛\n", fields: "┏━┳┓┃┃┃┣━╋┫┃┃┃┣━╋┫┣━╋┫┃┃┃┗━┻┛", ascii: false, widths: []int{1, 2},
 		top: "┏━┳━━┓", bottom: "┗━┻━━┛",
 		head: "┣━╋━━┫", row: "┣━╋━━┫", mid: "┃ ┃  ┃", foot: "┣━╋━━┫",
 		headNoEdge: "━╋━━", rowNoEdge: "━╋━━", midNoEdge: " ┃  ", footNoEdge: "━╋━━"},
-	{name: "HEAVY", box: HEAVY, str: "┏━┳┓\n┃ ┃┃\n┣━╋┫\n┃ ┃┃\n┣━╋┫\n┣━╋┫\n┃ ┃┃\n┗━┻┛\n", fields: "┏━┳┓┃┃┃┣━╋┫┃┃┃┣━╋┫┣━╋┫┃┃┃┗━┻┛", ascii: false, widths: []int{},
+	{name: "HEAVY", box: boxpkg.HEAVY, str: "┏━┳┓\n┃ ┃┃\n┣━╋┫\n┃ ┃┃\n┣━╋┫\n┣━╋┫\n┃ ┃┃\n┗━┻┛\n", fields: "┏━┳┓┃┃┃┣━╋┫┃┃┃┣━╋┫┣━╋┫┃┃┃┗━┻┛", ascii: false, widths: []int{},
 		top: "┏┓", bottom: "┗┛",
 		head: "┣┫", row: "┣┫", mid: "┃┃", foot: "┣┫",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "HEAVY", box: HEAVY, str: "┏━┳┓\n┃ ┃┃\n┣━╋┫\n┃ ┃┃\n┣━╋┫\n┣━╋┫\n┃ ┃┃\n┗━┻┛\n", fields: "┏━┳┓┃┃┃┣━╋┫┃┃┃┣━╋┫┣━╋┫┃┃┃┗━┻┛", ascii: false, widths: []int{0},
+	{name: "HEAVY", box: boxpkg.HEAVY, str: "┏━┳┓\n┃ ┃┃\n┣━╋┫\n┃ ┃┃\n┣━╋┫\n┣━╋┫\n┃ ┃┃\n┗━┻┛\n", fields: "┏━┳┓┃┃┃┣━╋┫┃┃┃┣━╋┫┣━╋┫┃┃┃┗━┻┛", ascii: false, widths: []int{0},
 		top: "┏┓", bottom: "┗┛",
 		head: "┣┫", row: "┣┫", mid: "┃┃", foot: "┣┫",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "HEAVY", box: HEAVY, str: "┏━┳┓\n┃ ┃┃\n┣━╋┫\n┃ ┃┃\n┣━╋┫\n┣━╋┫\n┃ ┃┃\n┗━┻┛\n", fields: "┏━┳┓┃┃┃┣━╋┫┃┃┃┣━╋┫┣━╋┫┃┃┃┗━┻┛", ascii: false, widths: []int{-1, 2},
+	{name: "HEAVY", box: boxpkg.HEAVY, str: "┏━┳┓\n┃ ┃┃\n┣━╋┫\n┃ ┃┃\n┣━╋┫\n┣━╋┫\n┃ ┃┃\n┗━┻┛\n", fields: "┏━┳┓┃┃┃┣━╋┫┃┃┃┣━╋┫┣━╋┫┃┃┃┗━┻┛", ascii: false, widths: []int{-1, 2},
 		top: "┏┳━━┓", bottom: "┗┻━━┛",
 		head: "┣╋━━┫", row: "┣╋━━┫", mid: "┃┃  ┃", foot: "┣╋━━┫",
 		headNoEdge: "╋━━", rowNoEdge: "╋━━", midNoEdge: "┃  ", footNoEdge: "╋━━"},
-	{name: "HEAVY_EDGE", box: HEAVY_EDGE, str: "┏━┯┓\n┃ │┃\n┠─┼┨\n┃ │┃\n┠─┼┨\n┠─┼┨\n┃ │┃\n┗━┷┛\n", fields: "┏━┯┓┃│┃┠─┼┨┃│┃┠─┼┨┠─┼┨┃│┃┗━┷┛", ascii: false, widths: []int{3, 2, 1},
+	{name: "HEAVY_EDGE", box: boxpkg.HEAVY_EDGE, str: "┏━┯┓\n┃ │┃\n┠─┼┨\n┃ │┃\n┠─┼┨\n┠─┼┨\n┃ │┃\n┗━┷┛\n", fields: "┏━┯┓┃│┃┠─┼┨┃│┃┠─┼┨┠─┼┨┃│┃┗━┷┛", ascii: false, widths: []int{3, 2, 1},
 		top: "┏━━━┯━━┯━┓", bottom: "┗━━━┷━━┷━┛",
 		head: "┠───┼──┼─┨", row: "┠───┼──┼─┨", mid: "┃   │  │ ┃", foot: "┠───┼──┼─┨",
 		headNoEdge: "───┼──┼─", rowNoEdge: "───┼──┼─", midNoEdge: "   │  │ ", footNoEdge: "───┼──┼─"},
-	{name: "HEAVY_EDGE", box: HEAVY_EDGE, str: "┏━┯┓\n┃ │┃\n┠─┼┨\n┃ │┃\n┠─┼┨\n┠─┼┨\n┃ │┃\n┗━┷┛\n", fields: "┏━┯┓┃│┃┠─┼┨┃│┃┠─┼┨┠─┼┨┃│┃┗━┷┛", ascii: false, widths: []int{1, 2},
+	{name: "HEAVY_EDGE", box: boxpkg.HEAVY_EDGE, str: "┏━┯┓\n┃ │┃\n┠─┼┨\n┃ │┃\n┠─┼┨\n┠─┼┨\n┃ │┃\n┗━┷┛\n", fields: "┏━┯┓┃│┃┠─┼┨┃│┃┠─┼┨┠─┼┨┃│┃┗━┷┛", ascii: false, widths: []int{1, 2},
 		top: "┏━┯━━┓", bottom: "┗━┷━━┛",
 		head: "┠─┼──┨", row: "┠─┼──┨", mid: "┃ │  ┃", foot: "┠─┼──┨",
 		headNoEdge: "─┼──", rowNoEdge: "─┼──", midNoEdge: " │  ", footNoEdge: "─┼──"},
-	{name: "HEAVY_EDGE", box: HEAVY_EDGE, str: "┏━┯┓\n┃ │┃\n┠─┼┨\n┃ │┃\n┠─┼┨\n┠─┼┨\n┃ │┃\n┗━┷┛\n", fields: "┏━┯┓┃│┃┠─┼┨┃│┃┠─┼┨┠─┼┨┃│┃┗━┷┛", ascii: false, widths: []int{},
+	{name: "HEAVY_EDGE", box: boxpkg.HEAVY_EDGE, str: "┏━┯┓\n┃ │┃\n┠─┼┨\n┃ │┃\n┠─┼┨\n┠─┼┨\n┃ │┃\n┗━┷┛\n", fields: "┏━┯┓┃│┃┠─┼┨┃│┃┠─┼┨┠─┼┨┃│┃┗━┷┛", ascii: false, widths: []int{},
 		top: "┏┓", bottom: "┗┛",
 		head: "┠┨", row: "┠┨", mid: "┃┃", foot: "┠┨",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "HEAVY_EDGE", box: HEAVY_EDGE, str: "┏━┯┓\n┃ │┃\n┠─┼┨\n┃ │┃\n┠─┼┨\n┠─┼┨\n┃ │┃\n┗━┷┛\n", fields: "┏━┯┓┃│┃┠─┼┨┃│┃┠─┼┨┠─┼┨┃│┃┗━┷┛", ascii: false, widths: []int{0},
+	{name: "HEAVY_EDGE", box: boxpkg.HEAVY_EDGE, str: "┏━┯┓\n┃ │┃\n┠─┼┨\n┃ │┃\n┠─┼┨\n┠─┼┨\n┃ │┃\n┗━┷┛\n", fields: "┏━┯┓┃│┃┠─┼┨┃│┃┠─┼┨┠─┼┨┃│┃┗━┷┛", ascii: false, widths: []int{0},
 		top: "┏┓", bottom: "┗┛",
 		head: "┠┨", row: "┠┨", mid: "┃┃", foot: "┠┨",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "HEAVY_EDGE", box: HEAVY_EDGE, str: "┏━┯┓\n┃ │┃\n┠─┼┨\n┃ │┃\n┠─┼┨\n┠─┼┨\n┃ │┃\n┗━┷┛\n", fields: "┏━┯┓┃│┃┠─┼┨┃│┃┠─┼┨┠─┼┨┃│┃┗━┷┛", ascii: false, widths: []int{-1, 2},
+	{name: "HEAVY_EDGE", box: boxpkg.HEAVY_EDGE, str: "┏━┯┓\n┃ │┃\n┠─┼┨\n┃ │┃\n┠─┼┨\n┠─┼┨\n┃ │┃\n┗━┷┛\n", fields: "┏━┯┓┃│┃┠─┼┨┃│┃┠─┼┨┠─┼┨┃│┃┗━┷┛", ascii: false, widths: []int{-1, 2},
 		top: "┏┯━━┓", bottom: "┗┷━━┛",
 		head: "┠┼──┨", row: "┠┼──┨", mid: "┃│  ┃", foot: "┠┼──┨",
 		headNoEdge: "┼──", rowNoEdge: "┼──", midNoEdge: "│  ", footNoEdge: "┼──"},
-	{name: "HEAVY_HEAD", box: HEAVY_HEAD, str: "┏━┳┓\n┃ ┃┃\n┡━╇┩\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┏━┳┓┃┃┃┡━╇┩│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{3, 2, 1},
+	{name: "HEAVY_HEAD", box: boxpkg.HEAVY_HEAD, str: "┏━┳┓\n┃ ┃┃\n┡━╇┩\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┏━┳┓┃┃┃┡━╇┩│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{3, 2, 1},
 		top: "┏━━━┳━━┳━┓", bottom: "└───┴──┴─┘",
 		head: "┡━━━╇━━╇━┩", row: "├───┼──┼─┤", mid: "│   │  │ │", foot: "├───┼──┼─┤",
 		headNoEdge: "━━━╇━━╇━", rowNoEdge: "───┼──┼─", midNoEdge: "   │  │ ", footNoEdge: "───┼──┼─"},
-	{name: "HEAVY_HEAD", box: HEAVY_HEAD, str: "┏━┳┓\n┃ ┃┃\n┡━╇┩\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┏━┳┓┃┃┃┡━╇┩│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{1, 2},
+	{name: "HEAVY_HEAD", box: boxpkg.HEAVY_HEAD, str: "┏━┳┓\n┃ ┃┃\n┡━╇┩\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┏━┳┓┃┃┃┡━╇┩│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{1, 2},
 		top: "┏━┳━━┓", bottom: "└─┴──┘",
 		head: "┡━╇━━┩", row: "├─┼──┤", mid: "│ │  │", foot: "├─┼──┤",
 		headNoEdge: "━╇━━", rowNoEdge: "─┼──", midNoEdge: " │  ", footNoEdge: "─┼──"},
-	{name: "HEAVY_HEAD", box: HEAVY_HEAD, str: "┏━┳┓\n┃ ┃┃\n┡━╇┩\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┏━┳┓┃┃┃┡━╇┩│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{},
+	{name: "HEAVY_HEAD", box: boxpkg.HEAVY_HEAD, str: "┏━┳┓\n┃ ┃┃\n┡━╇┩\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┏━┳┓┃┃┃┡━╇┩│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{},
 		top: "┏┓", bottom: "└┘",
 		head: "┡┩", row: "├┤", mid: "││", foot: "├┤",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "HEAVY_HEAD", box: HEAVY_HEAD, str: "┏━┳┓\n┃ ┃┃\n┡━╇┩\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┏━┳┓┃┃┃┡━╇┩│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{0},
+	{name: "HEAVY_HEAD", box: boxpkg.HEAVY_HEAD, str: "┏━┳┓\n┃ ┃┃\n┡━╇┩\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┏━┳┓┃┃┃┡━╇┩│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{0},
 		top: "┏┓", bottom: "└┘",
 		head: "┡┩", row: "├┤", mid: "││", foot: "├┤",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "HEAVY_HEAD", box: HEAVY_HEAD, str: "┏━┳┓\n┃ ┃┃\n┡━╇┩\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┏━┳┓┃┃┃┡━╇┩│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{-1, 2},
+	{name: "HEAVY_HEAD", box: boxpkg.HEAVY_HEAD, str: "┏━┳┓\n┃ ┃┃\n┡━╇┩\n│ ││\n├─┼┤\n├─┼┤\n│ ││\n└─┴┘\n", fields: "┏━┳┓┃┃┃┡━╇┩│││├─┼┤├─┼┤│││└─┴┘", ascii: false, widths: []int{-1, 2},
 		top: "┏┳━━┓", bottom: "└┴──┘",
 		head: "┡╇━━┩", row: "├┼──┤", mid: "││  │", foot: "├┼──┤",
 		headNoEdge: "╇━━", rowNoEdge: "┼──", midNoEdge: "│  ", footNoEdge: "┼──"},
-	{name: "DOUBLE", box: DOUBLE, str: "╔═╦╗\n║ ║║\n╠═╬╣\n║ ║║\n╠═╬╣\n╠═╬╣\n║ ║║\n╚═╩╝\n", fields: "╔═╦╗║║║╠═╬╣║║║╠═╬╣╠═╬╣║║║╚═╩╝", ascii: false, widths: []int{3, 2, 1},
+	{name: "DOUBLE", box: boxpkg.DOUBLE, str: "╔═╦╗\n║ ║║\n╠═╬╣\n║ ║║\n╠═╬╣\n╠═╬╣\n║ ║║\n╚═╩╝\n", fields: "╔═╦╗║║║╠═╬╣║║║╠═╬╣╠═╬╣║║║╚═╩╝", ascii: false, widths: []int{3, 2, 1},
 		top: "╔═══╦══╦═╗", bottom: "╚═══╩══╩═╝",
 		head: "╠═══╬══╬═╣", row: "╠═══╬══╬═╣", mid: "║   ║  ║ ║", foot: "╠═══╬══╬═╣",
 		headNoEdge: "═══╬══╬═", rowNoEdge: "═══╬══╬═", midNoEdge: "   ║  ║ ", footNoEdge: "═══╬══╬═"},
-	{name: "DOUBLE", box: DOUBLE, str: "╔═╦╗\n║ ║║\n╠═╬╣\n║ ║║\n╠═╬╣\n╠═╬╣\n║ ║║\n╚═╩╝\n", fields: "╔═╦╗║║║╠═╬╣║║║╠═╬╣╠═╬╣║║║╚═╩╝", ascii: false, widths: []int{1, 2},
+	{name: "DOUBLE", box: boxpkg.DOUBLE, str: "╔═╦╗\n║ ║║\n╠═╬╣\n║ ║║\n╠═╬╣\n╠═╬╣\n║ ║║\n╚═╩╝\n", fields: "╔═╦╗║║║╠═╬╣║║║╠═╬╣╠═╬╣║║║╚═╩╝", ascii: false, widths: []int{1, 2},
 		top: "╔═╦══╗", bottom: "╚═╩══╝",
 		head: "╠═╬══╣", row: "╠═╬══╣", mid: "║ ║  ║", foot: "╠═╬══╣",
 		headNoEdge: "═╬══", rowNoEdge: "═╬══", midNoEdge: " ║  ", footNoEdge: "═╬══"},
-	{name: "DOUBLE", box: DOUBLE, str: "╔═╦╗\n║ ║║\n╠═╬╣\n║ ║║\n╠═╬╣\n╠═╬╣\n║ ║║\n╚═╩╝\n", fields: "╔═╦╗║║║╠═╬╣║║║╠═╬╣╠═╬╣║║║╚═╩╝", ascii: false, widths: []int{},
+	{name: "DOUBLE", box: boxpkg.DOUBLE, str: "╔═╦╗\n║ ║║\n╠═╬╣\n║ ║║\n╠═╬╣\n╠═╬╣\n║ ║║\n╚═╩╝\n", fields: "╔═╦╗║║║╠═╬╣║║║╠═╬╣╠═╬╣║║║╚═╩╝", ascii: false, widths: []int{},
 		top: "╔╗", bottom: "╚╝",
 		head: "╠╣", row: "╠╣", mid: "║║", foot: "╠╣",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "DOUBLE", box: DOUBLE, str: "╔═╦╗\n║ ║║\n╠═╬╣\n║ ║║\n╠═╬╣\n╠═╬╣\n║ ║║\n╚═╩╝\n", fields: "╔═╦╗║║║╠═╬╣║║║╠═╬╣╠═╬╣║║║╚═╩╝", ascii: false, widths: []int{0},
+	{name: "DOUBLE", box: boxpkg.DOUBLE, str: "╔═╦╗\n║ ║║\n╠═╬╣\n║ ║║\n╠═╬╣\n╠═╬╣\n║ ║║\n╚═╩╝\n", fields: "╔═╦╗║║║╠═╬╣║║║╠═╬╣╠═╬╣║║║╚═╩╝", ascii: false, widths: []int{0},
 		top: "╔╗", bottom: "╚╝",
 		head: "╠╣", row: "╠╣", mid: "║║", foot: "╠╣",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "DOUBLE", box: DOUBLE, str: "╔═╦╗\n║ ║║\n╠═╬╣\n║ ║║\n╠═╬╣\n╠═╬╣\n║ ║║\n╚═╩╝\n", fields: "╔═╦╗║║║╠═╬╣║║║╠═╬╣╠═╬╣║║║╚═╩╝", ascii: false, widths: []int{-1, 2},
+	{name: "DOUBLE", box: boxpkg.DOUBLE, str: "╔═╦╗\n║ ║║\n╠═╬╣\n║ ║║\n╠═╬╣\n╠═╬╣\n║ ║║\n╚═╩╝\n", fields: "╔═╦╗║║║╠═╬╣║║║╠═╬╣╠═╬╣║║║╚═╩╝", ascii: false, widths: []int{-1, 2},
 		top: "╔╦══╗", bottom: "╚╩══╝",
 		head: "╠╬══╣", row: "╠╬══╣", mid: "║║  ║", foot: "╠╬══╣",
 		headNoEdge: "╬══", rowNoEdge: "╬══", midNoEdge: "║  ", footNoEdge: "╬══"},
-	{name: "DOUBLE_EDGE", box: DOUBLE_EDGE, str: "╔═╤╗\n║ │║\n╟─┼╢\n║ │║\n╟─┼╢\n╟─┼╢\n║ │║\n╚═╧╝\n", fields: "╔═╤╗║│║╟─┼╢║│║╟─┼╢╟─┼╢║│║╚═╧╝", ascii: false, widths: []int{3, 2, 1},
+	{name: "DOUBLE_EDGE", box: boxpkg.DOUBLE_EDGE, str: "╔═╤╗\n║ │║\n╟─┼╢\n║ │║\n╟─┼╢\n╟─┼╢\n║ │║\n╚═╧╝\n", fields: "╔═╤╗║│║╟─┼╢║│║╟─┼╢╟─┼╢║│║╚═╧╝", ascii: false, widths: []int{3, 2, 1},
 		top: "╔═══╤══╤═╗", bottom: "╚═══╧══╧═╝",
 		head: "╟───┼──┼─╢", row: "╟───┼──┼─╢", mid: "║   │  │ ║", foot: "╟───┼──┼─╢",
 		headNoEdge: "───┼──┼─", rowNoEdge: "───┼──┼─", midNoEdge: "   │  │ ", footNoEdge: "───┼──┼─"},
-	{name: "DOUBLE_EDGE", box: DOUBLE_EDGE, str: "╔═╤╗\n║ │║\n╟─┼╢\n║ │║\n╟─┼╢\n╟─┼╢\n║ │║\n╚═╧╝\n", fields: "╔═╤╗║│║╟─┼╢║│║╟─┼╢╟─┼╢║│║╚═╧╝", ascii: false, widths: []int{1, 2},
+	{name: "DOUBLE_EDGE", box: boxpkg.DOUBLE_EDGE, str: "╔═╤╗\n║ │║\n╟─┼╢\n║ │║\n╟─┼╢\n╟─┼╢\n║ │║\n╚═╧╝\n", fields: "╔═╤╗║│║╟─┼╢║│║╟─┼╢╟─┼╢║│║╚═╧╝", ascii: false, widths: []int{1, 2},
 		top: "╔═╤══╗", bottom: "╚═╧══╝",
 		head: "╟─┼──╢", row: "╟─┼──╢", mid: "║ │  ║", foot: "╟─┼──╢",
 		headNoEdge: "─┼──", rowNoEdge: "─┼──", midNoEdge: " │  ", footNoEdge: "─┼──"},
-	{name: "DOUBLE_EDGE", box: DOUBLE_EDGE, str: "╔═╤╗\n║ │║\n╟─┼╢\n║ │║\n╟─┼╢\n╟─┼╢\n║ │║\n╚═╧╝\n", fields: "╔═╤╗║│║╟─┼╢║│║╟─┼╢╟─┼╢║│║╚═╧╝", ascii: false, widths: []int{},
+	{name: "DOUBLE_EDGE", box: boxpkg.DOUBLE_EDGE, str: "╔═╤╗\n║ │║\n╟─┼╢\n║ │║\n╟─┼╢\n╟─┼╢\n║ │║\n╚═╧╝\n", fields: "╔═╤╗║│║╟─┼╢║│║╟─┼╢╟─┼╢║│║╚═╧╝", ascii: false, widths: []int{},
 		top: "╔╗", bottom: "╚╝",
 		head: "╟╢", row: "╟╢", mid: "║║", foot: "╟╢",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "DOUBLE_EDGE", box: DOUBLE_EDGE, str: "╔═╤╗\n║ │║\n╟─┼╢\n║ │║\n╟─┼╢\n╟─┼╢\n║ │║\n╚═╧╝\n", fields: "╔═╤╗║│║╟─┼╢║│║╟─┼╢╟─┼╢║│║╚═╧╝", ascii: false, widths: []int{0},
+	{name: "DOUBLE_EDGE", box: boxpkg.DOUBLE_EDGE, str: "╔═╤╗\n║ │║\n╟─┼╢\n║ │║\n╟─┼╢\n╟─┼╢\n║ │║\n╚═╧╝\n", fields: "╔═╤╗║│║╟─┼╢║│║╟─┼╢╟─┼╢║│║╚═╧╝", ascii: false, widths: []int{0},
 		top: "╔╗", bottom: "╚╝",
 		head: "╟╢", row: "╟╢", mid: "║║", foot: "╟╢",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "DOUBLE_EDGE", box: DOUBLE_EDGE, str: "╔═╤╗\n║ │║\n╟─┼╢\n║ │║\n╟─┼╢\n╟─┼╢\n║ │║\n╚═╧╝\n", fields: "╔═╤╗║│║╟─┼╢║│║╟─┼╢╟─┼╢║│║╚═╧╝", ascii: false, widths: []int{-1, 2},
+	{name: "DOUBLE_EDGE", box: boxpkg.DOUBLE_EDGE, str: "╔═╤╗\n║ │║\n╟─┼╢\n║ │║\n╟─┼╢\n╟─┼╢\n║ │║\n╚═╧╝\n", fields: "╔═╤╗║│║╟─┼╢║│║╟─┼╢╟─┼╢║│║╚═╧╝", ascii: false, widths: []int{-1, 2},
 		top: "╔╤══╗", bottom: "╚╧══╝",
 		head: "╟┼──╢", row: "╟┼──╢", mid: "║│  ║", foot: "╟┼──╢",
 		headNoEdge: "┼──", rowNoEdge: "┼──", midNoEdge: "│  ", footNoEdge: "┼──"},
-	{name: "MARKDOWN", box: MARKDOWN, str: "    \n| ||\n|-||\n| ||\n|-||\n|-||\n| ||\n    \n", fields: "    ||||-||||||-|||-|||||    ", ascii: true, widths: []int{3, 2, 1},
+	{name: "MARKDOWN", box: boxpkg.MARKDOWN, str: "    \n| ||\n|-||\n| ||\n|-||\n|-||\n| ||\n    \n", fields: "    ||||-||||||-|||-|||||    ", ascii: true, widths: []int{3, 2, 1},
 		top: "          ", bottom: "          ",
 		head: "|---|--|-|", row: "|---|--|-|", mid: "|   |  | |", foot: "|---|--|-|",
 		headNoEdge: "---|--|-", rowNoEdge: "---|--|-", midNoEdge: "   |  | ", footNoEdge: "---|--|-"},
-	{name: "MARKDOWN", box: MARKDOWN, str: "    \n| ||\n|-||\n| ||\n|-||\n|-||\n| ||\n    \n", fields: "    ||||-||||||-|||-|||||    ", ascii: true, widths: []int{1, 2},
+	{name: "MARKDOWN", box: boxpkg.MARKDOWN, str: "    \n| ||\n|-||\n| ||\n|-||\n|-||\n| ||\n    \n", fields: "    ||||-||||||-|||-|||||    ", ascii: true, widths: []int{1, 2},
 		top: "      ", bottom: "      ",
 		head: "|-|--|", row: "|-|--|", mid: "| |  |", foot: "|-|--|",
 		headNoEdge: "-|--", rowNoEdge: "-|--", midNoEdge: " |  ", footNoEdge: "-|--"},
-	{name: "MARKDOWN", box: MARKDOWN, str: "    \n| ||\n|-||\n| ||\n|-||\n|-||\n| ||\n    \n", fields: "    ||||-||||||-|||-|||||    ", ascii: true, widths: []int{},
+	{name: "MARKDOWN", box: boxpkg.MARKDOWN, str: "    \n| ||\n|-||\n| ||\n|-||\n|-||\n| ||\n    \n", fields: "    ||||-||||||-|||-|||||    ", ascii: true, widths: []int{},
 		top: "  ", bottom: "  ",
 		head: "||", row: "||", mid: "||", foot: "||",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "MARKDOWN", box: MARKDOWN, str: "    \n| ||\n|-||\n| ||\n|-||\n|-||\n| ||\n    \n", fields: "    ||||-||||||-|||-|||||    ", ascii: true, widths: []int{0},
+	{name: "MARKDOWN", box: boxpkg.MARKDOWN, str: "    \n| ||\n|-||\n| ||\n|-||\n|-||\n| ||\n    \n", fields: "    ||||-||||||-|||-|||||    ", ascii: true, widths: []int{0},
 		top: "  ", bottom: "  ",
 		head: "||", row: "||", mid: "||", foot: "||",
 		headNoEdge: "", rowNoEdge: "", midNoEdge: "", footNoEdge: ""},
-	{name: "MARKDOWN", box: MARKDOWN, str: "    \n| ||\n|-||\n| ||\n|-||\n|-||\n| ||\n    \n", fields: "    ||||-||||||-|||-|||||    ", ascii: true, widths: []int{-1, 2},
+	{name: "MARKDOWN", box: boxpkg.MARKDOWN, str: "    \n| ||\n|-||\n| ||\n|-||\n|-||\n| ||\n    \n", fields: "    ||||-||||||-|||-|||||    ", ascii: true, widths: []int{-1, 2},
 		top: "     ", bottom: "     ",
 		head: "||--|", row: "||--|", mid: "||  |", foot: "||--|",
 		headNoEdge: "|--", rowNoEdge: "|--", midNoEdge: "|  ", footNoEdge: "|--"},

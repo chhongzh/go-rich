@@ -2,6 +2,8 @@ package rich
 
 import (
 	"errors"
+	colorpkg "github.com/chhongzh/go-rich/color"
+	stylepkg "github.com/chhongzh/go-rich/style"
 	"math"
 	"os"
 	"path/filepath"
@@ -15,16 +17,16 @@ func styleTestBoolPtr(value bool) *bool { return &value }
 
 func styleTestStringPtr(value string) *string { return &value }
 
-func styleTestMustParse(t *testing.T, definition string) Style {
+func styleTestMustParse(t *testing.T, definition string) stylepkg.Style {
 	t.Helper()
-	style, err := ParseStyle(definition)
+	style, err := stylepkg.ParseStyle(definition)
 	if err != nil {
 		t.Fatalf("ParseStyle(%q) returned unexpected error: %v", definition, err)
 	}
 	return style
 }
 
-func styleTestEqual(t *testing.T, got, want Style) {
+func styleTestEqual(t *testing.T, got, want stylepkg.Style) {
 	t.Helper()
 	if !got.Equal(want) {
 		t.Fatalf("styles differ:\n got: %s (%s)\nwant: %s (%s)",
@@ -47,52 +49,52 @@ func styleTestExpectPanic(t *testing.T, name string, fn func()) any {
 	return recovered
 }
 
-func styleTestAllAttributeOptions() []StyleOption {
-	return []StyleOption{
-		WithColor("red"),
-		WithBgcolor("black"),
-		WithBold(true),
-		WithDim(true),
-		WithItalic(true),
-		WithUnderline(true),
-		WithBlink(true),
-		WithBlink2(true),
-		WithReverse(true),
-		WithConceal(true),
-		WithStrike(true),
-		WithUnderline2(true),
-		WithFrame(true),
-		WithEncircle(true),
-		WithOverline(true),
+func styleTestAllAttributeOptions() []stylepkg.StyleOption {
+	return []stylepkg.StyleOption{
+		stylepkg.WithColor("red"),
+		stylepkg.WithBgcolor("black"),
+		stylepkg.WithBold(true),
+		stylepkg.WithDim(true),
+		stylepkg.WithItalic(true),
+		stylepkg.WithUnderline(true),
+		stylepkg.WithBlink(true),
+		stylepkg.WithBlink2(true),
+		stylepkg.WithReverse(true),
+		stylepkg.WithConceal(true),
+		stylepkg.WithStrike(true),
+		stylepkg.WithUnderline2(true),
+		stylepkg.WithFrame(true),
+		stylepkg.WithEncircle(true),
+		stylepkg.WithOverline(true),
 	}
 }
 
 func TestStyleString(t *testing.T) {
 	cases := []struct {
 		name  string
-		style Style
+		style stylepkg.Style
 		want  string
 	}{
-		{"null", NewStyle(), "none"},
-		{"null style", NullStyle(), "none"},
-		{"zero value", Style{}, "none"},
-		{"bold", NewStyle(WithBold(true)), "bold"},
-		{"not bold", NewStyle(WithBold(false)), "not bold"},
-		{"red not bold", NewStyle(WithColor("red"), WithBold(false)), "not bold red"},
-		{"red not bold italic", NewStyle(WithColor("red"), WithBold(false), WithItalic(true)), "not bold italic red"},
-		{"bold red", NewStyle(WithColor("red"), WithBold(true)), "bold red"},
-		{"bold red on black", NewStyle(WithColor("red"), WithBgcolor("black"), WithBold(true)), "bold red on black"},
+		{"null", stylepkg.NewStyle(), "none"},
+		{"null style", stylepkg.NullStyle(), "none"},
+		{"zero value", stylepkg.Style{}, "none"},
+		{"bold", stylepkg.NewStyle(stylepkg.WithBold(true)), "bold"},
+		{"not bold", stylepkg.NewStyle(stylepkg.WithBold(false)), "not bold"},
+		{"red not bold", stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBold(false)), "not bold red"},
+		{"red not bold italic", stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBold(false), stylepkg.WithItalic(true)), "not bold italic red"},
+		{"bold red", stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBold(true)), "bold red"},
+		{"bold red on black", stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBgcolor("black"), stylepkg.WithBold(true)), "bold red on black"},
 		{
 			"all attributes",
-			NewStyle(styleTestAllAttributeOptions()...),
+			stylepkg.NewStyle(styleTestAllAttributeOptions()...),
 			"bold dim italic underline blink blink2 reverse conceal strike underline2 frame encircle overline red on black",
 		},
-		{"link", NewStyle(WithLink("foo")), "link foo"},
-		{"empty link is ignored", NewStyle(WithLink("")), "none"},
-		{"default colors", NewStyle(WithColor("default"), WithBgcolor("default")), "default on default"},
-		{"rgb", NewStyle(WithColor("rgb(1,2,3)")), "rgb(1,2,3)"},
-		{"on only", NewStyle(WithBgcolor("red")), "on red"},
-		{"link and color", NewStyle(WithColor("red"), WithLink("https://example.org")), "red link https://example.org"},
+		{"link", stylepkg.NewStyle(stylepkg.WithLink("foo")), "link foo"},
+		{"empty link is ignored", stylepkg.NewStyle(stylepkg.WithLink("")), "none"},
+		{"default colors", stylepkg.NewStyle(stylepkg.WithColor("default"), stylepkg.WithBgcolor("default")), "default on default"},
+		{"rgb", stylepkg.NewStyle(stylepkg.WithColor("rgb(1,2,3)")), "rgb(1,2,3)"},
+		{"on only", stylepkg.NewStyle(stylepkg.WithBgcolor("red")), "on red"},
+		{"link and color", stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithLink("https://example.org")), "red link https://example.org"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -104,24 +106,24 @@ func TestStyleString(t *testing.T) {
 
 	falseOptions := []struct {
 		name string
-		opt  StyleOption
+		opt  stylepkg.StyleOption
 	}{
-		{"bold", WithBold(false)},
-		{"dim", WithDim(false)},
-		{"italic", WithItalic(false)},
-		{"underline", WithUnderline(false)},
-		{"blink", WithBlink(false)},
-		{"blink2", WithBlink2(false)},
-		{"reverse", WithReverse(false)},
-		{"conceal", WithConceal(false)},
-		{"strike", WithStrike(false)},
-		{"underline2", WithUnderline2(false)},
-		{"frame", WithFrame(false)},
-		{"encircle", WithEncircle(false)},
-		{"overline", WithOverline(false)},
+		{"bold", stylepkg.WithBold(false)},
+		{"dim", stylepkg.WithDim(false)},
+		{"italic", stylepkg.WithItalic(false)},
+		{"underline", stylepkg.WithUnderline(false)},
+		{"blink", stylepkg.WithBlink(false)},
+		{"blink2", stylepkg.WithBlink2(false)},
+		{"reverse", stylepkg.WithReverse(false)},
+		{"conceal", stylepkg.WithConceal(false)},
+		{"strike", stylepkg.WithStrike(false)},
+		{"underline2", stylepkg.WithUnderline2(false)},
+		{"frame", stylepkg.WithFrame(false)},
+		{"encircle", stylepkg.WithEncircle(false)},
+		{"overline", stylepkg.WithOverline(false)},
 	}
 	for _, tc := range falseOptions {
-		style := NewStyle(tc.opt)
+		style := stylepkg.NewStyle(tc.opt)
 		if got, want := style.String(), "not "+tc.name; got != want {
 			t.Errorf("With%s(false): String() = %q, want %q", tc.name, got, want)
 		}
@@ -134,43 +136,43 @@ func TestStyleString(t *testing.T) {
 func TestStyleParse(t *testing.T) {
 	cases := []struct {
 		definition string
-		want       Style
+		want       stylepkg.Style
 	}{
-		{"", NullStyle()},
-		{"   ", NullStyle()},
-		{"none", NullStyle()},
-		{"  none  ", NullStyle()},
-		{"red", NewStyle(WithColor("red"))},
-		{"RED", NewStyle(WithColor("red"))},
-		{"not bold", NewStyle(WithBold(false))},
-		{"bold red on black", NewStyle(WithColor("red"), WithBgcolor("black"), WithBold(true))},
-		{"bold link https://example.org", NewStyle(WithBold(true), WithLink("https://example.org"))},
-		{"on red", NewStyle(WithBgcolor("red"))},
-		{"ON RED", NewStyle(WithBgcolor("red"))},
-		{"red ON BLUE", NewStyle(WithColor("red"), WithBgcolor("blue"))},
-		{"LINK HTTP://X/AbC", NewStyle(WithLink("HTTP://X/AbC"))},
-		{"link https://a b", NewStyle(WithLink("https://a"), WithBold(true))},
-		{"bold not bold", NewStyle(WithBold(false))},
-		{"not bold bold", NewStyle(WithBold(true))},
-		{"not uu", NewStyle(WithUnderline2(false))},
-		{"not u", NewStyle(WithUnderline(false))},
-		{"not o", NewStyle(WithOverline(false))},
-		{"red bold blue", NewStyle(WithColor("blue"), WithBold(true))},
-		{"DIM", NewStyle(WithDim(true))},
-		{"Not bold", NewStyle(WithBold(false))},
-		{"rgb(1,2,3) on #ff0000", NewStyle(WithColor("rgb(1,2,3)"), WithBgcolor("#ff0000"))},
-		{"bright_red", NewStyle(WithColor("bright_red"))},
-		{"color(200)", NewStyle(WithColor("color(200)"))},
-		{"underline2 frame encircle overline", NewStyle(WithUnderline2(true), WithFrame(true), WithEncircle(true), WithOverline(true))},
-		{"link a link b", NewStyle(WithLink("b"))},
-		{"b i u r c s d o", NewStyle(WithBold(true), WithItalic(true), WithUnderline(true), WithReverse(true), WithConceal(true), WithStrike(true), WithDim(true), WithOverline(true))},
-		{"red on blue", NewStyle(WithColor("red"), WithBgcolor("blue"))},
-		{"default on default", NewStyle(WithColor("default"), WithBgcolor("default"))},
-		{"#ff0000", NewStyle(WithColor("#ff0000"))},
+		{"", stylepkg.NullStyle()},
+		{"   ", stylepkg.NullStyle()},
+		{"none", stylepkg.NullStyle()},
+		{"  none  ", stylepkg.NullStyle()},
+		{"red", stylepkg.NewStyle(stylepkg.WithColor("red"))},
+		{"RED", stylepkg.NewStyle(stylepkg.WithColor("red"))},
+		{"not bold", stylepkg.NewStyle(stylepkg.WithBold(false))},
+		{"bold red on black", stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBgcolor("black"), stylepkg.WithBold(true))},
+		{"bold link https://example.org", stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithLink("https://example.org"))},
+		{"on red", stylepkg.NewStyle(stylepkg.WithBgcolor("red"))},
+		{"ON RED", stylepkg.NewStyle(stylepkg.WithBgcolor("red"))},
+		{"red ON BLUE", stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBgcolor("blue"))},
+		{"LINK HTTP://X/AbC", stylepkg.NewStyle(stylepkg.WithLink("HTTP://X/AbC"))},
+		{"link https://a b", stylepkg.NewStyle(stylepkg.WithLink("https://a"), stylepkg.WithBold(true))},
+		{"bold not bold", stylepkg.NewStyle(stylepkg.WithBold(false))},
+		{"not bold bold", stylepkg.NewStyle(stylepkg.WithBold(true))},
+		{"not uu", stylepkg.NewStyle(stylepkg.WithUnderline2(false))},
+		{"not u", stylepkg.NewStyle(stylepkg.WithUnderline(false))},
+		{"not o", stylepkg.NewStyle(stylepkg.WithOverline(false))},
+		{"red bold blue", stylepkg.NewStyle(stylepkg.WithColor("blue"), stylepkg.WithBold(true))},
+		{"DIM", stylepkg.NewStyle(stylepkg.WithDim(true))},
+		{"Not bold", stylepkg.NewStyle(stylepkg.WithBold(false))},
+		{"rgb(1,2,3) on #ff0000", stylepkg.NewStyle(stylepkg.WithColor("rgb(1,2,3)"), stylepkg.WithBgcolor("#ff0000"))},
+		{"bright_red", stylepkg.NewStyle(stylepkg.WithColor("bright_red"))},
+		{"color(200)", stylepkg.NewStyle(stylepkg.WithColor("color(200)"))},
+		{"underline2 frame encircle overline", stylepkg.NewStyle(stylepkg.WithUnderline2(true), stylepkg.WithFrame(true), stylepkg.WithEncircle(true), stylepkg.WithOverline(true))},
+		{"link a link b", stylepkg.NewStyle(stylepkg.WithLink("b"))},
+		{"b i u r c s d o", stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithItalic(true), stylepkg.WithUnderline(true), stylepkg.WithReverse(true), stylepkg.WithConceal(true), stylepkg.WithStrike(true), stylepkg.WithDim(true), stylepkg.WithOverline(true))},
+		{"red on blue", stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBgcolor("blue"))},
+		{"default on default", stylepkg.NewStyle(stylepkg.WithColor("default"), stylepkg.WithBgcolor("default"))},
+		{"#ff0000", stylepkg.NewStyle(stylepkg.WithColor("#ff0000"))},
 	}
 	for _, tc := range cases {
 		t.Run(tc.definition, func(t *testing.T) {
-			got, err := ParseStyle(tc.definition)
+			got, err := stylepkg.ParseStyle(tc.definition)
 			if err != nil {
 				t.Fatalf("ParseStyle(%q) error: %v", tc.definition, err)
 			}
@@ -207,11 +209,11 @@ func TestStyleParseErrors(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.definition, func(t *testing.T) {
-			_, err := ParseStyle(tc.definition)
+			_, err := stylepkg.ParseStyle(tc.definition)
 			if err == nil {
 				t.Fatalf("ParseStyle(%q) expected error, got nil", tc.definition)
 			}
-			var syntaxError *StyleSyntaxError
+			var syntaxError *stylepkg.StyleSyntaxError
 			if !errors.As(err, &syntaxError) {
 				t.Fatalf("ParseStyle(%q) error type = %T, want *StyleSyntaxError", tc.definition, err)
 			}
@@ -226,16 +228,16 @@ func TestStyleParseErrors(t *testing.T) {
 }
 
 func TestStyleAnsiCodesAllAttributes(t *testing.T) {
-	style := NewStyle(styleTestAllAttributeOptions()...)
+	style := stylepkg.NewStyle(styleTestAllAttributeOptions()...)
 	want := "1;2;3;4;5;6;7;8;9;21;51;52;53;31;40"
 	systems := []struct {
 		name   string
-		system ColorSystem
+		system colorpkg.ColorSystem
 	}{
-		{"standard", ColorSystemStandard},
-		{"eight bit", ColorSystemEightBit},
-		{"truecolor", ColorSystemTruecolor},
-		{"windows", ColorSystemWindows},
+		{"standard", colorpkg.ColorSystemStandard},
+		{"eight bit", colorpkg.ColorSystemEightBit},
+		{"truecolor", colorpkg.ColorSystemTruecolor},
+		{"windows", colorpkg.ColorSystemWindows},
 	}
 	for _, tc := range systems {
 		if got := style.GetAnsiCodes(tc.system); got != want {
@@ -245,54 +247,54 @@ func TestStyleAnsiCodesAllAttributes(t *testing.T) {
 
 	attributeCases := []struct {
 		name string
-		opt  StyleOption
+		opt  stylepkg.StyleOption
 		sgr  string
 	}{
-		{"bold", WithBold(true), "1"},
-		{"dim", WithDim(true), "2"},
-		{"italic", WithItalic(true), "3"},
-		{"underline", WithUnderline(true), "4"},
-		{"blink", WithBlink(true), "5"},
-		{"blink2", WithBlink2(true), "6"},
-		{"reverse", WithReverse(true), "7"},
-		{"conceal", WithConceal(true), "8"},
-		{"strike", WithStrike(true), "9"},
-		{"underline2", WithUnderline2(true), "21"},
-		{"frame", WithFrame(true), "51"},
-		{"encircle", WithEncircle(true), "52"},
-		{"overline", WithOverline(true), "53"},
+		{"bold", stylepkg.WithBold(true), "1"},
+		{"dim", stylepkg.WithDim(true), "2"},
+		{"italic", stylepkg.WithItalic(true), "3"},
+		{"underline", stylepkg.WithUnderline(true), "4"},
+		{"blink", stylepkg.WithBlink(true), "5"},
+		{"blink2", stylepkg.WithBlink2(true), "6"},
+		{"reverse", stylepkg.WithReverse(true), "7"},
+		{"conceal", stylepkg.WithConceal(true), "8"},
+		{"strike", stylepkg.WithStrike(true), "9"},
+		{"underline2", stylepkg.WithUnderline2(true), "21"},
+		{"frame", stylepkg.WithFrame(true), "51"},
+		{"encircle", stylepkg.WithEncircle(true), "52"},
+		{"overline", stylepkg.WithOverline(true), "53"},
 	}
 	for _, tc := range attributeCases {
-		if got := NewStyle(tc.opt).GetAnsiCodes(ColorSystemTruecolor); got != tc.sgr {
+		if got := stylepkg.NewStyle(tc.opt).GetAnsiCodes(colorpkg.ColorSystemTruecolor); got != tc.sgr {
 			t.Errorf("%s: GetAnsiCodes = %q, want %q", tc.name, got, tc.sgr)
 		}
 	}
 
 	offCases := []struct {
 		name string
-		opt  StyleOption
+		opt  stylepkg.StyleOption
 	}{
-		{"bold", WithBold(false)},
-		{"dim", WithDim(false)},
-		{"italic", WithItalic(false)},
-		{"underline", WithUnderline(false)},
-		{"blink", WithBlink(false)},
-		{"blink2", WithBlink2(false)},
-		{"reverse", WithReverse(false)},
-		{"conceal", WithConceal(false)},
-		{"strike", WithStrike(false)},
-		{"underline2", WithUnderline2(false)},
-		{"frame", WithFrame(false)},
-		{"encircle", WithEncircle(false)},
-		{"overline", WithOverline(false)},
+		{"bold", stylepkg.WithBold(false)},
+		{"dim", stylepkg.WithDim(false)},
+		{"italic", stylepkg.WithItalic(false)},
+		{"underline", stylepkg.WithUnderline(false)},
+		{"blink", stylepkg.WithBlink(false)},
+		{"blink2", stylepkg.WithBlink2(false)},
+		{"reverse", stylepkg.WithReverse(false)},
+		{"conceal", stylepkg.WithConceal(false)},
+		{"strike", stylepkg.WithStrike(false)},
+		{"underline2", stylepkg.WithUnderline2(false)},
+		{"frame", stylepkg.WithFrame(false)},
+		{"encircle", stylepkg.WithEncircle(false)},
+		{"overline", stylepkg.WithOverline(false)},
 	}
 	for _, tc := range offCases {
-		if got := NewStyle(tc.opt).GetAnsiCodes(ColorSystemTruecolor); got != "" {
+		if got := stylepkg.NewStyle(tc.opt).GetAnsiCodes(colorpkg.ColorSystemTruecolor); got != "" {
 			t.Errorf("%s off: GetAnsiCodes = %q, want empty", tc.name, got)
 		}
 	}
 
-	if got := NullStyle().GetAnsiCodes(ColorSystemTruecolor); got != "" {
+	if got := stylepkg.NullStyle().GetAnsiCodes(colorpkg.ColorSystemTruecolor); got != "" {
 		t.Errorf("null style GetAnsiCodes = %q, want empty", got)
 	}
 }
@@ -300,7 +302,7 @@ func TestStyleAnsiCodesAllAttributes(t *testing.T) {
 func TestStyleAnsiCodesColors(t *testing.T) {
 	cases := []struct {
 		name      string
-		style     Style
+		style     stylepkg.Style
 		standard  string
 		eightBit  string
 		truecolor string
@@ -308,60 +310,60 @@ func TestStyleAnsiCodesColors(t *testing.T) {
 	}{
 		{
 			"red on blue",
-			NewStyle(WithColor("red"), WithBgcolor("blue")),
+			stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBgcolor("blue")),
 			"31;44", "31;44", "31;44", "31;44",
 		},
 		{
 			"hash and rgb",
-			NewStyle(WithColor("#ff0000"), WithBgcolor("rgb(10,20,30)")),
+			stylepkg.NewStyle(stylepkg.WithColor("#ff0000"), stylepkg.WithBgcolor("rgb(10,20,30)")),
 			"31;40", "38;5;196;48;5;16", "38;2;255;0;0;48;2;10;20;30", "31;40",
 		},
 		{
 			"gray truecolor",
-			NewStyle(WithColor("rgb(128,128,128)")),
+			stylepkg.NewStyle(stylepkg.WithColor("rgb(128,128,128)")),
 			"37", "38;5;244", "38;2;128;128;128", "90",
 		},
 		{
 			"magenta truecolor",
-			NewStyle(WithColor("rgb(255,0,255)")),
+			stylepkg.NewStyle(stylepkg.WithColor("rgb(255,0,255)")),
 			"95", "38;5;201", "38;2;255;0;255", "95",
 		},
 		{
 			"eight bit color(200)",
-			NewStyle(WithColor("color(200)")),
+			stylepkg.NewStyle(stylepkg.WithColor("color(200)")),
 			"35", "38;5;200", "38;5;200", "95",
 		},
 		{
 			"grey50 on bright red",
-			NewStyle(WithColor("grey50"), WithBgcolor("bright_red")),
+			stylepkg.NewStyle(stylepkg.WithColor("grey50"), stylepkg.WithBgcolor("bright_red")),
 			"37;101", "38;5;244;101", "38;5;244;101", "90;101",
 		},
 		{
 			"default colors",
-			NewStyle(WithColor("default"), WithBgcolor("default")),
+			stylepkg.NewStyle(stylepkg.WithColor("default"), stylepkg.WithBgcolor("default")),
 			"39;49", "39;49", "39;49", "39;49",
 		},
 		{
 			"bright cyan on grey23",
-			NewStyle(WithColor("bright_cyan"), WithBgcolor("grey23")),
+			stylepkg.NewStyle(stylepkg.WithColor("bright_cyan"), stylepkg.WithBgcolor("grey23")),
 			"96;100", "96;48;5;237", "96;48;5;237", "96;40",
 		},
 		{
 			"green truecolor on near white",
-			NewStyle(WithColor("rgb(10,200,30)"), WithBgcolor("rgb(240,240,240)")),
+			stylepkg.NewStyle(stylepkg.WithColor("rgb(10,200,30)"), stylepkg.WithBgcolor("rgb(240,240,240)")),
 			"32;107", "38;5;40;48;5;255", "38;2;10;200;30;48;2;240;240;240", "92;107",
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			checks := []struct {
-				system ColorSystem
+				system colorpkg.ColorSystem
 				want   string
 			}{
-				{ColorSystemStandard, tc.standard},
-				{ColorSystemEightBit, tc.eightBit},
-				{ColorSystemTruecolor, tc.truecolor},
-				{ColorSystemWindows, tc.windows},
+				{colorpkg.ColorSystemStandard, tc.standard},
+				{colorpkg.ColorSystemEightBit, tc.eightBit},
+				{colorpkg.ColorSystemTruecolor, tc.truecolor},
+				{colorpkg.ColorSystemWindows, tc.windows},
 			}
 			for _, check := range checks {
 				if got := tc.style.GetAnsiCodes(check.system); got != check.want {
@@ -374,70 +376,70 @@ func TestStyleAnsiCodesColors(t *testing.T) {
 
 func TestStyleRender(t *testing.T) {
 	t.Run("color system none", func(t *testing.T) {
-		if got := NewStyle(WithColor("red")).Render("foo", 0, false); got != "foo" {
+		if got := stylepkg.NewStyle(stylepkg.WithColor("red")).Render("foo", 0, false); got != "foo" {
 			t.Fatalf("Render with no color system = %q, want %q", got, "foo")
 		}
 	})
 	t.Run("empty text", func(t *testing.T) {
-		if got := NewStyle(WithColor("red")).Render("", ColorSystemTruecolor, false); got != "" {
+		if got := stylepkg.NewStyle(stylepkg.WithColor("red")).Render("", colorpkg.ColorSystemTruecolor, false); got != "" {
 			t.Fatalf("Render empty text = %q, want empty", got)
 		}
 	})
 	t.Run("null style", func(t *testing.T) {
-		if got := NullStyle().Render("foo", ColorSystemTruecolor, false); got != "foo" {
+		if got := stylepkg.NullStyle().Render("foo", colorpkg.ColorSystemTruecolor, false); got != "foo" {
 			t.Fatalf("Render null = %q, want %q", got, "foo")
 		}
 	})
 	t.Run("red bold on black", func(t *testing.T) {
-		style := NewStyle(WithColor("red"), WithBgcolor("black"), WithBold(true))
+		style := stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBgcolor("black"), stylepkg.WithBold(true))
 		want := "\x1b[1;31;40mfoo\x1b[0m"
-		if got := style.Render("foo", ColorSystemTruecolor, false); got != want {
+		if got := style.Render("foo", colorpkg.ColorSystemTruecolor, false); got != want {
 			t.Fatalf("Render = %q, want %q", got, want)
 		}
 	})
 	t.Run("truecolor downgraded", func(t *testing.T) {
-		style := NewStyle(WithColor("#ff0000"))
-		if got, want := style.Render("x", ColorSystemEightBit, false), "\x1b[38;5;196mx\x1b[0m"; got != want {
+		style := stylepkg.NewStyle(stylepkg.WithColor("#ff0000"))
+		if got, want := style.Render("x", colorpkg.ColorSystemEightBit, false), "\x1b[38;5;196mx\x1b[0m"; got != want {
 			t.Errorf("eight bit Render = %q, want %q", got, want)
 		}
-		if got, want := style.Render("x", ColorSystemStandard, false), "\x1b[31mx\x1b[0m"; got != want {
+		if got, want := style.Render("x", colorpkg.ColorSystemStandard, false), "\x1b[31mx\x1b[0m"; got != want {
 			t.Errorf("standard Render = %q, want %q", got, want)
 		}
-		if got, want := style.Render("x", ColorSystemTruecolor, false), "\x1b[38;2;255;0;0mx\x1b[0m"; got != want {
+		if got, want := style.Render("x", colorpkg.ColorSystemTruecolor, false), "\x1b[38;2;255;0;0mx\x1b[0m"; got != want {
 			t.Errorf("truecolor Render = %q, want %q", got, want)
 		}
 	})
 	t.Run("link", func(t *testing.T) {
-		style := NewStyle(WithLink("https://x"))
+		style := stylepkg.NewStyle(stylepkg.WithLink("https://x"))
 		linkID := style.LinkID()
 		if linkID == "" {
 			t.Fatal("linked style has empty LinkID")
 		}
 		want := "\x1b]8;id=" + linkID + ";https://x\x1b\\foo\x1b]8;;\x1b\\"
-		if got := style.Render("foo", ColorSystemTruecolor, false); got != want {
+		if got := style.Render("foo", colorpkg.ColorSystemTruecolor, false); got != want {
 			t.Fatalf("Render link = %q, want %q", got, want)
 		}
 	})
 	t.Run("link legacy windows", func(t *testing.T) {
-		if got := NewStyle(WithLink("https://x")).Render("foo", ColorSystemTruecolor, true); got != "foo" {
+		if got := stylepkg.NewStyle(stylepkg.WithLink("https://x")).Render("foo", colorpkg.ColorSystemTruecolor, true); got != "foo" {
 			t.Fatalf("legacy Render = %q, want %q", got, "foo")
 		}
 	})
 	t.Run("link with attributes", func(t *testing.T) {
-		style := NewStyle(WithLink("https://x"), WithBold(true))
+		style := stylepkg.NewStyle(stylepkg.WithLink("https://x"), stylepkg.WithBold(true))
 		linkID := style.LinkID()
 		want := "\x1b]8;id=" + linkID + ";https://x\x1b\\\x1b[1mfoo\x1b[0m\x1b]8;;\x1b\\"
-		if got := style.Render("foo", ColorSystemTruecolor, false); got != want {
+		if got := style.Render("foo", colorpkg.ColorSystemTruecolor, false); got != want {
 			t.Fatalf("Render link bold = %q, want %q", got, want)
 		}
 	})
 	t.Run("empty link ignored", func(t *testing.T) {
-		if got := NewStyle(WithLink("")).Render("foo", ColorSystemTruecolor, false); got != "foo" {
+		if got := stylepkg.NewStyle(stylepkg.WithLink("")).Render("foo", colorpkg.ColorSystemTruecolor, false); got != "foo" {
 			t.Fatalf("Render empty link = %q, want %q", got, "foo")
 		}
 	})
 	t.Run("no color system skips link", func(t *testing.T) {
-		if got := NewStyle(WithLink("https://x"), WithBold(true)).Render("foo", 0, false); got != "foo" {
+		if got := stylepkg.NewStyle(stylepkg.WithLink("https://x"), stylepkg.WithBold(true)).Render("foo", 0, false); got != "foo" {
 			t.Fatalf("Render without color system = %q, want %q", got, "foo")
 		}
 	})
@@ -446,46 +448,46 @@ func TestStyleRender(t *testing.T) {
 func TestStyleGetHTMLStyle(t *testing.T) {
 	cases := []struct {
 		name  string
-		style Style
-		theme *TerminalTheme
+		style stylepkg.Style
+		theme *colorpkg.TerminalTheme
 		want  string
 	}{
 		{
 			"upstream example",
-			NewStyle(WithReverse(true), WithDim(true), WithColor("red"), WithBgcolor("blue"), WithBold(true), WithItalic(true), WithUnderline(true), WithStrike(true), WithOverline(true)),
+			stylepkg.NewStyle(stylepkg.WithReverse(true), stylepkg.WithDim(true), stylepkg.WithColor("red"), stylepkg.WithBgcolor("blue"), stylepkg.WithBold(true), stylepkg.WithItalic(true), stylepkg.WithUnderline(true), stylepkg.WithStrike(true), stylepkg.WithOverline(true)),
 			nil,
 			"color: #7f7fbf; text-decoration-color: #7f7fbf; background-color: #800000; font-weight: bold; font-style: italic; text-decoration: underline; text-decoration: line-through; text-decoration: overline",
 		},
-		{"red", NewStyle(WithColor("red")), nil, "color: #800000; text-decoration-color: #800000"},
-		{"bgcolor red", NewStyle(WithBgcolor("red")), nil, "background-color: #800000"},
-		{"dim red", NewStyle(WithDim(true), WithColor("red")), nil, "color: #bf7f7f; text-decoration-color: #bf7f7f"},
-		{"dim only", NewStyle(WithDim(true)), nil, "color: #7f7f7f; text-decoration-color: #7f7f7f"},
-		{"reverse color", NewStyle(WithReverse(true), WithColor("red")), nil, "background-color: #800000"},
-		{"reverse bgcolor", NewStyle(WithReverse(true), WithBgcolor("red")), nil, "color: #800000; text-decoration-color: #800000"},
-		{"reverse both", NewStyle(WithReverse(true), WithColor("red"), WithBgcolor("blue")), nil, "color: #000080; text-decoration-color: #000080; background-color: #800000"},
-		{"color default", NewStyle(WithColor("default")), nil, "color: #000000; text-decoration-color: #000000"},
-		{"bgcolor default", NewStyle(WithBgcolor("default")), nil, "background-color: #ffffff"},
-		{"both default", NewStyle(WithColor("default"), WithBgcolor("default")), nil, "color: #000000; text-decoration-color: #000000; background-color: #ffffff"},
-		{"eight bit colors", NewStyle(WithColor("color(200)"), WithBgcolor("grey23")), nil, "color: #ff00d7; text-decoration-color: #ff00d7; background-color: #3a3a3a"},
-		{"hex color", NewStyle(WithColor("#123456")), nil, "color: #123456; text-decoration-color: #123456"},
-		{"dim truecolor", NewStyle(WithDim(true), WithColor("#ff0000"), WithBgcolor("#00ff00")), nil, "color: #ff7f7f; text-decoration-color: #ff7f7f; background-color: #00ff00"},
-		{"link ignored", NewStyle(WithLink("http://x")), nil, ""},
-		{"unsupported attributes ignored", NewStyle(WithConceal(true), WithBlink(true), WithFrame(true), WithEncircle(true), WithUnderline2(true)), nil, ""},
-		{"reverse dim bright cyan on yellow", NewStyle(WithReverse(true), WithDim(true), WithColor("bright_cyan"), WithBgcolor("yellow"), WithBold(true)), nil, "color: #bfbf7f; text-decoration-color: #bfbf7f; background-color: #00ffff; font-weight: bold"},
-		{"reverse default", NewStyle(WithReverse(true), WithColor("default"), WithBgcolor("default")), nil, "color: #000000; text-decoration-color: #000000; background-color: #ffffff"},
-		{"reverse dim default", NewStyle(WithReverse(true), WithDim(true), WithColor("default"), WithBgcolor("default")), nil, "color: #7f7f7f; text-decoration-color: #7f7f7f; background-color: #ffffff"},
-		{"monokai red", NewStyle(WithColor("red")), Monokai, "color: #f4005f; text-decoration-color: #f4005f"},
-		{"monokai bg blue", NewStyle(WithBgcolor("blue")), Monokai, "background-color: #9d65ff"},
-		{"monokai dim red", NewStyle(WithDim(true), WithColor("red")), Monokai, "color: #800635; text-decoration-color: #800635"},
-		{"monokai dim", NewStyle(WithDim(true)), Monokai, "color: #727272; text-decoration-color: #727272"},
-		{"monokai defaults", NewStyle(WithColor("default"), WithBgcolor("default")), Monokai, "color: #d9d9d9; text-decoration-color: #d9d9d9; background-color: #0c0c0c"},
-		{"monokai reverse bright green on yellow", NewStyle(WithReverse(true), WithColor("bright_green"), WithBgcolor("yellow")), Monokai, "color: #fd971f; text-decoration-color: #fd971f; background-color: #98e024"},
-		{"svg red", NewStyle(WithColor("red")), SVGExportTheme, "color: #cc555a; text-decoration-color: #cc555a"},
-		{"svg bg blue", NewStyle(WithBgcolor("blue")), SVGExportTheme, "background-color: #608ab1"},
-		{"svg dim red", NewStyle(WithDim(true), WithColor("red")), SVGExportTheme, "color: #7a3f41; text-decoration-color: #7a3f41"},
-		{"svg dim", NewStyle(WithDim(true)), SVGExportTheme, "color: #777877; text-decoration-color: #777877"},
-		{"svg defaults", NewStyle(WithColor("default"), WithBgcolor("default")), SVGExportTheme, "color: #c5c8c6; text-decoration-color: #c5c8c6; background-color: #292929"},
-		{"svg reverse bright green on yellow", NewStyle(WithReverse(true), WithColor("bright_green"), WithBgcolor("yellow")), SVGExportTheme, "color: #d0b344; text-decoration-color: #d0b344; background-color: #00823d"},
+		{"red", stylepkg.NewStyle(stylepkg.WithColor("red")), nil, "color: #800000; text-decoration-color: #800000"},
+		{"bgcolor red", stylepkg.NewStyle(stylepkg.WithBgcolor("red")), nil, "background-color: #800000"},
+		{"dim red", stylepkg.NewStyle(stylepkg.WithDim(true), stylepkg.WithColor("red")), nil, "color: #bf7f7f; text-decoration-color: #bf7f7f"},
+		{"dim only", stylepkg.NewStyle(stylepkg.WithDim(true)), nil, "color: #7f7f7f; text-decoration-color: #7f7f7f"},
+		{"reverse color", stylepkg.NewStyle(stylepkg.WithReverse(true), stylepkg.WithColor("red")), nil, "background-color: #800000"},
+		{"reverse bgcolor", stylepkg.NewStyle(stylepkg.WithReverse(true), stylepkg.WithBgcolor("red")), nil, "color: #800000; text-decoration-color: #800000"},
+		{"reverse both", stylepkg.NewStyle(stylepkg.WithReverse(true), stylepkg.WithColor("red"), stylepkg.WithBgcolor("blue")), nil, "color: #000080; text-decoration-color: #000080; background-color: #800000"},
+		{"color default", stylepkg.NewStyle(stylepkg.WithColor("default")), nil, "color: #000000; text-decoration-color: #000000"},
+		{"bgcolor default", stylepkg.NewStyle(stylepkg.WithBgcolor("default")), nil, "background-color: #ffffff"},
+		{"both default", stylepkg.NewStyle(stylepkg.WithColor("default"), stylepkg.WithBgcolor("default")), nil, "color: #000000; text-decoration-color: #000000; background-color: #ffffff"},
+		{"eight bit colors", stylepkg.NewStyle(stylepkg.WithColor("color(200)"), stylepkg.WithBgcolor("grey23")), nil, "color: #ff00d7; text-decoration-color: #ff00d7; background-color: #3a3a3a"},
+		{"hex color", stylepkg.NewStyle(stylepkg.WithColor("#123456")), nil, "color: #123456; text-decoration-color: #123456"},
+		{"dim truecolor", stylepkg.NewStyle(stylepkg.WithDim(true), stylepkg.WithColor("#ff0000"), stylepkg.WithBgcolor("#00ff00")), nil, "color: #ff7f7f; text-decoration-color: #ff7f7f; background-color: #00ff00"},
+		{"link ignored", stylepkg.NewStyle(stylepkg.WithLink("http://x")), nil, ""},
+		{"unsupported attributes ignored", stylepkg.NewStyle(stylepkg.WithConceal(true), stylepkg.WithBlink(true), stylepkg.WithFrame(true), stylepkg.WithEncircle(true), stylepkg.WithUnderline2(true)), nil, ""},
+		{"reverse dim bright cyan on yellow", stylepkg.NewStyle(stylepkg.WithReverse(true), stylepkg.WithDim(true), stylepkg.WithColor("bright_cyan"), stylepkg.WithBgcolor("yellow"), stylepkg.WithBold(true)), nil, "color: #bfbf7f; text-decoration-color: #bfbf7f; background-color: #00ffff; font-weight: bold"},
+		{"reverse default", stylepkg.NewStyle(stylepkg.WithReverse(true), stylepkg.WithColor("default"), stylepkg.WithBgcolor("default")), nil, "color: #000000; text-decoration-color: #000000; background-color: #ffffff"},
+		{"reverse dim default", stylepkg.NewStyle(stylepkg.WithReverse(true), stylepkg.WithDim(true), stylepkg.WithColor("default"), stylepkg.WithBgcolor("default")), nil, "color: #7f7f7f; text-decoration-color: #7f7f7f; background-color: #ffffff"},
+		{"monokai red", stylepkg.NewStyle(stylepkg.WithColor("red")), colorpkg.Monokai, "color: #f4005f; text-decoration-color: #f4005f"},
+		{"monokai bg blue", stylepkg.NewStyle(stylepkg.WithBgcolor("blue")), colorpkg.Monokai, "background-color: #9d65ff"},
+		{"monokai dim red", stylepkg.NewStyle(stylepkg.WithDim(true), stylepkg.WithColor("red")), colorpkg.Monokai, "color: #800635; text-decoration-color: #800635"},
+		{"monokai dim", stylepkg.NewStyle(stylepkg.WithDim(true)), colorpkg.Monokai, "color: #727272; text-decoration-color: #727272"},
+		{"monokai defaults", stylepkg.NewStyle(stylepkg.WithColor("default"), stylepkg.WithBgcolor("default")), colorpkg.Monokai, "color: #d9d9d9; text-decoration-color: #d9d9d9; background-color: #0c0c0c"},
+		{"monokai reverse bright green on yellow", stylepkg.NewStyle(stylepkg.WithReverse(true), stylepkg.WithColor("bright_green"), stylepkg.WithBgcolor("yellow")), colorpkg.Monokai, "color: #fd971f; text-decoration-color: #fd971f; background-color: #98e024"},
+		{"svg red", stylepkg.NewStyle(stylepkg.WithColor("red")), colorpkg.SVGExportTheme, "color: #cc555a; text-decoration-color: #cc555a"},
+		{"svg bg blue", stylepkg.NewStyle(stylepkg.WithBgcolor("blue")), colorpkg.SVGExportTheme, "background-color: #608ab1"},
+		{"svg dim red", stylepkg.NewStyle(stylepkg.WithDim(true), stylepkg.WithColor("red")), colorpkg.SVGExportTheme, "color: #7a3f41; text-decoration-color: #7a3f41"},
+		{"svg dim", stylepkg.NewStyle(stylepkg.WithDim(true)), colorpkg.SVGExportTheme, "color: #777877; text-decoration-color: #777877"},
+		{"svg defaults", stylepkg.NewStyle(stylepkg.WithColor("default"), stylepkg.WithBgcolor("default")), colorpkg.SVGExportTheme, "color: #c5c8c6; text-decoration-color: #c5c8c6; background-color: #292929"},
+		{"svg reverse bright green on yellow", stylepkg.NewStyle(stylepkg.WithReverse(true), stylepkg.WithColor("bright_green"), stylepkg.WithBgcolor("yellow")), colorpkg.SVGExportTheme, "color: #d0b344; text-decoration-color: #d0b344; background-color: #00823d"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -499,30 +501,30 @@ func TestStyleGetHTMLStyle(t *testing.T) {
 func TestStyleRepr(t *testing.T) {
 	cases := []struct {
 		name  string
-		style Style
+		style stylepkg.Style
 		want  string
 	}{
-		{"null", Style{}, "Style()"},
-		{"red", NewStyle(WithColor("red")), "Style(color=Color('red', ColorType.STANDARD, number=1))"},
-		{"hex bgcolor", NewStyle(WithBgcolor("#ff0000")), "Style(bgcolor=Color('#ff0000', ColorType.TRUECOLOR, triplet=ColorTriplet(red=255, green=0, blue=0)))"},
-		{"bold red", NewStyle(WithBold(true), WithColor("red")), "Style(color=Color('red', ColorType.STANDARD, number=1), bold=True)"},
-		{"explicit false", NewStyle(WithBold(false), WithDim(false), WithColor("red")), "Style(color=Color('red', ColorType.STANDARD, number=1), bold=False, dim=False)"},
-		{"overline omitted upstream", NewStyle(WithOverline(true)), "Style()"},
-		{"link", NewStyle(WithLink("http://x")), "Style(link='http://x')"},
-		{"empty link", NewStyle(WithLink("")), "Style(link='')"},
-		{"meta single", NewStyle(WithMeta(map[string]any{"foo": "bar"})), "Style(meta={'foo': 'bar'})"},
-		{"meta sorted", NewStyle(WithBold(true), WithMeta(map[string]any{"foo": "bar", "egg": "baz"})), "Style(bold=True, meta={'egg': 'baz', 'foo': 'bar'})"},
-		{"meta empty", NewStyle(WithMeta(map[string]any{})), "Style(meta={})"},
-		{"default colors", NewStyle(WithColor("default"), WithBgcolor("default")), "Style(color=Color('default', ColorType.DEFAULT), bgcolor=Color('default', ColorType.DEFAULT))"},
-		{"rgb color", NewStyle(WithColor("rgb(1,2,3)")), "Style(color=Color('rgb(1,2,3)', ColorType.TRUECOLOR, triplet=ColorTriplet(red=1, green=2, blue=3)))"},
+		{"null", stylepkg.Style{}, "Style()"},
+		{"red", stylepkg.NewStyle(stylepkg.WithColor("red")), "Style(color=Color('red', ColorType.STANDARD, number=1))"},
+		{"hex bgcolor", stylepkg.NewStyle(stylepkg.WithBgcolor("#ff0000")), "Style(bgcolor=Color('#ff0000', ColorType.TRUECOLOR, triplet=ColorTriplet(red=255, green=0, blue=0)))"},
+		{"bold red", stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithColor("red")), "Style(color=Color('red', ColorType.STANDARD, number=1), bold=True)"},
+		{"explicit false", stylepkg.NewStyle(stylepkg.WithBold(false), stylepkg.WithDim(false), stylepkg.WithColor("red")), "Style(color=Color('red', ColorType.STANDARD, number=1), bold=False, dim=False)"},
+		{"overline omitted upstream", stylepkg.NewStyle(stylepkg.WithOverline(true)), "Style()"},
+		{"link", stylepkg.NewStyle(stylepkg.WithLink("http://x")), "Style(link='http://x')"},
+		{"empty link", stylepkg.NewStyle(stylepkg.WithLink("")), "Style(link='')"},
+		{"meta single", stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"foo": "bar"})), "Style(meta={'foo': 'bar'})"},
+		{"meta sorted", stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithMeta(map[string]any{"foo": "bar", "egg": "baz"})), "Style(bold=True, meta={'egg': 'baz', 'foo': 'bar'})"},
+		{"meta empty", stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{})), "Style(meta={})"},
+		{"default colors", stylepkg.NewStyle(stylepkg.WithColor("default"), stylepkg.WithBgcolor("default")), "Style(color=Color('default', ColorType.DEFAULT), bgcolor=Color('default', ColorType.DEFAULT))"},
+		{"rgb color", stylepkg.NewStyle(stylepkg.WithColor("rgb(1,2,3)")), "Style(color=Color('rgb(1,2,3)', ColorType.TRUECOLOR, triplet=ColorTriplet(red=1, green=2, blue=3)))"},
 		{
 			"complex meta",
-			NewStyle(WithMeta(map[string]any{"c": nil, "b": true, "a": 1, "d": 1.5, "e": []any{1, 2}, "f": map[string]any{"x": "y"}})),
+			stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"c": nil, "b": true, "a": 1, "d": 1.5, "e": []any{1, 2}, "f": map[string]any{"x": "y"}})),
 			"Style(meta={'a': 1, 'b': True, 'c': None, 'd': 1.5, 'e': [1, 2], 'f': {'x': 'y'}})",
 		},
 		{
 			"all attributes except overline",
-			NewStyle(WithColor("red"), WithBgcolor("blue"), WithBold(true), WithDim(true), WithItalic(true), WithUnderline(true), WithBlink(true), WithBlink2(true), WithReverse(true), WithConceal(true), WithStrike(true), WithUnderline2(true), WithFrame(true), WithEncircle(true), WithOverline(true), WithLink("http://x")),
+			stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBgcolor("blue"), stylepkg.WithBold(true), stylepkg.WithDim(true), stylepkg.WithItalic(true), stylepkg.WithUnderline(true), stylepkg.WithBlink(true), stylepkg.WithBlink2(true), stylepkg.WithReverse(true), stylepkg.WithConceal(true), stylepkg.WithStrike(true), stylepkg.WithUnderline2(true), stylepkg.WithFrame(true), stylepkg.WithEncircle(true), stylepkg.WithOverline(true), stylepkg.WithLink("http://x")),
 			"Style(color=Color('red', ColorType.STANDARD, number=1), bgcolor=Color('blue', ColorType.STANDARD, number=4), bold=True, dim=True, italic=True, underline=True, blink=True, blink2=True, reverse=True, conceal=True, strike=True, underline2=True, frame=True, encircle=True, link='http://x')",
 		},
 	}
@@ -539,37 +541,37 @@ func TestStyleRepr(t *testing.T) {
 }
 
 func TestStyleEquality(t *testing.T) {
-	redBold := NewStyle(WithBold(true), WithColor("red"))
-	styleTestEqual(t, redBold, NewStyle(WithBold(true), WithColor("red")))
+	redBold := stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithColor("red"))
+	styleTestEqual(t, redBold, stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithColor("red")))
 	styleTestEqual(t, redBold, styleTestMustParse(t, "bold red"))
-	if redBold.Equal(NewStyle(WithBold(true), WithColor("green"))) {
+	if redBold.Equal(stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithColor("green"))) {
 		t.Error("bold red should not equal bold green")
 	}
-	if NewStyle().Equal(NewStyle(WithBold(true))) {
+	if stylepkg.NewStyle().Equal(stylepkg.NewStyle(stylepkg.WithBold(true))) {
 		t.Error("null style should not equal bold style")
 	}
 
 	cases := []struct {
 		name  string
-		a, b  Style
+		a, b  stylepkg.Style
 		equal bool
 	}{
-		{"nulls", Style{}, NullStyle(), true},
-		{"explicit false differs from unset", NewStyle(WithBold(false)), NewStyle(), false},
-		{"false equals false", NewStyle(WithBold(false)), NewStyle(WithBold(false)), true},
-		{"true differs from false", NewStyle(WithBold(true)), NewStyle(WithBold(false)), false},
-		{"empty link differs from nil link", NewStyle(WithLink("")), NewStyle(), false},
-		{"links equal", NewStyle(WithLink("a")), NewStyle(WithLink("a")), true},
-		{"links differ", NewStyle(WithLink("a")), NewStyle(WithLink("b")), false},
-		{"empty meta differs from nil meta", NewStyle(WithMeta(map[string]any{})), NewStyle(), false},
-		{"empty meta equals empty meta", NewStyle(WithMeta(map[string]any{})), NewStyle(WithMeta(map[string]any{})), true},
-		{"meta order ignored", NewStyle(WithMeta(map[string]any{"a": 1, "b": 2})), NewStyle(WithMeta(map[string]any{"b": 2, "a": 1})), true},
-		{"meta values differ", NewStyle(WithMeta(map[string]any{"a": 1})), NewStyle(WithMeta(map[string]any{"a": 2})), false},
-		{"meta keys differ", NewStyle(WithMeta(map[string]any{"a": 1})), NewStyle(WithMeta(map[string]any{"b": 1})), false},
-		{"default color differs from nil", NewStyle(WithColor("default")), NewStyle(), false},
-		{"red parsed forms equal", NewStyle(WithColor("RED")), NewStyle(WithColor("rgb(255,0,0)")), false},
-		{"background differs", NewStyle(WithBgcolor("red")), NewStyle(WithBgcolor("blue")), false},
-		{"link id ignored in equality", NewStyle(WithColor("red"), WithLink("same")), NewStyle(WithColor("red"), WithLink("same")), true},
+		{"nulls", stylepkg.Style{}, stylepkg.NullStyle(), true},
+		{"explicit false differs from unset", stylepkg.NewStyle(stylepkg.WithBold(false)), stylepkg.NewStyle(), false},
+		{"false equals false", stylepkg.NewStyle(stylepkg.WithBold(false)), stylepkg.NewStyle(stylepkg.WithBold(false)), true},
+		{"true differs from false", stylepkg.NewStyle(stylepkg.WithBold(true)), stylepkg.NewStyle(stylepkg.WithBold(false)), false},
+		{"empty link differs from nil link", stylepkg.NewStyle(stylepkg.WithLink("")), stylepkg.NewStyle(), false},
+		{"links equal", stylepkg.NewStyle(stylepkg.WithLink("a")), stylepkg.NewStyle(stylepkg.WithLink("a")), true},
+		{"links differ", stylepkg.NewStyle(stylepkg.WithLink("a")), stylepkg.NewStyle(stylepkg.WithLink("b")), false},
+		{"empty meta differs from nil meta", stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{})), stylepkg.NewStyle(), false},
+		{"empty meta equals empty meta", stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{})), stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{})), true},
+		{"meta order ignored", stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"a": 1, "b": 2})), stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"b": 2, "a": 1})), true},
+		{"meta values differ", stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"a": 1})), stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"a": 2})), false},
+		{"meta keys differ", stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"a": 1})), stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"b": 1})), false},
+		{"default color differs from nil", stylepkg.NewStyle(stylepkg.WithColor("default")), stylepkg.NewStyle(), false},
+		{"red parsed forms equal", stylepkg.NewStyle(stylepkg.WithColor("RED")), stylepkg.NewStyle(stylepkg.WithColor("rgb(255,0,0)")), false},
+		{"background differs", stylepkg.NewStyle(stylepkg.WithBgcolor("red")), stylepkg.NewStyle(stylepkg.WithBgcolor("blue")), false},
+		{"link id ignored in equality", stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithLink("same")), stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithLink("same")), true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -589,11 +591,11 @@ func TestStyleEquality(t *testing.T) {
 
 	// Function meta values compare by function pointer.
 	handler := func() {}
-	withHandler1 := NewStyle(WithMeta(map[string]any{"@click": handler}))
-	withHandler2 := NewStyle(WithMeta(map[string]any{"@click": handler}))
+	withHandler1 := stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"@click": handler}))
+	withHandler2 := stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"@click": handler}))
 	styleTestEqual(t, withHandler1, withHandler2)
 	otherHandler := func() {}
-	if withHandler1.Equal(NewStyle(WithMeta(map[string]any{"@click": otherHandler}))) {
+	if withHandler1.Equal(stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"@click": otherHandler}))) {
 		t.Error("different function handlers should not compare equal")
 	}
 	if withHandler1.Hash() != withHandler2.Hash() {
@@ -602,8 +604,8 @@ func TestStyleEquality(t *testing.T) {
 }
 
 func TestStyleHashDeterministic(t *testing.T) {
-	a := NewStyle(WithBold(true), WithColor("red"), WithMeta(map[string]any{"a": 1, "b": "two"}), WithLink("http://x"))
-	b := NewStyle(WithBold(true), WithColor("red"), WithMeta(map[string]any{"b": "two", "a": 1}), WithLink("http://x"))
+	a := stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithColor("red"), stylepkg.WithMeta(map[string]any{"a": 1, "b": "two"}), stylepkg.WithLink("http://x"))
+	b := stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithColor("red"), stylepkg.WithMeta(map[string]any{"b": "two", "a": 1}), stylepkg.WithLink("http://x"))
 	if a.Hash() != b.Hash() {
 		t.Fatalf("equivalent styles hash differently: %d != %d", a.Hash(), b.Hash())
 	}
@@ -614,83 +616,83 @@ func TestStyleHashDeterministic(t *testing.T) {
 
 func TestStyleAdd(t *testing.T) {
 	t.Run("basic", func(t *testing.T) {
-		a := NewStyle(WithColor("red"))
-		b := NewStyle(WithBold(true))
-		styleTestEqual(t, a.Add(&b), NewStyle(WithColor("red"), WithBold(true)))
+		a := stylepkg.NewStyle(stylepkg.WithColor("red"))
+		b := stylepkg.NewStyle(stylepkg.WithBold(true))
+		styleTestEqual(t, a.Add(&b), stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBold(true)))
 		// operands unchanged
-		styleTestEqual(t, a, NewStyle(WithColor("red")))
-		styleTestEqual(t, b, NewStyle(WithBold(true)))
+		styleTestEqual(t, a, stylepkg.NewStyle(stylepkg.WithColor("red")))
+		styleTestEqual(t, b, stylepkg.NewStyle(stylepkg.WithBold(true)))
 	})
 	t.Run("other color overrides", func(t *testing.T) {
-		a := NewStyle(WithColor("red"), WithBold(true))
-		b := NewStyle(WithColor("blue"))
-		styleTestEqual(t, a.Add(&b), NewStyle(WithColor("blue"), WithBold(true)))
+		a := stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBold(true))
+		b := stylepkg.NewStyle(stylepkg.WithColor("blue"))
+		styleTestEqual(t, a.Add(&b), stylepkg.NewStyle(stylepkg.WithColor("blue"), stylepkg.WithBold(true)))
 	})
 	t.Run("explicit false overrides true", func(t *testing.T) {
-		a := NewStyle(WithBold(true))
-		b := NewStyle(WithBold(false))
-		styleTestEqual(t, a.Add(&b), NewStyle(WithBold(false)))
+		a := stylepkg.NewStyle(stylepkg.WithBold(true))
+		b := stylepkg.NewStyle(stylepkg.WithBold(false))
+		styleTestEqual(t, a.Add(&b), stylepkg.NewStyle(stylepkg.WithBold(false)))
 	})
 	t.Run("true overrides explicit false", func(t *testing.T) {
-		a := NewStyle(WithBold(false))
-		b := NewStyle(WithBold(true))
-		styleTestEqual(t, a.Add(&b), NewStyle(WithBold(true)))
+		a := stylepkg.NewStyle(stylepkg.WithBold(false))
+		b := stylepkg.NewStyle(stylepkg.WithBold(true))
+		styleTestEqual(t, a.Add(&b), stylepkg.NewStyle(stylepkg.WithBold(true)))
 	})
 	t.Run("unset attribute inherits", func(t *testing.T) {
-		a := NewStyle(WithBold(true), WithItalic(true))
-		b := NewStyle(WithItalic(false))
-		styleTestEqual(t, a.Add(&b), NewStyle(WithBold(true), WithItalic(false)))
+		a := stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithItalic(true))
+		b := stylepkg.NewStyle(stylepkg.WithItalic(false))
+		styleTestEqual(t, a.Add(&b), stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithItalic(false)))
 	})
 	t.Run("bgcolor override", func(t *testing.T) {
-		a := NewStyle(WithBgcolor("red"))
-		b := NewStyle(WithBgcolor("blue"))
-		styleTestEqual(t, a.Add(&b), NewStyle(WithBgcolor("blue")))
-		bgOnly := NewStyle(WithBold(true))
-		styleTestEqual(t, a.Add(&bgOnly), NewStyle(WithBgcolor("red"), WithBold(true)))
+		a := stylepkg.NewStyle(stylepkg.WithBgcolor("red"))
+		b := stylepkg.NewStyle(stylepkg.WithBgcolor("blue"))
+		styleTestEqual(t, a.Add(&b), stylepkg.NewStyle(stylepkg.WithBgcolor("blue")))
+		bgOnly := stylepkg.NewStyle(stylepkg.WithBold(true))
+		styleTestEqual(t, a.Add(&bgOnly), stylepkg.NewStyle(stylepkg.WithBgcolor("red"), stylepkg.WithBold(true)))
 	})
 	t.Run("links", func(t *testing.T) {
-		a := NewStyle(WithLink("a"))
-		b := NewStyle(WithLink("b"))
-		styleTestEqual(t, a.Add(&b), NewStyle(WithLink("b")))
-		empty := NewStyle(WithLink(""))
-		styleTestEqual(t, a.Add(&empty), NewStyle(WithLink("a")))
-		red := NewStyle(WithColor("red"))
-		styleTestEqual(t, a.Add(&red), NewStyle(WithLink("a"), WithColor("red")))
-		styleTestEqual(t, red.Add(&a), NewStyle(WithLink("a"), WithColor("red")))
+		a := stylepkg.NewStyle(stylepkg.WithLink("a"))
+		b := stylepkg.NewStyle(stylepkg.WithLink("b"))
+		styleTestEqual(t, a.Add(&b), stylepkg.NewStyle(stylepkg.WithLink("b")))
+		empty := stylepkg.NewStyle(stylepkg.WithLink(""))
+		styleTestEqual(t, a.Add(&empty), stylepkg.NewStyle(stylepkg.WithLink("a")))
+		red := stylepkg.NewStyle(stylepkg.WithColor("red"))
+		styleTestEqual(t, a.Add(&red), stylepkg.NewStyle(stylepkg.WithLink("a"), stylepkg.WithColor("red")))
+		styleTestEqual(t, red.Add(&a), stylepkg.NewStyle(stylepkg.WithLink("a"), stylepkg.WithColor("red")))
 	})
 	t.Run("meta merge", func(t *testing.T) {
-		a := NewStyle(WithBold(true), WithMeta(map[string]any{"foo": "bar"}))
-		b := NewStyle(WithMeta(map[string]any{"egg": "baz"}))
+		a := stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithMeta(map[string]any{"foo": "bar"}))
+		b := stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"egg": "baz"}))
 		got := a.Add(&b)
 		if got.Meta["foo"] != "bar" || got.Meta["egg"] != "baz" {
 			t.Fatalf("merged meta = %#v", got.Meta)
 		}
-		styleTestEqual(t, got, NewStyle(WithBold(true), WithMeta(map[string]any{"foo": "bar", "egg": "baz"})))
-		override := NewStyle(WithMeta(map[string]any{"foo": "other"}))
+		styleTestEqual(t, got, stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithMeta(map[string]any{"foo": "bar", "egg": "baz"})))
+		override := stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"foo": "other"}))
 		got = a.Add(&override)
 		if got.Meta["foo"] != "other" {
 			t.Fatalf("meta override failed: %#v", got.Meta)
 		}
 	})
 	t.Run("nil and null", func(t *testing.T) {
-		a := NewStyle(WithColor("red"))
+		a := stylepkg.NewStyle(stylepkg.WithColor("red"))
 		styleTestEqual(t, a.Add(nil), a)
-		styleTestEqual(t, a.Add(&Style{}), a)
-		styleTestEqual(t, NullStyle().Add(&a), a)
-		null := NullStyle().Add(nil)
+		styleTestEqual(t, a.Add(&stylepkg.Style{}), a)
+		styleTestEqual(t, stylepkg.NullStyle().Add(&a), a)
+		null := stylepkg.NullStyle().Add(nil)
 		if !null.IsNull() {
 			t.Error("null + nil should be null")
 		}
 	})
 	t.Run("result is independent", func(t *testing.T) {
-		a := NewStyle(WithBold(true))
-		b := NewStyle(WithColor("red"))
+		a := stylepkg.NewStyle(stylepkg.WithBold(true))
+		b := stylepkg.NewStyle(stylepkg.WithColor("red"))
 		result := a.Add(&b)
 		*result.Bold = false
 		if !*a.Bold {
 			t.Error("mutating combined style changed operand")
 		}
-		*result.Color = Color{Name: "mutated", Type: ColorTypeDefault, Number: -1}
+		*result.Color = colorpkg.Color{Name: "mutated", Type: colorpkg.ColorTypeDefault, Number: -1}
 		if a.Color != nil || b.Color.Name != "red" {
 			t.Error("mutating combined color changed operand")
 		}
@@ -698,34 +700,34 @@ func TestStyleAdd(t *testing.T) {
 }
 
 func TestStyleCombineAndChain(t *testing.T) {
-	red := NewStyle(WithColor("red"))
-	bold := NewStyle(WithBold(true))
-	underline := NewStyle(WithUnderline(true))
+	red := stylepkg.NewStyle(stylepkg.WithColor("red"))
+	bold := stylepkg.NewStyle(stylepkg.WithBold(true))
+	underline := stylepkg.NewStyle(stylepkg.WithUnderline(true))
 
-	styleTestEqual(t, Combine(red, bold), NewStyle(WithColor("red"), WithBold(true)))
-	styleTestEqual(t, Chain(red, bold), NewStyle(WithColor("red"), WithBold(true)))
-	styleTestEqual(t, Combine(red, bold, underline), NewStyle(WithColor("red"), WithBold(true), WithUnderline(true)))
-	styleTestEqual(t, Chain(red, bold, underline), NewStyle(WithColor("red"), WithBold(true), WithUnderline(true)))
-	styleTestEqual(t, Combine(red), red)
-	styleTestEqual(t, Chain(bold), bold)
+	styleTestEqual(t, stylepkg.Combine(red, bold), stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBold(true)))
+	styleTestEqual(t, stylepkg.Chain(red, bold), stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBold(true)))
+	styleTestEqual(t, stylepkg.Combine(red, bold, underline), stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBold(true), stylepkg.WithUnderline(true)))
+	styleTestEqual(t, stylepkg.Chain(red, bold, underline), stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBold(true), stylepkg.WithUnderline(true)))
+	styleTestEqual(t, stylepkg.Combine(red), red)
+	styleTestEqual(t, stylepkg.Chain(bold), bold)
 
 	// Later styles win.
-	styleTestEqual(t, Combine(NewStyle(WithBold(true)), NewStyle(WithBold(false))), NewStyle(WithBold(false)))
+	styleTestEqual(t, stylepkg.Combine(stylepkg.NewStyle(stylepkg.WithBold(true)), stylepkg.NewStyle(stylepkg.WithBold(false))), stylepkg.NewStyle(stylepkg.WithBold(false)))
 
 	// Links are combined too.
-	combined := Combine(NewStyle(WithLink("a")), NewStyle(WithColor("red")))
-	styleTestEqual(t, combined, NewStyle(WithLink("a"), WithColor("red")))
+	combined := stylepkg.Combine(stylepkg.NewStyle(stylepkg.WithLink("a")), stylepkg.NewStyle(stylepkg.WithColor("red")))
+	styleTestEqual(t, combined, stylepkg.NewStyle(stylepkg.WithLink("a"), stylepkg.WithColor("red")))
 
-	if recovered := styleTestPanicValue(func() { Combine() }); recovered == nil {
+	if recovered := styleTestPanicValue(func() { stylepkg.Combine() }); recovered == nil {
 		t.Error("Combine() with no styles should panic")
 	}
-	if recovered := styleTestPanicValue(func() { Chain() }); recovered == nil {
+	if recovered := styleTestPanicValue(func() { stylepkg.Chain() }); recovered == nil {
 		t.Error("Chain() with no styles should panic")
 	}
 }
 
 func TestStyleCopy(t *testing.T) {
-	original := NewStyle(WithColor("red"), WithBgcolor("black"), WithItalic(true), WithLink("http://x"), WithMeta(map[string]any{"a": 1}))
+	original := stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBgcolor("black"), stylepkg.WithItalic(true), stylepkg.WithLink("http://x"), stylepkg.WithMeta(map[string]any{"a": 1}))
 	copied := original.Copy()
 	styleTestEqual(t, copied, original)
 	if copied.String() != original.String() {
@@ -744,16 +746,16 @@ func TestStyleCopy(t *testing.T) {
 	if !*original.Italic || original.Meta["a"] != 1 || *original.Link != "http://x" {
 		t.Error("mutating copy affected original")
 	}
-	if !NullStyle().Copy().IsNull() {
+	if !stylepkg.NullStyle().Copy().IsNull() {
 		t.Error("copy of null style should be null")
 	}
-	if !NewStyle(WithMeta(map[string]any{})).Copy().IsNull() {
+	if !stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{})).Copy().IsNull() {
 		t.Error("copy of empty-meta style should be null")
 	}
 }
 
 func TestStyleWithoutColor(t *testing.T) {
-	style := NewStyle(WithBold(true), WithColor("red"), WithBgcolor("blue"))
+	style := stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithColor("red"), stylepkg.WithBgcolor("blue"))
 	colorless := style.WithoutColor()
 	if colorless.Color != nil || colorless.Bgcolor != nil {
 		t.Errorf("WithoutColor kept colors: %s", colorless.Repr())
@@ -764,9 +766,9 @@ func TestStyleWithoutColor(t *testing.T) {
 	if colorless.Bold == nil || !*colorless.Bold {
 		t.Error("WithoutColor lost bold attribute")
 	}
-	styleTestEqual(t, colorless, NewStyle(WithBold(true)))
+	styleTestEqual(t, colorless, stylepkg.NewStyle(stylepkg.WithBold(true)))
 
-	linkStyle := NewStyle(WithColor("red"), WithLink("http://x"), WithMeta(map[string]any{"a": 1}))
+	linkStyle := stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithLink("http://x"), stylepkg.WithMeta(map[string]any{"a": 1}))
 	noColor := linkStyle.WithoutColor()
 	if noColor.Color != nil || noColor.Bgcolor != nil || noColor.Meta != nil {
 		t.Errorf("WithoutColor did not drop colors/meta: %s", noColor.Repr())
@@ -774,21 +776,21 @@ func TestStyleWithoutColor(t *testing.T) {
 	if noColor.Link == nil || *noColor.Link != "http://x" {
 		t.Error("WithoutColor should preserve link")
 	}
-	if !NullStyle().WithoutColor().IsNull() {
+	if !stylepkg.NullStyle().WithoutColor().IsNull() {
 		t.Error("null style without_color should be null")
 	}
 }
 
 func TestStyleClearMetaAndLinks(t *testing.T) {
 	style := styleTestMustParse(t, "bold red on black link https://example.org")
-	withMeta := style.Add(&Style{Meta: map[string]any{"@click": "CLICK"}})
+	withMeta := style.Add(&stylepkg.Style{Meta: map[string]any{"@click": "CLICK"}})
 	if withMeta.Meta["@click"] != "CLICK" {
 		t.Fatalf("meta = %#v", withMeta.Meta)
 	}
 	if withMeta.Link == nil || *withMeta.Link != "https://example.org" {
 		t.Fatalf("link = %v", withMeta.Link)
 	}
-	if !styleTestMustParse(t, "bold").Equal(NewStyle(WithBold(true))) {
+	if !styleTestMustParse(t, "bold").Equal(stylepkg.NewStyle(stylepkg.WithBold(true))) {
 		t.Fatal("unexpected parse result")
 	}
 
@@ -796,7 +798,7 @@ func TestStyleClearMetaAndLinks(t *testing.T) {
 	if len(cleared.Meta) != 0 || cleared.Link != nil {
 		t.Errorf("ClearMetaAndLinks kept link/meta: %s", cleared.Repr())
 	}
-	styleTestEqual(t, cleared, NewStyle(WithBold(true), WithColor("red"), WithBgcolor("black")))
+	styleTestEqual(t, cleared, stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithColor("red"), stylepkg.WithBgcolor("black")))
 	if cleared.LinkID() != "" {
 		t.Errorf("cleared LinkID = %q, want empty", cleared.LinkID())
 	}
@@ -806,13 +808,13 @@ func TestStyleClearMetaAndLinks(t *testing.T) {
 	if cleared.Italic != nil {
 		t.Error("ClearMetaAndLinks set italic")
 	}
-	if !NullStyle().ClearMetaAndLinks().IsNull() {
+	if !stylepkg.NullStyle().ClearMetaAndLinks().IsNull() {
 		t.Error("null style cleared should be null")
 	}
 }
 
 func TestStyleUpdateLink(t *testing.T) {
-	style := NewStyle(WithColor("red"), WithLink("http://a"), WithMeta(map[string]any{"x": 1}))
+	style := stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithLink("http://a"), stylepkg.WithMeta(map[string]any{"x": 1}))
 	updated := style.UpdateLink(styleTestStringPtr("http://b"))
 	if updated.Link == nil || *updated.Link != "http://b" {
 		t.Fatalf("UpdateLink link = %v", updated.Link)
@@ -831,19 +833,19 @@ func TestStyleUpdateLink(t *testing.T) {
 	if removed.Link != nil {
 		t.Errorf("UpdateLink(nil) link = %v", removed.Link)
 	}
-	styleTestEqual(t, removed, NewStyle(WithColor("red"), WithMeta(map[string]any{"x": 1})))
+	styleTestEqual(t, removed, stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithMeta(map[string]any{"x": 1})))
 	// Meta data still results in a deterministic link id (like Python, which
 	// derives the id from meta data as well as the link).
 	if removed.LinkID() == "" || removed.LinkID() != removed.LinkID() {
 		t.Errorf("LinkID after removing link while keeping meta = %q", removed.LinkID())
 	}
 
-	noMeta := NewStyle(WithColor("red"), WithLink("http://a"))
+	noMeta := stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithLink("http://a"))
 	plainRemoved := noMeta.UpdateLink(nil)
 	if plainRemoved.Link != nil {
 		t.Errorf("UpdateLink(nil) link = %v", plainRemoved.Link)
 	}
-	styleTestEqual(t, plainRemoved, NewStyle(WithColor("red")))
+	styleTestEqual(t, plainRemoved, stylepkg.NewStyle(stylepkg.WithColor("red")))
 	if plainRemoved.LinkID() != "" {
 		t.Errorf("LinkID after removing link = %q, should be empty", plainRemoved.LinkID())
 	}
@@ -856,34 +858,34 @@ func TestStyleUpdateLink(t *testing.T) {
 		t.Errorf("LinkID after empty link = %q, should be empty", empty.LinkID())
 	}
 
-	added := NullStyle().UpdateLink(styleTestStringPtr("http://new"))
+	added := stylepkg.NullStyle().UpdateLink(styleTestStringPtr("http://new"))
 	if added.Link == nil || *added.Link != "http://new" || added.IsNull() {
 		t.Errorf("UpdateLink on null = %s", added.Repr())
 	}
 }
 
 func TestStyleBackgroundHelpers(t *testing.T) {
-	style := NewStyle(WithBold(true), WithColor("yellow"), WithBgcolor("red"))
+	style := stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithColor("yellow"), stylepkg.WithBgcolor("red"))
 	bg := style.BackgroundStyle()
-	styleTestEqual(t, bg, NewStyle(WithBgcolor("red")))
+	styleTestEqual(t, bg, stylepkg.NewStyle(stylepkg.WithBgcolor("red")))
 	if bg.Color != nil || bg.Bold != nil {
 		t.Errorf("BackgroundStyle kept other fields: %s", bg.Repr())
 	}
-	nullBG := NewStyle(WithBold(true)).BackgroundStyle()
+	nullBG := stylepkg.NewStyle(stylepkg.WithBold(true)).BackgroundStyle()
 	if !nullBG.IsNull() {
 		t.Error("BackgroundStyle without bgcolor should be null")
 	}
 
 	cases := []struct {
 		name  string
-		style Style
+		style stylepkg.Style
 		want  bool
 	}{
-		{"nil bgcolor", NullStyle(), true},
-		{"default bgcolor", NewStyle(WithBgcolor("default")), true},
-		{"red bgcolor", NewStyle(WithBgcolor("red")), false},
-		{"black bgcolor", NewStyle(WithBgcolor("#000000")), false},
-		{"bold only", NewStyle(WithBold(true)), true},
+		{"nil bgcolor", stylepkg.NullStyle(), true},
+		{"default bgcolor", stylepkg.NewStyle(stylepkg.WithBgcolor("default")), true},
+		{"red bgcolor", stylepkg.NewStyle(stylepkg.WithBgcolor("red")), false},
+		{"black bgcolor", stylepkg.NewStyle(stylepkg.WithBgcolor("#000000")), false},
+		{"bold only", stylepkg.NewStyle(stylepkg.WithBold(true)), true},
 	}
 	for _, tc := range cases {
 		if got := tc.style.TransparentBackground(); got != tc.want {
@@ -895,25 +897,25 @@ func TestStyleBackgroundHelpers(t *testing.T) {
 func TestStyleIsNull(t *testing.T) {
 	cases := []struct {
 		name  string
-		style Style
+		style stylepkg.Style
 		want  bool
 	}{
-		{"zero", Style{}, true},
-		{"new style", NewStyle(), true},
-		{"null style", NullStyle(), true},
-		{"bold true", NewStyle(WithBold(true)), false},
-		{"bold false", NewStyle(WithBold(false)), false},
-		{"color", NewStyle(WithColor("red")), false},
-		{"bgcolor", NewStyle(WithBgcolor("red")), false},
-		{"link", NewStyle(WithLink("http://x")), false},
-		{"empty link", NewStyle(WithLink("")), true},
-		{"meta", NewStyle(WithMeta(map[string]any{"a": 1})), false},
-		{"empty meta", NewStyle(WithMeta(map[string]any{})), true},
-		{"from meta nil", StyleFromMeta(nil), true},
-		{"from meta empty", StyleFromMeta(map[string]any{}), true},
-		{"from meta value", StyleFromMeta(map[string]any{"a": 1}), false},
-		{"from color nil", StyleFromColor(nil, nil), true},
-		{"from color", StyleFromColor("red", nil), false},
+		{"zero", stylepkg.Style{}, true},
+		{"new style", stylepkg.NewStyle(), true},
+		{"null style", stylepkg.NullStyle(), true},
+		{"bold true", stylepkg.NewStyle(stylepkg.WithBold(true)), false},
+		{"bold false", stylepkg.NewStyle(stylepkg.WithBold(false)), false},
+		{"color", stylepkg.NewStyle(stylepkg.WithColor("red")), false},
+		{"bgcolor", stylepkg.NewStyle(stylepkg.WithBgcolor("red")), false},
+		{"link", stylepkg.NewStyle(stylepkg.WithLink("http://x")), false},
+		{"empty link", stylepkg.NewStyle(stylepkg.WithLink("")), true},
+		{"meta", stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"a": 1})), false},
+		{"empty meta", stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{})), true},
+		{"from meta nil", stylepkg.StyleFromMeta(nil), true},
+		{"from meta empty", stylepkg.StyleFromMeta(map[string]any{}), true},
+		{"from meta value", stylepkg.StyleFromMeta(map[string]any{"a": 1}), false},
+		{"from color nil", stylepkg.StyleFromColor(nil, nil), true},
+		{"from color", stylepkg.StyleFromColor("red", nil), false},
 	}
 	for _, tc := range cases {
 		if got := tc.style.IsNull(); got != tc.want {
@@ -924,12 +926,12 @@ func TestStyleIsNull(t *testing.T) {
 
 func TestStyleLinkID(t *testing.T) {
 	digits := regexp.MustCompile(`^[0-9]+$`)
-	for _, style := range []Style{NullStyle(), NewStyle(WithColor("red")), NewStyle(WithLink("")), NewStyle(WithMeta(map[string]any{}))} {
+	for _, style := range []stylepkg.Style{stylepkg.NullStyle(), stylepkg.NewStyle(stylepkg.WithColor("red")), stylepkg.NewStyle(stylepkg.WithLink("")), stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{}))} {
 		if got := style.LinkID(); got != "" {
 			t.Errorf("%s: LinkID() = %q, want empty", style.Repr(), got)
 		}
 	}
-	linked := NewStyle(WithColor("red"), WithLink("https://example.org"))
+	linked := stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithLink("https://example.org"))
 	linkID := linked.LinkID()
 	if len(linkID) <= 1 {
 		t.Fatalf("LinkID() = %q, want length > 1", linkID)
@@ -940,7 +942,7 @@ func TestStyleLinkID(t *testing.T) {
 	if again := linked.Copy().LinkID(); again != linkID {
 		t.Errorf("Copy().LinkID() = %q, want deterministic %q", again, linkID)
 	}
-	if other := NewStyle(WithColor("red"), WithLink("https://other.org")).LinkID(); other == linkID {
+	if other := stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithLink("https://other.org")).LinkID(); other == linkID {
 		t.Errorf("different links produced same LinkID %q", linkID)
 	}
 	// Parsing the same definition yields the same deterministic id.
@@ -950,18 +952,18 @@ func TestStyleLinkID(t *testing.T) {
 		t.Errorf("parsed LinkID() = %q, want %q", parsed.LinkID(), linkID)
 	}
 	// Meta data without a link still yields a link id (Python behavior).
-	metaStyle := StyleFromMeta(map[string]any{"foo": "bar"})
+	metaStyle := stylepkg.StyleFromMeta(map[string]any{"foo": "bar"})
 	if metaStyle.LinkID() == "" || !digits.MatchString(metaStyle.LinkID()) {
 		t.Errorf("meta style LinkID() = %q, want non-empty digits", metaStyle.LinkID())
 	}
-	if StyleFromMeta(map[string]any{"foo": "bar"}).LinkID() != metaStyle.LinkID() {
+	if stylepkg.StyleFromMeta(map[string]any{"foo": "bar"}).LinkID() != metaStyle.LinkID() {
 		t.Error("meta LinkID is not deterministic")
 	}
-	if StyleFromMeta(map[string]any{"foo": "baz"}).LinkID() == metaStyle.LinkID() {
+	if stylepkg.StyleFromMeta(map[string]any{"foo": "baz"}).LinkID() == metaStyle.LinkID() {
 		t.Error("different meta produced same LinkID")
 	}
 	// Styles constructed as struct literals still get a deterministic id.
-	literal := Style{Link: styleTestStringPtr("https://example.org")}
+	literal := stylepkg.Style{Link: styleTestStringPtr("https://example.org")}
 	if literal.LinkID() == "" || !digits.MatchString(literal.LinkID()) {
 		t.Errorf("literal LinkID() = %q, want non-empty digits", literal.LinkID())
 	}
@@ -987,47 +989,47 @@ func TestStyleNormalize(t *testing.T) {
 		{"rr", "rr"},
 	}
 	for _, tc := range cases {
-		if got := NormalizeStyle(tc.input); got != tc.want {
+		if got := stylepkg.NormalizeStyle(tc.input); got != tc.want {
 			t.Errorf("NormalizeStyle(%q) = %q, want %q", tc.input, got, tc.want)
 		}
 	}
 }
 
 func TestPickFirst(t *testing.T) {
-	value, err := PickFirst(nil, "bold", "red")
+	value, err := stylepkg.PickFirst(nil, "bold", "red")
 	if err != nil || value != "bold" {
 		t.Fatalf("PickFirst(nil, bold, red) = %v, %v", value, err)
 	}
-	style := NewStyle(WithBold(true))
-	value, err = PickFirst(nil, style)
+	style := stylepkg.NewStyle(stylepkg.WithBold(true))
+	value, err = stylepkg.PickFirst(nil, style)
 	if err != nil {
 		t.Fatalf("PickFirst(nil, style) error: %v", err)
 	}
-	if picked, ok := value.(Style); !ok || !picked.Equal(style) {
+	if picked, ok := value.(stylepkg.Style); !ok || !picked.Equal(style) {
 		t.Fatalf("PickFirst(nil, style) = %v, want style", value)
 	}
-	var nilPtr *Style
-	value, err = PickFirst(nil, nilPtr, "fallback")
+	var nilPtr *stylepkg.Style
+	value, err = stylepkg.PickFirst(nil, nilPtr, "fallback")
 	if err != nil || value != "fallback" {
 		t.Fatalf("PickFirst should skip typed nil pointer, got %v, %v", value, err)
 	}
 	empty := ""
-	value, err = PickFirst(empty, "second")
+	value, err = stylepkg.PickFirst(empty, "second")
 	if err != nil || value != "" {
 		t.Fatalf("PickFirst should return empty string (non-None), got %v, %v", value, err)
 	}
-	if _, err := PickFirst(); err == nil {
+	if _, err := stylepkg.PickFirst(); err == nil {
 		t.Fatal("PickFirst() should return an error")
 	}
-	if _, err := PickFirst(nil, nil); err == nil {
+	if _, err := stylepkg.PickFirst(nil, nil); err == nil {
 		t.Fatal("PickFirst(nil, nil) should return an error")
 	}
 }
 
 func TestStyleConstructors(t *testing.T) {
 	t.Run("StyleFromColor", func(t *testing.T) {
-		red := ColorFromTriplet(ColorTriplet{1, 2, 3})
-		fromValue := StyleFromColor(red, nil)
+		red := colorpkg.ColorFromTriplet(colorpkg.ColorTriplet{Red: 1, Green: 2, Blue: 3})
+		fromValue := stylepkg.StyleFromColor(red, nil)
 		if fromValue.Color == nil || !reflect.DeepEqual(*fromValue.Color, red) {
 			t.Errorf("StyleFromColor(Color) = %s", fromValue.Repr())
 		}
@@ -1040,23 +1042,23 @@ func TestStyleConstructors(t *testing.T) {
 		if fromValue.LinkID() != "" {
 			t.Error("StyleFromColor should not have a link id")
 		}
-		fromPointer := StyleFromColor(&red, nil)
+		fromPointer := stylepkg.StyleFromColor(&red, nil)
 		styleTestEqual(t, fromValue, fromPointer)
-		fromString := StyleFromColor("red", "blue")
-		styleTestEqual(t, fromString, NewStyle(WithColor("red"), WithBgcolor("blue")))
-		if !StyleFromColor(nil, nil).IsNull() {
+		fromString := stylepkg.StyleFromColor("red", "blue")
+		styleTestEqual(t, fromString, stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBgcolor("blue")))
+		if !stylepkg.StyleFromColor(nil, nil).IsNull() {
 			t.Error("StyleFromColor(nil, nil) should be null")
 		}
-		var nilColor *Color
-		if !StyleFromColor(nilColor, nilColor).IsNull() {
+		var nilColor *colorpkg.Color
+		if !stylepkg.StyleFromColor(nilColor, nilColor).IsNull() {
 			t.Error("StyleFromColor(typed nil) should be null")
 		}
-		if got := StyleFromColor("default", nil); got.Color == nil || !got.Color.IsDefault() {
+		if got := stylepkg.StyleFromColor("default", nil); got.Color == nil || !got.Color.IsDefault() {
 			t.Errorf("StyleFromColor(default) = %s", got.Repr())
 		}
 	})
 	t.Run("StyleFromMeta", func(t *testing.T) {
-		style := StyleFromMeta(map[string]any{"foo": "bar"})
+		style := stylepkg.StyleFromMeta(map[string]any{"foo": "bar"})
 		if style.Meta["foo"] != "bar" {
 			t.Fatalf("Meta = %#v", style.Meta)
 		}
@@ -1070,7 +1072,7 @@ func TestStyleConstructors(t *testing.T) {
 			t.Error("StyleFromMeta with data should not be null")
 		}
 		meta := map[string]any{"a": 1}
-		style = StyleFromMeta(meta)
+		style = stylepkg.StyleFromMeta(meta)
 		meta["a"] = 2
 		if style.Meta["a"] != 1 {
 			t.Error("StyleFromMeta should copy meta")
@@ -1078,42 +1080,42 @@ func TestStyleConstructors(t *testing.T) {
 	})
 	t.Run("StyleOn", func(t *testing.T) {
 		meta := map[string]any{"foo": "bar"}
-		style := StyleOn(meta, map[string]any{"click": "CLICK"})
+		style := stylepkg.StyleOn(meta, map[string]any{"click": "CLICK"})
 		if style.Meta["foo"] != "bar" || style.Meta["@click"] != "CLICK" {
 			t.Fatalf("StyleOn meta = %#v", style.Meta)
 		}
 		if _, ok := meta["@click"]; ok {
 			t.Error("StyleOn should not mutate the caller's meta map")
 		}
-		combined := style.Add(&Style{Color: styleTestColorPtr("red")})
+		combined := style.Add(&stylepkg.Style{Color: styleTestColorPtr("red")})
 		if combined.Meta["foo"] != "bar" || combined.Meta["@click"] != "CLICK" {
 			t.Errorf("combined meta = %#v", combined.Meta)
 		}
 		if combined.Color == nil || combined.Color.Name != "red" {
 			t.Errorf("combined color = %v", combined.Color)
 		}
-		empty := StyleOn(nil, nil)
+		empty := stylepkg.StyleOn(nil, nil)
 		if !empty.IsNull() || empty.Meta == nil {
 			t.Errorf("StyleOn(nil, nil) = %s / %#v", empty.Repr(), empty.Meta)
 		}
 	})
 	t.Run("WithColor variants", func(t *testing.T) {
-		red := ColorFromTriplet(ColorTriplet{255, 0, 0})
-		styleTestEqual(t, NewStyle(WithColor(red)), NewStyle(WithColor("#ff0000")))
-		styleTestEqual(t, NewStyle(WithColor(&red)), NewStyle(WithColor("#ff0000")))
-		styleTestEqual(t, NewStyle(WithColor("red")), NewStyle(WithColor("RED")))
-		var nilColor *Color
-		if !NewStyle(WithColor(nilColor)).IsNull() {
+		red := colorpkg.ColorFromTriplet(colorpkg.ColorTriplet{Red: 255, Green: 0, Blue: 0})
+		styleTestEqual(t, stylepkg.NewStyle(stylepkg.WithColor(red)), stylepkg.NewStyle(stylepkg.WithColor("#ff0000")))
+		styleTestEqual(t, stylepkg.NewStyle(stylepkg.WithColor(&red)), stylepkg.NewStyle(stylepkg.WithColor("#ff0000")))
+		styleTestEqual(t, stylepkg.NewStyle(stylepkg.WithColor("red")), stylepkg.NewStyle(stylepkg.WithColor("RED")))
+		var nilColor *colorpkg.Color
+		if !stylepkg.NewStyle(stylepkg.WithColor(nilColor)).IsNull() {
 			t.Error("WithColor(typed nil) should leave color unset")
 		}
-		if !NewStyle(WithColor(nil)).IsNull() {
+		if !stylepkg.NewStyle(stylepkg.WithColor(nil)).IsNull() {
 			t.Error("WithColor(nil) should leave color unset")
 		}
-		if !NewStyle(WithBgcolor(nil)).IsNull() {
+		if !stylepkg.NewStyle(stylepkg.WithBgcolor(nil)).IsNull() {
 			t.Error("WithBgcolor(nil) should leave color unset")
 		}
 		// Color passed by value is copied.
-		style := NewStyle(WithColor(red))
+		style := stylepkg.NewStyle(stylepkg.WithColor(red))
 		red.Triplet.Red = 0
 		if style.Color.Triplet.Red != 255 {
 			t.Error("WithColor should copy the Color value")
@@ -1121,40 +1123,40 @@ func TestStyleConstructors(t *testing.T) {
 	})
 	t.Run("WithColor panics", func(t *testing.T) {
 		recovered := styleTestExpectPanic(t, "invalid color string", func() {
-			NewStyle(WithColor("not-a-color"))
+			stylepkg.NewStyle(stylepkg.WithColor("not-a-color"))
 		})
-		var colorErr *ColorParseError
+		var colorErr *colorpkg.ColorParseError
 		if !errors.As(styleTestErrorFromPanic(recovered), &colorErr) {
 			t.Fatalf("panic value = %T, want *ColorParseError", recovered)
 		}
 		recovered = styleTestExpectPanic(t, "unsupported color type", func() {
-			NewStyle(WithColor(42))
+			stylepkg.NewStyle(stylepkg.WithColor(42))
 		})
 		if _, ok := recovered.(string); !ok {
 			t.Fatalf("panic value = %#v, want string explanation", recovered)
 		}
 		recovered = styleTestExpectPanic(t, "invalid bgcolor string", func() {
-			NewStyle(WithBgcolor("bogus"))
+			stylepkg.NewStyle(stylepkg.WithBgcolor("bogus"))
 		})
-		if _, ok := recovered.(*ColorParseError); !ok {
+		if _, ok := recovered.(*colorpkg.ColorParseError); !ok {
 			t.Fatalf("panic value = %T, want *ColorParseError", recovered)
 		}
 	})
 	t.Run("WithMeta copies", func(t *testing.T) {
 		meta := map[string]any{"a": 1}
-		style := NewStyle(WithMeta(meta))
+		style := stylepkg.NewStyle(stylepkg.WithMeta(meta))
 		meta["a"] = 2
 		if style.Meta["a"] != 1 {
 			t.Error("WithMeta should copy the map")
 		}
 	})
 	t.Run("MustParseStyle", func(t *testing.T) {
-		style := MustParseStyle("bold red")
-		styleTestEqual(t, style, NewStyle(WithBold(true), WithColor("red")))
+		style := stylepkg.MustParseStyle("bold red")
+		styleTestEqual(t, style, stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithColor("red")))
 		recovered := styleTestExpectPanic(t, "MustParseStyle invalid", func() {
-			MustParseStyle("not monkey")
+			stylepkg.MustParseStyle("not monkey")
 		})
-		if _, ok := recovered.(*StyleSyntaxError); !ok {
+		if _, ok := recovered.(*stylepkg.StyleSyntaxError); !ok {
 			t.Fatalf("panic value = %T, want *StyleSyntaxError", recovered)
 		}
 	})
@@ -1167,8 +1169,8 @@ func styleTestErrorFromPanic(recovered any) error {
 	return nil
 }
 
-func styleTestColorPtr(value string) *Color {
-	color, err := ParseColor(value)
+func styleTestColorPtr(value string) *colorpkg.Color {
+	color, err := colorpkg.ParseColor(value)
 	if err != nil {
 		panic(err)
 	}
@@ -1176,8 +1178,8 @@ func styleTestColorPtr(value string) *Color {
 }
 
 func TestStyleAttributesMap(t *testing.T) {
-	if len(StyleAttributes) != 22 {
-		t.Fatalf("len(StyleAttributes) = %d, want 22", len(StyleAttributes))
+	if len(stylepkg.StyleAttributes) != 22 {
+		t.Fatalf("len(StyleAttributes) = %d, want 22", len(stylepkg.StyleAttributes))
 	}
 	want := map[string]string{
 		"dim": "dim", "d": "dim",
@@ -1192,14 +1194,14 @@ func TestStyleAttributesMap(t *testing.T) {
 		"frame": "frame", "encircle": "encircle",
 		"overline": "overline", "o": "overline",
 	}
-	if !reflect.DeepEqual(StyleAttributes, want) {
-		t.Errorf("StyleAttributes = %#v, want %#v", StyleAttributes, want)
+	if !reflect.DeepEqual(stylepkg.StyleAttributes, want) {
+		t.Errorf("StyleAttributes = %#v, want %#v", stylepkg.StyleAttributes, want)
 	}
 	known := make(map[string]bool)
-	for _, name := range styleAttributeNames {
+	for _, name := range stylepkg.StyleAttributeNames {
 		known[name] = true
 	}
-	for alias, canonical := range StyleAttributes {
+	for alias, canonical := range stylepkg.StyleAttributes {
 		if !known[canonical] {
 			t.Errorf("alias %q maps to unknown attribute %q", alias, canonical)
 		}
@@ -1207,8 +1209,8 @@ func TestStyleAttributesMap(t *testing.T) {
 }
 
 func TestStyleStack(t *testing.T) {
-	stack := NewStyleStack(NewStyle(WithColor("red")))
-	styleTestEqual(t, stack.Current(), NewStyle(WithColor("red")))
+	stack := stylepkg.NewStyleStack(stylepkg.NewStyle(stylepkg.WithColor("red")))
+	styleTestEqual(t, stack.Current(), stylepkg.NewStyle(stylepkg.WithColor("red")))
 	wantRepr := "<stylestack [Style(color=Color('red', ColorType.STANDARD, number=1))]>"
 	if got := stack.String(); got != wantRepr {
 		t.Fatalf("stack String() = %q, want %q", got, wantRepr)
@@ -1217,64 +1219,64 @@ func TestStyleStack(t *testing.T) {
 		t.Fatalf("stack Repr() = %q, want %q", got, wantRepr)
 	}
 
-	stack.Push(NewStyle(WithBold(true)))
-	styleTestEqual(t, stack.Current(), NewStyle(WithColor("red"), WithBold(true)))
+	stack.Push(stylepkg.NewStyle(stylepkg.WithBold(true)))
+	styleTestEqual(t, stack.Current(), stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBold(true)))
 	wantRepr = "<stylestack [Style(color=Color('red', ColorType.STANDARD, number=1)), Style(color=Color('red', ColorType.STANDARD, number=1), bold=True)]>"
 	if got := stack.String(); got != wantRepr {
 		t.Fatalf("stack after push = %q, want %q", got, wantRepr)
 	}
 
-	stack.Push(NewStyle(WithBold(false), WithItalic(true)))
-	styleTestEqual(t, stack.Current(), NewStyle(WithColor("red"), WithBold(false), WithItalic(true)))
+	stack.Push(stylepkg.NewStyle(stylepkg.WithBold(false), stylepkg.WithItalic(true)))
+	styleTestEqual(t, stack.Current(), stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBold(false), stylepkg.WithItalic(true)))
 
 	popped, err := stack.Pop()
 	if err != nil {
 		t.Fatalf("Pop() error: %v", err)
 	}
-	styleTestEqual(t, popped, NewStyle(WithColor("red"), WithBold(true)))
+	styleTestEqual(t, popped, stylepkg.NewStyle(stylepkg.WithColor("red"), stylepkg.WithBold(true)))
 	styleTestEqual(t, stack.Current(), popped)
 
 	popped, err = stack.Pop()
 	if err != nil {
 		t.Fatalf("second Pop() error: %v", err)
 	}
-	styleTestEqual(t, popped, NewStyle(WithColor("red")))
-	styleTestEqual(t, stack.Current(), NewStyle(WithColor("red")))
+	styleTestEqual(t, popped, stylepkg.NewStyle(stylepkg.WithColor("red")))
+	styleTestEqual(t, stack.Current(), stylepkg.NewStyle(stylepkg.WithColor("red")))
 
 	// Popping the default style fails and leaves the stack untouched.
 	_, err = stack.Pop()
 	if err == nil {
 		t.Fatal("Pop() on default style should return an error")
 	}
-	var stackErr *StyleStackError
+	var stackErr *stylepkg.StyleStackError
 	if !errors.As(err, &stackErr) {
 		t.Fatalf("Pop() error type = %T, want *StyleStackError", err)
 	}
 	if stackErr.Message != "list index out of range" {
 		t.Errorf("Pop() error message = %q", stackErr.Message)
 	}
-	styleTestEqual(t, stack.Current(), NewStyle(WithColor("red")))
+	styleTestEqual(t, stack.Current(), stylepkg.NewStyle(stylepkg.WithColor("red")))
 
 	// Pushing a linked style preserves the link and its id.
-	linkStack := NewStyleStack(NullStyle())
-	linkStack.Push(NewStyle(WithLink("http://x")))
+	linkStack := stylepkg.NewStyleStack(stylepkg.NullStyle())
+	linkStack.Push(stylepkg.NewStyle(stylepkg.WithLink("http://x")))
 	if linkStack.Current().Link == nil || *linkStack.Current().Link != "http://x" {
 		t.Fatalf("link stack current = %s", linkStack.Current().Repr())
 	}
-	linkStack.Push(NewStyle(WithBold(true)))
+	linkStack.Push(stylepkg.NewStyle(stylepkg.WithBold(true)))
 	if linkStack.Current().Link == nil || linkStack.Current().LinkID() == "" {
 		t.Fatalf("link lost after push: %s", linkStack.Current().Repr())
 	}
 
 	// A zero-value stack should be safe.
-	var zeroStack StyleStack
+	var zeroStack stylepkg.StyleStack
 	if !zeroStack.Current().IsNull() {
 		t.Error("zero stack current should be null")
 	}
 	if _, err := zeroStack.Pop(); err == nil {
 		t.Error("zero stack Pop should return an error")
 	}
-	if recovered := styleTestPanicValue(func() { zeroStack.Push(NewStyle(WithBold(true))) }); recovered != nil {
+	if recovered := styleTestPanicValue(func() { zeroStack.Push(stylepkg.NewStyle(stylepkg.WithBold(true))) }); recovered != nil {
 		t.Errorf("zero stack Push panicked: %v", recovered)
 	}
 }
@@ -1439,8 +1441,8 @@ func TestDefaultStylesMatchPythonOracle(t *testing.T) {
 	if len(lines) != 154 {
 		t.Fatalf("oracle has %d lines, want 154", len(lines))
 	}
-	if len(DefaultStyles) != len(lines) {
-		t.Fatalf("len(DefaultStyles) = %d, want %d", len(DefaultStyles), len(lines))
+	if len(stylepkg.DefaultStyles) != len(lines) {
+		t.Fatalf("len(DefaultStyles) = %d, want %d", len(stylepkg.DefaultStyles), len(lines))
 	}
 	seen := make(map[string]bool, len(lines))
 	for _, line := range lines {
@@ -1450,7 +1452,7 @@ func TestDefaultStylesMatchPythonOracle(t *testing.T) {
 		}
 		name, wantString, wantANSI := parts[0], parts[1], parts[2]
 		seen[name] = true
-		style, ok := DefaultStyles[name]
+		style, ok := stylepkg.DefaultStyles[name]
 		if !ok {
 			t.Errorf("DefaultStyles missing entry %q", name)
 			continue
@@ -1458,7 +1460,7 @@ func TestDefaultStylesMatchPythonOracle(t *testing.T) {
 		if got := style.String(); got != wantString {
 			t.Errorf("DefaultStyles[%q].String() = %q, want %q", name, got, wantString)
 		}
-		if got := style.GetAnsiCodes(ColorSystemTruecolor); got != wantANSI {
+		if got := style.GetAnsiCodes(colorpkg.ColorSystemTruecolor); got != wantANSI {
 			t.Errorf("DefaultStyles[%q].GetAnsiCodes() = %q, want %q", name, got, wantANSI)
 		}
 		// Every default style except the "reset" style is built from
@@ -1468,37 +1470,37 @@ func TestDefaultStylesMatchPythonOracle(t *testing.T) {
 			t.Errorf("DefaultStyles[%q] should be null", name)
 		}
 	}
-	for name := range DefaultStyles {
+	for name := range stylepkg.DefaultStyles {
 		if !seen[name] {
 			t.Errorf("DefaultStyles has unexpected entry %q", name)
 		}
 	}
-	if len(DEFAULT_STYLES) != len(DefaultStyles) {
+	if len(stylepkg.DEFAULT_STYLES) != len(stylepkg.DefaultStyles) {
 		t.Errorf("DEFAULT_STYLES alias has different length")
 	}
-	if !DEFAULT_STYLES["red"].Equal(DefaultStyles["red"]) {
+	if !stylepkg.DEFAULT_STYLES["red"].Equal(stylepkg.DefaultStyles["red"]) {
 		t.Error("DEFAULT_STYLES alias does not match DefaultStyles")
 	}
 }
 
 func TestThemeNew(t *testing.T) {
 	t.Run("inherit default", func(t *testing.T) {
-		theme := NewTheme(nil)
-		if len(theme.Styles) != len(DefaultStyles) {
-			t.Fatalf("len(theme.Styles) = %d, want %d", len(theme.Styles), len(DefaultStyles))
+		theme := stylepkg.NewTheme(nil)
+		if len(theme.Styles) != len(stylepkg.DefaultStyles) {
+			t.Fatalf("len(theme.Styles) = %d, want %d", len(theme.Styles), len(stylepkg.DefaultStyles))
 		}
-		if !theme.Styles["dim"].Equal(NewStyle(WithDim(true))) {
+		if !theme.Styles["dim"].Equal(stylepkg.NewStyle(stylepkg.WithDim(true))) {
 			t.Errorf("theme dim = %s", theme.Styles["dim"].Repr())
 		}
 		// The map is copied: changing the theme must not touch DefaultStyles.
-		theme.Styles["red"] = NewStyle(WithBold(true))
-		if !DefaultStyles["red"].Equal(NewStyle(WithColor("red"))) {
+		theme.Styles["red"] = stylepkg.NewStyle(stylepkg.WithBold(true))
+		if !stylepkg.DefaultStyles["red"].Equal(stylepkg.NewStyle(stylepkg.WithColor("red"))) {
 			t.Error("modifying theme styles mutated DefaultStyles")
 		}
 	})
 	t.Run("inherit true explicit", func(t *testing.T) {
-		theme := NewTheme(map[string]string{"warning": "red"}, true)
-		if !theme.Styles["warning"].Equal(NewStyle(WithColor("red"))) {
+		theme := stylepkg.NewTheme(map[string]string{"warning": "red"}, true)
+		if !theme.Styles["warning"].Equal(stylepkg.NewStyle(stylepkg.WithColor("red"))) {
 			t.Errorf("warning = %s", theme.Styles["warning"].Repr())
 		}
 		if _, ok := theme.Styles["dim"]; !ok {
@@ -1506,72 +1508,72 @@ func TestThemeNew(t *testing.T) {
 		}
 	})
 	t.Run("no inherit", func(t *testing.T) {
-		theme := NewTheme(map[string]string{"warning": "red"}, false)
+		theme := stylepkg.NewTheme(map[string]string{"warning": "red"}, false)
 		if len(theme.Styles) != 1 {
 			t.Fatalf("len(theme.Styles) = %d, want 1", len(theme.Styles))
 		}
-		if !theme.Styles["warning"].Equal(NewStyle(WithColor("red"))) {
+		if !theme.Styles["warning"].Equal(stylepkg.NewStyle(stylepkg.WithColor("red"))) {
 			t.Errorf("warning = %s", theme.Styles["warning"].Repr())
 		}
 	})
 	t.Run("nil styles no inherit", func(t *testing.T) {
-		theme := NewTheme(nil, false)
+		theme := stylepkg.NewTheme(nil, false)
 		if theme.Styles == nil || len(theme.Styles) != 0 {
 			t.Fatalf("styles = %#v, want empty non-nil map", theme.Styles)
 		}
 	})
 	t.Run("accepted style map types", func(t *testing.T) {
-		warning := MustParseStyle("bold yellow")
-		theme := NewTheme(map[string]Style{"warning": warning, "x": NewStyle(WithBold(true))}, false)
+		warning := stylepkg.MustParseStyle("bold yellow")
+		theme := stylepkg.NewTheme(map[string]stylepkg.Style{"warning": warning, "x": stylepkg.NewStyle(stylepkg.WithBold(true))}, false)
 		if !theme.Styles["warning"].Equal(warning) {
 			t.Errorf("warning = %s", theme.Styles["warning"].Repr())
 		}
-		if !theme.Styles["x"].Equal(NewStyle(WithBold(true))) {
+		if !theme.Styles["x"].Equal(stylepkg.NewStyle(stylepkg.WithBold(true))) {
 			t.Errorf("x = %s", theme.Styles["x"].Repr())
 		}
 
-		pointerStyle := MustParseStyle("red")
-		theme = NewTheme(map[string]*Style{"warning": &pointerStyle}, false)
+		pointerStyle := stylepkg.MustParseStyle("red")
+		theme = stylepkg.NewTheme(map[string]*stylepkg.Style{"warning": &pointerStyle}, false)
 		if !theme.Styles["warning"].Equal(pointerStyle) {
 			t.Errorf("pointer style = %s", theme.Styles["warning"].Repr())
 		}
 
-		theme = NewTheme(map[string]any{"a": "italic", "b": MustParseStyle("underline")}, false)
-		if !theme.Styles["a"].Equal(NewStyle(WithItalic(true))) || !theme.Styles["b"].Equal(NewStyle(WithUnderline(true))) {
+		theme = stylepkg.NewTheme(map[string]any{"a": "italic", "b": stylepkg.MustParseStyle("underline")}, false)
+		if !theme.Styles["a"].Equal(stylepkg.NewStyle(stylepkg.WithItalic(true))) || !theme.Styles["b"].Equal(stylepkg.NewStyle(stylepkg.WithUnderline(true))) {
 			t.Errorf("any map styles = %#v", theme.Styles)
 		}
 
-		source := NewTheme(map[string]Style{"a": NewStyle(WithBold(true))}, false)
-		theme = NewTheme(source, false)
-		if !theme.Styles["a"].Equal(NewStyle(WithBold(true))) {
+		source := stylepkg.NewTheme(map[string]stylepkg.Style{"a": stylepkg.NewStyle(stylepkg.WithBold(true))}, false)
+		theme = stylepkg.NewTheme(source, false)
+		if !theme.Styles["a"].Equal(stylepkg.NewStyle(stylepkg.WithBold(true))) {
 			t.Errorf("Theme value styles = %#v", theme.Styles)
 		}
-		theme = NewTheme(source, true)
+		theme = stylepkg.NewTheme(source, true)
 		if _, ok := theme.Styles["dim"]; !ok {
 			t.Error("inherit with Theme value did not include default styles")
 		}
 	})
 	t.Run("invalid styles panic", func(t *testing.T) {
 		recovered := styleTestExpectPanic(t, "bad string style", func() {
-			NewTheme(map[string]string{"bad": "not monkey"}, false)
+			stylepkg.NewTheme(map[string]string{"bad": "not monkey"}, false)
 		})
-		if _, ok := recovered.(*StyleSyntaxError); !ok {
+		if _, ok := recovered.(*stylepkg.StyleSyntaxError); !ok {
 			t.Fatalf("panic value = %T, want *StyleSyntaxError", recovered)
 		}
 		recovered = styleTestExpectPanic(t, "bad any style", func() {
-			NewTheme(map[string]any{"bad": 123}, false)
+			stylepkg.NewTheme(map[string]any{"bad": 123}, false)
 		})
 		if _, ok := recovered.(string); !ok {
 			t.Fatalf("panic value = %#v, want string", recovered)
 		}
 		recovered = styleTestExpectPanic(t, "unsupported type", func() {
-			NewTheme(42, false)
+			stylepkg.NewTheme(42, false)
 		})
 		if _, ok := recovered.(string); !ok {
 			t.Fatalf("panic value = %#v, want string", recovered)
 		}
 		recovered = styleTestExpectPanic(t, "nil style pointer", func() {
-			NewTheme(map[string]*Style{"nil": nil}, false)
+			stylepkg.NewTheme(map[string]*stylepkg.Style{"nil": nil}, false)
 		})
 		if _, ok := recovered.(error); !ok {
 			t.Fatalf("panic value = %#v, want error", recovered)
@@ -1580,27 +1582,27 @@ func TestThemeNew(t *testing.T) {
 }
 
 func TestThemeConfig(t *testing.T) {
-	theme := NewTheme(map[string]string{"warning": "red", "b": "bold"}, false)
+	theme := stylepkg.NewTheme(map[string]string{"warning": "red", "b": "bold"}, false)
 	want := "[styles]\nb = bold\nwarning = red"
 	if got := theme.Config(); got != want {
 		t.Fatalf("Config() = %q, want %q", got, want)
 	}
-	if got := NewTheme(nil, false).Config(); got != "[styles]\n" {
+	if got := stylepkg.NewTheme(nil, false).Config(); got != "[styles]\n" {
 		t.Fatalf("empty Config() = %q, want %q", got, "[styles]\n")
 	}
 
-	defaultTheme := NewTheme(nil)
+	defaultTheme := stylepkg.NewTheme(nil)
 	config := defaultTheme.Config()
 	if !strings.HasPrefix(config, "[styles]\nbar.back = grey23\nbar.complete = rgb(249,38,114)\n") {
 		t.Errorf("default theme config does not start with sorted entries: %q", config[:80])
 	}
-	withWarning := NewTheme(map[string]string{"warning": "red"}, true)
+	withWarning := stylepkg.NewTheme(map[string]string{"warning": "red"}, true)
 	if !strings.Contains(withWarning.Config(), "warning = red\n") {
 		t.Error("theme config should contain warning = red followed by newline")
 	}
 
 	// Round trip the complete default theme through Config and ThemeFromString.
-	loaded, err := ThemeFromString(config)
+	loaded, err := stylepkg.ThemeFromString(config)
 	if err != nil {
 		t.Fatalf("ThemeFromString(config) error: %v", err)
 	}
@@ -1621,17 +1623,17 @@ func TestThemeConfig(t *testing.T) {
 
 func TestThemeFromFile(t *testing.T) {
 	t.Run("read and from string", func(t *testing.T) {
-		theme := NewTheme(map[string]string{"warning": "red"}, true)
+		theme := stylepkg.NewTheme(map[string]string{"warning": "red"}, true)
 		config := theme.Config()
 
-		loaded, err := ThemeFromFile(strings.NewReader(config), "theme.cfg")
+		loaded, err := stylepkg.ThemeFromFile(strings.NewReader(config), "theme.cfg")
 		if err != nil {
 			t.Fatalf("ThemeFromFile error: %v", err)
 		}
 		if len(loaded.Styles) != len(theme.Styles) {
 			t.Fatalf("loaded %d styles, want %d", len(loaded.Styles), len(theme.Styles))
 		}
-		if !loaded.Styles["warning"].Equal(NewStyle(WithColor("red"))) {
+		if !loaded.Styles["warning"].Equal(stylepkg.NewStyle(stylepkg.WithColor("red"))) {
 			t.Errorf("warning = %s", loaded.Styles["warning"].Repr())
 		}
 
@@ -1640,34 +1642,34 @@ func TestThemeFromFile(t *testing.T) {
 		if err := os.WriteFile(path, []byte(config), 0o644); err != nil {
 			t.Fatalf("WriteFile error: %v", err)
 		}
-		fromPath, err := ThemeRead(path)
+		fromPath, err := stylepkg.ThemeRead(path)
 		if err != nil {
 			t.Fatalf("ThemeRead error: %v", err)
 		}
 		if len(fromPath.Styles) != len(theme.Styles) {
 			t.Fatalf("ThemeRead loaded %d styles, want %d", len(fromPath.Styles), len(theme.Styles))
 		}
-		if !fromPath.Styles["warning"].Equal(NewStyle(WithColor("red"))) {
+		if !fromPath.Styles["warning"].Equal(stylepkg.NewStyle(stylepkg.WithColor("red"))) {
 			t.Errorf("ThemeRead warning = %s", fromPath.Styles["warning"].Repr())
 		}
-		if _, err := ThemeRead(filepath.Join(dir, "missing.cfg")); err == nil {
+		if _, err := stylepkg.ThemeRead(filepath.Join(dir, "missing.cfg")); err == nil {
 			t.Error("ThemeRead missing file should return an error")
 		}
 	})
 	t.Run("inherit false", func(t *testing.T) {
-		theme, err := ThemeFromString("[styles]\nwarning = red\n", false)
+		theme, err := stylepkg.ThemeFromString("[styles]\nwarning = red\n", false)
 		if err != nil {
 			t.Fatalf("ThemeFromString error: %v", err)
 		}
 		if len(theme.Styles) != 1 {
 			t.Fatalf("len(styles) = %d, want 1", len(theme.Styles))
 		}
-		if !theme.Styles["warning"].Equal(NewStyle(WithColor("red"))) {
+		if !theme.Styles["warning"].Equal(stylepkg.NewStyle(stylepkg.WithColor("red"))) {
 			t.Errorf("warning = %s", theme.Styles["warning"].Repr())
 		}
 	})
 	t.Run("nil reader", func(t *testing.T) {
-		if _, err := ThemeFromFile(nil, "x"); err == nil {
+		if _, err := stylepkg.ThemeFromFile(nil, "x"); err == nil {
 			t.Error("ThemeFromFile(nil) should return an error")
 		}
 	})
@@ -1697,7 +1699,7 @@ func TestThemeConfigParser(t *testing.T) {
 	}
 	for _, tc := range success {
 		t.Run(tc.name, func(t *testing.T) {
-			theme, err := ThemeFromString(tc.config, false)
+			theme, err := stylepkg.ThemeFromString(tc.config, false)
 			if err != nil {
 				t.Fatalf("ThemeFromString error: %v", err)
 			}
@@ -1710,7 +1712,7 @@ func TestThemeConfigParser(t *testing.T) {
 					t.Errorf("missing style %q", name)
 					continue
 				}
-				want, err := ParseStyle(definition)
+				want, err := stylepkg.ParseStyle(definition)
 				if err != nil {
 					t.Fatalf("test setup: ParseStyle(%q): %v", definition, err)
 				}
@@ -1738,11 +1740,11 @@ func TestThemeConfigParser(t *testing.T) {
 	}
 	for _, tc := range errorCases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := ThemeFromString(tc.config, false)
+			_, err := stylepkg.ThemeFromString(tc.config, false)
 			if err == nil {
 				t.Fatalf("ThemeFromString(%q) expected error", tc.config)
 			}
-			var configErr *ThemeConfigError
+			var configErr *stylepkg.ThemeConfigError
 			if !errors.As(err, &configErr) {
 				t.Fatalf("error type = %T, want *ThemeConfigError (%v)", err, err)
 			}
@@ -1753,62 +1755,62 @@ func TestThemeConfigParser(t *testing.T) {
 	}
 
 	t.Run("invalid style in file returns StyleSyntaxError", func(t *testing.T) {
-		_, err := ThemeFromString("[styles]\nwarning = not monkey\n", false)
-		var syntaxError *StyleSyntaxError
+		_, err := stylepkg.ThemeFromString("[styles]\nwarning = not monkey\n", false)
+		var syntaxError *stylepkg.StyleSyntaxError
 		if !errors.As(err, &syntaxError) {
 			t.Fatalf("error = %v (%T), want *StyleSyntaxError", err, err)
 		}
 	})
 	t.Run("semantic error messages match configparser", func(t *testing.T) {
-		_, err := ThemeFromString("[styles]\nwarning = 100% red\n", false)
+		_, err := stylepkg.ThemeFromString("[styles]\nwarning = 100% red\n", false)
 		if err == nil || err.Error() != "'%' must be followed by '%' or '(', found: '% red'" {
 			t.Fatalf("interpolation error = %v", err)
 		}
-		_, err = ThemeFromString("[other]\nx = red\n", false)
+		_, err = stylepkg.ThemeFromString("[other]\nx = red\n", false)
 		if err == nil || err.Error() != "No section: 'styles'" {
 			t.Fatalf("no section error = %v", err)
 		}
 	})
 	t.Run("source appears in errors", func(t *testing.T) {
-		_, err := ThemeFromFile(strings.NewReader("[other]\nx = red\n"), "mytheme.cfg")
+		_, err := stylepkg.ThemeFromFile(strings.NewReader("[other]\nx = red\n"), "mytheme.cfg")
 		if err == nil {
 			t.Fatal("expected error")
 		}
-		_, err = ThemeFromFile(strings.NewReader("bad line\n"), "mytheme.cfg")
+		_, err = stylepkg.ThemeFromFile(strings.NewReader("bad line\n"), "mytheme.cfg")
 		if err == nil || !strings.Contains(err.Error(), "mytheme.cfg") {
 			t.Fatalf("error should include source: %v", err)
 		}
-		_, err = ThemeFromString("[styles]\na = red\na = blue\n", false)
+		_, err = stylepkg.ThemeFromString("[styles]\na = red\na = blue\n", false)
 		if err == nil || !strings.Contains(err.Error(), "<string>") {
 			t.Fatalf("error should include default source: %v", err)
 		}
 	})
 	t.Run("interpolation helper", func(t *testing.T) {
-		resolved, err := themeInterpolate("100%% and %(x)s", map[string]string{"x": "yes"}, 0)
+		resolved, err := stylepkg.ThemeInterpolate("100%% and %(x)s", map[string]string{"x": "yes"}, 0)
 		if err != nil || resolved != "100% and yes" {
 			t.Fatalf("themeInterpolate = %q, %v", resolved, err)
 		}
-		resolved, err = themeInterpolate("%(a)s", map[string]string{"a": "%(b)s", "b": "done"}, 0)
+		resolved, err = stylepkg.ThemeInterpolate("%(a)s", map[string]string{"a": "%(b)s", "b": "done"}, 0)
 		if err != nil || resolved != "done" {
 			t.Fatalf("nested themeInterpolate = %q, %v", resolved, err)
 		}
-		if _, err := themeInterpolate("no percent", nil, 0); err != nil {
+		if _, err := stylepkg.ThemeInterpolate("no percent", nil, 0); err != nil {
 			t.Fatalf("themeInterpolate without percent error: %v", err)
 		}
-		if _, err := themeInterpolate("%(a)s", map[string]string{"a": "x"}, themeMaxInterpolationDepth+1); err == nil {
+		if _, err := stylepkg.ThemeInterpolate("%(a)s", map[string]string{"a": "x"}, stylepkg.ThemeMaxInterpolationDepth+1); err == nil {
 			t.Fatal("expected interpolation depth error")
 		}
 	})
 }
 
 func TestThemeStack(t *testing.T) {
-	theme := NewTheme(map[string]string{"warning": "red"}, false)
-	stack := NewThemeStack(theme)
+	theme := stylepkg.NewTheme(map[string]string{"warning": "red"}, false)
+	stack := stylepkg.NewThemeStack(theme)
 	if stack.Depth() != 1 {
 		t.Fatalf("Depth() = %d, want 1", stack.Depth())
 	}
 	got, ok := stack.Get("warning")
-	if !ok || !got.Equal(MustParseStyle("red")) {
+	if !ok || !got.Equal(stylepkg.MustParseStyle("red")) {
 		t.Fatalf("Get(warning) = %s, %v", got.Repr(), ok)
 	}
 	if _, ok := stack.Get("missing"); ok {
@@ -1817,24 +1819,24 @@ func TestThemeStack(t *testing.T) {
 	if stack.Lookup("missing") != nil {
 		t.Error("Lookup(missing) should be nil")
 	}
-	if lookup := stack.Lookup("warning"); lookup == nil || !lookup.Equal(MustParseStyle("red")) {
+	if lookup := stack.Lookup("warning"); lookup == nil || !lookup.Equal(stylepkg.MustParseStyle("red")) {
 		t.Errorf("Lookup(warning) = %v", lookup)
 	}
 	if stack.Current() == nil {
 		t.Error("Current() should return top styles")
 	}
 
-	newTheme := NewTheme(map[string]string{"warning": "bold yellow", "extra": "blue"}, false)
+	newTheme := stylepkg.NewTheme(map[string]string{"warning": "bold yellow", "extra": "blue"}, false)
 	stack.PushTheme(newTheme)
 	if stack.Depth() != 2 {
 		t.Fatalf("Depth() after push = %d, want 2", stack.Depth())
 	}
 	got, _ = stack.Get("warning")
-	if !got.Equal(MustParseStyle("bold yellow")) {
+	if !got.Equal(stylepkg.MustParseStyle("bold yellow")) {
 		t.Errorf("Get(warning) after push = %s", got.Repr())
 	}
 	got, _ = stack.Get("extra")
-	if !got.Equal(MustParseStyle("blue")) {
+	if !got.Equal(stylepkg.MustParseStyle("blue")) {
 		t.Errorf("Get(extra) after push = %s", got.Repr())
 	}
 	if _, ok := stack.Get("dim"); ok {
@@ -1845,7 +1847,7 @@ func TestThemeStack(t *testing.T) {
 		t.Fatalf("PopTheme error: %v", err)
 	}
 	got, _ = stack.Get("warning")
-	if !got.Equal(MustParseStyle("red")) {
+	if !got.Equal(stylepkg.MustParseStyle("red")) {
 		t.Errorf("Get(warning) after pop = %s", got.Repr())
 	}
 	if _, ok := stack.Get("extra"); ok {
@@ -1854,7 +1856,7 @@ func TestThemeStack(t *testing.T) {
 	if err := stack.PopTheme(); err == nil {
 		t.Fatal("PopTheme on base should return an error")
 	} else {
-		var stackErr *ThemeStackError
+		var stackErr *stylepkg.ThemeStackError
 		if !errors.As(err, &stackErr) {
 			t.Fatalf("PopTheme error type = %T, want *ThemeStackError", err)
 		}
@@ -1867,36 +1869,36 @@ func TestThemeStack(t *testing.T) {
 	}
 
 	t.Run("inherit true keeps current styles", func(t *testing.T) {
-		base := NewTheme(map[string]string{"a": "red", "b": "red"}, false)
-		s := NewThemeStack(base)
-		s.PushTheme(NewTheme(map[string]string{"b": "blue", "c": "green"}, false), true)
+		base := stylepkg.NewTheme(map[string]string{"a": "red", "b": "red"}, false)
+		s := stylepkg.NewThemeStack(base)
+		s.PushTheme(stylepkg.NewTheme(map[string]string{"b": "blue", "c": "green"}, false), true)
 		bValue, _ := s.Get("b")
 		cValue, okC := s.Get("c")
 		aValue, okA := s.Get("a")
-		if !okA || !aValue.Equal(MustParseStyle("red")) {
+		if !okA || !aValue.Equal(stylepkg.MustParseStyle("red")) {
 			t.Errorf("a = %s, %v", aValue.Repr(), okA)
 		}
-		if !bValue.Equal(MustParseStyle("blue")) {
+		if !bValue.Equal(stylepkg.MustParseStyle("blue")) {
 			t.Errorf("b = %s", bValue.Repr())
 		}
-		if !okC || !cValue.Equal(MustParseStyle("green")) {
+		if !okC || !cValue.Equal(stylepkg.MustParseStyle("green")) {
 			t.Errorf("c = %s, %v", cValue.Repr(), okC)
 		}
 	})
 
 	t.Run("inherit false replaces", func(t *testing.T) {
-		s := NewThemeStack(NewTheme(map[string]string{"a": "red"}, false))
-		s.PushTheme(NewTheme(map[string]string{"b": "blue"}, false), false)
+		s := stylepkg.NewThemeStack(stylepkg.NewTheme(map[string]string{"a": "red"}, false))
+		s.PushTheme(stylepkg.NewTheme(map[string]string{"b": "blue"}, false), false)
 		if _, ok := s.Get("a"); ok {
 			t.Error("a should not be inherited")
 		}
-		if bValue, ok := s.Get("b"); !ok || !bValue.Equal(MustParseStyle("blue")) {
+		if bValue, ok := s.Get("b"); !ok || !bValue.Equal(stylepkg.MustParseStyle("blue")) {
 			t.Errorf("b = %s, %v", bValue.Repr(), ok)
 		}
 	})
 
 	t.Run("nil theme", func(t *testing.T) {
-		s := NewThemeStack(nil)
+		s := stylepkg.NewThemeStack(nil)
 		if _, ok := s.Get("x"); ok {
 			t.Error("nil base theme should have no styles")
 		}
@@ -1911,43 +1913,43 @@ func TestThemeStack(t *testing.T) {
 }
 
 func TestThemeStackGetAfterMultiplePops(t *testing.T) {
-	base := NewTheme(map[string]string{"a": "red", "b": "blue"}, false)
-	stack := NewThemeStack(base)
-	first := NewTheme(map[string]string{"a": "bold red", "b": "yellow"}, true)
-	second := NewTheme(map[string]string{"a": "underline green", "b": "magenta"}, true)
+	base := stylepkg.NewTheme(map[string]string{"a": "red", "b": "blue"}, false)
+	stack := stylepkg.NewThemeStack(base)
+	first := stylepkg.NewTheme(map[string]string{"a": "bold red", "b": "yellow"}, true)
+	second := stylepkg.NewTheme(map[string]string{"a": "underline green", "b": "magenta"}, true)
 	stack.PushTheme(first)
 	stack.PushTheme(second)
 	if stack.Depth() != 3 {
 		t.Fatalf("Depth() = %d, want 3", stack.Depth())
 	}
 	got, _ := stack.Get("a")
-	if !got.Equal(MustParseStyle("underline green")) {
+	if !got.Equal(stylepkg.MustParseStyle("underline green")) {
 		t.Errorf("a = %s", got.Repr())
 	}
 	got, _ = stack.Get("b")
-	if !got.Equal(MustParseStyle("magenta")) {
+	if !got.Equal(stylepkg.MustParseStyle("magenta")) {
 		t.Errorf("b = %s", got.Repr())
 	}
 	if err := stack.PopTheme(); err != nil {
 		t.Fatalf("PopTheme: %v", err)
 	}
 	got, _ = stack.Get("a")
-	if !got.Equal(MustParseStyle("bold red")) {
+	if !got.Equal(stylepkg.MustParseStyle("bold red")) {
 		t.Errorf("a after pop = %s", got.Repr())
 	}
 	got, _ = stack.Get("b")
-	if !got.Equal(MustParseStyle("yellow")) {
+	if !got.Equal(stylepkg.MustParseStyle("yellow")) {
 		t.Errorf("b after pop = %s", got.Repr())
 	}
 	if err := stack.PopTheme(); err != nil {
 		t.Fatalf("PopTheme: %v", err)
 	}
 	got, _ = stack.Get("a")
-	if !got.Equal(MustParseStyle("red")) {
+	if !got.Equal(stylepkg.MustParseStyle("red")) {
 		t.Errorf("a after second pop = %s", got.Repr())
 	}
 	got, _ = stack.Get("b")
-	if !got.Equal(MustParseStyle("blue")) {
+	if !got.Equal(stylepkg.MustParseStyle("blue")) {
 		t.Errorf("b after second pop = %s", got.Repr())
 	}
 	if err := stack.PopTheme(); err == nil {
@@ -1958,11 +1960,11 @@ func TestThemeStackGetAfterMultiplePops(t *testing.T) {
 	}
 	// Pushing with inherit=false over an inherited stack starts fresh from
 	// the new theme only.
-	stack.PushTheme(NewTheme(map[string]string{"c": "cyan"}, false), false)
+	stack.PushTheme(stylepkg.NewTheme(map[string]string{"c": "cyan"}, false), false)
 	if _, ok := stack.Get("a"); ok {
 		t.Error("inherit=false push should not keep a")
 	}
-	if cValue, ok := stack.Get("c"); !ok || !cValue.Equal(MustParseStyle("cyan")) {
+	if cValue, ok := stack.Get("c"); !ok || !cValue.Equal(stylepkg.MustParseStyle("cyan")) {
 		t.Errorf("c = %s, %v", cValue.Repr(), ok)
 	}
 }
@@ -1970,21 +1972,21 @@ func TestThemeStackGetAfterMultiplePops(t *testing.T) {
 func TestStyleColorFieldEditing(t *testing.T) {
 	// Exported fields allow direct construction, matching the documented
 	// struct contract.
-	style := Style{
+	style := stylepkg.Style{
 		Color: colorPtrForTest("red"),
 		Bold:  styleTestBoolPtr(true),
 	}
 	if got, want := style.String(), "bold red"; got != want {
 		t.Fatalf("literal style String() = %q, want %q", got, want)
 	}
-	styleTestEqual(t, style, NewStyle(WithBold(true), WithColor("red")))
-	if got, want := style.GetAnsiCodes(ColorSystemTruecolor), "1;31"; got != want {
+	styleTestEqual(t, style, stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithColor("red")))
+	if got, want := style.GetAnsiCodes(colorpkg.ColorSystemTruecolor), "1;31"; got != want {
 		t.Fatalf("literal style GetAnsiCodes = %q, want %q", got, want)
 	}
 }
 
-func colorPtrForTest(value string) *Color {
-	color, err := ParseColor(value)
+func colorPtrForTest(value string) *colorpkg.Color {
+	color, err := colorpkg.ParseColor(value)
 	if err != nil {
 		panic(err)
 	}
@@ -2000,13 +2002,13 @@ func (styleTestFailingReader) Read([]byte) (int, error) {
 }
 
 func TestStyleHashBranches(t *testing.T) {
-	styles := []Style{
-		NullStyle(),
-		NewStyle(WithColor("red")),
-		NewStyle(WithBgcolor("blue")),
-		NewStyle(WithLink("http://x")),
-		NewStyle(WithMeta(map[string]any{"a": 1})),
-		NewStyle(WithBold(true), WithBgcolor("red"), WithMeta(map[string]any{"a": 1}), WithLink("http://x")),
+	styles := []stylepkg.Style{
+		stylepkg.NullStyle(),
+		stylepkg.NewStyle(stylepkg.WithColor("red")),
+		stylepkg.NewStyle(stylepkg.WithBgcolor("blue")),
+		stylepkg.NewStyle(stylepkg.WithLink("http://x")),
+		stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"a": 1})),
+		stylepkg.NewStyle(stylepkg.WithBold(true), stylepkg.WithBgcolor("red"), stylepkg.WithMeta(map[string]any{"a": 1}), stylepkg.WithLink("http://x")),
 	}
 	for _, style := range styles {
 		if style.Hash() != style.Hash() {
@@ -2016,47 +2018,47 @@ func TestStyleHashBranches(t *testing.T) {
 }
 
 func TestStyleColorAndMetaEqualityBranches(t *testing.T) {
-	base := Color{Name: "x", Type: ColorTypeStandard, Number: 1}
+	base := colorpkg.Color{Name: "x", Type: colorpkg.ColorTypeStandard, Number: 1}
 	basePtr := base
-	if !(Style{Color: &base}).Equal(Style{Color: &basePtr}) {
+	if !(stylepkg.Style{Color: &base}).Equal(stylepkg.Style{Color: &basePtr}) {
 		t.Error("identical colors should compare equal")
 	}
 	nameDiff := base
 	nameDiff.Name = "y"
-	if (Style{Color: &base}).Equal(Style{Color: &nameDiff}) {
+	if (stylepkg.Style{Color: &base}).Equal(stylepkg.Style{Color: &nameDiff}) {
 		t.Error("different color names should not compare equal")
 	}
 	typeDiff := base
-	typeDiff.Type = ColorTypeEightBit
-	if (Style{Color: &base}).Equal(Style{Color: &typeDiff}) {
+	typeDiff.Type = colorpkg.ColorTypeEightBit
+	if (stylepkg.Style{Color: &base}).Equal(stylepkg.Style{Color: &typeDiff}) {
 		t.Error("different color types should not compare equal")
 	}
 	numberDiff := base
 	numberDiff.Number = 2
-	if (Style{Color: &base}).Equal(Style{Color: &numberDiff}) {
+	if (stylepkg.Style{Color: &base}).Equal(stylepkg.Style{Color: &numberDiff}) {
 		t.Error("different color numbers should not compare equal")
 	}
 	triplet := base
 	triplet.HasTriplet = true
-	if (Style{Color: &base}).Equal(Style{Color: &triplet}) {
+	if (stylepkg.Style{Color: &base}).Equal(stylepkg.Style{Color: &triplet}) {
 		t.Error("colors differing only in HasTriplet should not compare equal")
 	}
-	if (Style{Color: nil}).Equal(Style{Color: &base}) || (Style{Color: &base}).Equal(Style{Color: nil}) {
+	if (stylepkg.Style{Color: nil}).Equal(stylepkg.Style{Color: &base}) || (stylepkg.Style{Color: &base}).Equal(stylepkg.Style{Color: nil}) {
 		t.Error("nil color should not equal a color")
 	}
 	bgA := base
 	bgB := base
-	if !(Style{Bgcolor: &bgA}).Equal(Style{Bgcolor: &bgB}) {
+	if !(stylepkg.Style{Bgcolor: &bgA}).Equal(stylepkg.Style{Bgcolor: &bgB}) {
 		t.Error("identical bgcolors should compare equal")
 	}
-	if (Style{Bgcolor: &bgA}).Equal(Style{Bgcolor: &nameDiff}) {
+	if (stylepkg.Style{Bgcolor: &bgA}).Equal(stylepkg.Style{Bgcolor: &nameDiff}) {
 		t.Error("different bgcolors should not compare equal")
 	}
 
-	if NewStyle(WithMeta(map[string]any{"a": 1})).Equal(NewStyle(WithMeta(map[string]any{"a": 1, "b": 2}))) {
+	if stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"a": 1})).Equal(stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"a": 1, "b": 2}))) {
 		t.Error("metas of different lengths should not compare equal")
 	}
-	if !NewStyle(WithMeta(map[string]any{"a": 1, "b": 2})).Equal(NewStyle(WithMeta(map[string]any{"b": 2, "a": 1}))) {
+	if !stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"a": 1, "b": 2})).Equal(stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"b": 2, "a": 1}))) {
 		t.Error("meta maps should compare independent of key order")
 	}
 }
@@ -2085,8 +2087,8 @@ func TestStyleHashAndLinkIDNonJSONMeta(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			a := NewStyle(WithMeta(tc.meta))
-			b := NewStyle(WithMeta(tc.meta))
+			a := stylepkg.NewStyle(stylepkg.WithMeta(tc.meta))
+			b := stylepkg.NewStyle(stylepkg.WithMeta(tc.meta))
 			if a.LinkID() == "" || a.LinkID() != b.LinkID() {
 				t.Errorf("LinkID not deterministic: %q vs %q", a.LinkID(), b.LinkID())
 			}
@@ -2131,7 +2133,7 @@ func TestStyleReprMetaValueKinds(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := stylePyValueRepr(tc.value)
+			got := stylepkg.StylePyValueRepr(tc.value)
 			if tc.name == "func" {
 				if !strings.HasPrefix(got, "<function ") {
 					t.Errorf("func repr = %q", got)
@@ -2144,7 +2146,7 @@ func TestStyleReprMetaValueKinds(t *testing.T) {
 		})
 	}
 
-	style := NewStyle(WithMeta(map[string]any{"handler": handler}))
+	style := stylepkg.NewStyle(stylepkg.WithMeta(map[string]any{"handler": handler}))
 	if !strings.Contains(style.Repr(), "meta={'handler': <function ") {
 		t.Errorf("func meta repr = %s", style.Repr())
 	}
@@ -2152,16 +2154,16 @@ func TestStyleReprMetaValueKinds(t *testing.T) {
 
 func TestStyleTestDebugOutput(t *testing.T) {
 	// Style.Test mirrors Python's debugging helper and writes to stdout.
-	NewStyle(WithColor("red")).Test("hello")
-	NewStyle(WithBold(true)).Test()
+	stylepkg.NewStyle(stylepkg.WithColor("red")).Test("hello")
+	stylepkg.NewStyle(stylepkg.WithBold(true)).Test()
 }
 
 func TestStyleErrorsErrorMethod(t *testing.T) {
-	stackErr := &StyleStackError{Message: "boom"}
+	stackErr := &stylepkg.StyleStackError{Message: "boom"}
 	if stackErr.Error() != "boom" {
 		t.Errorf("StyleStackError.Error() = %q", stackErr.Error())
 	}
-	syntaxErr := &StyleSyntaxError{Message: "syntax"}
+	syntaxErr := &stylepkg.StyleSyntaxError{Message: "syntax"}
 	if syntaxErr.Error() != "syntax" {
 		t.Errorf("StyleSyntaxError.Error() = %q", syntaxErr.Error())
 	}
@@ -2169,71 +2171,71 @@ func TestStyleErrorsErrorMethod(t *testing.T) {
 
 func TestThemeAdditionalBranches(t *testing.T) {
 	t.Run("theme value merge", func(t *testing.T) {
-		source := Theme{Styles: map[string]Style{"a": NewStyle(WithBold(true))}}
-		theme := NewTheme(source, false)
-		if !theme.Styles["a"].Equal(NewStyle(WithBold(true))) {
+		source := stylepkg.Theme{Styles: map[string]stylepkg.Style{"a": stylepkg.NewStyle(stylepkg.WithBold(true))}}
+		theme := stylepkg.NewTheme(source, false)
+		if !theme.Styles["a"].Equal(stylepkg.NewStyle(stylepkg.WithBold(true))) {
 			t.Errorf("styles = %#v", theme.Styles)
 		}
 	})
 	t.Run("any map value kinds", func(t *testing.T) {
-		pointerStyle := MustParseStyle("italic")
-		theme := NewTheme(map[string]any{"a": &pointerStyle}, false)
+		pointerStyle := stylepkg.MustParseStyle("italic")
+		theme := stylepkg.NewTheme(map[string]any{"a": &pointerStyle}, false)
 		if !theme.Styles["a"].Equal(pointerStyle) {
 			t.Errorf("pointer style = %s", theme.Styles["a"].Repr())
 		}
 		recovered := styleTestExpectPanic(t, "nil pointer style in any map", func() {
-			NewTheme(map[string]any{"a": (*Style)(nil)}, false)
+			stylepkg.NewTheme(map[string]any{"a": (*stylepkg.Style)(nil)}, false)
 		})
 		if _, ok := recovered.(string); !ok {
 			t.Fatalf("panic value = %#v, want string", recovered)
 		}
 		recovered = styleTestExpectPanic(t, "nil value in any map", func() {
-			NewTheme(map[string]any{"a": nil}, false)
+			stylepkg.NewTheme(map[string]any{"a": nil}, false)
 		})
 		if _, ok := recovered.(string); !ok {
 			t.Fatalf("panic value = %#v, want string", recovered)
 		}
 		recovered = styleTestExpectPanic(t, "invalid string in any map", func() {
-			NewTheme(map[string]any{"a": "not monkey"}, false)
+			stylepkg.NewTheme(map[string]any{"a": "not monkey"}, false)
 		})
-		if _, ok := recovered.(*StyleSyntaxError); !ok {
+		if _, ok := recovered.(*stylepkg.StyleSyntaxError); !ok {
 			t.Fatalf("panic value = %T, want *StyleSyntaxError", recovered)
 		}
 	})
 	t.Run("nil theme pointer merge", func(t *testing.T) {
-		var nilTheme *Theme
-		theme := NewTheme(nilTheme, false)
+		var nilTheme *stylepkg.Theme
+		theme := stylepkg.NewTheme(nilTheme, false)
 		if len(theme.Styles) != 0 {
 			t.Errorf("nil theme pointer should add nothing, got %#v", theme.Styles)
 		}
 	})
 	t.Run("failing reader", func(t *testing.T) {
-		if _, err := ThemeFromFile(styleTestFailingReader{}, "src"); err == nil || err.Error() != "read failure" {
+		if _, err := stylepkg.ThemeFromFile(styleTestFailingReader{}, "src"); err == nil || err.Error() != "read failure" {
 			t.Fatalf("ThemeFromFile error = %v", err)
 		}
 	})
 	t.Run("empty source placeholder", func(t *testing.T) {
-		_, err := ThemeFromFile(strings.NewReader("bad line\n"), "")
+		_, err := stylepkg.ThemeFromFile(strings.NewReader("bad line\n"), "")
 		if err == nil || !strings.Contains(err.Error(), "<???>") {
 			t.Fatalf("error should use default source placeholder: %v", err)
 		}
 	})
 	t.Run("empty option name", func(t *testing.T) {
-		_, err := ThemeFromString("[styles]\n = red\n", false)
-		var configErr *ThemeConfigError
+		_, err := stylepkg.ThemeFromString("[styles]\n = red\n", false)
+		var configErr *stylepkg.ThemeConfigError
 		if !errors.As(err, &configErr) || configErr.Kind != "ParsingError" {
 			t.Fatalf("error = %v (%T), want ParsingError", err, err)
 		}
 	})
 	t.Run("nested interpolation failure", func(t *testing.T) {
-		_, err := themeInterpolate("%(a)s", map[string]string{"a": "%(missing)s"}, 0)
-		var configErr *ThemeConfigError
+		_, err := stylepkg.ThemeInterpolate("%(a)s", map[string]string{"a": "%(missing)s"}, 0)
+		var configErr *stylepkg.ThemeConfigError
 		if !errors.As(err, &configErr) || configErr.Kind != "InterpolationMissingOptionError" {
 			t.Fatalf("error = %v (%T), want InterpolationMissingOptionError", err, err)
 		}
 	})
 	t.Run("empty theme stack", func(t *testing.T) {
-		stack := &ThemeStack{}
+		stack := &stylepkg.ThemeStack{}
 		if stack.Depth() != 0 {
 			t.Errorf("Depth() = %d, want 0", stack.Depth())
 		}
@@ -2246,7 +2248,7 @@ func TestThemeAdditionalBranches(t *testing.T) {
 		if stack.Current() != nil {
 			t.Error("empty stack Current should be nil")
 		}
-		stack.PushTheme(NewTheme(map[string]string{"a": "red"}, false))
+		stack.PushTheme(stylepkg.NewTheme(map[string]string{"a": "red"}, false))
 		if stack.Depth() != 1 {
 			t.Errorf("Depth() after push = %d, want 1", stack.Depth())
 		}

@@ -1,0 +1,16 @@
+package style
+
+// DefaultTheme is the default theme, built from [DefaultStyles]. It mirrors
+// rich.themes.DEFAULT.
+var DefaultTheme = NewTheme(DefaultStyles)
+
+// DEFAULT is an alias for [DefaultTheme], matching the Python module level
+// name rich.themes.DEFAULT.
+var DEFAULT = DefaultTheme
+
+// Themes maps the names of built-in themes on to their themes. Upstream rich
+// 15.1.0 only defines "default"; the map exists as the Go counterpart of the
+// THEMES mapping some callers expect.
+var Themes = map[string]*Theme{
+	"default": DefaultTheme,
+}

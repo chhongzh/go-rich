@@ -1,281 +1,288 @@
 package rich
 
-// Oracle tests comparing Go output with Python rich (ref/rich).
-//
-// Every expected value in renderablesOracleExpected was captured by running the
-// equivalent scenario with Python rich (ref/rich) configured like
-// renderablesOracleConsole:
-//
-//	Console(file=io.StringIO(), force_terminal=True, color_system="truecolor",
-//	        width=..., legacy_windows=False, _environ={}, highlight=False)
-//
-// The Python generator lives in the workflow scratch directory; the scenarios
-// below mirror it one-to-one. Time-dependent renderables use a fixed clock.
-
 import (
 	"bytes"
+	"github.com/chhongzh/go-rich/align"
+	"github.com/chhongzh/go-rich/box"
+	"github.com/chhongzh/go-rich/columns"
+	consolepkg "github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/filesize"
+	"github.com/chhongzh/go-rich/geometry"
+	"github.com/chhongzh/go-rich/json"
+	layoutpkg "github.com/chhongzh/go-rich/layout"
+	"github.com/chhongzh/go-rich/markdown"
+	"github.com/chhongzh/go-rich/padding"
+	"github.com/chhongzh/go-rich/panel"
+	"github.com/chhongzh/go-rich/pretty"
+	"github.com/chhongzh/go-rich/progress"
+	"github.com/chhongzh/go-rich/rule"
+	"github.com/chhongzh/go-rich/spinner"
+	"github.com/chhongzh/go-rich/syntax"
+	tablepkg "github.com/chhongzh/go-rich/table"
+	treepkg "github.com/chhongzh/go-rich/tree"
 	"testing"
 	"time"
 )
 
-func renderablesOracleConsole(width int, opts ...ConsoleOption) (*Console, *bytes.Buffer) {
+func renderablesOracleConsole(width int, opts ...consolepkg.ConsoleOption) (*consolepkg.Console, *bytes.Buffer) {
 	buffer := &bytes.Buffer{}
-	base := []ConsoleOption{
-		WithFile(buffer),
-		WithForceTerminal(true),
-		WithColorSystem("truecolor"),
-		WithWidth(width),
-		WithLegacyWindows(false),
-		WithEnviron(map[string]string{}),
-		WithHighlight(false),
+	base := []consolepkg.ConsoleOption{
+		consolepkg.WithFile(buffer),
+		consolepkg.WithForceTerminal(true),
+		consolepkg.WithColorSystem("truecolor"),
+		consolepkg.WithWidth(width),
+		consolepkg.WithLegacyWindows(false),
+		consolepkg.WithEnviron(map[string]string{}),
+		consolepkg.WithHighlight(false),
 	}
-	return NewConsole(append(base, opts...)...), buffer
+	return consolepkg.NewConsole(append(base, opts...)...), buffer
 }
 
 // renderablesOracleScenarios renders each scenario with the Go port and
 // returns the captured output keyed by scenario name.
 func renderablesOracleScenarios() map[string]string {
 	out := map[string]string{}
-	run := func(name string, width int, fn func(c *Console, b *bytes.Buffer), opts ...ConsoleOption) {
+	run := func(name string, width int, fn func(c *consolepkg.Console, b *bytes.Buffer), opts ...consolepkg.ConsoleOption) {
 		c, b := renderablesOracleConsole(width, opts...)
 		fn(c, b)
 		out[name] = b.String()
 	}
 
 	// ---- core renderables ----
-	run("table", 80, func(c *Console, b *bytes.Buffer) {
-		t := NewTable(WithTableTitle("Stars"), WithTableCaption("A table"), WithTableBox(ROUNDED),
-			WithTableTitleStyle("bold magenta"), WithTableBorderStyle("blue"))
-		t.AddColumn("Name", WithColumnStyle("cyan"), WithColumnNoWrap(true))
-		t.AddColumn("Age", WithColumnJustify(JustifyRight), WithColumnStyle("green"))
+	run("table", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		t := tablepkg.NewTable(tablepkg.WithTableTitle("Stars"), tablepkg.WithTableCaption("A table"), tablepkg.WithTableBox(box.ROUNDED),
+			tablepkg.WithTableTitleStyle("bold magenta"), tablepkg.WithTableBorderStyle("blue"))
+		t.AddColumn("Name", tablepkg.WithColumnStyle("cyan"), tablepkg.WithColumnNoWrap(true))
+		t.AddColumn("Age", tablepkg.WithColumnJustify(geometry.JustifyRight), tablepkg.WithColumnStyle("green"))
 		t.AddRow("Alice", "30")
 		t.AddRow("Bob", "7")
 		c.Print(t)
 	})
 
-	run("panel", 80, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewPanel("Hello, [bold]World[/bold]!", WithPanelTitle("Greeting"), WithPanelSubtitle("sub"),
-			WithPanelBorderStyle("green"), WithPanelExpand(false)))
+	run("panel", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(panel.NewPanel("Hello, [bold]World[/bold]!", panel.WithPanelTitle("Greeting"), panel.WithPanelSubtitle("sub"),
+			panel.WithPanelBorderStyle("green"), panel.WithPanelExpand(false)))
 	})
 
-	run("tree", 80, func(c *Console, b *bytes.Buffer) {
-		tree := NewTree("[bold]root[/bold]")
+	run("tree", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		tree := treepkg.NewTree("[bold]root[/bold]")
 		a := tree.Add("branch A")
 		a.Add("leaf 1")
 		a.Add("leaf 2")
-		bb := tree.Add("branch B", WithTreeStyle("dim"))
+		bb := tree.Add("branch B", treepkg.WithTreeStyle("dim"))
 		bb.Add("leaf 3")
 		c.Print(tree)
 	})
 
-	run("rule", 80, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewRule("Section", WithRuleStyle("red"), WithRuleAlign(AlignCenter)))
+	run("rule", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(rule.NewRule("Section", rule.WithRuleStyle("red"), rule.WithRuleAlign(geometry.AlignCenter)))
 	})
 
-	run("columns", 80, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewColumns([]RenderableType{"one", "two", "three", "four", "five", "six"},
-			WithColumnsWidth(30), WithColumnsPadding([2]int{0, 2})))
+	run("columns", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(columns.NewColumns([]geometry.RenderableType{"one", "two", "three", "four", "five", "six"},
+			columns.WithColumnsWidth(30), columns.WithColumnsPadding([2]int{0, 2})))
 	})
 
-	run("align", 80, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewAlign("Centered text", AlignCenter, WithAlignStyle("bold blue")))
+	run("align", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(align.NewAlign("Centered text", geometry.AlignCenter, align.WithAlignStyle("bold blue")))
 	})
 
-	run("padding", 80, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewPadding("Padded", [2]int{1, 2}, WithPaddingStyle("on red")))
+	run("padding", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(padding.NewPadding("Padded", [2]int{1, 2}, padding.WithPaddingStyle("on red")))
 	})
 
 	// ---- data renderables ----
-	run("markdown", 80, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewMarkdown("# Title\n\nSome **bold** and *italic* text with `code`.\n\n- item one\n- item two\n\n> quote\n\n```python\nx = 1\n```"))
+	run("markdown", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(markdown.NewMarkdown("# Title\n\nSome **bold** and *italic* text with `code`.\n\n- item one\n- item two\n\n> quote\n\n```python\nx = 1\n```"))
 	})
 
-	run("syntax", 80, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewSyntax("def add(a, b):\n    return a + b\n", "python", WithSyntaxTheme("monokai"), WithSyntaxLineNumbers(true)))
+	run("syntax", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(syntax.NewSyntax("def add(a, b):\n    return a + b\n", "python", syntax.WithSyntaxTheme("monokai"), syntax.WithSyntaxLineNumbers(true)))
 	})
 
-	run("pretty", 80, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewPretty([]any{1, 2, "three", []any{4, 5}, map[string]any{"only": true}}))
+	run("pretty", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(pretty.NewPretty([]any{1, 2, "three", []any{4, 5}, map[string]any{"only": true}}))
 	})
 
-	run("json", 80, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewJSON(`{"name": "rich", "count": 3, "ok": true, "items": [1, 2]}`))
+	run("json", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(json.NewJSON(`{"name": "rich", "count": 3, "ok": true, "items": [1, 2]}`))
 	})
 
-	run("filesize", 80, func(c *Console, b *bytes.Buffer) {
-		c.Print(Decimal(1234567), Decimal(1000), Decimal(999))
+	run("filesize", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(filesize.Decimal(1234567), filesize.Decimal(1000), filesize.Decimal(999))
 	})
 
 	// ---- progress / spinner ----
-	run("progress_bar", 80, func(c *Console, b *bytes.Buffer) {
-		c.PrintWith([]any{NewProgressBar(WithProgressBarTotalValue(100), WithProgressBarCompleted(45), WithProgressBarWidthValue(40))}, WithPrintEnd(""))
+	run("progress_bar", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.PrintWith([]any{progress.NewProgressBar(progress.WithProgressBarTotalValue(100), progress.WithProgressBarCompleted(45), progress.WithProgressBarWidthValue(40))}, core.WithPrintEnd(""))
 	})
 
-	run("spinner", 80, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewSpinner("dots", WithSpinnerText("Loading")))
-	}, WithGetTime(func() float64 { return 0 }))
+	run("spinner", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(spinner.NewSpinner("dots", spinner.WithSpinnerText("Loading")))
+	}, consolepkg.WithGetTime(func() float64 { return 0 }))
 
 	// ---- layout / log ----
-	run("layout", 80, func(c *Console, b *bytes.Buffer) {
-		layout := NewLayout(nil)
+	run("layout", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		layout := layoutpkg.NewLayout(nil)
 		layout.SplitColumn(
-			NewLayout(nil, WithLayoutName("header"), WithLayoutSize(3)),
-			NewLayout(nil, WithLayoutName("main")),
-			NewLayout(nil, WithLayoutName("footer"), WithLayoutSize(1)),
+			layoutpkg.NewLayout(nil, layoutpkg.WithLayoutName("header"), layoutpkg.WithLayoutSize(3)),
+			layoutpkg.NewLayout(nil, layoutpkg.WithLayoutName("main")),
+			layoutpkg.NewLayout(nil, layoutpkg.WithLayoutName("footer"), layoutpkg.WithLayoutSize(1)),
 		)
 		layout.GetItem("main").SplitRow(
-			NewLayout(nil, WithLayoutName("left"), WithLayoutRatio(1)),
-			NewLayout(nil, WithLayoutName("right"), WithLayoutRatio(2)),
+			layoutpkg.NewLayout(nil, layoutpkg.WithLayoutName("left"), layoutpkg.WithLayoutRatio(1)),
+			layoutpkg.NewLayout(nil, layoutpkg.WithLayoutName("right"), layoutpkg.WithLayoutRatio(2)),
 		)
-		layout.GetItem("header").Update(NewPanel("Header", WithPanelStyle("bold")))
+		layout.GetItem("header").Update(panel.NewPanel("Header", panel.WithPanelStyle("bold")))
 		layout.GetItem("left").Update("Left")
 		layout.GetItem("right").Update("Right")
 		layout.GetItem("footer").Update("Footer")
 		c.Print(layout)
 	})
 
-	run("log_render", 80, func(c *Console, b *bytes.Buffer) {
-		lr := NewLogRender(WithLogRenderShowTime(true), WithLogRenderShowLevel(true), WithLogRenderShowPath(true), WithLogRenderTimeFormat("TIME"))
-		table := lr.Render(c, []RenderableType{NewText("hello"), NewText("world")},
-			WithLogRenderCallTime(time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)),
-			WithLogRenderCallLevel(NewText("INFO", WithTextStyle("bold green"))),
-			WithLogRenderCallPath("foo.py"),
-			WithLogRenderCallLineNo(42),
+	run("log_render", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		lr := consolepkg.NewLogRender(consolepkg.WithLogRenderShowTime(true), consolepkg.WithLogRenderShowLevel(true), consolepkg.WithLogRenderShowPath(true), consolepkg.WithLogRenderTimeFormat("TIME"))
+		table := lr.Render(c, []geometry.RenderableType{core.NewText("hello"), core.NewText("world")},
+			consolepkg.WithLogRenderCallTime(time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)),
+			consolepkg.WithLogRenderCallLevel(core.NewText("INFO", core.WithTextStyle("bold green"))),
+			consolepkg.WithLogRenderCallPath("foo.py"),
+			consolepkg.WithLogRenderCallLineNo(42),
 		)
 		c.Print(table)
 	})
 
 	// ---- export / logging / rule ----
-	run("export", 80, func(c *Console, b *bytes.Buffer) {
+	run("export", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
 		c.Print("[bold red]Hello[/] [green]World[/]")
-		out["export_text"] = c.ExportText(WithExportTextClear(false))
-		out["export_html"] = c.ExportHTML(WithExportHTMLInlineStyles(false), WithExportHTMLClear(false))
-		out["export_svg"] = c.ExportSVG(WithExportSVGTitle("Test"), WithExportSVGClear(false))
-	}, WithRecord(true))
+		out["export_text"] = c.ExportText(consolepkg.WithExportTextClear(false))
+		out["export_html"] = c.ExportHTML(consolepkg.WithExportHTMLInlineStyles(false), consolepkg.WithExportHTMLClear(false))
+		out["export_svg"] = c.ExportSVG(consolepkg.WithExportSVGTitle("Test"), consolepkg.WithExportSVGClear(false))
+	}, consolepkg.WithRecord(true))
 
-	run("console_log", 80, func(c *Console, b *bytes.Buffer) {
-		c.LogWith([]any{"hello"}, WithLogStyle("red"))
+	run("console_log", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.LogWith([]any{"hello"}, consolepkg.WithLogStyle("red"))
 		c.Log("[bold]world[/bold]")
-	}, WithLogTimeFormat("TIME"), WithLogPath(false))
+	}, consolepkg.WithLogTimeFormat("TIME"), consolepkg.WithLogPath(false))
 
-	run("console_rule", 80, func(c *Console, b *bytes.Buffer) {
-		c.RuleWith("Hello", WithConsoleRuleStyle("green"))
+	run("console_rule", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.RuleWith("Hello", consolepkg.WithConsoleRuleStyle("green"))
 	})
 
 	// ---- extended scenarios ----
-	run("table_expand", 40, func(c *Console, b *bytes.Buffer) {
-		t := NewTable("A", "B", WithTableBox(HEAVY), WithTableExpand(true), WithTableShowLines(true),
-			WithTableRowStyles("red", "on blue"), WithTableHeaderStyle("bold"))
+	run("table_expand", 40, func(c *consolepkg.Console, b *bytes.Buffer) {
+		t := tablepkg.NewTable("A", "B", tablepkg.WithTableBox(box.HEAVY), tablepkg.WithTableExpand(true), tablepkg.WithTableShowLines(true),
+			tablepkg.WithTableRowStyles("red", "on blue"), tablepkg.WithTableHeaderStyle("bold"))
 		t.AddRow("1", "2")
 		t.AddRow("3", "4")
 		c.Print(t)
 	})
 
-	run("table_width", 50, func(c *Console, b *bytes.Buffer) {
-		t := NewTable(WithTableWidth(20), WithTableTitle("T"), WithTableTitleJustify(JustifyLeft))
-		t.AddColumn("Long header", WithColumnJustify(JustifyCenter), WithColumnOverflow(OverflowEllipsis), WithColumnMaxWidth(8))
-		t.AddColumn("N", WithColumnJustify(JustifyRight))
+	run("table_width", 50, func(c *consolepkg.Console, b *bytes.Buffer) {
+		t := tablepkg.NewTable(tablepkg.WithTableWidth(20), tablepkg.WithTableTitle("T"), tablepkg.WithTableTitleJustify(geometry.JustifyLeft))
+		t.AddColumn("Long header", tablepkg.WithColumnJustify(geometry.JustifyCenter), tablepkg.WithColumnOverflow(geometry.OverflowEllipsis), tablepkg.WithColumnMaxWidth(8))
+		t.AddColumn("N", tablepkg.WithColumnJustify(geometry.JustifyRight))
 		t.AddRow("a very long value here", "12")
 		c.Print(t)
 	})
 
-	run("panel_expand", 40, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewPanel("Body text that wraps across the available width", WithPanelTitle("L"),
-			WithPanelTitleAlign(AlignLeft), WithPanelPadding([2]int{1, 2}), WithPanelBorderStyle("red on white")))
+	run("panel_expand", 40, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(panel.NewPanel("Body text that wraps across the available width", panel.WithPanelTitle("L"),
+			panel.WithPanelTitleAlign(geometry.AlignLeft), panel.WithPanelPadding([2]int{1, 2}), panel.WithPanelBorderStyle("red on white")))
 	})
 
-	run("panel_fit_align", 40, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewPanelFit("hi", WithPanelTitle("R"), WithPanelTitleAlign(AlignRight),
-			WithPanelSubtitle("s"), WithPanelSubtitleAlign(AlignLeft), WithPanelBorderStyle("blue")))
+	run("panel_fit_align", 40, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(panel.NewPanelFit("hi", panel.WithPanelTitle("R"), panel.WithPanelTitleAlign(geometry.AlignRight),
+			panel.WithPanelSubtitle("s"), panel.WithPanelSubtitleAlign(geometry.AlignLeft), panel.WithPanelBorderStyle("blue")))
 	})
 
-	run("tree_hideroot", 40, func(c *Console, b *bytes.Buffer) {
-		tree := NewTree("root", WithTreeHideRoot(true), WithTreeGuideStyle("bold cyan"))
+	run("tree_hideroot", 40, func(c *consolepkg.Console, b *bytes.Buffer) {
+		tree := treepkg.NewTree("root", treepkg.WithTreeHideRoot(true), treepkg.WithTreeGuideStyle("bold cyan"))
 		a := tree.Add("one")
 		a.Add("two")
 		tree.Add("three")
 		c.Print(tree)
 	})
 
-	run("rule_left", 30, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewRule("Left", WithRuleAlign(AlignLeft), WithRuleStyle("yellow")))
-		c.Print(NewRule("Right", WithRuleAlign(AlignRight), WithRuleCharacters("=-")))
+	run("rule_left", 30, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(rule.NewRule("Left", rule.WithRuleAlign(geometry.AlignLeft), rule.WithRuleStyle("yellow")))
+		c.Print(rule.NewRule("Right", rule.WithRuleAlign(geometry.AlignRight), rule.WithRuleCharacters("=-")))
 	})
 
-	run("columns_expand", 40, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewColumns([]RenderableType{"a", "b", "c", "d", "e"},
-			WithColumnsExpand(true), WithColumnsEqual(true), WithColumnsPadding([2]int{0, 1}), WithColumnsTitle("Cols")))
+	run("columns_expand", 40, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(columns.NewColumns([]geometry.RenderableType{"a", "b", "c", "d", "e"},
+			columns.WithColumnsExpand(true), columns.WithColumnsEqual(true), columns.WithColumnsPadding([2]int{0, 1}), columns.WithColumnsTitle("Cols")))
 	})
 
-	run("align_vertical", 20, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewAlign("mid", AlignCenter, WithAlignVertical(VerticalAlignMiddle), WithAlignStyle("on green"), WithAlignHeight(3)))
+	run("align_vertical", 20, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(align.NewAlign("mid", geometry.AlignCenter, align.WithAlignVertical(geometry.VerticalAlignMiddle), align.WithAlignStyle("on green"), align.WithAlignHeight(3)))
 	})
 
-	run("padding_indent", 30, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewPaddingIndent("indented", 2))
+	run("padding_indent", 30, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(padding.NewPaddingIndent("indented", 2))
 	})
 
-	run("markdown_rich", 60, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewMarkdown("# H1\n\n## H2\n\n1. first\n2. second\n\n---\n\n**bold** _em_ ~~strike~~\n"))
+	run("markdown_rich", 60, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(markdown.NewMarkdown("# H1\n\n## H2\n\n1. first\n2. second\n\n---\n\n**bold** _em_ ~~strike~~\n"))
 	})
 
-	run("syntax_wrap", 40, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewSyntax("def f(x):\n    return x * 2  # comment\n", "python",
-			WithSyntaxTheme("monokai"), WithSyntaxLineNumbers(true), WithSyntaxWordWrap(true), WithSyntaxIndentGuides(true)))
+	run("syntax_wrap", 40, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(syntax.NewSyntax("def f(x):\n    return x * 2  # comment\n", "python",
+			syntax.WithSyntaxTheme("monokai"), syntax.WithSyntaxLineNumbers(true), syntax.WithSyntaxWordWrap(true), syntax.WithSyntaxIndentGuides(true)))
 	})
 
-	run("pretty_expand", 40, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewPretty([]any{1, []any{2, 3}, []any{4, 5}}, WithPrettyExpandAll(true)))
+	run("pretty_expand", 40, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(pretty.NewPretty([]any{1, []any{2, 3}, []any{4, 5}}, pretty.WithPrettyExpandAll(true)))
 	})
 
-	run("json_compact", 60, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewJSON(`{"a":[1,2],"b":{"c":null}}`, WithJSONIndent(nil)))
+	run("json_compact", 60, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(json.NewJSON(`{"a":[1,2],"b":{"c":null}}`, json.WithJSONIndent(nil)))
 	})
 
-	run("json_indent4", 60, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewJSON(`{"a":[1,2],"b":{"c":null}}`, WithJSONIndent(4)))
+	run("json_indent4", 60, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(json.NewJSON(`{"a":[1,2],"b":{"c":null}}`, json.WithJSONIndent(4)))
 	})
 
-	run("filesize_opts", 40, func(c *Console, b *bytes.Buffer) {
-		c.Print(Decimal(1111, WithFilesizePrecision(2)), Decimal(30000, WithFilesizeSeparator("")), Decimal(-1000))
+	run("filesize_opts", 40, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(filesize.Decimal(1111, filesize.WithFilesizePrecision(2)), filesize.Decimal(30000, filesize.WithFilesizeSeparator("")), filesize.Decimal(-1000))
 	})
 
-	run("progress_pulse", 80, func(c *Console, b *bytes.Buffer) {
-		bar := NewProgressBar(WithProgressBarTotal(nil), WithProgressBarAnimationTime(ptrFloat(0.5)), WithProgressBarWidthValue(30))
-		c.PrintWith([]any{bar}, WithPrintEnd(""))
-	}, WithGetTime(func() float64 { return 0.5 }))
+	run("progress_pulse", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		bar := progress.NewProgressBar(progress.WithProgressBarTotal(nil), progress.WithProgressBarAnimationTime(ptrFloat(0.5)), progress.WithProgressBarWidthValue(30))
+		c.PrintWith([]any{bar}, core.WithPrintEnd(""))
+	}, consolepkg.WithGetTime(func() float64 { return 0.5 }))
 
-	run("spinner_styled", 80, func(c *Console, b *bytes.Buffer) {
-		c.Print(NewSpinner("line", WithSpinnerText("work"), WithSpinnerStyle("bold red"), WithSpinnerSpeed(2.0)))
-	}, WithGetTime(func() float64 { return 1.0 }))
+	run("spinner_styled", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.Print(spinner.NewSpinner("line", spinner.WithSpinnerText("work"), spinner.WithSpinnerStyle("bold red"), spinner.WithSpinnerSpeed(2.0)))
+	}, consolepkg.WithGetTime(func() float64 { return 1.0 }))
 
-	run("log_render_repeat", 60, func(c *Console, b *bytes.Buffer) {
-		lr := NewLogRender(WithLogRenderShowTime(true), WithLogRenderShowLevel(false), WithLogRenderShowPath(false), WithLogRenderTimeFormat("%H:%M"))
-		t1 := lr.Render(c, []RenderableType{NewText("first")}, WithLogRenderCallTime(time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)))
+	run("log_render_repeat", 60, func(c *consolepkg.Console, b *bytes.Buffer) {
+		lr := consolepkg.NewLogRender(consolepkg.WithLogRenderShowTime(true), consolepkg.WithLogRenderShowLevel(false), consolepkg.WithLogRenderShowPath(false), consolepkg.WithLogRenderTimeFormat("%H:%M"))
+		t1 := lr.Render(c, []geometry.RenderableType{core.NewText("first")}, consolepkg.WithLogRenderCallTime(time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)))
 		c.Print(t1)
-		t2 := lr.Render(c, []RenderableType{NewText("second")}, WithLogRenderCallTime(time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)))
+		t2 := lr.Render(c, []geometry.RenderableType{core.NewText("second")}, consolepkg.WithLogRenderCallTime(time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)))
 		c.Print(t2)
 	})
 
-	run("log_render_timefn", 60, func(c *Console, b *bytes.Buffer) {
-		lr := NewLogRender(WithLogRenderShowTime(true), WithLogRenderShowLevel(true), WithLogRenderShowPath(true),
-			WithLogRenderTimeFormat(func(time.Time) *Text { return NewText("T") }))
-		table := lr.Render(c, []RenderableType{NewText("msg")},
-			WithLogRenderCallTime(time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)),
-			WithLogRenderCallLevel(NewText("WARN", WithTextStyle("yellow"))),
-			WithLogRenderCallPath("a/b.py"),
-			WithLogRenderCallLineNo(7),
+	run("log_render_timefn", 60, func(c *consolepkg.Console, b *bytes.Buffer) {
+		lr := consolepkg.NewLogRender(consolepkg.WithLogRenderShowTime(true), consolepkg.WithLogRenderShowLevel(true), consolepkg.WithLogRenderShowPath(true),
+			consolepkg.WithLogRenderTimeFormat(func(time.Time) *core.Text { return core.NewText("T") }))
+		table := lr.Render(c, []geometry.RenderableType{core.NewText("msg")},
+			consolepkg.WithLogRenderCallTime(time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)),
+			consolepkg.WithLogRenderCallLevel(core.NewText("WARN", core.WithTextStyle("yellow"))),
+			consolepkg.WithLogRenderCallPath("a/b.py"),
+			consolepkg.WithLogRenderCallLineNo(7),
 		)
 		c.Print(table)
 	})
 
-	run("console_log_multi", 80, func(c *Console, b *bytes.Buffer) {
+	run("console_log_multi", 80, func(c *consolepkg.Console, b *bytes.Buffer) {
 		c.Log("a", "b", 42)
-		c.LogWith([]any{"[red]x[/red]"}, WithLogStyle("bold"))
-	}, WithLogTimeFormat("TIME"), WithLogPath(false))
+		c.LogWith([]any{"[red]x[/red]"}, consolepkg.WithLogStyle("bold"))
+	}, consolepkg.WithLogTimeFormat("TIME"), consolepkg.WithLogPath(false))
 
-	run("console_rule_left", 30, func(c *Console, b *bytes.Buffer) {
-		c.RuleWith("Hi", WithConsoleRuleAlign(AlignLeft), WithConsoleRuleCharacters("+="), WithConsoleRuleStyle("bold magenta"))
+	run("console_rule_left", 30, func(c *consolepkg.Console, b *bytes.Buffer) {
+		c.RuleWith("Hi", consolepkg.WithConsoleRuleAlign(geometry.AlignLeft), consolepkg.WithConsoleRuleCharacters("+="), consolepkg.WithConsoleRuleStyle("bold magenta"))
 	})
 
 	return out
@@ -308,13 +315,13 @@ func TestRenderablesOracleMeasureMatchesPython(t *testing.T) {
 	console, _ := renderablesOracleConsole(80)
 	cases := []struct {
 		text string
-		want Measurement
+		want core.Measurement
 	}{
-		{"[bold]foo[/bold]", Measurement{3, 3}},
-		{"hello [red]world[/red]", Measurement{5, 11}},
-		{":smile:", Measurement{2, 2}},
-		{`a\[b]c`, Measurement{5, 5}},
-		{"[bold]long text here[/bold]", Measurement{4, 14}},
+		{"[bold]foo[/bold]", core.Measurement{Minimum: 3, Maximum: 3}},
+		{"hello [red]world[/red]", core.Measurement{Minimum: 5, Maximum: 11}},
+		{":smile:", core.Measurement{Minimum: 2, Maximum: 2}},
+		{`a\[b]c`, core.Measurement{Minimum: 5, Maximum: 5}},
+		{"[bold]long text here[/bold]", core.Measurement{Minimum: 4, Maximum: 14}},
 	}
 	for _, tc := range cases {
 		if got := console.Measure(tc.text, nil); got != tc.want {
@@ -322,16 +329,14 @@ func TestRenderablesOracleMeasureMatchesPython(t *testing.T) {
 		}
 	}
 
-	noMarkup, _ := renderablesOracleConsole(80, WithMarkup(false), WithEmoji(false))
-	if got := noMarkup.Measure("[bold]foo[/bold]", nil); got != (Measurement{16, 16}) {
+	noMarkup, _ := renderablesOracleConsole(80, consolepkg.WithMarkup(false), consolepkg.WithEmoji(false))
+	if got := noMarkup.Measure("[bold]foo[/bold]", nil); got != (core.Measurement{Minimum: 16, Maximum: 16}) {
 		t.Errorf("Measure with markup disabled = %v, want {16 16}", got)
 	}
-	if got := noMarkup.Measure(":smile:", nil); got != (Measurement{7, 7}) {
+	if got := noMarkup.Measure(":smile:", nil); got != (core.Measurement{Minimum: 7, Maximum: 7}) {
 		t.Errorf("Measure with emoji disabled = %v, want {7 7}", got)
 	}
 }
-
-// Code generated from the Python rich oracle (ref/rich). DO NOT EDIT MANUALLY.
 
 var renderablesOracleExpected = map[string]string{
 	"align":             "\u001b[1;34m                                 \u001b[0m\u001b[1;34mCentered text\u001b[0m\u001b[1;34m                                  \u001b[0m\n",

@@ -2,21 +2,22 @@ package rich
 
 import (
 	"bytes"
+	alignpkg "github.com/chhongzh/go-rich/align"
+	"github.com/chhongzh/go-rich/box"
+	"github.com/chhongzh/go-rich/color"
+	columnspkg "github.com/chhongzh/go-rich/columns"
+	consolepkg "github.com/chhongzh/go-rich/console"
+	constrainpkg "github.com/chhongzh/go-rich/constrain"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	paddingpkg "github.com/chhongzh/go-rich/padding"
+	panelpkg "github.com/chhongzh/go-rich/panel"
+	rulepkg "github.com/chhongzh/go-rich/rule"
+	stylepkg "github.com/chhongzh/go-rich/style"
+	"reflect"
 	"strings"
 	"testing"
 )
-
-// This file tests the basic layout renderables: Align, VerticalCenter,
-// Constrain, Padding, Rule, Panel and Columns.
-//
-// Unless noted otherwise, expected values were captured from the Python rich
-// oracle in ref/rich using:
-//
-//	PYTHONPATH=ref/rich python -c '...'
-//
-// with a console configured like smokeTestConsole (force_terminal=True,
-// color_system="truecolor", legacy_windows=False, _environ={},
-// highlight=False) so that the ANSI output matches exactly.
 
 // layoutRecover calls fn and returns the recovered panic value (nil when fn
 // returned normally).
@@ -50,7 +51,7 @@ func layoutErrorText(recovered any) string {
 
 // layoutPrint prints objects with smokeTestConsole and the given print
 // options.
-func layoutPrint(width int, objects []any, opts ...PrintOption) string {
+func layoutPrint(width int, objects []any, opts ...core.PrintOption) string {
 	console, buffer := smokeTestConsole(width)
 	console.PrintWith(objects, opts...)
 	return buffer.String()
@@ -59,39 +60,35 @@ func layoutPrint(width int, objects []any, opts ...PrintOption) string {
 // layoutPrintWithHeight prints objects with a height option, mirroring
 // console.print(obj, height=height).
 func layoutPrintWithHeight(width int, objects []any, height int) string {
-	return layoutPrint(width, objects, WithPrintHeight(height))
+	return layoutPrint(width, objects, core.WithPrintHeight(height))
 }
 
 // layoutPlainConsole builds a console with colors disabled, mirroring the
 // Python oracle Console(file=io.StringIO(), width=..., legacy_windows=False,
 // _environ={}, highlight=False) whose auto color system resolves to None.
-func layoutPlainConsole(width int, opts ...ConsoleOption) (*Console, *bytes.Buffer) {
+func layoutPlainConsole(width int, opts ...consolepkg.ConsoleOption) (*consolepkg.Console, *bytes.Buffer) {
 	buffer := &bytes.Buffer{}
-	base := []ConsoleOption{
-		WithFile(buffer),
-		WithColorSystem(nil),
-		WithWidth(width),
-		WithLegacyWindows(false),
-		WithEnviron(map[string]string{}),
-		WithHighlight(false),
+	base := []consolepkg.ConsoleOption{
+		consolepkg.WithFile(buffer),
+		consolepkg.WithColorSystem(nil),
+		consolepkg.WithWidth(width),
+		consolepkg.WithLegacyWindows(false),
+		consolepkg.WithEnviron(map[string]string{}),
+		consolepkg.WithHighlight(false),
 	}
-	return NewConsole(append(base, opts...)...), buffer
+	return consolepkg.NewConsole(append(base, opts...)...), buffer
 }
 
 // layoutPlainPrint prints objects on a plain (no color) console.
-func layoutPlainPrint(width int, objects []any, opts ...ConsoleOption) string {
+func layoutPlainPrint(width int, objects []any, opts ...consolepkg.ConsoleOption) string {
 	console, buffer := layoutPlainConsole(width, opts...)
 	console.Print(objects...)
 	return buffer.String()
 }
 
-// ---------------------------------------------------------------------------
-// Align
-// ---------------------------------------------------------------------------
-
 func TestLayoutAlignConstruction(t *testing.T) {
-	for _, align := range []AlignMethod{AlignLeft, AlignCenter, AlignRight} {
-		aligned := NewAlign("foo", align)
+	for _, align := range []geometry.AlignMethod{geometry.AlignLeft, geometry.AlignCenter, geometry.AlignRight} {
+		aligned := alignpkg.NewAlign("foo", align)
 		if aligned.Renderable != "foo" {
 			t.Errorf("Renderable = %#v, want foo", aligned.Renderable)
 		}
@@ -113,31 +110,31 @@ func TestLayoutAlignConstruction(t *testing.T) {
 	}
 
 	// The left/center/right helpers mirror the Python classmethods.
-	left := NewAlignLeft("foo")
-	if left.Align != AlignLeft || left.Renderable != "foo" || !left.Pad {
+	left := alignpkg.NewAlignLeft("foo")
+	if left.Align != geometry.AlignLeft || left.Renderable != "foo" || !left.Pad {
 		t.Errorf("NewAlignLeft = %+v", left)
 	}
-	center := NewAlignCenter("foo")
-	if center.Align != AlignCenter || center.Renderable != "foo" {
+	center := alignpkg.NewAlignCenter("foo")
+	if center.Align != geometry.AlignCenter || center.Renderable != "foo" {
 		t.Errorf("NewAlignCenter = %+v", center)
 	}
-	right := NewAlignRight("foo")
-	if right.Align != AlignRight || right.Renderable != "foo" {
+	right := alignpkg.NewAlignRight("foo")
+	if right.Align != geometry.AlignRight || right.Renderable != "foo" {
 		t.Errorf("NewAlignRight = %+v", right)
 	}
 
 	// Options set the keyword-only arguments.
-	styled := NewAlign("foo", AlignCenter,
-		WithAlignStyle("on blue"),
-		WithAlignVertical(VerticalAlignMiddle),
-		WithAlignPad(false),
-		WithAlignWidth(20),
-		WithAlignHeight(5),
+	styled := alignpkg.NewAlign("foo", geometry.AlignCenter,
+		alignpkg.WithAlignStyle("on blue"),
+		alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle),
+		alignpkg.WithAlignPad(false),
+		alignpkg.WithAlignWidth(20),
+		alignpkg.WithAlignHeight(5),
 	)
 	if styled.Style != "on blue" {
 		t.Errorf("Style = %#v, want on blue", styled.Style)
 	}
-	if styled.Vertical != VerticalAlignMiddle {
+	if styled.Vertical != geometry.VerticalAlignMiddle {
 		t.Errorf("Vertical = %q, want middle", styled.Vertical)
 	}
 	if styled.Pad {
@@ -152,35 +149,35 @@ func TestLayoutAlignConstruction(t *testing.T) {
 
 	// All valid vertical alignments are accepted, including the empty
 	// string used for Python's None.
-	for _, vertical := range []VerticalAlignMethod{"", VerticalAlignTop, VerticalAlignMiddle, VerticalAlignBottom} {
-		aligned := NewAlign("foo", AlignLeft, WithAlignVertical(vertical))
+	for _, vertical := range []geometry.VerticalAlignMethod{"", geometry.VerticalAlignTop, geometry.VerticalAlignMiddle, geometry.VerticalAlignBottom} {
+		aligned := alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignVertical(vertical))
 		if aligned.Vertical != vertical {
 			t.Errorf("Vertical = %q, want %q", aligned.Vertical, vertical)
 		}
 	}
 
 	// nil options are ignored.
-	if got := NewAlign("foo", AlignLeft, nil); got.Align != AlignLeft {
+	if got := alignpkg.NewAlign("foo", geometry.AlignLeft, nil); got.Align != geometry.AlignLeft {
 		t.Errorf("NewAlign with nil option = %+v", got)
 	}
 }
 
 func TestLayoutAlignValidation(t *testing.T) {
 	// Python: Align("foo", None) / "middle" / "" / "LEFT" raise ValueError.
-	for _, align := range []AlignMethod{"middle", "", "LEFT", "none", "top"} {
+	for _, align := range []geometry.AlignMethod{"middle", "", "LEFT", "none", "top"} {
 		align := align
 		recovered := layoutExpectPanic(t, "align "+string(align), func() {
-			NewAlign("foo", align)
+			alignpkg.NewAlign("foo", align)
 		})
 		message := layoutErrorText(recovered)
-		want := `invalid value for align, expected "left", "center", or "right" (not ` + colorPyRepr(string(align)) + `)`
+		want := `invalid value for align, expected "left", "center", or "right" (not ` + color.ColorPyRepr(string(align)) + `)`
 		if message != want {
 			t.Errorf("align %q panic message = %q, want %q", align, message, want)
 		}
 	}
 
 	recovered := layoutExpectPanic(t, "vertical somewhere", func() {
-		NewAlign("foo", AlignLeft, WithAlignVertical("somewhere"))
+		alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignVertical("somewhere"))
 	})
 	want := `invalid value for vertical, expected "top", "middle", or "bottom" (not 'somewhere')`
 	if message := layoutErrorText(recovered); message != want {
@@ -190,14 +187,14 @@ func TestLayoutAlignValidation(t *testing.T) {
 
 func TestLayoutAlignRepr(t *testing.T) {
 	cases := []struct {
-		align *Align
+		align *alignpkg.Align
 		want  string
 	}{
-		{NewAlign("foo", AlignLeft), "Align('foo', 'left')"},
-		{NewAlign("foo", AlignCenter), "Align('foo', 'center')"},
-		{NewAlign("foo", AlignRight), "Align('foo', 'right')"},
-		{NewAlign(nil, AlignLeft), "Align(None, 'left')"},
-		{NewAlign(NewText("foo"), AlignCenter), "Align(<text 'foo' [] ''>, 'center')"},
+		{alignpkg.NewAlign("foo", geometry.AlignLeft), "Align('foo', 'left')"},
+		{alignpkg.NewAlign("foo", geometry.AlignCenter), "Align('foo', 'center')"},
+		{alignpkg.NewAlign("foo", geometry.AlignRight), "Align('foo', 'right')"},
+		{alignpkg.NewAlign(nil, geometry.AlignLeft), "Align(None, 'left')"},
+		{alignpkg.NewAlign(core.NewText("foo"), geometry.AlignCenter), "Align(<text 'foo' [] ''>, 'center')"},
 	}
 	for _, item := range cases {
 		if got := item.align.Repr(); got != item.want {
@@ -209,54 +206,60 @@ func TestLayoutAlignRepr(t *testing.T) {
 func TestLayoutAlignRender(t *testing.T) {
 	cases := []struct {
 		name   string
-		build  func() RenderableType
+		build  func() geometry.RenderableType
 		width  int
 		height int // 0 means no print height
 		want   string
 	}{
 		{
 			name:  "left",
-			build: func() RenderableType { return NewAlign("foo", AlignLeft) },
+			build: func() geometry.RenderableType { return alignpkg.NewAlign("foo", geometry.AlignLeft) },
 			width: 10,
 			want:  "foo       \n",
 		},
 		{
 			name:  "center",
-			build: func() RenderableType { return NewAlign("foo", AlignCenter) },
+			build: func() geometry.RenderableType { return alignpkg.NewAlign("foo", geometry.AlignCenter) },
 			width: 10,
 			want:  "   foo    \n",
 		},
 		{
 			name:  "right",
-			build: func() RenderableType { return NewAlign("foo", AlignRight) },
+			build: func() geometry.RenderableType { return alignpkg.NewAlign("foo", geometry.AlignRight) },
 			width: 10,
 			want:  "       foo\n",
 		},
 		{
-			name:   "top",
-			build:  func() RenderableType { return NewAlign("foo", AlignLeft, WithAlignVertical(VerticalAlignTop)) },
+			name: "top",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignVertical(geometry.VerticalAlignTop))
+			},
 			width:  10,
 			height: 5,
 			want:   "foo       \n          \n          \n          \n          \n",
 		},
 		{
-			name:   "middle",
-			build:  func() RenderableType { return NewAlign("foo", AlignLeft, WithAlignVertical(VerticalAlignMiddle)) },
+			name: "middle",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle))
+			},
 			width:  10,
 			height: 5,
 			want:   "          \n          \nfoo       \n          \n          \n",
 		},
 		{
-			name:   "bottom",
-			build:  func() RenderableType { return NewAlign("foo", AlignLeft, WithAlignVertical(VerticalAlignBottom)) },
+			name: "bottom",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignVertical(geometry.VerticalAlignBottom))
+			},
 			width:  10,
 			height: 5,
 			want:   "          \n          \n          \n          \nfoo       \n",
 		},
 		{
 			name: "center middle multiline",
-			build: func() RenderableType {
-				return NewAlign("foo\nbar", AlignCenter, WithAlignVertical(VerticalAlignMiddle))
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo\nbar", geometry.AlignCenter, alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle))
 			},
 			width:  10,
 			height: 5,
@@ -264,32 +267,38 @@ func TestLayoutAlignRender(t *testing.T) {
 		},
 		{
 			name:  "fit",
-			build: func() RenderableType { return NewAlign("foobarbaze", AlignCenter) },
+			build: func() geometry.RenderableType { return alignpkg.NewAlign("foobarbaze", geometry.AlignCenter) },
 			width: 10,
 			want:  "foobarbaze\n",
 		},
 		{
-			name:  "no pad center",
-			build: func() RenderableType { return NewAlign("foo", AlignCenter, WithAlignPad(false)) },
+			name: "no pad center",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignCenter, alignpkg.WithAlignPad(false))
+			},
 			width: 10,
 			want:  "   foo\n",
 		},
 		{
-			name:  "no pad left",
-			build: func() RenderableType { return NewAlign("foo", AlignLeft, WithAlignPad(false)) },
+			name: "no pad left",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignPad(false))
+			},
 			width: 10,
 			want:  "foo\n",
 		},
 		{
-			name:  "no pad right",
-			build: func() RenderableType { return NewAlign("foo", AlignRight, WithAlignPad(false)) },
+			name: "no pad right",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignRight, alignpkg.WithAlignPad(false))
+			},
 			width: 10,
 			want:  "       foo\n",
 		},
 		{
 			name: "no pad vertical middle",
-			build: func() RenderableType {
-				return NewAlign("foo", AlignCenter, WithAlignVertical(VerticalAlignMiddle), WithAlignPad(false))
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignCenter, alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle), alignpkg.WithAlignPad(false))
 			},
 			width:  10,
 			height: 5,
@@ -297,9 +306,9 @@ func TestLayoutAlignRender(t *testing.T) {
 		},
 		{
 			name: "width 30",
-			build: func() RenderableType {
+			build: func() geometry.RenderableType {
 				words := "Deep in the human unconscious is a pervasive need for a logical universe that makes sense. But the real universe is always one step beyond logic"
-				return NewAlign(words, AlignCenter, WithAlignWidth(30))
+				return alignpkg.NewAlign(words, geometry.AlignCenter, alignpkg.WithAlignWidth(30))
 			},
 			width: 40,
 			want: "     Deep in the human unconscious      \n" +
@@ -310,42 +319,50 @@ func TestLayoutAlignRender(t *testing.T) {
 				"     logic                              \n",
 		},
 		{
-			name:  "width 5 center",
-			build: func() RenderableType { return NewAlign("hello world", AlignCenter, WithAlignWidth(5)) },
+			name: "width 5 center",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("hello world", geometry.AlignCenter, alignpkg.WithAlignWidth(5))
+			},
 			width: 20,
 			want:  "       hello        \n       world        \n",
 		},
 		{
-			name:  "width 5 right",
-			build: func() RenderableType { return NewAlign("hello world", AlignRight, WithAlignWidth(5)) },
+			name: "width 5 right",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("hello world", geometry.AlignRight, alignpkg.WithAlignWidth(5))
+			},
 			width: 20,
 			want:  "               hello\n               world\n",
 		},
 		{
-			name:   "height kwarg middle",
-			build:  func() RenderableType { return NewAlign("foo", AlignLeft, WithAlignVertical(VerticalAlignMiddle)) },
+			name: "height kwarg middle",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle))
+			},
 			width:  10,
 			height: 4,
 			want:   "          \nfoo       \n          \n          \n",
 		},
 		{
 			name: "width and height",
-			build: func() RenderableType {
-				return NewAlign("foo", AlignCenter, WithAlignWidth(6), WithAlignHeight(4), WithAlignVertical(VerticalAlignMiddle))
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignCenter, alignpkg.WithAlignWidth(6), alignpkg.WithAlignHeight(4), alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle))
 			},
 			width: 10,
 			want:  "      \n   foo    \n      \n      \n",
 		},
 		{
-			name:  "width zero",
-			build: func() RenderableType { return NewAlign("foo", AlignCenter, WithAlignWidth(0)) },
+			name: "width zero",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignCenter, alignpkg.WithAlignWidth(0))
+			},
 			width: 10,
 			want:  "",
 		},
 		{
 			name: "width zero vertical middle",
-			build: func() RenderableType {
-				return NewAlign("foo", AlignCenter, WithAlignWidth(0), WithAlignVertical(VerticalAlignMiddle))
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignCenter, alignpkg.WithAlignWidth(0), alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle))
 			},
 			width:  10,
 			height: 4,
@@ -353,54 +370,62 @@ func TestLayoutAlignRender(t *testing.T) {
 		},
 		{
 			name:  "narrow wraps",
-			build: func() RenderableType { return NewAlign("foobar", AlignCenter) },
+			build: func() geometry.RenderableType { return alignpkg.NewAlign("foobar", geometry.AlignCenter) },
 			width: 3,
 			want:  "foo\nbar\n",
 		},
 		{
 			name:  "multiline right",
-			build: func() RenderableType { return NewAlign("a\nbb\nccc", AlignRight) },
+			build: func() geometry.RenderableType { return alignpkg.NewAlign("a\nbb\nccc", geometry.AlignRight) },
 			width: 6,
 			want:  "   a  \n   bb \n   ccc\n",
 		},
 		{
 			name:  "empty",
-			build: func() RenderableType { return NewAlign("", AlignCenter) },
+			build: func() geometry.RenderableType { return alignpkg.NewAlign("", geometry.AlignCenter) },
 			width: 6,
 			want:  "",
 		},
 		{
-			name:   "empty vertical middle",
-			build:  func() RenderableType { return NewAlign("", AlignCenter, WithAlignVertical(VerticalAlignMiddle)) },
+			name: "empty vertical middle",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("", geometry.AlignCenter, alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle))
+			},
 			width:  6,
 			height: 3,
 			want:   "      \n      \n      \n",
 		},
 		{
-			name:   "height 1 middle",
-			build:  func() RenderableType { return NewAlign("foo", AlignLeft, WithAlignVertical(VerticalAlignMiddle)) },
+			name: "height 1 middle",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle))
+			},
 			width:  10,
 			height: 1,
 			want:   "foo       \n",
 		},
 		{
-			name:   "height smaller than content middle",
-			build:  func() RenderableType { return NewAlign("foo\nbar", AlignLeft, WithAlignVertical(VerticalAlignMiddle)) },
+			name: "height smaller than content middle",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo\nbar", geometry.AlignLeft, alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle))
+			},
 			width:  10,
 			height: 1,
 			want:   "foo       \nbar       \n",
 		},
 		{
-			name:   "height 3 bottom",
-			build:  func() RenderableType { return NewAlign("foo\nbar", AlignLeft, WithAlignVertical(VerticalAlignBottom)) },
+			name: "height 3 bottom",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo\nbar", geometry.AlignLeft, alignpkg.WithAlignVertical(geometry.VerticalAlignBottom))
+			},
 			width:  10,
 			height: 3,
 			want:   "          \nfoo       \nbar       \n",
 		},
 		{
 			name: "height zero falls back to options height",
-			build: func() RenderableType {
-				return NewAlign("foo", AlignLeft, WithAlignVertical(VerticalAlignMiddle), WithAlignHeight(0))
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle), alignpkg.WithAlignHeight(0))
 			},
 			width:  10,
 			height: 4,
@@ -408,8 +433,8 @@ func TestLayoutAlignRender(t *testing.T) {
 		},
 		{
 			name: "height zero bottom falls back to options height",
-			build: func() RenderableType {
-				return NewAlign("foo", AlignLeft, WithAlignVertical(VerticalAlignBottom), WithAlignHeight(0))
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignVertical(geometry.VerticalAlignBottom), alignpkg.WithAlignHeight(0))
 			},
 			width:  10,
 			height: 4,
@@ -417,8 +442,8 @@ func TestLayoutAlignRender(t *testing.T) {
 		},
 		{
 			name: "negative height",
-			build: func() RenderableType {
-				return NewAlign("foo", AlignLeft, WithAlignVertical(VerticalAlignMiddle), WithAlignHeight(-1))
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle), alignpkg.WithAlignHeight(-1))
 			},
 			width:  10,
 			height: 4,
@@ -426,8 +451,8 @@ func TestLayoutAlignRender(t *testing.T) {
 		},
 		{
 			name: "negative height bottom",
-			build: func() RenderableType {
-				return NewAlign("foo", AlignLeft, WithAlignVertical(VerticalAlignBottom), WithAlignHeight(-1))
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignVertical(geometry.VerticalAlignBottom), alignpkg.WithAlignHeight(-1))
 			},
 			width:  10,
 			height: 4,
@@ -435,35 +460,41 @@ func TestLayoutAlignRender(t *testing.T) {
 		},
 		{
 			name: "negative height top",
-			build: func() RenderableType {
-				return NewAlign("foo", AlignLeft, WithAlignVertical(VerticalAlignTop), WithAlignHeight(-1))
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignVertical(geometry.VerticalAlignTop), alignpkg.WithAlignHeight(-1))
 			},
 			width:  10,
 			height: 4,
 			want:   "foo       \n",
 		},
 		{
-			name:   "options height zero",
-			build:  func() RenderableType { return NewAlign("foo", AlignLeft, WithAlignVertical(VerticalAlignMiddle)) },
+			name: "options height zero",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle))
+			},
 			width:  10,
 			height: 0,
 			want:   "foo       \n",
 		},
 		{
-			name:  "width greater than measured",
-			build: func() RenderableType { return NewAlign("foo", AlignCenter, WithAlignWidth(20)) },
+			name: "width greater than measured",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignCenter, alignpkg.WithAlignWidth(20))
+			},
 			width: 10,
 			want:  "   foo    \n",
 		},
 		{
-			name:  "width equal to measured",
-			build: func() RenderableType { return NewAlign("foo", AlignCenter, WithAlignWidth(3)) },
+			name: "width equal to measured",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignCenter, alignpkg.WithAlignWidth(3))
+			},
 			width: 10,
 			want:  "   foo    \n",
 		},
 		{
 			name:  "emoji center",
-			build: func() RenderableType { return NewAlign(":smile:", AlignCenter) },
+			build: func() geometry.RenderableType { return alignpkg.NewAlign(":smile:", geometry.AlignCenter) },
 			width: 10,
 			want:  "    😄    \n",
 		},
@@ -487,36 +518,42 @@ func TestLayoutAlignRender(t *testing.T) {
 func TestLayoutAlignStyle(t *testing.T) {
 	cases := []struct {
 		name  string
-		build func() RenderableType
+		build func() geometry.RenderableType
 		width int
-		opts  []PrintOption
+		opts  []core.PrintOption
 		want  string
 	}{
 		{
-			name:  "right",
-			build: func() RenderableType { return NewAlign("foo", AlignRight, WithAlignStyle("on blue")) },
+			name: "right",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignRight, alignpkg.WithAlignStyle("on blue"))
+			},
 			width: 10,
 			want:  "\x1b[44m       \x1b[0m\x1b[44mfoo\x1b[0m\n",
 		},
 		{
-			name:  "left",
-			build: func() RenderableType { return NewAlign("foo", AlignLeft, WithAlignStyle("on blue")) },
+			name: "left",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignStyle("on blue"))
+			},
 			width: 10,
 			want:  "\x1b[44mfoo\x1b[0m\x1b[44m       \x1b[0m\n",
 		},
 		{
-			name:  "center",
-			build: func() RenderableType { return NewAlign("foo", AlignCenter, WithAlignStyle("on blue")) },
+			name: "center",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignCenter, alignpkg.WithAlignStyle("on blue"))
+			},
 			width: 10,
 			want:  "\x1b[44m   \x1b[0m\x1b[44mfoo\x1b[0m\x1b[44m    \x1b[0m\n",
 		},
 		{
 			name: "center vertical middle",
-			build: func() RenderableType {
-				return NewAlign("foo", AlignCenter, WithAlignVertical(VerticalAlignMiddle), WithAlignStyle("on red"))
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignCenter, alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle), alignpkg.WithAlignStyle("on red"))
 			},
 			width: 10,
-			opts:  []PrintOption{WithPrintHeight(5)},
+			opts:  []core.PrintOption{core.WithPrintHeight(5)},
 			want: "\x1b[41m          \x1b[0m\n" +
 				"\x1b[41m          \x1b[0m\n" +
 				"\x1b[41m   \x1b[0m\x1b[41mfoo\x1b[0m\x1b[41m    \x1b[0m\n" +
@@ -524,43 +561,51 @@ func TestLayoutAlignStyle(t *testing.T) {
 				"\x1b[41m          \x1b[0m\n",
 		},
 		{
-			name:  "style none",
-			build: func() RenderableType { return NewAlign("foo", AlignCenter, WithAlignStyle("none")) },
+			name: "style none",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignCenter, alignpkg.WithAlignStyle("none"))
+			},
 			width: 10,
 			want:  "   foo    \n",
 		},
 		{
-			name:  "style empty",
-			build: func() RenderableType { return NewAlign("foo", AlignCenter, WithAlignStyle("")) },
+			name: "style empty",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignCenter, alignpkg.WithAlignStyle(""))
+			},
 			width: 10,
 			want:  "   foo    \n",
 		},
 		{
 			name: "pad false left",
-			build: func() RenderableType {
-				return NewAlign("foo", AlignLeft, WithAlignStyle("on blue"), WithAlignPad(false))
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignLeft, alignpkg.WithAlignStyle("on blue"), alignpkg.WithAlignPad(false))
 			},
 			width: 10,
 			want:  "\x1b[44mfoo\x1b[0m\n",
 		},
 		{
 			name: "vertical middle no pad",
-			build: func() RenderableType {
-				return NewAlign("foo", AlignCenter, WithAlignVertical(VerticalAlignMiddle), WithAlignStyle("on blue"), WithAlignPad(false))
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foo", geometry.AlignCenter, alignpkg.WithAlignVertical(geometry.VerticalAlignMiddle), alignpkg.WithAlignStyle("on blue"), alignpkg.WithAlignPad(false))
 			},
 			width: 10,
-			opts:  []PrintOption{WithPrintHeight(3)},
+			opts:  []core.PrintOption{core.WithPrintHeight(3)},
 			want:  "\n\x1b[44m   \x1b[0m\x1b[44mfoo\x1b[0m\n\n",
 		},
 		{
-			name:  "exact fit with style",
-			build: func() RenderableType { return NewAlign("foobarbaz", AlignCenter, WithAlignStyle("on blue")) },
+			name: "exact fit with style",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign("foobarbaz", geometry.AlignCenter, alignpkg.WithAlignStyle("on blue"))
+			},
 			width: 10,
 			want:  "\x1b[44mfoobarbaz\x1b[0m\x1b[44m \x1b[0m\n",
 		},
 		{
-			name:  "text renderable",
-			build: func() RenderableType { return NewAlign(NewText("foo", WithTextStyle("bold")), AlignRight) },
+			name: "text renderable",
+			build: func() geometry.RenderableType {
+				return alignpkg.NewAlign(core.NewText("foo", core.WithTextStyle("bold")), geometry.AlignRight)
+			},
 			width: 10,
 			want:  "       \x1b[1mfoo\x1b[0m\n",
 		},
@@ -580,18 +625,22 @@ func TestLayoutAlignMeasure(t *testing.T) {
 	console, _ := smokeTestConsole(20)
 	cases := []struct {
 		name  string
-		build func() RenderableType
-		want  Measurement
+		build func() geometry.RenderableType
+		want  core.Measurement
 	}{
-		{"foo bar left", func() RenderableType { return NewAlign("foo bar", AlignLeft) }, Measurement{3, 7}},
-		{"foo", func() RenderableType { return NewAlign("foo", AlignCenter) }, Measurement{3, 3}},
-		{"text", func() RenderableType { return NewAlign(NewText("hello world"), AlignRight) }, Measurement{5, 11}},
-		{"width ignored", func() RenderableType { return NewAlign("foo bar", AlignLeft, WithAlignWidth(2)) }, Measurement{3, 7}},
+		{"foo bar left", func() geometry.RenderableType { return alignpkg.NewAlign("foo bar", geometry.AlignLeft) }, core.Measurement{Minimum: 3, Maximum: 7}},
+		{"foo", func() geometry.RenderableType { return alignpkg.NewAlign("foo", geometry.AlignCenter) }, core.Measurement{Minimum: 3, Maximum: 3}},
+		{"text", func() geometry.RenderableType {
+			return alignpkg.NewAlign(core.NewText("hello world"), geometry.AlignRight)
+		}, core.Measurement{Minimum: 5, Maximum: 11}},
+		{"width ignored", func() geometry.RenderableType {
+			return alignpkg.NewAlign("foo bar", geometry.AlignLeft, alignpkg.WithAlignWidth(2))
+		}, core.Measurement{Minimum: 3, Maximum: 7}},
 	}
 	for _, item := range cases {
 		t.Run(item.name, func(t *testing.T) {
 			options := console.Options()
-			got := item.build().(Measurable).Measure(console, options)
+			got := (core.Measurement{}).Get(console, options, item.build())
 			if got != item.want {
 				t.Errorf("Measure = %+v, want %+v", got, item.want)
 			}
@@ -602,23 +651,19 @@ func TestLayoutAlignMeasure(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// VerticalCenter
-// ---------------------------------------------------------------------------
-
 func TestLayoutVerticalCenterConstruction(t *testing.T) {
-	vc := NewVerticalCenter("foo")
+	vc := alignpkg.NewVerticalCenter("foo")
 	if vc.Renderable != "foo" || vc.Style != nil {
 		t.Errorf("NewVerticalCenter = %+v", vc)
 	}
-	styled := NewVerticalCenter("foo", "on blue")
+	styled := alignpkg.NewVerticalCenter("foo", "on blue")
 	if styled.Style != "on blue" {
 		t.Errorf("Style = %#v, want on blue", styled.Style)
 	}
 	if got := vc.Repr(); got != "VerticalCenter('foo')" {
 		t.Errorf("Repr = %q, want VerticalCenter('foo')", got)
 	}
-	if got := NewVerticalCenter(NewText("x")).Repr(); got != "VerticalCenter(<text 'x' [] ''>)" {
+	if got := alignpkg.NewVerticalCenter(core.NewText("x")).Repr(); got != "VerticalCenter(<text 'x' [] ''>)" {
 		t.Errorf("Repr(Text) = %q", got)
 	}
 }
@@ -626,84 +671,80 @@ func TestLayoutVerticalCenterConstruction(t *testing.T) {
 func TestLayoutVerticalCenterRender(t *testing.T) {
 	// Python oracle: Console(color_system=None, height=6); print(VerticalCenter("foo"))
 	// -> "   \n   \nfoo\n   \n   \n   \n"
-	console, buffer := smokeTestConsole(6, WithHeight(6))
-	console.Print(NewVerticalCenter("foo"))
+	console, buffer := smokeTestConsole(6, consolepkg.WithHeight(6))
+	console.Print(alignpkg.NewVerticalCenter("foo"))
 	if got, want := buffer.String(), "   \n   \nfoo\n   \n   \n   \n"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 
 	// With style: blank lines are styled, the content is not.
-	console, buffer = smokeTestConsole(6, WithHeight(6))
-	console.Print(NewVerticalCenter("foo", "on blue"))
+	console, buffer = smokeTestConsole(6, consolepkg.WithHeight(6))
+	console.Print(alignpkg.NewVerticalCenter("foo", "on blue"))
 	want := "\x1b[44m   \x1b[0m\n\x1b[44m   \x1b[0m\nfoo\n\x1b[44m   \x1b[0m\n\x1b[44m   \x1b[0m\n\x1b[44m   \x1b[0m\n"
 	if got := buffer.String(); got != want {
 		t.Errorf("styled got %q, want %q", got, want)
 	}
 
 	// Multiline content.
-	console, buffer = smokeTestConsole(6, WithHeight(5))
-	console.Print(NewVerticalCenter("foo\nbar"))
+	console, buffer = smokeTestConsole(6, consolepkg.WithHeight(5))
+	console.Print(alignpkg.NewVerticalCenter("foo\nbar"))
 	if got, want := buffer.String(), "   \nfoo\nbar\n   \n   \n"; got != want {
 		t.Errorf("multiline got %q, want %q", got, want)
 	}
 
 	// Measure matches the wrapped renderable.
-	measureConsole, _ := smokeTestConsole(10, WithHeight(6))
-	if got := NewVerticalCenter("foo").Measure(measureConsole, measureConsole.Options()); got != (Measurement{3, 3}) {
+	measureConsole, _ := smokeTestConsole(10, consolepkg.WithHeight(6))
+	if got := alignpkg.NewVerticalCenter("foo").Measure(measureConsole, measureConsole.Options()); got != (core.Measurement{Minimum: 3, Maximum: 3}) {
 		t.Errorf("Measure = %+v, want {3 3}", got)
 	}
 
 	// A console height of one leaves no room for blank lines.
-	console, buffer = smokeTestConsole(6, WithHeight(1))
-	console.Print(NewVerticalCenter("foo"))
+	console, buffer = smokeTestConsole(6, consolepkg.WithHeight(1))
+	console.Print(alignpkg.NewVerticalCenter("foo"))
 	if got, want := buffer.String(), "foo\n"; got != want {
 		t.Errorf("height 1 got %q, want %q", got, want)
 	}
 
 	// A console height of two puts the content at the top (floor division).
-	console, buffer = smokeTestConsole(6, WithHeight(2))
-	console.Print(NewVerticalCenter("foo"))
+	console, buffer = smokeTestConsole(6, consolepkg.WithHeight(2))
+	console.Print(alignpkg.NewVerticalCenter("foo"))
 	if got, want := buffer.String(), "foo\n   \n"; got != want {
 		t.Errorf("height 2 got %q, want %q", got, want)
 	}
 
 	// A console height of three centers the content.
-	console, buffer = smokeTestConsole(6, WithHeight(3))
-	console.Print(NewVerticalCenter("foo"))
+	console, buffer = smokeTestConsole(6, consolepkg.WithHeight(3))
+	console.Print(alignpkg.NewVerticalCenter("foo"))
 	if got, want := buffer.String(), "   \nfoo\n   \n"; got != want {
 		t.Errorf("height 3 got %q, want %q", got, want)
 	}
 
 	// The print height option takes precedence over the console height.
-	console, buffer = smokeTestConsole(6, WithHeight(10))
-	console.PrintWith([]any{NewVerticalCenter("foo")}, WithPrintHeight(5))
+	console, buffer = smokeTestConsole(6, consolepkg.WithHeight(10))
+	console.PrintWith([]any{alignpkg.NewVerticalCenter("foo")}, core.WithPrintHeight(5))
 	if got, want := buffer.String(), "   \n   \nfoo\n   \n   \n"; got != want {
 		t.Errorf("print height 5 got %q, want %q", got, want)
 	}
 
 	// A print height of zero falls back to the console height (Python's
 	// `options.height or options.size.height`).
-	console, buffer = smokeTestConsole(6, WithHeight(10))
-	console.PrintWith([]any{NewVerticalCenter("foo")}, WithPrintHeight(0))
+	console, buffer = smokeTestConsole(6, consolepkg.WithHeight(10))
+	console.PrintWith([]any{alignpkg.NewVerticalCenter("foo")}, core.WithPrintHeight(0))
 	if got, want := buffer.String(), "   \n   \n   \n   \nfoo\n   \n   \n   \n   \n   \n"; got != want {
 		t.Errorf("print height 0 got %q, want %q", got, want)
 	}
 
 	// The content wraps to the console width and the blank line uses the
 	// content width from Segment.get_shape.
-	console, buffer = smokeTestConsole(2, WithHeight(3))
-	console.Print(NewVerticalCenter("foo"))
+	console, buffer = smokeTestConsole(2, consolepkg.WithHeight(3))
+	console.Print(alignpkg.NewVerticalCenter("foo"))
 	if got, want := buffer.String(), "fo\no\n  \n"; got != want {
 		t.Errorf("narrow got %q, want %q", got, want)
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Constrain
-// ---------------------------------------------------------------------------
-
 func TestLayoutConstrainConstruction(t *testing.T) {
-	constrained := NewConstrain("foo")
+	constrained := constrainpkg.NewConstrain("foo")
 	if constrained.Renderable != "foo" {
 		t.Errorf("Renderable = %#v, want foo", constrained.Renderable)
 	}
@@ -711,12 +752,12 @@ func TestLayoutConstrainConstruction(t *testing.T) {
 		t.Errorf("Width = %v, want default 80", constrained.Width)
 	}
 	width := 12
-	custom := NewConstrain("foo", width)
+	custom := constrainpkg.NewConstrain("foo", width)
 	if custom.Width == nil || *custom.Width != 12 {
 		t.Errorf("Width = %v, want 12", custom.Width)
 	}
 	// A literal with a nil width is Python's width=None.
-	unbounded := &Constrain{Renderable: "foo"}
+	unbounded := &constrainpkg.Constrain{Renderable: "foo"}
 	if unbounded.Width != nil {
 		t.Errorf("Width = %v, want nil", unbounded.Width)
 	}
@@ -725,55 +766,57 @@ func TestLayoutConstrainConstruction(t *testing.T) {
 func TestLayoutConstrainRender(t *testing.T) {
 	cases := []struct {
 		name  string
-		build func() RenderableType
+		build func() geometry.RenderableType
 		width int
 		want  string
 	}{
 		{
 			name:  "constrain 8",
-			build: func() RenderableType { return NewConstrain("hello world this is long", 8) },
+			build: func() geometry.RenderableType { return constrainpkg.NewConstrain("hello world this is long", 8) },
 			width: 20,
 			want:  "hello \nworld \nthis is \nlong\n",
 		},
 		{
 			name:  "width greater than options",
-			build: func() RenderableType { return NewConstrain("hello world", 40) },
+			build: func() geometry.RenderableType { return constrainpkg.NewConstrain("hello world", 40) },
 			width: 20,
 			want:  "hello world\n",
 		},
 		{
 			name:  "width nil",
-			build: func() RenderableType { return &Constrain{Renderable: "hello world"} },
+			build: func() geometry.RenderableType { return &constrainpkg.Constrain{Renderable: "hello world"} },
 			width: 20,
 			want:  "hello world\n",
 		},
 		{
 			name:  "width zero",
-			build: func() RenderableType { return NewConstrain("hello world", 0) },
+			build: func() geometry.RenderableType { return constrainpkg.NewConstrain("hello world", 0) },
 			width: 20,
 			want:  "",
 		},
 		{
 			name:  "negative width",
-			build: func() RenderableType { return NewConstrain("hello world", -5) },
+			build: func() geometry.RenderableType { return constrainpkg.NewConstrain("hello world", -5) },
 			width: 20,
 			want:  "",
 		},
 		{
 			name:  "default width 80",
-			build: func() RenderableType { return NewConstrain(strings.Repeat("x", 100)) },
+			build: func() geometry.RenderableType { return constrainpkg.NewConstrain(strings.Repeat("x", 100)) },
 			width: 100,
 			want:  strings.Repeat("x", 80) + "\n" + strings.Repeat("x", 20) + "\n",
 		},
 		{
 			name:  "width 5",
-			build: func() RenderableType { return NewConstrain("hello world", 5) },
+			build: func() geometry.RenderableType { return constrainpkg.NewConstrain("hello world", 5) },
 			width: 20,
 			want:  "hello\nworld\n",
 		},
 		{
-			name:  "text renderable",
-			build: func() RenderableType { return NewConstrain(NewText("hello world", WithTextStyle("bold")), 5) },
+			name: "text renderable",
+			build: func() geometry.RenderableType {
+				return constrainpkg.NewConstrain(core.NewText("hello world", core.WithTextStyle("bold")), 5)
+			},
 			width: 20,
 			want:  "\x1b[1mhello\x1b[0m\n\x1b[1mworld\x1b[0m\n",
 		},
@@ -790,8 +833,8 @@ func TestLayoutConstrainRender(t *testing.T) {
 
 func TestLayoutConstrainSegments(t *testing.T) {
 	console, _ := smokeTestConsole(20)
-	options := ConsoleOptions{
-		Size:       Size{Width: 20, Height: 25},
+	options := geometry.ConsoleOptions{
+		Size:       geometry.Size{Width: 20, Height: 25},
 		MaxHeight:  25,
 		MinWidth:   20,
 		MaxWidth:   20,
@@ -799,11 +842,11 @@ func TestLayoutConstrainSegments(t *testing.T) {
 		Encoding:   "utf-8",
 	}
 	// Python oracle: [(s.text, str(s.style)) for s in console.render(Constrain("hello world", 5), opts)]
-	got := smokeTestFormatSegments(NewConstrain("hello world", 5).Render(console, options))
+	got := smokeTestFormatSegments(constrainpkg.NewConstrain("hello world", 5).Render(console, options))
 	if want := `{hello\nworld|None},{\n|None}`; got != want {
 		t.Errorf("segments = %s, want %s", got, want)
 	}
-	got = smokeTestFormatSegments((&Constrain{Renderable: "hello world"}).Render(console, options))
+	got = smokeTestFormatSegments((&constrainpkg.Constrain{Renderable: "hello world"}).Render(console, options))
 	if want := `{hello world|None},{\n|None}`; got != want {
 		t.Errorf("segments(nil width) = %s, want %s", got, want)
 	}
@@ -811,22 +854,22 @@ func TestLayoutConstrainSegments(t *testing.T) {
 
 func TestLayoutConstrainMeasure(t *testing.T) {
 	// Python oracle: test_width_of_none
-	console := NewConsole(WithWidth(80))
-	unbounded := &Constrain{Renderable: NewText("foo")}
-	if got := unbounded.Measure(console, console.Options()); got != (Measurement{3, 3}) {
+	console := consolepkg.NewConsole(consolepkg.WithWidth(80))
+	unbounded := &constrainpkg.Constrain{Renderable: core.NewText("foo")}
+	if got := unbounded.Measure(console, console.Options()); got != (core.Measurement{Minimum: 3, Maximum: 3}) {
 		t.Errorf("Measure(nil width) = %+v, want {3 3}", got)
 	}
 
 	cases := []struct {
 		name      string
-		constrain *Constrain
+		constrain *constrainpkg.Constrain
 		maxWidth  int
-		want      Measurement
+		want      core.Measurement
 	}{
-		{"width 5", NewConstrain("hello world", 5), 80, Measurement{5, 5}},
-		{"width 40 clamped", NewConstrain("hello world", 40), 20, Measurement{5, 11}},
-		{"width nil", &Constrain{Renderable: "hello world"}, 20, Measurement{5, 11}},
-		{"default width", NewConstrain("hello world"), 20, Measurement{5, 11}},
+		{"width 5", constrainpkg.NewConstrain("hello world", 5), 80, core.Measurement{Minimum: 5, Maximum: 5}},
+		{"width 40 clamped", constrainpkg.NewConstrain("hello world", 40), 20, core.Measurement{Minimum: 5, Maximum: 11}},
+		{"width nil", &constrainpkg.Constrain{Renderable: "hello world"}, 20, core.Measurement{Minimum: 5, Maximum: 11}},
+		{"default width", constrainpkg.NewConstrain("hello world"), 20, core.Measurement{Minimum: 5, Maximum: 11}},
 	}
 	for _, item := range cases {
 		t.Run(item.name, func(t *testing.T) {
@@ -842,14 +885,10 @@ func TestLayoutConstrainMeasure(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Padding
-// ---------------------------------------------------------------------------
-
 func TestLayoutPaddingUnpack(t *testing.T) {
 	cases := []struct {
 		name string
-		pad  PaddingDimensions
+		pad  paddingpkg.PaddingDimensions
 		want [4]int // top, right, bottom, left
 	}{
 		{"int", 3, [4]int{3, 3, 3, 3}},
@@ -865,7 +904,7 @@ func TestLayoutPaddingUnpack(t *testing.T) {
 	}
 	for _, item := range cases {
 		t.Run(item.name, func(t *testing.T) {
-			top, right, bottom, left := UnpackPadding(item.pad)
+			top, right, bottom, left := paddingpkg.UnpackPadding(item.pad)
 			got := [4]int{top, right, bottom, left}
 			if got != item.want {
 				t.Errorf("UnpackPadding(%#v) = %v, want %v", item.pad, got, item.want)
@@ -875,7 +914,7 @@ func TestLayoutPaddingUnpack(t *testing.T) {
 
 	// Invalid lengths mirror the Python ValueError message.
 	for _, item := range []struct {
-		pad  PaddingDimensions
+		pad  paddingpkg.PaddingDimensions
 		want string
 	}{
 		{[3]int{1, 2, 3}, "1, 2 or 4 integers required for padding; 3 given"},
@@ -884,20 +923,20 @@ func TestLayoutPaddingUnpack(t *testing.T) {
 		{[5]int{1, 2, 3, 4, 5}, "1, 2 or 4 integers required for padding; 5 given"},
 	} {
 		pad := item.pad
-		recovered := layoutExpectPanic(t, "unpack", func() { UnpackPadding(pad) })
+		recovered := layoutExpectPanic(t, "unpack", func() { paddingpkg.UnpackPadding(pad) })
 		if message := layoutErrorText(recovered); message != item.want {
 			t.Errorf("UnpackPadding(%#v) panic = %q, want %q", pad, message, item.want)
 		}
 	}
 
 	// Non integer values are rejected.
-	layoutExpectPanic(t, "string padding", func() { UnpackPadding("abc") })
-	layoutExpectPanic(t, "float padding", func() { UnpackPadding(1.5) })
-	layoutExpectPanic(t, "float slice", func() { UnpackPadding([]float64{1, 2}) })
+	layoutExpectPanic(t, "string padding", func() { paddingpkg.UnpackPadding("abc") })
+	layoutExpectPanic(t, "float padding", func() { paddingpkg.UnpackPadding(1.5) })
+	layoutExpectPanic(t, "float slice", func() { paddingpkg.UnpackPadding([]float64{1, 2}) })
 }
 
 func TestLayoutPaddingConstruction(t *testing.T) {
-	padding := NewPadding("foo", [2]int{1, 2})
+	padding := paddingpkg.NewPadding("foo", [2]int{1, 2})
 	if padding.Renderable != "foo" {
 		t.Errorf("Renderable = %#v, want foo", padding.Renderable)
 	}
@@ -914,16 +953,16 @@ func TestLayoutPaddingConstruction(t *testing.T) {
 		t.Errorf("Repr = %q", got)
 	}
 
-	options := NewPadding("foo", 1, WithPaddingStyle("on blue"), WithPaddingExpand(false))
+	options := paddingpkg.NewPadding("foo", 1, paddingpkg.WithPaddingStyle("on blue"), paddingpkg.WithPaddingExpand(false))
 	if options.Style != "on blue" || options.Expand {
 		t.Errorf("options = %+v", options)
 	}
-	if got := NewPadding("foo", 1, nil); got.Top != 1 {
+	if got := paddingpkg.NewPadding("foo", 1, nil); got.Top != 1 {
 		t.Errorf("NewPadding with nil option = %+v", got)
 	}
 
 	// Padding.indent
-	indent := NewPaddingIndent("test", 4)
+	indent := paddingpkg.NewPaddingIndent("test", 4)
 	if indent.Top != 0 || indent.Right != 0 || indent.Bottom != 0 || indent.Left != 4 {
 		t.Errorf("indent = (%d,%d,%d,%d), want (0,0,0,4)", indent.Top, indent.Right, indent.Bottom, indent.Left)
 	}
@@ -941,121 +980,129 @@ func TestLayoutPaddingConstruction(t *testing.T) {
 func TestLayoutPaddingRender(t *testing.T) {
 	cases := []struct {
 		name  string
-		build func() RenderableType
+		build func() geometry.RenderableType
 		width int
-		opts  []PrintOption
+		opts  []core.PrintOption
 		want  string
 	}{
 		{
-			name:  "expand false",
-			build: func() RenderableType { return NewPadding("foo", 1, WithPaddingExpand(false)) },
+			name: "expand false",
+			build: func() geometry.RenderableType {
+				return paddingpkg.NewPadding("foo", 1, paddingpkg.WithPaddingExpand(false))
+			},
 			width: 100,
 			want:  "     \n foo \n     \n",
 		},
 		{
 			name:  "expand true",
-			build: func() RenderableType { return NewPadding("foo", 1) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("foo", 1) },
 			width: 10,
 			want:  "          \n foo      \n          \n",
 		},
 		{
 			name:  "tuple",
-			build: func() RenderableType { return NewPadding("foo", [4]int{1, 2, 0, 3}) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("foo", [4]int{1, 2, 0, 3}) },
 			width: 10,
 			want:  "          \n   foo    \n",
 		},
 		{
 			name:  "multiline",
-			build: func() RenderableType { return NewPadding("foo\nbar", [4]int{1, 2, 1, 1}) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("foo\nbar", [4]int{1, 2, 1, 1}) },
 			width: 10,
 			want:  "          \n foo      \n bar      \n          \n",
 		},
 		{
 			name:  "long text wraps",
-			build: func() RenderableType { return NewPadding("hello world this is long", 1) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("hello world this is long", 1) },
 			width: 10,
 			want:  "          \n hello    \n world    \n this is  \n long     \n          \n",
 		},
 		{
 			name:  "top only",
-			build: func() RenderableType { return NewPadding("foo", [4]int{1, 0, 0, 0}) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("foo", [4]int{1, 0, 0, 0}) },
 			width: 6,
 			want:  "      \nfoo   \n",
 		},
 		{
 			name:  "bottom only",
-			build: func() RenderableType { return NewPadding("foo", [4]int{0, 0, 1, 0}) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("foo", [4]int{0, 0, 1, 0}) },
 			width: 6,
 			want:  "foo   \n      \n",
 		},
 		{
 			name:  "left only",
-			build: func() RenderableType { return NewPadding("foo", [4]int{0, 0, 0, 1}) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("foo", [4]int{0, 0, 0, 1}) },
 			width: 6,
 			want:  " foo  \n",
 		},
 		{
 			name:  "right only",
-			build: func() RenderableType { return NewPadding("foo", [4]int{0, 1, 0, 0}) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("foo", [4]int{0, 1, 0, 0}) },
 			width: 6,
 			want:  "foo   \n",
 		},
 		{
 			name:  "zero padding",
-			build: func() RenderableType { return NewPadding("foo", 0) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("foo", 0) },
 			width: 6,
 			want:  "foo   \n",
 		},
 		{
-			name:  "expand false wide",
-			build: func() RenderableType { return NewPadding("hello world foo", 1, WithPaddingExpand(false)) },
+			name: "expand false wide",
+			build: func() geometry.RenderableType {
+				return paddingpkg.NewPadding("hello world foo", 1, paddingpkg.WithPaddingExpand(false))
+			},
 			width: 6,
 			want:  "      \n hell \n o    \n worl \n d    \n foo  \n      \n",
 		},
 		{
-			name:  "expand false exact",
-			build: func() RenderableType { return NewPadding("hello", 1, WithPaddingExpand(false)) },
+			name: "expand false exact",
+			build: func() geometry.RenderableType {
+				return paddingpkg.NewPadding("hello", 1, paddingpkg.WithPaddingExpand(false))
+			},
 			width: 10,
 			want:  "       \n hello \n       \n",
 		},
 		{
 			name:  "wrapped with vertical padding",
-			build: func() RenderableType { return NewPadding("foo", 2) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("foo", 2) },
 			width: 6,
 			want:  "      \n      \n  fo  \n  o   \n      \n      \n",
 		},
 		{
-			name:  "nested",
-			build: func() RenderableType { return NewPadding(NewPadding("foo", 1), [2]int{1, 0}) },
+			name: "nested",
+			build: func() geometry.RenderableType {
+				return paddingpkg.NewPadding(paddingpkg.NewPadding("foo", 1), [2]int{1, 0})
+			},
 			width: 10,
 			want:  "          \n          \n foo      \n          \n          \n",
 		},
 		{
 			name:  "print height 5",
-			build: func() RenderableType { return NewPadding("foo", [4]int{1, 0, 0, 0}) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("foo", [4]int{1, 0, 0, 0}) },
 			width: 10,
-			opts:  []PrintOption{WithPrintHeight(5)},
+			opts:  []core.PrintOption{core.WithPrintHeight(5)},
 			want:  "          \nfoo       \n          \n          \n          \n",
 		},
 		{
 			name:  "print height 5 with vertical padding",
-			build: func() RenderableType { return NewPadding("foo", 1) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("foo", 1) },
 			width: 10,
-			opts:  []PrintOption{WithPrintHeight(5)},
+			opts:  []core.PrintOption{core.WithPrintHeight(5)},
 			want:  "          \n foo      \n          \n          \n          \n",
 		},
 		{
 			name:  "print height 3 with vertical padding",
-			build: func() RenderableType { return NewPadding("foo", [2]int{1, 1}) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("foo", [2]int{1, 1}) },
 			width: 8,
-			opts:  []PrintOption{WithPrintHeight(3)},
+			opts:  []core.PrintOption{core.WithPrintHeight(3)},
 			want:  "        \n foo    \n        \n",
 		},
 		{
 			name:  "print height 1 with vertical padding",
-			build: func() RenderableType { return NewPadding("foo", [2]int{1, 1}) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("foo", [2]int{1, 1}) },
 			width: 8,
-			opts:  []PrintOption{WithPrintHeight(1)},
+			opts:  []core.PrintOption{core.WithPrintHeight(1)},
 			want:  "        \n        \n",
 		},
 	}
@@ -1072,13 +1119,15 @@ func TestLayoutPaddingRender(t *testing.T) {
 func TestLayoutPaddingStyle(t *testing.T) {
 	cases := []struct {
 		name  string
-		build func() RenderableType
+		build func() geometry.RenderableType
 		width int
 		want  string
 	}{
 		{
-			name:  "style on blue",
-			build: func() RenderableType { return NewPadding("foo", [2]int{1, 1}, WithPaddingStyle("on blue")) },
+			name: "style on blue",
+			build: func() geometry.RenderableType {
+				return paddingpkg.NewPadding("foo", [2]int{1, 1}, paddingpkg.WithPaddingStyle("on blue"))
+			},
 			width: 10,
 			want: "\x1b[44m          \x1b[0m\n" +
 				"\x1b[44m \x1b[0m\x1b[44mfoo\x1b[0m\x1b[44m     \x1b[0m\x1b[44m \x1b[0m\n" +
@@ -1086,12 +1135,12 @@ func TestLayoutPaddingStyle(t *testing.T) {
 		},
 		{
 			name: "style red Style value",
-			build: func() RenderableType {
-				style, err := ParseStyle("red")
+			build: func() geometry.RenderableType {
+				style, err := stylepkg.ParseStyle("red")
 				if err != nil {
 					t.Fatal(err)
 				}
-				return NewPadding("foo", [2]int{1, 1}, WithPaddingStyle(style))
+				return paddingpkg.NewPadding("foo", [2]int{1, 1}, paddingpkg.WithPaddingStyle(style))
 			},
 			width: 10,
 			want: "\x1b[31m          \x1b[0m\n" +
@@ -1100,8 +1149,8 @@ func TestLayoutPaddingStyle(t *testing.T) {
 		},
 		{
 			name: "style expand false",
-			build: func() RenderableType {
-				return NewPadding("foo", 1, WithPaddingStyle("on blue"), WithPaddingExpand(false))
+			build: func() geometry.RenderableType {
+				return paddingpkg.NewPadding("foo", 1, paddingpkg.WithPaddingStyle("on blue"), paddingpkg.WithPaddingExpand(false))
 			},
 			width: 20,
 			want: "\x1b[44m     \x1b[0m\n" +
@@ -1109,14 +1158,16 @@ func TestLayoutPaddingStyle(t *testing.T) {
 				"\x1b[44m     \x1b[0m\n",
 		},
 		{
-			name:  "text content",
-			build: func() RenderableType { return NewPadding(NewText("foo", WithTextStyle("bold")), [2]int{0, 1}) },
+			name: "text content",
+			build: func() geometry.RenderableType {
+				return paddingpkg.NewPadding(core.NewText("foo", core.WithTextStyle("bold")), [2]int{0, 1})
+			},
 			width: 8,
 			want:  " \x1b[1mfoo\x1b[0m    \n",
 		},
 		{
 			name:  "markup content",
-			build: func() RenderableType { return NewPadding("[bold]foo[/bold]", 1) },
+			build: func() geometry.RenderableType { return paddingpkg.NewPadding("[bold]foo[/bold]", 1) },
 			width: 8,
 			want:  "        \n \x1b[1mfoo\x1b[0m    \n        \n",
 		},
@@ -1137,12 +1188,12 @@ func TestLayoutPaddingSegments(t *testing.T) {
 	// options yields Segment("test renderable", style=red),
 	// Segment("     ", style=red), Segment("\n", style=None).
 	console, _ := smokeTestConsole(80)
-	style, err := ParseStyle("red")
+	style, err := stylepkg.ParseStyle("red")
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := ConsoleOptions{
-		Size:          Size{Width: 80, Height: 25},
+	options := geometry.ConsoleOptions{
+		Size:          geometry.Size{Width: 80, Height: 25},
 		MaxHeight:     25,
 		LegacyWindows: false,
 		MinWidth:      10,
@@ -1150,7 +1201,7 @@ func TestLayoutPaddingSegments(t *testing.T) {
 		IsTerminal:    false,
 		Encoding:      "utf-8",
 	}
-	padding := NewPadding("test renderable", 0, WithPaddingStyle(style))
+	padding := paddingpkg.NewPadding("test renderable", 0, paddingpkg.WithPaddingStyle(style))
 	segments := padding.Render(console, options)
 	got := smokeTestFormatSegments(segments)
 	want := `{test renderable|red},{     |red},{\n|None}`
@@ -1166,20 +1217,22 @@ func TestLayoutPaddingSegments(t *testing.T) {
 }
 
 func TestLayoutPaddingMeasure(t *testing.T) {
-	console := NewConsole(WithWidth(50))
+	console := consolepkg.NewConsole(consolepkg.WithWidth(50))
 	cases := []struct {
 		name  string
-		build func() RenderableType
+		build func() geometry.RenderableType
 		width int // options max width; 0 means console default
-		want  Measurement
+		want  core.Measurement
 	}{
-		{"padding 1", func() RenderableType { return NewPadding("foo", 1) }, 0, Measurement{5, 5}},
-		{"padding 0,2", func() RenderableType { return NewPadding("foo bar", [2]int{0, 2}) }, 0, Measurement{7, 11}},
-		{"padding 0,2 expand false", func() RenderableType { return NewPadding("foo bar", [2]int{0, 2}, WithPaddingExpand(false)) }, 0, Measurement{7, 11}},
-		{"padding 0,1", func() RenderableType { return NewPadding("hello world", [2]int{0, 1}) }, 0, Measurement{7, 13}},
-		{"narrow max width 3", func() RenderableType { return NewPadding("foo", [2]int{0, 2}) }, 3, Measurement{3, 3}},
-		{"narrow max width 4", func() RenderableType { return NewPadding("foo", [2]int{0, 2}) }, 4, Measurement{4, 4}},
-		{"max width equal to extra", func() RenderableType { return NewPadding("foo", [2]int{0, 2}) }, 4, Measurement{4, 4}},
+		{"padding 1", func() geometry.RenderableType { return paddingpkg.NewPadding("foo", 1) }, 0, core.Measurement{Minimum: 5, Maximum: 5}},
+		{"padding 0,2", func() geometry.RenderableType { return paddingpkg.NewPadding("foo bar", [2]int{0, 2}) }, 0, core.Measurement{Minimum: 7, Maximum: 11}},
+		{"padding 0,2 expand false", func() geometry.RenderableType {
+			return paddingpkg.NewPadding("foo bar", [2]int{0, 2}, paddingpkg.WithPaddingExpand(false))
+		}, 0, core.Measurement{Minimum: 7, Maximum: 11}},
+		{"padding 0,1", func() geometry.RenderableType { return paddingpkg.NewPadding("hello world", [2]int{0, 1}) }, 0, core.Measurement{Minimum: 7, Maximum: 13}},
+		{"narrow max width 3", func() geometry.RenderableType { return paddingpkg.NewPadding("foo", [2]int{0, 2}) }, 3, core.Measurement{Minimum: 3, Maximum: 3}},
+		{"narrow max width 4", func() geometry.RenderableType { return paddingpkg.NewPadding("foo", [2]int{0, 2}) }, 4, core.Measurement{Minimum: 4, Maximum: 4}},
+		{"max width equal to extra", func() geometry.RenderableType { return paddingpkg.NewPadding("foo", [2]int{0, 2}) }, 4, core.Measurement{Minimum: 4, Maximum: 4}},
 	}
 	for _, item := range cases {
 		item := item
@@ -1188,7 +1241,7 @@ func TestLayoutPaddingMeasure(t *testing.T) {
 			if item.width > 0 {
 				options = options.UpdateWidth(item.width)
 			}
-			got := item.build().(Measurable).Measure(console, options)
+			got := (core.Measurement{}).Get(console, options, item.build())
 			if got != item.want {
 				t.Errorf("Measure = %+v, want %+v", got, item.want)
 			}
@@ -1197,21 +1250,17 @@ func TestLayoutPaddingMeasure(t *testing.T) {
 
 	// Padding wider than the maximum width: max_width - extra_width < 1.
 	options := console.Options().UpdateWidth(2)
-	if got := NewPadding("foo", 1).Measure(console, options); got != (Measurement{2, 2}) {
+	if got := paddingpkg.NewPadding("foo", 1).Measure(console, options); got != (core.Measurement{Minimum: 2, Maximum: 2}) {
 		t.Errorf("Measure(max width 2) = %+v, want {2 2}", got)
 	}
 	options = console.Options().UpdateWidth(0)
-	if got := NewPadding("foo", 0).Measure(console, options); got != (Measurement{0, 0}) {
+	if got := paddingpkg.NewPadding("foo", 0).Measure(console, options); got != (core.Measurement{Minimum: 0, Maximum: 0}) {
 		t.Errorf("Measure(max width 0) = %+v, want {0 0}", got)
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Rule
-// ---------------------------------------------------------------------------
-
 func TestLayoutRuleConstruction(t *testing.T) {
-	rule := NewRule("foo")
+	rule := rulepkg.NewRule("foo")
 	if rule.Title != "foo" {
 		t.Errorf("Title = %#v, want foo", rule.Title)
 	}
@@ -1224,43 +1273,43 @@ func TestLayoutRuleConstruction(t *testing.T) {
 	if rule.End != "\n" {
 		t.Errorf("End = %q, want newline", rule.End)
 	}
-	if rule.Align != AlignCenter {
+	if rule.Align != geometry.AlignCenter {
 		t.Errorf("Align = %q, want center", rule.Align)
 	}
 
-	custom := NewRule(NewText("t"),
-		WithRuleCharacters("+*"),
-		WithRuleStyle("bold"),
-		WithRuleEnd("!"),
-		WithRuleAlign(AlignLeft),
+	custom := rulepkg.NewRule(core.NewText("t"),
+		rulepkg.WithRuleCharacters("+*"),
+		rulepkg.WithRuleStyle("bold"),
+		rulepkg.WithRuleEnd("!"),
+		rulepkg.WithRuleAlign(geometry.AlignLeft),
 	)
-	if custom.Characters != "+*" || custom.Style != "bold" || custom.End != "!" || custom.Align != AlignLeft {
+	if custom.Characters != "+*" || custom.Style != "bold" || custom.End != "!" || custom.Align != geometry.AlignLeft {
 		t.Errorf("custom = %+v", custom)
 	}
-	if _, ok := custom.Title.(*Text); !ok {
+	if _, ok := custom.Title.(*core.Text); !ok {
 		t.Errorf("Title = %#v, want *Text", custom.Title)
 	}
 
 	// nil options are ignored.
-	if got := NewRule("foo", nil); got.Characters != "─" {
+	if got := rulepkg.NewRule("foo", nil); got.Characters != "─" {
 		t.Errorf("NewRule with nil option = %+v", got)
 	}
 
 	// A nil or empty title is falsy, as in Python.
-	for _, title := range []RenderableType{nil, "", NewText("")} {
-		got := NewRule(title)
-		if consoleTruthy(got.Title) {
+	for _, title := range []geometry.RenderableType{nil, "", core.NewText("")} {
+		got := rulepkg.NewRule(title)
+		if core.Truthy(got.Title) {
 			t.Errorf("title %#v should be falsy", title)
 		}
 	}
 
-	if got := NewRule("foo").Repr(); got != "Rule('foo', '─')" {
+	if got := rulepkg.NewRule("foo").Repr(); got != "Rule('foo', '─')" {
 		t.Errorf("Repr = %q, want Rule('foo', '─')", got)
 	}
-	if got := NewRule("").Repr(); got != "Rule('', '─')" {
+	if got := rulepkg.NewRule("").Repr(); got != "Rule('', '─')" {
 		t.Errorf("Repr(empty) = %q, want Rule('', '─')", got)
 	}
-	if got := NewRule(NewText("foo")).Repr(); got != "Rule(<text 'foo' [] ''>, '─')" {
+	if got := rulepkg.NewRule(core.NewText("foo")).Repr(); got != "Rule(<text 'foo' [] ''>, '─')" {
 		t.Errorf("Repr(Text) = %q", got)
 	}
 }
@@ -1270,7 +1319,7 @@ func TestLayoutRuleValidation(t *testing.T) {
 	for _, characters := range []string{"", "\u200b"} {
 		characters := characters
 		recovered := layoutExpectPanic(t, "characters "+characters, func() {
-			NewRule("foo", WithRuleCharacters(characters))
+			rulepkg.NewRule("foo", rulepkg.WithRuleCharacters(characters))
 		})
 		want := "'characters' argument must have a cell width of at least 1"
 		if message := layoutErrorText(recovered); message != want {
@@ -1279,12 +1328,12 @@ func TestLayoutRuleValidation(t *testing.T) {
 	}
 
 	// Python: console.rule("foo", align="foo") raises ValueError.
-	for _, align := range []AlignMethod{"foo", "", "center ", "LEFT"} {
+	for _, align := range []geometry.AlignMethod{"foo", "", "center ", "LEFT"} {
 		align := align
 		recovered := layoutExpectPanic(t, "align "+string(align), func() {
-			NewRule("foo", WithRuleAlign(align))
+			rulepkg.NewRule("foo", rulepkg.WithRuleAlign(align))
 		})
-		want := `invalid value for align, expected "left", "center", "right" (not ` + colorPyRepr(string(align)) + `)`
+		want := `invalid value for align, expected "left", "center", "right" (not ` + color.ColorPyRepr(string(align)) + `)`
 		if message := layoutErrorText(recovered); message != want {
 			t.Errorf("align %q panic = %q, want %q", align, message, want)
 		}
@@ -1294,10 +1343,10 @@ func TestLayoutRuleValidation(t *testing.T) {
 func TestLayoutRuleRender(t *testing.T) {
 	// Python oracle: test_rule.py::test_rule
 	console, buffer := smokeTestConsole(16)
-	console.Print(NewRule(""))
-	console.Print(NewRule("foo"))
-	console.Print(NewRule(NewText("foo", WithTextStyle("bold"))))
-	console.Print(NewRule("foobarbazeggfoobarbazegg"))
+	console.Print(rulepkg.NewRule(""))
+	console.Print(rulepkg.NewRule("foo"))
+	console.Print(rulepkg.NewRule(core.NewText("foo", core.WithTextStyle("bold"))))
+	console.Print(rulepkg.NewRule("foobarbazeggfoobarbazegg"))
 	want := "\x1b[92m────────────────\x1b[0m\n" +
 		"\x1b[92m───── \x1b[0mfoo\x1b[92m ──────\x1b[0m\n" +
 		"\x1b[92m───── \x1b[0m\x1b[1mfoo\x1b[0m\x1b[92m ──────\x1b[0m\n" +
@@ -1308,223 +1357,255 @@ func TestLayoutRuleRender(t *testing.T) {
 
 	cases := []struct {
 		name  string
-		build func() RenderableType
+		build func() geometry.RenderableType
 		width int
 		want  string
 	}{
 		{
 			name:  "cjk title",
-			build: func() RenderableType { return NewRule("欢迎！") },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("欢迎！") },
 			width: 16,
 			want:  "──── 欢迎！ ────\n",
 		},
 		{
 			name:  "characters empty title",
-			build: func() RenderableType { return NewRule("", WithRuleCharacters("+*")) },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("", rulepkg.WithRuleCharacters("+*")) },
 			width: 16,
 			want:  "+*+*+*+*+*+*+*+*\n",
 		},
 		{
 			name:  "characters with title",
-			build: func() RenderableType { return NewRule("foo", WithRuleCharacters("+*")) },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo", rulepkg.WithRuleCharacters("+*")) },
 			width: 16,
 			want:  "+*+*+ foo +*+*+*\n",
 		},
 		{
 			name:  "characters dots",
-			build: func() RenderableType { return NewRule("", WithRuleCharacters(".,")) },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("", rulepkg.WithRuleCharacters(".,")) },
 			width: 16,
 			want:  ".,.,.,.,.,.,.,.,\n",
 		},
 		{
-			name:  "title align left",
-			build: func() RenderableType { return NewRule("foo", WithRuleAlign(AlignLeft)) },
+			name: "title align left",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("foo", rulepkg.WithRuleAlign(geometry.AlignLeft))
+			},
 			width: 10,
 			want:  "foo ──────\n",
 		},
 		{
-			name:  "title align right",
-			build: func() RenderableType { return NewRule("foo", WithRuleAlign(AlignRight)) },
+			name: "title align right",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("foo", rulepkg.WithRuleAlign(geometry.AlignRight))
+			},
 			width: 10,
 			want:  "────── foo\n",
 		},
 		{
-			name:  "title align center",
-			build: func() RenderableType { return NewRule("foo", WithRuleAlign(AlignCenter)) },
+			name: "title align center",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("foo", rulepkg.WithRuleAlign(geometry.AlignCenter))
+			},
 			width: 10,
 			want:  "── foo ───\n",
 		},
 		{
-			name:  "long title left",
-			build: func() RenderableType { return NewRule("abcdefghij", WithRuleAlign(AlignLeft)) },
+			name: "long title left",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("abcdefghij", rulepkg.WithRuleAlign(geometry.AlignLeft))
+			},
 			width: 8,
 			want:  "abcde… ─\n",
 		},
 		{
-			name:  "long title right",
-			build: func() RenderableType { return NewRule("abcdefghij", WithRuleAlign(AlignRight)) },
+			name: "long title right",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("abcdefghij", rulepkg.WithRuleAlign(geometry.AlignRight))
+			},
 			width: 8,
 			want:  "─ abcde…\n",
 		},
 		{
-			name:  "long title center",
-			build: func() RenderableType { return NewRule("abcdefghij", WithRuleAlign(AlignCenter)) },
+			name: "long title center",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("abcdefghij", rulepkg.WithRuleAlign(geometry.AlignCenter))
+			},
 			width: 8,
 			want:  "─ abc… ─\n",
 		},
 		{
 			name:  "width 1",
-			build: func() RenderableType { return NewRule("foo") },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo") },
 			width: 1,
 			want:  "─\n",
 		},
 		{
 			name:  "width 2",
-			build: func() RenderableType { return NewRule("foo") },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo") },
 			width: 2,
 			want:  "──\n",
 		},
 		{
 			name:  "width 3",
-			build: func() RenderableType { return NewRule("foo") },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo") },
 			width: 3,
 			want:  "───\n",
 		},
 		{
 			name:  "width 4",
-			build: func() RenderableType { return NewRule("foo") },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo") },
 			width: 4,
 			want:  "────\n",
 		},
 		{
 			name:  "width 5",
-			build: func() RenderableType { return NewRule("foo") },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo") },
 			width: 5,
 			want:  "─ … ─\n",
 		},
 		{
 			name:  "width 6",
-			build: func() RenderableType { return NewRule("foo") },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo") },
 			width: 6,
 			want:  "─ f… ─\n",
 		},
 		{
 			name:  "width 7",
-			build: func() RenderableType { return NewRule("foo") },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo") },
 			width: 7,
 			want:  "─ foo ─\n",
 		},
 		{
 			name:  "width 8",
-			build: func() RenderableType { return NewRule("foo") },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo") },
 			width: 8,
 			want:  "─ foo ──\n",
 		},
 		{
-			name:  "width 3 center",
-			build: func() RenderableType { return NewRule("Hello!", WithRuleAlign(AlignCenter)) },
+			name: "width 3 center",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("Hello!", rulepkg.WithRuleAlign(geometry.AlignCenter))
+			},
 			width: 3,
 			want:  "───\n",
 		},
 		{
-			name:  "width 3 left",
-			build: func() RenderableType { return NewRule("Hello!", WithRuleAlign(AlignLeft)) },
+			name: "width 3 left",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("Hello!", rulepkg.WithRuleAlign(geometry.AlignLeft))
+			},
 			width: 3,
 			want:  "… ─\n",
 		},
 		{
-			name:  "width 3 right",
-			build: func() RenderableType { return NewRule("Hello!", WithRuleAlign(AlignRight)) },
+			name: "width 3 right",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("Hello!", rulepkg.WithRuleAlign(geometry.AlignRight))
+			},
 			width: 3,
 			want:  "─ …\n",
 		},
 		{
-			name:  "width 4 center",
-			build: func() RenderableType { return NewRule("ABCD", WithRuleAlign(AlignCenter)) },
+			name: "width 4 center",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("ABCD", rulepkg.WithRuleAlign(geometry.AlignCenter))
+			},
 			width: 4,
 			want:  "────\n",
 		},
 		{
-			name:  "width 2 left",
-			build: func() RenderableType { return NewRule("ABCD", WithRuleAlign(AlignLeft)) },
+			name: "width 2 left",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("ABCD", rulepkg.WithRuleAlign(geometry.AlignLeft))
+			},
 			width: 2,
 			want:  "──\n",
 		},
 		{
-			name:  "width 2 right",
-			build: func() RenderableType { return NewRule("ABCD", WithRuleAlign(AlignRight)) },
+			name: "width 2 right",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("ABCD", rulepkg.WithRuleAlign(geometry.AlignRight))
+			},
 			width: 2,
 			want:  "──\n",
 		},
 		{
-			name:  "width 5 center",
-			build: func() RenderableType { return NewRule("ABCD", WithRuleAlign(AlignCenter)) },
+			name: "width 5 center",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("ABCD", rulepkg.WithRuleAlign(geometry.AlignCenter))
+			},
 			width: 5,
 			want:  "─ … ─\n",
 		},
 		{
-			name:  "width 5 left",
-			build: func() RenderableType { return NewRule("ABCD", WithRuleAlign(AlignLeft)) },
+			name: "width 5 left",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("ABCD", rulepkg.WithRuleAlign(geometry.AlignLeft))
+			},
 			width: 5,
 			want:  "AB… ─\n",
 		},
 		{
-			name:  "width 5 right",
-			build: func() RenderableType { return NewRule("ABCD", WithRuleAlign(AlignRight)) },
+			name: "width 5 right",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule("ABCD", rulepkg.WithRuleAlign(geometry.AlignRight))
+			},
 			width: 5,
 			want:  "─ AB…\n",
 		},
 		{
 			name:  "title newline",
-			build: func() RenderableType { return NewRule("foo\nbar") },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo\nbar") },
 			width: 16,
 			want:  "\x1b[92m─── \x1b[0mfoo bar\x1b[92m ────\x1b[0m\n",
 		},
 		{
 			name:  "title tab",
-			build: func() RenderableType { return NewRule("a\tb") },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("a\tb") },
 			width: 16,
 			want:  "\x1b[92m── \x1b[0ma       b\x1b[92m ───\x1b[0m\n",
 		},
 		{
 			name:  "title emoji",
-			build: func() RenderableType { return NewRule(":smile:") },
+			build: func() geometry.RenderableType { return rulepkg.NewRule(":smile:") },
 			width: 20,
 			want:  "──────── 😄 ────────\n",
 		},
 		{
 			name:  "title markup",
-			build: func() RenderableType { return NewRule("[bold]hi[/bold]") },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("[bold]hi[/bold]") },
 			width: 16,
 			want:  "\x1b[92m────── \x1b[0m\x1b[1mhi\x1b[0m\x1b[92m ──────\x1b[0m\n",
 		},
 		{
-			name:  "title text style",
-			build: func() RenderableType { return NewRule(NewText("title", WithTextStyle("red"))) },
+			name: "title text style",
+			build: func() geometry.RenderableType {
+				return rulepkg.NewRule(core.NewText("title", core.WithTextStyle("red")))
+			},
 			width: 16,
 			want:  "\x1b[92m──── \x1b[0m\x1b[31mtitle\x1b[0m\x1b[92m ─────\x1b[0m\n",
 		},
 		{
 			name:  "end exclamation",
-			build: func() RenderableType { return NewRule("foo", WithRuleEnd("!")) },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo", rulepkg.WithRuleEnd("!")) },
 			width: 16,
 			want:  "\x1b[92m───── \x1b[0mfoo\x1b[92m ──────\x1b[0m!",
 		},
 		{
 			name:  "end empty",
-			build: func() RenderableType { return NewRule("foo", WithRuleEnd("")) },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo", rulepkg.WithRuleEnd("")) },
 			width: 16,
 			want:  "\x1b[92m───── \x1b[0mfoo\x1b[92m ──────\x1b[0m",
 		},
 		{
 			name:  "style none",
-			build: func() RenderableType { return NewRule("foo", WithRuleStyle("none")) },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo", rulepkg.WithRuleStyle("none")) },
 			width: 16,
 			want:  "───── foo ──────\n",
 		},
 		{
 			name:  "style custom",
-			build: func() RenderableType { return NewRule("foo", WithRuleStyle("bold red")) },
+			build: func() geometry.RenderableType { return rulepkg.NewRule("foo", rulepkg.WithRuleStyle("bold red")) },
 			width: 16,
 			want:  "\x1b[1;31m───── \x1b[0mfoo\x1b[1;31m ──────\x1b[0m\n",
 		},
@@ -1537,7 +1618,7 @@ func TestLayoutRuleRender(t *testing.T) {
 			case item.name == "end exclamation":
 				// The rule is exactly the console width, so the "!" end is
 				// cropped by print unless cropping is disabled.
-				got = layoutPrint(item.width, []any{item.build()}, WithPrintCrop(false))
+				got = layoutPrint(item.width, []any{item.build()}, core.WithPrintCrop(false))
 			case strings.Contains(item.want, "\x1b["):
 				got = smokeTestPrint(item.width, []any{item.build()})
 			default:
@@ -1553,7 +1634,7 @@ func TestLayoutRuleRender(t *testing.T) {
 func TestLayoutRuleEndCroppedByPrint(t *testing.T) {
 	// Python oracle: console.print(Rule("foo", end="!")) at width 16 crops
 	// the end character because the rule fills the width.
-	if got := smokeTestPrint(16, []any{NewRule("foo", WithRuleEnd("!"))}); got != "\x1b[92m───── \x1b[0mfoo\x1b[92m ──────\x1b[0m" {
+	if got := smokeTestPrint(16, []any{rulepkg.NewRule("foo", rulepkg.WithRuleEnd("!"))}); got != "\x1b[92m───── \x1b[0mfoo\x1b[92m ──────\x1b[0m" {
 		t.Errorf("cropped got %q", got)
 	}
 }
@@ -1561,11 +1642,11 @@ func TestLayoutRuleEndCroppedByPrint(t *testing.T) {
 func TestLayoutRuleAlign(t *testing.T) {
 	// Python oracle: test_rule.py::test_rule_align (no colors).
 	console, buffer := layoutPlainConsole(16)
-	console.Print(NewRule("foo"))
-	console.Print(NewRule("foo", WithRuleAlign(AlignLeft)))
-	console.Print(NewRule("foo", WithRuleAlign(AlignCenter)))
-	console.Print(NewRule("foo", WithRuleAlign(AlignRight)))
-	console.Print(NewRule(""))
+	console.Print(rulepkg.NewRule("foo"))
+	console.Print(rulepkg.NewRule("foo", rulepkg.WithRuleAlign(geometry.AlignLeft)))
+	console.Print(rulepkg.NewRule("foo", rulepkg.WithRuleAlign(geometry.AlignCenter)))
+	console.Print(rulepkg.NewRule("foo", rulepkg.WithRuleAlign(geometry.AlignRight)))
+	console.Print(rulepkg.NewRule(""))
 	want := "───── foo ──────\n" +
 		"foo ────────────\n" +
 		"───── foo ──────\n" +
@@ -1580,8 +1661,8 @@ func TestLayoutRuleASCIISubstitution(t *testing.T) {
 	// Python oracle: with encoding="ascii", the title path substitutes "-"
 	// for non-ASCII characters, while the no-title path uses self.characters.
 	console, _ := layoutPlainConsole(16)
-	options := ConsoleOptions{
-		Size:       Size{Width: 16, Height: 25},
+	options := geometry.ConsoleOptions{
+		Size:       geometry.Size{Width: 16, Height: 25},
 		MaxHeight:  25,
 		MinWidth:   16,
 		MaxWidth:   16,
@@ -1590,27 +1671,27 @@ func TestLayoutRuleASCIISubstitution(t *testing.T) {
 	}
 	cases := []struct {
 		name string
-		rule *Rule
+		rule *rulepkg.Rule
 		want string
 	}{
 		{
 			name: "no title",
-			rule: NewRule(""),
+			rule: rulepkg.NewRule(""),
 			want: `{────────────────|bright_green},{\n|None}`,
 		},
 		{
 			name: "title",
-			rule: NewRule("foo"),
+			rule: rulepkg.NewRule("foo"),
 			want: `{----- |bright_green},{foo|none},{ ------|bright_green},{\n|None}`,
 		},
 		{
 			name: "title left",
-			rule: NewRule("foo", WithRuleAlign(AlignLeft)),
+			rule: rulepkg.NewRule("foo", rulepkg.WithRuleAlign(geometry.AlignLeft)),
 			want: `{foo|none},{ |none},{------------|bright_green},{\n|None}`,
 		},
 		{
 			name: "ascii characters",
-			rule: NewRule("foo", WithRuleCharacters("+*")),
+			rule: rulepkg.NewRule("foo", rulepkg.WithRuleCharacters("+*")),
 			want: `{+*+*+ |bright_green},{foo|none},{ +*+*+*|bright_green},{\n|None}`,
 		},
 	}
@@ -1626,7 +1707,7 @@ func TestLayoutRuleASCIISubstitution(t *testing.T) {
 	// UTF-8 encoding keeps the unicode characters.
 	utf8Options := options
 	utf8Options.Encoding = "utf-8"
-	got := smokeTestFormatSegments(NewRule("").Render(console, utf8Options))
+	got := smokeTestFormatSegments(rulepkg.NewRule("").Render(console, utf8Options))
 	if want := `{────────────────|bright_green},{\n|None}`; got != want {
 		t.Errorf("utf8 segments = %s, want %s", got, want)
 	}
@@ -1634,39 +1715,35 @@ func TestLayoutRuleASCIISubstitution(t *testing.T) {
 
 func TestLayoutRuleMeasure(t *testing.T) {
 	console, _ := smokeTestConsole(80)
-	if got := NewRule("foo").Measure(console, console.Options()); got != (Measurement{1, 1}) {
+	if got := rulepkg.NewRule("foo").Measure(console, console.Options()); got != (core.Measurement{Minimum: 1, Maximum: 1}) {
 		t.Errorf("Measure = %+v, want {1 1}", got)
 	}
-	if got := NewRule("").Measure(console, console.Options()); got != (Measurement{1, 1}) {
+	if got := rulepkg.NewRule("").Measure(console, console.Options()); got != (core.Measurement{Minimum: 1, Maximum: 1}) {
 		t.Errorf("Measure(no title) = %+v, want {1 1}", got)
 	}
-	if got := console.Measure(NewRule("foo"), nil); got != (Measurement{1, 1}) {
+	if got := console.Measure(rulepkg.NewRule("foo"), nil); got != (core.Measurement{Minimum: 1, Maximum: 1}) {
 		t.Errorf("console.Measure = %+v, want {1 1}", got)
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Panel
-// ---------------------------------------------------------------------------
-
 func TestLayoutPanelConstruction(t *testing.T) {
-	panel := NewPanel("hi")
+	panel := panelpkg.NewPanel("hi")
 	if panel.Renderable != "hi" {
 		t.Errorf("Renderable = %#v, want hi", panel.Renderable)
 	}
-	if panel.Box != ROUNDED {
+	if panel.Box != box.ROUNDED {
 		t.Errorf("Box = %+v, want ROUNDED", panel.Box)
 	}
 	if panel.Title != nil {
 		t.Errorf("Title = %#v, want nil", panel.Title)
 	}
-	if panel.TitleAlign != AlignCenter {
+	if panel.TitleAlign != geometry.AlignCenter {
 		t.Errorf("TitleAlign = %q, want center", panel.TitleAlign)
 	}
 	if panel.Subtitle != nil {
 		t.Errorf("Subtitle = %#v, want nil", panel.Subtitle)
 	}
-	if panel.SubtitleAlign != AlignCenter {
+	if panel.SubtitleAlign != geometry.AlignCenter {
 		t.Errorf("SubtitleAlign = %q, want center", panel.SubtitleAlign)
 	}
 	if panel.SafeBox != nil {
@@ -1684,35 +1761,35 @@ func TestLayoutPanelConstruction(t *testing.T) {
 	if panel.Width != nil || panel.Height != nil {
 		t.Errorf("Width/Height = %v/%v, want nil/nil", panel.Width, panel.Height)
 	}
-	if top, right, bottom, left := UnpackPadding(panel.Padding); top != 0 || right != 1 || bottom != 0 || left != 1 {
+	if top, right, bottom, left := paddingpkg.UnpackPadding(panel.Padding); top != 0 || right != 1 || bottom != 0 || left != 1 {
 		t.Errorf("Padding = (%d,%d,%d,%d), want (0,1,0,1)", top, right, bottom, left)
 	}
 	if panel.Highlight {
 		t.Error("Highlight = true, want false")
 	}
 
-	custom := NewPanel("hi",
-		WithPanelBox(DOUBLE),
-		WithPanelTitle("T"),
-		WithPanelTitleAlign(AlignLeft),
-		WithPanelSubtitle("S"),
-		WithPanelSubtitleAlign(AlignRight),
-		WithPanelSafeBox(false),
-		WithPanelExpand(false),
-		WithPanelStyle("on blue"),
-		WithPanelBorderStyle("red"),
-		WithPanelWidth(20),
-		WithPanelHeight(5),
-		WithPanelPadding(1),
-		WithPanelHighlight(true),
+	custom := panelpkg.NewPanel("hi",
+		panelpkg.WithPanelBox(box.DOUBLE),
+		panelpkg.WithPanelTitle("T"),
+		panelpkg.WithPanelTitleAlign(geometry.AlignLeft),
+		panelpkg.WithPanelSubtitle("S"),
+		panelpkg.WithPanelSubtitleAlign(geometry.AlignRight),
+		panelpkg.WithPanelSafeBox(false),
+		panelpkg.WithPanelExpand(false),
+		panelpkg.WithPanelStyle("on blue"),
+		panelpkg.WithPanelBorderStyle("red"),
+		panelpkg.WithPanelWidth(20),
+		panelpkg.WithPanelHeight(5),
+		panelpkg.WithPanelPadding(1),
+		panelpkg.WithPanelHighlight(true),
 	)
-	if custom.Box != DOUBLE {
+	if custom.Box != box.DOUBLE {
 		t.Errorf("Box = %+v, want DOUBLE", custom.Box)
 	}
-	if custom.Title != "T" || custom.TitleAlign != AlignLeft {
+	if custom.Title != "T" || custom.TitleAlign != geometry.AlignLeft {
 		t.Errorf("Title = %#v / %q", custom.Title, custom.TitleAlign)
 	}
-	if custom.Subtitle != "S" || custom.SubtitleAlign != AlignRight {
+	if custom.Subtitle != "S" || custom.SubtitleAlign != geometry.AlignRight {
 		t.Errorf("Subtitle = %#v / %q", custom.Subtitle, custom.SubtitleAlign)
 	}
 	if custom.SafeBox == nil || *custom.SafeBox {
@@ -1730,7 +1807,7 @@ func TestLayoutPanelConstruction(t *testing.T) {
 	if custom.Height == nil || *custom.Height != 5 {
 		t.Errorf("Height = %v, want 5", custom.Height)
 	}
-	if top, right, bottom, left := UnpackPadding(custom.Padding); top != 1 || right != 1 || bottom != 1 || left != 1 {
+	if top, right, bottom, left := paddingpkg.UnpackPadding(custom.Padding); top != 1 || right != 1 || bottom != 1 || left != 1 {
 		t.Errorf("Padding = (%d,%d,%d,%d), want all 1", top, right, bottom, left)
 	}
 	if !custom.Highlight {
@@ -1738,19 +1815,19 @@ func TestLayoutPanelConstruction(t *testing.T) {
 	}
 
 	// Panel.fit sets expand=False.
-	fit := NewPanelFit("hi", WithPanelTitle("T"))
+	fit := panelpkg.NewPanelFit("hi", panelpkg.WithPanelTitle("T"))
 	if fit.Expand {
 		t.Error("NewPanelFit Expand = true, want false")
 	}
 	if fit.Title != "T" {
 		t.Errorf("NewPanelFit Title = %#v, want T", fit.Title)
 	}
-	if forced := NewPanelFit("hi", WithPanelExpand(true)); forced.Expand {
+	if forced := panelpkg.NewPanelFit("hi", panelpkg.WithPanelExpand(true)); forced.Expand {
 		t.Error("NewPanelFit with WithPanelExpand(true) Expand = true, want false")
 	}
 
 	// nil options are ignored.
-	if got := NewPanel("hi", nil); got.Box != ROUNDED {
+	if got := panelpkg.NewPanel("hi", nil); got.Box != box.ROUNDED {
 		t.Errorf("NewPanel with nil option = %+v", got)
 	}
 }
@@ -1759,33 +1836,39 @@ func TestLayoutPanelRender(t *testing.T) {
 	// Python oracle: test_panel.py::test_render_panel
 	cases := []struct {
 		name  string
-		build func() RenderableType
+		build func() geometry.RenderableType
 		want  string
 	}{
 		{
 			name:  "default",
-			build: func() RenderableType { return NewPanel("Hello, World", WithPanelPadding(0)) },
+			build: func() geometry.RenderableType { return panelpkg.NewPanel("Hello, World", panelpkg.WithPanelPadding(0)) },
 			want:  "╭────────────────────────────────────────────────╮\n│Hello, World                                    │\n╰────────────────────────────────────────────────╯\n",
 		},
 		{
-			name:  "expand false",
-			build: func() RenderableType { return NewPanel("Hello, World", WithPanelExpand(false), WithPanelPadding(0)) },
-			want:  "╭────────────╮\n│Hello, World│\n╰────────────╯\n",
+			name: "expand false",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("Hello, World", panelpkg.WithPanelExpand(false), panelpkg.WithPanelPadding(0))
+			},
+			want: "╭────────────╮\n│Hello, World│\n╰────────────╯\n",
 		},
 		{
-			name:  "fit",
-			build: func() RenderableType { return NewPanelFit("Hello, World", WithPanelPadding(0)) },
-			want:  "╭────────────╮\n│Hello, World│\n╰────────────╯\n",
+			name: "fit",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanelFit("Hello, World", panelpkg.WithPanelPadding(0))
+			},
+			want: "╭────────────╮\n│Hello, World│\n╰────────────╯\n",
 		},
 		{
-			name:  "fixed width",
-			build: func() RenderableType { return NewPanel("Hello, World", WithPanelWidth(8), WithPanelPadding(0)) },
-			want:  "╭──────╮\n│Hello,│\n│World │\n╰──────╯\n",
+			name: "fixed width",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("Hello, World", panelpkg.WithPanelWidth(8), panelpkg.WithPanelPadding(0))
+			},
+			want: "╭──────╮\n│Hello,│\n│World │\n╰──────╯\n",
 		},
 		{
 			name: "nested",
-			build: func() RenderableType {
-				return NewPanel(NewPanel("Hello, World", WithPanelPadding(0)), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel(panelpkg.NewPanel("Hello, World", panelpkg.WithPanelPadding(0)), panelpkg.WithPanelPadding(0))
 			},
 			want: "╭────────────────────────────────────────────────╮\n" +
 				"│╭──────────────────────────────────────────────╮│\n" +
@@ -1794,14 +1877,18 @@ func TestLayoutPanelRender(t *testing.T) {
 				"╰────────────────────────────────────────────────╯\n",
 		},
 		{
-			name:  "title",
-			build: func() RenderableType { return NewPanel("Hello, World", WithPanelTitle("FOO"), WithPanelPadding(0)) },
-			want:  "╭───────────────────── FOO ──────────────────────╮\n│Hello, World                                    │\n╰────────────────────────────────────────────────╯\n",
+			name: "title",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("Hello, World", panelpkg.WithPanelTitle("FOO"), panelpkg.WithPanelPadding(0))
+			},
+			want: "╭───────────────────── FOO ──────────────────────╮\n│Hello, World                                    │\n╰────────────────────────────────────────────────╯\n",
 		},
 		{
-			name:  "subtitle",
-			build: func() RenderableType { return NewPanel("Hello, World", WithPanelSubtitle("FOO"), WithPanelPadding(0)) },
-			want:  "╭────────────────────────────────────────────────╮\n│Hello, World                                    │\n╰───────────────────── FOO ──────────────────────╯\n",
+			name: "subtitle",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("Hello, World", panelpkg.WithPanelSubtitle("FOO"), panelpkg.WithPanelPadding(0))
+			},
+			want: "╭────────────────────────────────────────────────╮\n│Hello, World                                    │\n╰───────────────────── FOO ──────────────────────╯\n",
 		},
 	}
 	for _, item := range cases {
@@ -1818,20 +1905,32 @@ func TestLayoutPanelMeasure(t *testing.T) {
 	console, _ := smokeTestConsole(50)
 	cases := []struct {
 		name  string
-		build func() RenderableType
+		build func() geometry.RenderableType
 		width int // 0 means console default
-		want  Measurement
+		want  core.Measurement
 	}{
-		{"expand false", func() RenderableType { return NewPanel("Hello, World", WithPanelExpand(false)) }, 0, Measurement{16, 16}},
-		{"fixed width", func() RenderableType { return NewPanel("Hello World", WithPanelWidth(20)) }, 0, Measurement{20, 20}},
-		{"default", func() RenderableType { return NewPanel("Hello, World") }, 0, Measurement{16, 16}},
-		{"title", func() RenderableType { return NewPanel("Hello, World", WithPanelTitle("FOO")) }, 0, Measurement{16, 16}},
-		{"long title", func() RenderableType { return NewPanel("Hi", WithPanelTitle("A very long title indeed")) }, 0, Measurement{30, 30}},
-		{"narrow options", func() RenderableType { return NewPanel("Hello, World") }, 5, Measurement{5, 5}},
-		{"padding", func() RenderableType { return NewPanel("Hello, World", WithPanelPadding([4]int{1, 2, 3, 4})) }, 0, Measurement{20, 20}},
-		{"fit title", func() RenderableType { return NewPanelFit("hi", WithPanelTitle("A very long title")) }, 0, Measurement{23, 23}},
-		{"width beats title", func() RenderableType { return NewPanel("hi", WithPanelTitle("A very long title"), WithPanelWidth(10)) }, 0, Measurement{10, 10}},
-		{"padding zero", func() RenderableType { return NewPanel("hi", WithPanelPadding(0)) }, 0, Measurement{4, 4}},
+		{"expand false", func() geometry.RenderableType {
+			return panelpkg.NewPanel("Hello, World", panelpkg.WithPanelExpand(false))
+		}, 0, core.Measurement{Minimum: 16, Maximum: 16}},
+		{"fixed width", func() geometry.RenderableType { return panelpkg.NewPanel("Hello World", panelpkg.WithPanelWidth(20)) }, 0, core.Measurement{Minimum: 20, Maximum: 20}},
+		{"default", func() geometry.RenderableType { return panelpkg.NewPanel("Hello, World") }, 0, core.Measurement{Minimum: 16, Maximum: 16}},
+		{"title", func() geometry.RenderableType {
+			return panelpkg.NewPanel("Hello, World", panelpkg.WithPanelTitle("FOO"))
+		}, 0, core.Measurement{Minimum: 16, Maximum: 16}},
+		{"long title", func() geometry.RenderableType {
+			return panelpkg.NewPanel("Hi", panelpkg.WithPanelTitle("A very long title indeed"))
+		}, 0, core.Measurement{Minimum: 30, Maximum: 30}},
+		{"narrow options", func() geometry.RenderableType { return panelpkg.NewPanel("Hello, World") }, 5, core.Measurement{Minimum: 5, Maximum: 5}},
+		{"padding", func() geometry.RenderableType {
+			return panelpkg.NewPanel("Hello, World", panelpkg.WithPanelPadding([4]int{1, 2, 3, 4}))
+		}, 0, core.Measurement{Minimum: 20, Maximum: 20}},
+		{"fit title", func() geometry.RenderableType {
+			return panelpkg.NewPanelFit("hi", panelpkg.WithPanelTitle("A very long title"))
+		}, 0, core.Measurement{Minimum: 23, Maximum: 23}},
+		{"width beats title", func() geometry.RenderableType {
+			return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("A very long title"), panelpkg.WithPanelWidth(10))
+		}, 0, core.Measurement{Minimum: 10, Maximum: 10}},
+		{"padding zero", func() geometry.RenderableType { return panelpkg.NewPanel("hi", panelpkg.WithPanelPadding(0)) }, 0, core.Measurement{Minimum: 4, Maximum: 4}},
 	}
 	for _, item := range cases {
 		item := item
@@ -1840,7 +1939,7 @@ func TestLayoutPanelMeasure(t *testing.T) {
 			if item.width > 0 {
 				options = options.UpdateWidth(item.width)
 			}
-			got := item.build().(Measurable).Measure(console, options)
+			got := (core.Measurement{}).Get(console, options, item.build())
 			if got != item.want {
 				t.Errorf("Measure = %+v, want %+v", got, item.want)
 			}
@@ -1850,9 +1949,9 @@ func TestLayoutPanelMeasure(t *testing.T) {
 
 func TestLayoutPanelRenderLines(t *testing.T) {
 	// Python oracle: test_panel.py::test_render_size
-	console, _ := smokeTestConsole(63, WithHeight(46))
+	console, _ := smokeTestConsole(63, consolepkg.WithHeight(46))
 	options := console.Options().UpdateDimensions(80, 4)
-	lines := console.RenderLines(NewPanel("foo", WithPanelTitle("Hello")), &options)
+	lines := console.RenderLines(panelpkg.NewPanel("foo", panelpkg.WithPanelTitle("Hello")), &options)
 	titleText := strings.Repeat("─", 34) + " Hello " + strings.Repeat("─", 35)
 	wantLines := []string{
 		"{╭─|none},{" + titleText + "|None},{─╮|none}",
@@ -1871,15 +1970,15 @@ func TestLayoutPanelRenderLines(t *testing.T) {
 func TestLayoutPanelTitleStyles(t *testing.T) {
 	cases := []struct {
 		name  string
-		build func() RenderableType
+		build func() geometry.RenderableType
 		want  string
 	}{
 		{
 			name: "title and subtitle text styles",
-			build: func() RenderableType {
-				return NewPanel("Hello, World",
-					WithPanelTitle(NewText("title", WithTextStyle("red"))),
-					WithPanelSubtitle(NewText("subtitle", WithTextStyle("magenta bold"))),
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("Hello, World",
+					panelpkg.WithPanelTitle(core.NewText("title", core.WithTextStyle("red"))),
+					panelpkg.WithPanelSubtitle(core.NewText("subtitle", core.WithTextStyle("magenta bold"))),
 				)
 			},
 			want: "╭────────────────────\x1b[31m title \x1b[0m─────────────────────╮\n" +
@@ -1888,11 +1987,11 @@ func TestLayoutPanelTitleStyles(t *testing.T) {
 		},
 		{
 			name: "title text with border color",
-			build: func() RenderableType {
-				return NewPanel("Hello, World",
-					WithPanelBorderStyle("blue"),
-					WithPanelTitle(NewText("title", WithTextStyle("red"))),
-					WithPanelSubtitle(NewText("subtitle", WithTextStyle("magenta bold"))),
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("Hello, World",
+					panelpkg.WithPanelBorderStyle("blue"),
+					panelpkg.WithPanelTitle(core.NewText("title", core.WithTextStyle("red"))),
+					panelpkg.WithPanelSubtitle(core.NewText("subtitle", core.WithTextStyle("magenta bold"))),
 				)
 			},
 			want: "\x1b[34m╭─\x1b[0m\x1b[34m───────────────────\x1b[0m\x1b[31m title \x1b[0m\x1b[34m────────────────────\x1b[0m\x1b[34m─╮\x1b[0m\n" +
@@ -1901,11 +2000,11 @@ func TestLayoutPanelTitleStyles(t *testing.T) {
 		},
 		{
 			name: "title text with panel background",
-			build: func() RenderableType {
-				return NewPanel("Hello, World",
-					WithPanelStyle("on blue"),
-					WithPanelTitle(NewText("title", WithTextStyle("red"))),
-					WithPanelSubtitle(NewText("subtitle", WithTextStyle("magenta bold"))),
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("Hello, World",
+					panelpkg.WithPanelStyle("on blue"),
+					panelpkg.WithPanelTitle(core.NewText("title", core.WithTextStyle("red"))),
+					panelpkg.WithPanelSubtitle(core.NewText("subtitle", core.WithTextStyle("magenta bold"))),
 				)
 			},
 			want: "\x1b[44m╭─\x1b[0m\x1b[44m───────────────────\x1b[0m\x1b[31;44m title \x1b[0m\x1b[44m────────────────────\x1b[0m\x1b[44m─╮\x1b[0m\n" +
@@ -1927,283 +2026,329 @@ func TestLayoutPanelOptions(t *testing.T) {
 	// Cases rendered on a plain console (no colors).
 	plainCases := []struct {
 		name  string
-		build func() RenderableType
+		build func() geometry.RenderableType
 		width int
 		want  string
 	}{
 		{
 			name: "title align left",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelTitle("T"), WithPanelTitleAlign(AlignLeft), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("T"), panelpkg.WithPanelTitleAlign(geometry.AlignLeft), panelpkg.WithPanelPadding(0))
 			},
 			width: 20,
 			want:  "╭─ T ──────────────╮\n│hi                │\n╰──────────────────╯\n",
 		},
 		{
 			name: "title align right",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelTitle("T"), WithPanelTitleAlign(AlignRight), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("T"), panelpkg.WithPanelTitleAlign(geometry.AlignRight), panelpkg.WithPanelPadding(0))
 			},
 			width: 20,
 			want:  "╭────────────── T ─╮\n│hi                │\n╰──────────────────╯\n",
 		},
 		{
 			name: "title align center",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelTitle("T"), WithPanelTitleAlign(AlignCenter), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("T"), panelpkg.WithPanelTitleAlign(geometry.AlignCenter), panelpkg.WithPanelPadding(0))
 			},
 			width: 20,
 			want:  "╭─────── T ────────╮\n│hi                │\n╰──────────────────╯\n",
 		},
 		{
 			name: "subtitle align left",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelSubtitle("S"), WithPanelSubtitleAlign(AlignLeft), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelSubtitle("S"), panelpkg.WithPanelSubtitleAlign(geometry.AlignLeft), panelpkg.WithPanelPadding(0))
 			},
 			width: 20,
 			want:  "╭──────────────────╮\n│hi                │\n╰─ S ──────────────╯\n",
 		},
 		{
 			name: "subtitle align right",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelSubtitle("S"), WithPanelSubtitleAlign(AlignRight), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelSubtitle("S"), panelpkg.WithPanelSubtitleAlign(geometry.AlignRight), panelpkg.WithPanelPadding(0))
 			},
 			width: 20,
 			want:  "╭──────────────────╮\n│hi                │\n╰────────────── S ─╯\n",
 		},
 		{
 			name: "long title",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelTitle("A very long title that overflows"), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("A very long title that overflows"), panelpkg.WithPanelPadding(0))
 			},
 			width: 20,
 			want:  "╭─ A very long tit─╮\n│hi                │\n╰──────────────────╯\n",
 		},
 		{
 			name: "long title left",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelTitle("A very long title that overflows"), WithPanelTitleAlign(AlignLeft), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("A very long title that overflows"), panelpkg.WithPanelTitleAlign(geometry.AlignLeft), panelpkg.WithPanelPadding(0))
 			},
 			width: 20,
 			want:  "╭─ A very long tit─╮\n│hi                │\n╰──────────────────╯\n",
 		},
 		{
 			name: "long title right",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelTitle("A very long title that overflows"), WithPanelTitleAlign(AlignRight), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("A very long title that overflows"), panelpkg.WithPanelTitleAlign(geometry.AlignRight), panelpkg.WithPanelPadding(0))
 			},
 			width: 20,
 			want:  "╭─ A very long tit─╮\n│hi                │\n╰──────────────────╯\n",
 		},
 		{
-			name:  "title newline tab",
-			build: func() RenderableType { return NewPanel("hi", WithPanelTitle("a\nb\tc"), WithPanelPadding(0)) },
+			name: "title newline tab",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("a\nb\tc"), panelpkg.WithPanelPadding(0))
+			},
 			width: 20,
 			want:  "╭─── a b     c ────╮\n│hi                │\n╰──────────────────╯\n",
 		},
 		{
-			name:  "width 4",
-			build: func() RenderableType { return NewPanel("hi", WithPanelTitle("T"), WithPanelPadding(0)) },
+			name: "width 4",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("T"), panelpkg.WithPanelPadding(0))
+			},
 			width: 4,
 			want:  "╭──╮\n│hi│\n╰──╯\n",
 		},
 		{
-			name:  "width 3",
-			build: func() RenderableType { return NewPanel("hi", WithPanelTitle("T"), WithPanelPadding(0)) },
+			name: "width 3",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("T"), panelpkg.WithPanelPadding(0))
+			},
 			width: 3,
 			want:  "╭─╮\n│h│\n│i│\n╰─╯\n",
 		},
 		{
-			name:  "width 2",
-			build: func() RenderableType { return NewPanel("hi", WithPanelTitle("T"), WithPanelPadding(0)) },
+			name: "width 2",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("T"), panelpkg.WithPanelPadding(0))
+			},
 			width: 2,
 			want:  "╭╮\n╰╯\n",
 		},
 		{
-			name:  "width 1",
-			build: func() RenderableType { return NewPanel("hi", WithPanelTitle("T"), WithPanelPadding(0)) },
+			name: "width 1",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("T"), panelpkg.WithPanelPadding(0))
+			},
 			width: 1,
 			want:  "╭\n╰\n",
 		},
 		{
-			name:  "width 5",
-			build: func() RenderableType { return NewPanel("hi", WithPanelTitle("T"), WithPanelPadding(0)) },
+			name: "width 5",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("T"), panelpkg.WithPanelPadding(0))
+			},
 			width: 5,
 			want:  "╭─ ─╮\n│hi │\n╰───╯\n",
 		},
 		{
 			name: "fixed width 8 long title",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelTitle("Long title"), WithPanelWidth(8), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("Long title"), panelpkg.WithPanelWidth(8), panelpkg.WithPanelPadding(0))
 			},
 			width: 20,
 			want:  "╭─ Long title ─╮\n│hi            │\n╰──────────────╯\n",
 		},
 		{
 			name: "fixed width 10 long title",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelTitle("Long title"), WithPanelWidth(10), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("Long title"), panelpkg.WithPanelWidth(10), panelpkg.WithPanelPadding(0))
 			},
 			width: 20,
 			want:  "╭─ Long title ─╮\n│hi            │\n╰──────────────╯\n",
 		},
 		{
 			name: "expand false long content",
-			build: func() RenderableType {
-				return NewPanel("hello world foo bar", WithPanelExpand(false), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hello world foo bar", panelpkg.WithPanelExpand(false), panelpkg.WithPanelPadding(0))
 			},
 			width: 20,
 			want:  "╭──────────────────╮\n│hello world foo   │\n│bar               │\n╰──────────────────╯\n",
 		},
 		{
-			name:  "box double",
-			build: func() RenderableType { return NewPanel("hi", WithPanelBox(DOUBLE), WithPanelPadding(0)) },
+			name: "box double",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelBox(box.DOUBLE), panelpkg.WithPanelPadding(0))
+			},
 			width: 10,
 			want:  "╔════════╗\n║hi      ║\n╚════════╝\n",
 		},
 		{
-			name:  "box square",
-			build: func() RenderableType { return NewPanel("hi", WithPanelBox(SQUARE), WithPanelPadding(0)) },
+			name: "box square",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelBox(box.SQUARE), panelpkg.WithPanelPadding(0))
+			},
 			width: 10,
 			want:  "┌────────┐\n│hi      │\n└────────┘\n",
 		},
 		{
-			name:  "box ascii",
-			build: func() RenderableType { return NewPanel("hi", WithPanelBox(ASCII), WithPanelPadding(0)) },
+			name: "box ascii",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelBox(box.ASCII), panelpkg.WithPanelPadding(0))
+			},
 			width: 10,
 			want:  "+--------+\n|hi      |\n+--------+\n",
 		},
 		{
-			name:  "box minimal",
-			build: func() RenderableType { return NewPanel("hi", WithPanelBox(MINIMAL), WithPanelPadding(0)) },
+			name: "box minimal",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelBox(box.MINIMAL), panelpkg.WithPanelPadding(0))
+			},
 			width: 10,
 			want:  "          \n hi       \n          \n",
 		},
 		{
 			name:  "padding int",
-			build: func() RenderableType { return NewPanel("hi", WithPanelPadding(1)) },
+			build: func() geometry.RenderableType { return panelpkg.NewPanel("hi", panelpkg.WithPanelPadding(1)) },
 			width: 10,
 			want:  "╭────────╮\n│        │\n│ hi     │\n│        │\n╰────────╯\n",
 		},
 		{
-			name:  "padding tuple",
-			build: func() RenderableType { return NewPanel("hi", WithPanelPadding([4]int{1, 2, 0, 1})) },
+			name: "padding tuple",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelPadding([4]int{1, 2, 0, 1}))
+			},
 			width: 12,
 			want:  "╭──────────╮\n│          │\n│ hi       │\n╰──────────╯\n",
 		},
 		{
-			name:  "cjk",
-			build: func() RenderableType { return NewPanel("你好", WithPanelTitle("标题"), WithPanelPadding(0)) },
+			name: "cjk",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("你好", panelpkg.WithPanelTitle("标题"), panelpkg.WithPanelPadding(0))
+			},
 			width: 12,
 			want:  "╭── 标题 ──╮\n│你好      │\n╰──────────╯\n",
 		},
 		{
-			name:  "height",
-			build: func() RenderableType { return NewPanel("hi", WithPanelHeight(5), WithPanelPadding(0)) },
+			name: "height",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelHeight(5), panelpkg.WithPanelPadding(0))
+			},
 			width: 10,
 			want:  "╭────────╮\n│hi      │\n│        │\n│        │\n╰────────╯\n",
 		},
 		{
 			name: "height title",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelHeight(5), WithPanelTitle("T"), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelHeight(5), panelpkg.WithPanelTitle("T"), panelpkg.WithPanelPadding(0))
 			},
 			width: 10,
 			want:  "╭── T ───╮\n│hi      │\n│        │\n│        │\n╰────────╯\n",
 		},
 		{
-			name:  "empty title",
-			build: func() RenderableType { return NewPanel("hi", WithPanelTitle(""), WithPanelPadding(0)) },
+			name: "empty title",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle(""), panelpkg.WithPanelPadding(0))
+			},
 			width: 10,
 			want:  "╭────────╮\n│hi      │\n╰────────╯\n",
 		},
 		{
-			name:  "empty text title",
-			build: func() RenderableType { return NewPanel("hi", WithPanelTitle(NewText("")), WithPanelPadding(0)) },
+			name: "empty text title",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle(core.NewText("")), panelpkg.WithPanelPadding(0))
+			},
 			width: 10,
 			want:  "╭────────╮\n│hi      │\n╰────────╯\n",
 		},
 		{
 			name:  "empty content",
-			build: func() RenderableType { return NewPanel("", WithPanelPadding(0)) },
+			build: func() geometry.RenderableType { return panelpkg.NewPanel("", panelpkg.WithPanelPadding(0)) },
 			width: 10,
 			want:  "╭────────╮\n│        │\n╰────────╯\n",
 		},
 		{
 			name: "title wider than panel",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelTitle("ABCDEFGHIJKLMNOPQRSTUVWXYZ"), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("ABCDEFGHIJKLMNOPQRSTUVWXYZ"), panelpkg.WithPanelPadding(0))
 			},
 			width: 10,
 			want:  "╭─ ABCDE─╮\n│hi      │\n╰────────╯\n",
 		},
 		{
-			name:  "subtitle only",
-			build: func() RenderableType { return NewPanel("hi", WithPanelSubtitle("SUB"), WithPanelPadding(0)) },
+			name: "subtitle only",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelSubtitle("SUB"), panelpkg.WithPanelPadding(0))
+			},
 			width: 12,
 			want:  "╭──────────╮\n│hi        │\n╰── SUB ───╯\n",
 		},
 		{
 			name: "title and subtitle",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelTitle("T"), WithPanelSubtitle("S"), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("T"), panelpkg.WithPanelSubtitle("S"), panelpkg.WithPanelPadding(0))
 			},
 			width: 12,
 			want:  "╭─── T ────╮\n│hi        │\n╰─── S ────╯\n",
 		},
 		{
-			name:  "safe box true",
-			build: func() RenderableType { return NewPanel("hi", WithPanelSafeBox(true), WithPanelPadding(0)) },
+			name: "safe box true",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelSafeBox(true), panelpkg.WithPanelPadding(0))
+			},
 			width: 10,
 			want:  "╭────────╮\n│hi      │\n╰────────╯\n",
 		},
 		{
-			name:  "safe box false",
-			build: func() RenderableType { return NewPanel("hi", WithPanelSafeBox(false), WithPanelPadding(0)) },
+			name: "safe box false",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelSafeBox(false), panelpkg.WithPanelPadding(0))
+			},
 			width: 10,
 			want:  "╭────────╮\n│hi      │\n╰────────╯\n",
 		},
 		{
-			name:  "title forces width",
-			build: func() RenderableType { return NewPanel("hi", WithPanelTitle("A very long title"), WithPanelPadding(0)) },
+			name: "title forces width",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("A very long title"), panelpkg.WithPanelPadding(0))
+			},
 			width: 30,
 			want:  "╭──── A very long title ─────╮\n│hi                          │\n╰────────────────────────────╯\n",
 		},
 		{
 			name: "fit title",
-			build: func() RenderableType {
-				return NewPanelFit("hi", WithPanelTitle("A very long title"), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanelFit("hi", panelpkg.WithPanelTitle("A very long title"), panelpkg.WithPanelPadding(0))
 			},
 			width: 30,
 			want:  "╭─ A very long title ─╮\n│hi                   │\n╰─────────────────────╯\n",
 		},
 		{
-			name:  "fit long content",
-			build: func() RenderableType { return NewPanelFit("hello world foo", WithPanelPadding(0)) },
+			name: "fit long content",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanelFit("hello world foo", panelpkg.WithPanelPadding(0))
+			},
 			width: 8,
 			want:  "╭──────╮\n│hello │\n│world │\n│foo   │\n╰──────╯\n",
 		},
 		{
-			name:  "title emoji",
-			build: func() RenderableType { return NewPanel("hi", WithPanelTitle(":smile:"), WithPanelPadding(0)) },
+			name: "title emoji",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle(":smile:"), panelpkg.WithPanelPadding(0))
+			},
 			width: 20,
 			want:  "╭─────── 😄 ───────╮\n│hi                │\n╰──────────────────╯\n",
 		},
 		{
-			name:  "padding child",
-			build: func() RenderableType { return NewPanel(NewPadding("foo", 1), WithPanelPadding(0)) },
+			name: "padding child",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel(paddingpkg.NewPadding("foo", 1), panelpkg.WithPanelPadding(0))
+			},
 			width: 12,
 			want:  "╭──────────╮\n│          │\n│ foo      │\n│          │\n╰──────────╯\n",
 		},
 		{
-			name:  "text child",
-			build: func() RenderableType { return NewPanel(NewText("foo", WithTextStyle("bold")), WithPanelPadding(0)) },
+			name: "text child",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel(core.NewText("foo", core.WithTextStyle("bold")), panelpkg.WithPanelPadding(0))
+			},
 			width: 10,
 			want:  "╭────────╮\n│foo     │\n╰────────╯\n",
 		},
 		{
 			name:  "style none",
-			build: func() RenderableType { return NewPanel("hi", WithPanelPadding(0)) },
+			build: func() geometry.RenderableType { return panelpkg.NewPanel("hi", panelpkg.WithPanelPadding(0)) },
 			width: 8,
 			want:  "╭──────╮\n│hi    │\n╰──────╯\n",
 		},
@@ -2220,21 +2365,23 @@ func TestLayoutPanelOptions(t *testing.T) {
 	// Print height cases (plain console).
 	heightCases := []struct {
 		name   string
-		build  func() RenderableType
+		build  func() geometry.RenderableType
 		width  int
 		height int
 		want   string
 	}{
 		{
 			name:   "print height",
-			build:  func() RenderableType { return NewPanel("hi", WithPanelPadding(0)) },
+			build:  func() geometry.RenderableType { return panelpkg.NewPanel("hi", panelpkg.WithPanelPadding(0)) },
 			width:  10,
 			height: 6,
 			want:   "╭────────╮\n│hi      │\n│        │\n│        │\n│        │\n╰────────╯\n",
 		},
 		{
-			name:   "print height with title",
-			build:  func() RenderableType { return NewPanel("hi", WithPanelTitle("T"), WithPanelPadding(0)) },
+			name: "print height with title",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("T"), panelpkg.WithPanelPadding(0))
+			},
 			width:  10,
 			height: 5,
 			want:   "╭── T ───╮\n│hi      │\n│        │\n│        │\n╰────────╯\n",
@@ -2244,7 +2391,7 @@ func TestLayoutPanelOptions(t *testing.T) {
 		item := item
 		t.Run(item.name, func(t *testing.T) {
 			console, buffer := layoutPlainConsole(item.width)
-			console.PrintWith([]any{item.build()}, WithPrintHeight(item.height))
+			console.PrintWith([]any{item.build()}, core.WithPrintHeight(item.height))
 			if got := buffer.String(); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
 			}
@@ -2255,22 +2402,26 @@ func TestLayoutPanelOptions(t *testing.T) {
 func TestLayoutPanelColorStyles(t *testing.T) {
 	cases := []struct {
 		name  string
-		build func() RenderableType
+		build func() geometry.RenderableType
 		width int
-		opts  []PrintOption
+		opts  []core.PrintOption
 		want  string
 	}{
 		{
-			name:  "panel style",
-			build: func() RenderableType { return NewPanel("hi", WithPanelStyle("on blue"), WithPanelPadding(0)) },
+			name: "panel style",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelStyle("on blue"), panelpkg.WithPanelPadding(0))
+			},
 			width: 8,
 			want: "\x1b[44m╭──────╮\x1b[0m\n" +
 				"\x1b[44m│\x1b[0m\x1b[44mhi\x1b[0m\x1b[44m    \x1b[0m\x1b[44m│\x1b[0m\n" +
 				"\x1b[44m╰──────╯\x1b[0m\n",
 		},
 		{
-			name:  "border style",
-			build: func() RenderableType { return NewPanel("hi", WithPanelBorderStyle("red"), WithPanelPadding(0)) },
+			name: "border style",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelBorderStyle("red"), panelpkg.WithPanelPadding(0))
+			},
 			width: 8,
 			want: "\x1b[31m╭──────╮\x1b[0m\n" +
 				"\x1b[31m│\x1b[0mhi    \x1b[31m│\x1b[0m\n" +
@@ -2278,8 +2429,8 @@ func TestLayoutPanelColorStyles(t *testing.T) {
 		},
 		{
 			name: "style and border style",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelStyle("on blue"), WithPanelBorderStyle("red"), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelStyle("on blue"), panelpkg.WithPanelBorderStyle("red"), panelpkg.WithPanelPadding(0))
 			},
 			width: 8,
 			want: "\x1b[31;44m╭──────╮\x1b[0m\n" +
@@ -2288,29 +2439,31 @@ func TestLayoutPanelColorStyles(t *testing.T) {
 		},
 		{
 			name: "title markup",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelTitle("[bold red]T[/bold red]"), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("[bold red]T[/bold red]"), panelpkg.WithPanelPadding(0))
 			},
 			width: 20,
 			want:  "╭─────── \x1b[1;31mT\x1b[0m ────────╮\n│hi                │\n╰──────────────────╯\n",
 		},
 		{
 			name: "title text align left",
-			build: func() RenderableType {
-				return NewPanel("hi", WithPanelTitle(NewText("T", WithTextStyle("red"))), WithPanelTitleAlign(AlignLeft), WithPanelPadding(0))
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle(core.NewText("T", core.WithTextStyle("red"))), panelpkg.WithPanelTitleAlign(geometry.AlignLeft), panelpkg.WithPanelPadding(0))
 			},
 			width: 20,
 			want:  "╭─\x1b[31m T \x1b[0m──────────────╮\n│hi                │\n╰──────────────────╯\n",
 		},
 		{
-			name:  "highlight content",
-			build: func() RenderableType { return NewPanel("foo 123 bar", WithPanelHighlight(true), WithPanelPadding(0)) },
+			name: "highlight content",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("foo 123 bar", panelpkg.WithPanelHighlight(true), panelpkg.WithPanelPadding(0))
+			},
 			width: 20,
 			want:  "╭──────────────────╮\n│foo \x1b[1;36m123\x1b[0m bar       │\n╰──────────────────╯\n",
 		},
 		{
 			name:  "no highlight content",
-			build: func() RenderableType { return NewPanel("foo 123 bar", WithPanelPadding(0)) },
+			build: func() geometry.RenderableType { return panelpkg.NewPanel("foo 123 bar", panelpkg.WithPanelPadding(0)) },
 			width: 20,
 			want:  "╭──────────────────╮\n│foo 123 bar       │\n╰──────────────────╯\n",
 		},
@@ -2327,8 +2480,8 @@ func TestLayoutPanelColorStyles(t *testing.T) {
 
 func TestLayoutPanelASCIIAndLegacyWindows(t *testing.T) {
 	console, _ := smokeTestConsole(10)
-	baseOptions := ConsoleOptions{
-		Size:       Size{Width: 10, Height: 25},
+	baseOptions := geometry.ConsoleOptions{
+		Size:       geometry.Size{Width: 10, Height: 25},
 		MaxHeight:  25,
 		MinWidth:   10,
 		MaxWidth:   10,
@@ -2340,32 +2493,36 @@ func TestLayoutPanelASCIIAndLegacyWindows(t *testing.T) {
 	asciiOptions.Encoding = "ascii"
 	cases := []struct {
 		name    string
-		build   func() RenderableType
-		options ConsoleOptions
+		build   func() geometry.RenderableType
+		options geometry.ConsoleOptions
 		want    string
 	}{
 		{
 			name:    "ascii content",
-			build:   func() RenderableType { return NewPanel("hi", WithPanelPadding(0)) },
+			build:   func() geometry.RenderableType { return panelpkg.NewPanel("hi", panelpkg.WithPanelPadding(0)) },
 			options: asciiOptions,
 			want:    `{+--------+|none},{\n|None},{||none},{hi|None},{      |None},{||none},{\n|None},{+--------+|none},{\n|None}`,
 		},
 		{
-			name:    "ascii title",
-			build:   func() RenderableType { return NewPanel("hi", WithPanelTitle("T"), WithPanelPadding(0)) },
+			name: "ascii title",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("T"), panelpkg.WithPanelPadding(0))
+			},
 			options: asciiOptions,
 			want:    `{+-|none},{- T --|None},{-+|none},{\n|None},{||none},{hi|None},{      |None},{||none},{\n|None},{+--------+|none},{\n|None}`,
 		},
 		{
 			name:    "legacy windows safe box",
-			build:   func() RenderableType { return NewPanel("hi", WithPanelPadding(0)) },
-			options: func() ConsoleOptions { o := baseOptions; o.LegacyWindows = true; return o }(),
+			build:   func() geometry.RenderableType { return panelpkg.NewPanel("hi", panelpkg.WithPanelPadding(0)) },
+			options: func() geometry.ConsoleOptions { o := baseOptions; o.LegacyWindows = true; return o }(),
 			want:    `{┌────────┐|none},{\n|None},{│|none},{hi|None},{      |None},{│|none},{\n|None},{└────────┘|none},{\n|None}`,
 		},
 		{
-			name:    "legacy windows safe box false",
-			build:   func() RenderableType { return NewPanel("hi", WithPanelSafeBox(false), WithPanelPadding(0)) },
-			options: func() ConsoleOptions { o := baseOptions; o.LegacyWindows = true; return o }(),
+			name: "legacy windows safe box false",
+			build: func() geometry.RenderableType {
+				return panelpkg.NewPanel("hi", panelpkg.WithPanelSafeBox(false), panelpkg.WithPanelPadding(0))
+			},
+			options: func() geometry.ConsoleOptions { o := baseOptions; o.LegacyWindows = true; return o }(),
 			want:    `{╭────────╮|none},{\n|None},{│|none},{hi|None},{      |None},{│|none},{\n|None},{╰────────╯|none},{\n|None}`,
 		},
 	}
@@ -2382,7 +2539,7 @@ func TestLayoutPanelASCIIAndLegacyWindows(t *testing.T) {
 
 func TestLayoutPanelTitleMarkupError(t *testing.T) {
 	recovered := layoutExpectPanic(t, "invalid markup title", func() {
-		panel := NewPanel("hi", WithPanelTitle("[/bold]"))
+		panel := panelpkg.NewPanel("hi", panelpkg.WithPanelTitle("[/bold]"))
 		smokeTestPrint(20, []any{panel})
 	})
 	if recovered == nil {
@@ -2393,13 +2550,9 @@ func TestLayoutPanelTitleMarkupError(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Columns
-// ---------------------------------------------------------------------------
-
 // layoutColumnsData is the data used by the Columns tests (COLUMN_DATA in
 // ref/rich/tests/test_columns.py).
-var layoutColumnsData = []RenderableType{
+var layoutColumnsData = []geometry.RenderableType{
 	"Ursus americanus",
 	"American buffalo",
 	"Bison bison",
@@ -2423,7 +2576,7 @@ var layoutColumnsData = []RenderableType{
 
 // layoutColumnsItems is the smaller list of items used by the Columns case
 // table.
-var layoutColumnsItems = []RenderableType{
+var layoutColumnsItems = []geometry.RenderableType{
 	"alpha",
 	"beta",
 	"gamma",
@@ -2434,8 +2587,8 @@ var layoutColumnsItems = []RenderableType{
 }
 
 func TestLayoutColumnsConstruction(t *testing.T) {
-	renderables := []RenderableType{"a", "b"}
-	columns := NewColumns(renderables)
+	renderables := []geometry.RenderableType{"a", "b"}
+	columns := columnspkg.NewColumns(renderables)
 	if len(columns.Renderables) != 2 {
 		t.Fatalf("Renderables = %#v", columns.Renderables)
 	}
@@ -2447,7 +2600,7 @@ func TestLayoutColumnsConstruction(t *testing.T) {
 	if columns.Width != nil {
 		t.Errorf("Width = %v, want nil", columns.Width)
 	}
-	if top, right, bottom, left := UnpackPadding(columns.Padding); top != 0 || right != 1 || bottom != 0 || left != 1 {
+	if top, right, bottom, left := paddingpkg.UnpackPadding(columns.Padding); top != 0 || right != 1 || bottom != 0 || left != 1 {
 		t.Errorf("Padding = (%d,%d,%d,%d), want (0,1,0,1)", top, right, bottom, left)
 	}
 	if columns.Expand || columns.Equal || columns.ColumnFirst || columns.RightToLeft {
@@ -2465,33 +2618,33 @@ func TestLayoutColumnsConstruction(t *testing.T) {
 		t.Errorf("AddRenderable = %#v", columns.Renderables)
 	}
 
-	custom := NewColumns(nil,
-		WithColumnsWidth(12),
-		WithColumnsPadding(1),
-		WithColumnsExpand(true),
-		WithColumnsEqual(true),
-		WithColumnsColumnFirst(true),
-		WithColumnsRightToLeft(true),
-		WithColumnsAlign(AlignCenter),
-		WithColumnsTitle("T"),
+	custom := columnspkg.NewColumns(nil,
+		columnspkg.WithColumnsWidth(12),
+		columnspkg.WithColumnsPadding(1),
+		columnspkg.WithColumnsExpand(true),
+		columnspkg.WithColumnsEqual(true),
+		columnspkg.WithColumnsColumnFirst(true),
+		columnspkg.WithColumnsRightToLeft(true),
+		columnspkg.WithColumnsAlign(geometry.AlignCenter),
+		columnspkg.WithColumnsTitle("T"),
 	)
 	if custom.Width == nil || *custom.Width != 12 {
 		t.Errorf("Width = %v, want 12", custom.Width)
 	}
-	if top, right, bottom, left := UnpackPadding(custom.Padding); top != 1 || right != 1 || bottom != 1 || left != 1 {
+	if top, right, bottom, left := paddingpkg.UnpackPadding(custom.Padding); top != 1 || right != 1 || bottom != 1 || left != 1 {
 		t.Errorf("Padding = (%d,%d,%d,%d), want all 1", top, right, bottom, left)
 	}
 	if !custom.Expand || !custom.Equal || !custom.ColumnFirst || !custom.RightToLeft {
 		t.Errorf("flags = %+v", custom)
 	}
-	if custom.Align != AlignCenter {
+	if custom.Align != geometry.AlignCenter {
 		t.Errorf("Align = %q, want center", custom.Align)
 	}
 	if custom.Title != "T" {
 		t.Errorf("Title = %#v, want T", custom.Title)
 	}
 	// nil options are ignored.
-	if got := NewColumns(nil, nil); got.Padding == nil {
+	if got := columnspkg.NewColumns(nil, nil); got.Padding == nil {
 		t.Error("NewColumns with nil option lost the default padding")
 	}
 }
@@ -2500,8 +2653,8 @@ func TestLayoutColumnsRender(t *testing.T) {
 	// Python oracle: test_columns.py::render()
 	console, buffer := layoutPlainConsole(100)
 	console.Rule("empty")
-	console.Print(NewColumns(nil))
-	columns := NewColumns(layoutColumnsData)
+	console.Print(columnspkg.NewColumns(nil))
+	columns := columnspkg.NewColumns(layoutColumnsData)
 	columns.AddRenderable("Myrmecophaga tridactyla")
 	console.Rule("optimal")
 	console.Print(columns)
@@ -2577,17 +2730,17 @@ tridactyla                        (unidentified)
 func TestLayoutColumnsAlign(t *testing.T) {
 	// Python oracle: test_columns_align.py::render()
 	console, buffer := layoutPlainConsole(100)
-	panel := NewPanelFit("foo", WithPanelBox(SQUARE), WithPanelPadding(0))
-	columns := NewColumns([]RenderableType{panel, panel, panel, panel}, WithColumnsExpand(true))
+	panel := panelpkg.NewPanelFit("foo", panelpkg.WithPanelBox(box.SQUARE), panelpkg.WithPanelPadding(0))
+	columns := columnspkg.NewColumns([]geometry.RenderableType{panel, panel, panel, panel}, columnspkg.WithColumnsExpand(true))
 	console.Rule("no align")
 	console.Print(columns)
-	columns.Align = AlignLeft
+	columns.Align = geometry.AlignLeft
 	console.Rule("left align")
 	console.Print(columns)
-	columns.Align = AlignCenter
+	columns.Align = geometry.AlignCenter
 	console.Rule("center align")
 	console.Print(columns)
-	columns.Align = AlignRight
+	columns.Align = geometry.AlignRight
 	console.Rule("right align")
 	console.Print(columns)
 	want := `───────────────────────────────────────────── no align ─────────────────────────────────────────────
@@ -2615,112 +2768,130 @@ func TestLayoutColumnsAlign(t *testing.T) {
 func TestLayoutColumnsCases(t *testing.T) {
 	cases := []struct {
 		name  string
-		build func() RenderableType
+		build func() geometry.RenderableType
 		width int
 		ansi  bool
 		want  string
 	}{
 		{
 			name:  "basic",
-			build: func() RenderableType { return NewColumns(layoutColumnsItems) },
+			build: func() geometry.RenderableType { return columnspkg.NewColumns(layoutColumnsItems) },
 			width: 30,
 			ansi:  false,
 			want:  "alpha beta gamma delta epsilon\nzeta  eta                     \n",
 		},
 		{
-			name:  "padding zero",
-			build: func() RenderableType { return NewColumns(layoutColumnsItems, WithColumnsPadding(0)) },
+			name: "padding zero",
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsPadding(0))
+			},
 			width: 30,
 			ansi:  false,
 			want:  "alphabetagammadeltaepsilonzeta\neta                           \n",
 		},
 		{
-			name:  "padding 0 2",
-			build: func() RenderableType { return NewColumns(layoutColumnsItems, WithColumnsPadding([2]int{0, 2})) },
+			name: "padding 0 2",
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsPadding([2]int{0, 2}))
+			},
 			width: 40,
 			ansi:  false,
 			want:  "alpha  beta  gamma  delta  epsilon  zeta\neta                                     \n",
 		},
 		{
-			name:  "padding 1 1",
-			build: func() RenderableType { return NewColumns(layoutColumnsItems, WithColumnsPadding([2]int{1, 1})) },
+			name: "padding 1 1",
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsPadding([2]int{1, 1}))
+			},
 			width: 30,
 			ansi:  false,
 			want:  "alpha beta gamma delta epsilon\n                              \nzeta  eta                     \n",
 		},
 		{
-			name:  "padding 4",
-			build: func() RenderableType { return NewColumns(layoutColumnsItems, WithColumnsPadding([4]int{1, 2, 0, 1})) },
+			name: "padding 4",
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsPadding([4]int{1, 2, 0, 1}))
+			},
 			width: 30,
 			ansi:  false,
 			want:  "alpha    beta  gamma  delta\n                           \n                           \nepsilon  zeta  eta         \n",
 		},
 		{
-			name:  "equal",
-			build: func() RenderableType { return NewColumns(layoutColumnsItems, WithColumnsEqual(true)) },
+			name: "equal",
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsEqual(true))
+			},
 			width: 30,
 			ansi:  false,
 			want:  "alpha beta    gamma\ndelta epsilon zeta \neta                \n",
 		},
 		{
 			name: "equal expand",
-			build: func() RenderableType {
-				return NewColumns(layoutColumnsItems, WithColumnsEqual(true), WithColumnsExpand(true))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsEqual(true), columnspkg.WithColumnsExpand(true))
 			},
 			width: 30,
 			ansi:  false,
 			want:  "alpha     beta         gamma  \ndelta     epsilon      zeta   \neta                           \n",
 		},
 		{
-			name:  "expand",
-			build: func() RenderableType { return NewColumns(layoutColumnsItems, WithColumnsExpand(true)) },
+			name: "expand",
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsExpand(true))
+			},
 			width: 30,
 			ansi:  false,
 			want:  "alpha beta gamma delta epsilon\nzeta  eta                     \n",
 		},
 		{
-			name:  "column first",
-			build: func() RenderableType { return NewColumns(layoutColumnsItems, WithColumnsColumnFirst(true)) },
+			name: "column first",
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsColumnFirst(true))
+			},
 			width: 30,
 			ansi:  false,
 			want:  "alpha gamma epsilon zeta eta\nbeta  delta                 \n",
 		},
 		{
 			name: "column first 3 col",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{"a", "b", "c", "d", "e"}, WithColumnsColumnFirst(true))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"a", "b", "c", "d", "e"}, columnspkg.WithColumnsColumnFirst(true))
 			},
 			width: 20,
 			ansi:  false,
 			want:  "a b c d e\n",
 		},
 		{
-			name:  "right to left",
-			build: func() RenderableType { return NewColumns(layoutColumnsItems, WithColumnsRightToLeft(true)) },
+			name: "right to left",
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsRightToLeft(true))
+			},
 			width: 30,
 			ansi:  false,
 			want:  "epsilon delta gamma beta alpha\n                    eta  zeta \n",
 		},
 		{
 			name: "right to left odd",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{"a", "b", "c", "d", "e"}, WithColumnsRightToLeft(true))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"a", "b", "c", "d", "e"}, columnspkg.WithColumnsRightToLeft(true))
 			},
 			width: 20,
 			ansi:  false,
 			want:  "e d c b a\n",
 		},
 		{
-			name:  "title string",
-			build: func() RenderableType { return NewColumns(layoutColumnsItems, WithColumnsTitle("My Title")) },
+			name: "title string",
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsTitle("My Title"))
+			},
 			width: 30,
 			ansi:  false,
 			want:  "           My Title           \nalpha beta gamma delta epsilon\nzeta  eta                     \n",
 		},
 		{
 			name: "title text",
-			build: func() RenderableType {
-				return NewColumns(layoutColumnsItems, WithColumnsTitle(NewText("My Title", WithTextStyle("bold"))))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsTitle(core.NewText("My Title", core.WithTextStyle("bold"))))
 			},
 			width: 30,
 			ansi:  false,
@@ -2728,24 +2899,26 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "title expand",
-			build: func() RenderableType {
-				return NewColumns(layoutColumnsItems, WithColumnsTitle("My Title"), WithColumnsExpand(true))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsTitle("My Title"), columnspkg.WithColumnsExpand(true))
 			},
 			width: 30,
 			ansi:  false,
 			want:  "           My Title           \nalpha beta gamma delta epsilon\nzeta  eta                     \n",
 		},
 		{
-			name:  "fixed width",
-			build: func() RenderableType { return NewColumns(layoutColumnsItems, WithColumnsWidth(8)) },
+			name: "fixed width",
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsWidth(8))
+			},
 			width: 30,
 			ansi:  false,
 			want:  "alpha    beta     gamma   \ndelta    epsilon  zeta    \neta                       \n",
 		},
 		{
 			name: "fixed width padding",
-			build: func() RenderableType {
-				return NewColumns(layoutColumnsItems, WithColumnsWidth(8), WithColumnsPadding([2]int{0, 2}))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsWidth(8), columnspkg.WithColumnsPadding([2]int{0, 2}))
 			},
 			width: 40,
 			ansi:  false,
@@ -2753,8 +2926,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "align left",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{"a", "bb", "ccc"}, WithColumnsAlign(AlignLeft))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"a", "bb", "ccc"}, columnspkg.WithColumnsAlign(geometry.AlignLeft))
 			},
 			width: 20,
 			ansi:  false,
@@ -2762,8 +2935,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "align center",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{"a", "bb", "ccc"}, WithColumnsAlign(AlignCenter))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"a", "bb", "ccc"}, columnspkg.WithColumnsAlign(geometry.AlignCenter))
 			},
 			width: 20,
 			ansi:  false,
@@ -2771,8 +2944,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "align right",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{"a", "bb", "ccc"}, WithColumnsAlign(AlignRight))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"a", "bb", "ccc"}, columnspkg.WithColumnsAlign(geometry.AlignRight))
 			},
 			width: 20,
 			ansi:  false,
@@ -2780,8 +2953,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "align expand center",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{"a", "bb", "ccc"}, WithColumnsAlign(AlignCenter), WithColumnsExpand(true))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"a", "bb", "ccc"}, columnspkg.WithColumnsAlign(geometry.AlignCenter), columnspkg.WithColumnsExpand(true))
 			},
 			width: 20,
 			ansi:  false,
@@ -2789,8 +2962,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "align expand right",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{"a", "bb", "ccc"}, WithColumnsAlign(AlignRight), WithColumnsExpand(true))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"a", "bb", "ccc"}, columnspkg.WithColumnsAlign(geometry.AlignRight), columnspkg.WithColumnsExpand(true))
 			},
 			width: 20,
 			ansi:  false,
@@ -2798,36 +2971,38 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name:  "single",
-			build: func() RenderableType { return NewColumns([]RenderableType{"only"}) },
+			build: func() geometry.RenderableType { return columnspkg.NewColumns([]geometry.RenderableType{"only"}) },
 			width: 20,
 			ansi:  false,
 			want:  "only\n",
 		},
 		{
 			name:  "empty",
-			build: func() RenderableType { return NewColumns(nil) },
+			build: func() geometry.RenderableType { return columnspkg.NewColumns(nil) },
 			width: 20,
 			ansi:  false,
 			want:  "",
 		},
 		{
 			name:  "empty with title",
-			build: func() RenderableType { return NewColumns(nil, WithColumnsTitle("T")) },
+			build: func() geometry.RenderableType { return columnspkg.NewColumns(nil, columnspkg.WithColumnsTitle("T")) },
 			width: 20,
 			ansi:  false,
 			want:  "",
 		},
 		{
-			name:  "markup strings",
-			build: func() RenderableType { return NewColumns([]RenderableType{"[bold]x[/bold]", "plain"}) },
+			name: "markup strings",
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"[bold]x[/bold]", "plain"})
+			},
 			width: 20,
 			ansi:  true,
 			want:  "\u001b[1mx\u001b[0m plain\n",
 		},
 		{
 			name: "text items",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{NewText("foo", WithTextStyle("bold")), NewText("bar", WithTextStyle("red"))})
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{core.NewText("foo", core.WithTextStyle("bold")), core.NewText("bar", core.WithTextStyle("red"))})
 			},
 			width: 20,
 			ansi:  true,
@@ -2835,8 +3010,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "panel items",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{NewPanelFit("a", WithPanelPadding(0)), NewPanelFit("bb", WithPanelPadding(0))})
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{panelpkg.NewPanelFit("a", panelpkg.WithPanelPadding(0)), panelpkg.NewPanelFit("bb", panelpkg.WithPanelPadding(0))})
 			},
 			width: 20,
 			ansi:  false,
@@ -2844,22 +3019,24 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name:  "narrow",
-			build: func() RenderableType { return NewColumns(layoutColumnsItems) },
+			build: func() geometry.RenderableType { return columnspkg.NewColumns(layoutColumnsItems) },
 			width: 5,
 			ansi:  false,
 			want:  "alpha\nbeta \ngamma\ndelta\nepsi…\nzeta \neta  \n",
 		},
 		{
-			name:  "narrow 2",
-			build: func() RenderableType { return NewColumns([]RenderableType{"abcdefgh", "ij"}) },
+			name: "narrow 2",
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"abcdefgh", "ij"})
+			},
 			width: 6,
 			ansi:  false,
 			want:  "abcde…\nij    \n",
 		},
 		{
 			name: "mixed",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{"short", "a much longer item here", "mid"}, WithColumnsPadding([2]int{0, 1}))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"short", "a much longer item here", "mid"}, columnspkg.WithColumnsPadding([2]int{0, 1}))
 			},
 			width: 40,
 			ansi:  false,
@@ -2867,8 +3044,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "padding left only",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{"a", "b", "c"}, WithColumnsPadding([4]int{0, 0, 0, 2}))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"a", "b", "c"}, columnspkg.WithColumnsPadding([4]int{0, 0, 0, 2}))
 			},
 			width: 20,
 			ansi:  false,
@@ -2876,8 +3053,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "padding right only",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{"a", "b", "c"}, WithColumnsPadding([4]int{0, 2, 0, 0}))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"a", "b", "c"}, columnspkg.WithColumnsPadding([4]int{0, 2, 0, 0}))
 			},
 			width: 20,
 			ansi:  false,
@@ -2885,8 +3062,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "wide item",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{"a", "b", "a very very very very long item"}, WithColumnsPadding([2]int{0, 1}))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"a", "b", "a very very very very long item"}, columnspkg.WithColumnsPadding([2]int{0, 1}))
 			},
 			width: 20,
 			ansi:  false,
@@ -2894,8 +3071,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "column first equal",
-			build: func() RenderableType {
-				return NewColumns([]RenderableType{"a", "bb", "ccc", "dddd", "e"}, WithColumnsColumnFirst(true), WithColumnsEqual(true))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns([]geometry.RenderableType{"a", "bb", "ccc", "dddd", "e"}, columnspkg.WithColumnsColumnFirst(true), columnspkg.WithColumnsEqual(true))
 			},
 			width: 20,
 			ansi:  false,
@@ -2903,8 +3080,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "column first equal expand",
-			build: func() RenderableType {
-				return NewColumns(layoutColumnsItems, WithColumnsColumnFirst(true), WithColumnsEqual(true), WithColumnsExpand(true))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsColumnFirst(true), columnspkg.WithColumnsEqual(true), columnspkg.WithColumnsExpand(true))
 			},
 			width: 40,
 			ansi:  false,
@@ -2912,8 +3089,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "column first rtl expand",
-			build: func() RenderableType {
-				return NewColumns(layoutColumnsItems, WithColumnsColumnFirst(true), WithColumnsRightToLeft(true), WithColumnsExpand(true))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsColumnFirst(true), columnspkg.WithColumnsRightToLeft(true), columnspkg.WithColumnsExpand(true))
 			},
 			width: 40,
 			ansi:  false,
@@ -2921,8 +3098,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "rtl expand",
-			build: func() RenderableType {
-				return NewColumns(layoutColumnsItems, WithColumnsRightToLeft(true), WithColumnsExpand(true))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsRightToLeft(true), columnspkg.WithColumnsExpand(true))
 			},
 			width: 40,
 			ansi:  false,
@@ -2930,8 +3107,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "equal column first",
-			build: func() RenderableType {
-				return NewColumns(layoutColumnsItems, WithColumnsEqual(true), WithColumnsColumnFirst(true))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsEqual(true), columnspkg.WithColumnsColumnFirst(true))
 			},
 			width: 30,
 			ansi:  false,
@@ -2939,8 +3116,8 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 		{
 			name: "padding 1 1 equal expand",
-			build: func() RenderableType {
-				return NewColumns(layoutColumnsItems, WithColumnsPadding([2]int{1, 1}), WithColumnsEqual(true), WithColumnsExpand(true))
+			build: func() geometry.RenderableType {
+				return columnspkg.NewColumns(layoutColumnsItems, columnspkg.WithColumnsPadding([2]int{1, 1}), columnspkg.WithColumnsEqual(true), columnspkg.WithColumnsExpand(true))
 			},
 			width: 30,
 			ansi:  false,
@@ -2968,56 +3145,52 @@ func TestLayoutColumnsMeasurement(t *testing.T) {
 	// back to (0, max_width).
 	console, _ := smokeTestConsole(40)
 	options := console.Options()
-	columns := NewColumns(layoutColumnsItems)
-	if got := (Measurement{}).Get(console, options, columns); got != (Measurement{0, 40}) {
+	columns := columnspkg.NewColumns(layoutColumnsItems)
+	if got := (core.Measurement{}).Get(console, options, columns); got != (core.Measurement{Minimum: 0, Maximum: 40}) {
 		t.Errorf("Measurement.Get = %+v, want {0 40}", got)
 	}
-	if _, ok := any(columns).(Measurable); ok {
+	if _, ok := reflect.TypeOf(columns).MethodByName("Measure"); ok {
 		t.Error("Columns should not implement Measurable")
 	}
 
 	// An empty Columns renders no segments.
-	empty := NewColumns(nil)
+	empty := columnspkg.NewColumns(nil)
 	if got := empty.Render(console, options); len(got) != 0 {
 		t.Errorf("NewColumns(nil).Render = %v, want nil", got)
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Shared helpers and Jupyter support
-// ---------------------------------------------------------------------------
-
 func TestLayoutRenderableReprHelper(t *testing.T) {
-	textValue := *NewText("foo")
+	textValue := *core.NewText("foo")
 	cases := []struct {
 		name  string
-		value RenderableType
+		value geometry.RenderableType
 		want  string
 	}{
 		{"nil", nil, "None"},
-		{"nil text pointer", (*Text)(nil), "None"},
+		{"nil text pointer", (*core.Text)(nil), "None"},
 		{"string", "foo", "'foo'"},
 		{"string with quote", "it's", `"it's"`},
-		{"text pointer", NewText("foo"), "<text 'foo' [] ''>"},
+		{"text pointer", core.NewText("foo"), "<text 'foo' [] ''>"},
 		{"text value", textValue, "<text 'foo' [] ''>"},
-		{"renderable with Repr", NewRule("x"), "Rule('x', '─')"},
+		{"renderable with Repr", rulepkg.NewRule("x"), "Rule('x', '─')"},
 		{"int", 42, "42"},
 	}
 	for _, item := range cases {
 		t.Run(item.name, func(t *testing.T) {
-			if got := layoutRenderableRepr(item.value); got != item.want {
+			if got := alignpkg.LayoutRenderableRepr(item.value); got != item.want {
 				t.Errorf("layoutRenderableRepr = %q, want %q", got, item.want)
 			}
 		})
 	}
 
-	if got := NewAlign(textValue, AlignLeft).Repr(); got != "Align(<text 'foo' [] ''>, 'left')" {
+	if got := alignpkg.NewAlign(textValue, geometry.AlignLeft).Repr(); got != "Align(<text 'foo' [] ''>, 'left')" {
 		t.Errorf("Align(Text value).Repr = %q", got)
 	}
-	if got := NewAlign(NewRule("x"), AlignCenter).Repr(); got != "Align(Rule('x', '─'), 'center')" {
+	if got := alignpkg.NewAlign(rulepkg.NewRule("x"), geometry.AlignCenter).Repr(); got != "Align(Rule('x', '─'), 'center')" {
 		t.Errorf("Align(Rule).Repr = %q", got)
 	}
-	if got := NewPadding(NewRule("x"), [2]int{0, 1}).Repr(); got != "Padding(Rule('x', '─'), (0,1,0,1))" {
+	if got := paddingpkg.NewPadding(rulepkg.NewRule("x"), [2]int{0, 1}).Repr(); got != "Padding(Rule('x', '─'), (0,1,0,1))" {
 		t.Errorf("Padding(Rule).Repr = %q", got)
 	}
 }
@@ -3027,13 +3200,13 @@ func TestLayoutReprMimeBundle(t *testing.T) {
 		name       string
 		renderable any
 	}{
-		{"Align", NewAlign("foo", AlignCenter)},
-		{"VerticalCenter", NewVerticalCenter("foo")},
-		{"Padding", NewPadding("foo", 1)},
-		{"Constrain", NewConstrain("foo", 10)},
-		{"Rule", NewRule("foo")},
-		{"Panel", NewPanel("foo")},
-		{"Columns", NewColumns([]RenderableType{"foo"})},
+		{"Align", alignpkg.NewAlign("foo", geometry.AlignCenter)},
+		{"VerticalCenter", alignpkg.NewVerticalCenter("foo")},
+		{"Padding", paddingpkg.NewPadding("foo", 1)},
+		{"Constrain", constrainpkg.NewConstrain("foo", 10)},
+		{"Rule", rulepkg.NewRule("foo")},
+		{"Panel", panelpkg.NewPanel("foo")},
+		{"Columns", columnspkg.NewColumns([]geometry.RenderableType{"foo"})},
 	}
 	for _, item := range renderables {
 		item := item
@@ -3072,26 +3245,26 @@ func TestLayoutReprMimeBundle(t *testing.T) {
 
 func TestLayoutExtraEdgeCases(t *testing.T) {
 	// Padding unpack accepts unsigned integer slices.
-	if top, right, bottom, left := UnpackPadding([]uint{3}); top != 3 || right != 3 || bottom != 3 || left != 3 {
+	if top, right, bottom, left := paddingpkg.UnpackPadding([]uint{3}); top != 3 || right != 3 || bottom != 3 || left != 3 {
 		t.Errorf("UnpackPadding([]uint{3}) = (%d,%d,%d,%d)", top, right, bottom, left)
 	}
 
 	// A Text value (not pointer) is accepted as a Panel title and Rule title.
-	textValue := *NewText("T", WithTextStyle("red"))
-	got := layoutPlainPrint(20, []any{NewPanel("hi", WithPanelTitle(textValue), WithPanelPadding(0))})
+	textValue := *core.NewText("T", core.WithTextStyle("red"))
+	got := layoutPlainPrint(20, []any{panelpkg.NewPanel("hi", panelpkg.WithPanelTitle(textValue), panelpkg.WithPanelPadding(0))})
 	want := "╭─────── T ────────╮\n│hi                │\n╰──────────────────╯\n"
 	if got != want {
 		t.Errorf("Panel with Text value title = %q, want %q", got, want)
 	}
 
-	rule := NewRule(*NewText("foo"))
+	rule := rulepkg.NewRule(*core.NewText("foo"))
 	if got := layoutPlainPrint(16, []any{rule}); got != "───── foo ──────\n" {
 		t.Errorf("Rule with Text value title = %q", got)
 	}
 
 	// Unsupported Panel title types panic.
 	recovered := layoutExpectPanic(t, "panel title type", func() {
-		panel := NewPanel("hi", WithPanelTitle(42))
+		panel := panelpkg.NewPanel("hi", panelpkg.WithPanelTitle(42))
 		layoutPlainPrint(20, []any{panel})
 	})
 	if message := layoutErrorText(recovered); !strings.Contains(message, "panel title must be a string or *Text") {
@@ -3100,7 +3273,7 @@ func TestLayoutExtraEdgeCases(t *testing.T) {
 
 	// A Rule title that is neither a string nor a Text is converted with
 	// str() (the Go counterpart of console.render_str).
-	if got := layoutPlainPrint(16, []any{NewRule(42)}); got != "────── 42 ──────\n" {
+	if got := layoutPlainPrint(16, []any{rulepkg.NewRule(42)}); got != "────── 42 ──────\n" {
 		t.Errorf("Rule with int title = %q", got)
 	}
 }

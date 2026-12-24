@@ -3,6 +3,10 @@ package rich
 import (
 	"embed"
 	"errors"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	markdownpkg "github.com/chhongzh/go-rich/markdown"
+	syntaxpkg "github.com/chhongzh/go-rich/syntax"
 	"io/fs"
 	"os"
 	"strings"
@@ -48,7 +52,7 @@ func TestSyntaxFromFS(t *testing.T) {
 		if _, err := SyntaxFromFS(fsys, "latin1.py"); err == nil {
 			t.Fatal("SyntaxFromFS(latin1.py) without encoding should fail on invalid UTF-8")
 		}
-		syntax, err := SyntaxFromFS(fsys, "latin1.py", WithSyntaxEncoding("latin-1"), WithSyntaxLineNumbers(true))
+		syntax, err := SyntaxFromFS(fsys, "latin1.py", syntaxpkg.WithSyntaxEncoding("latin-1"), syntaxpkg.WithSyntaxLineNumbers(true))
 		if err != nil {
 			t.Fatalf("SyntaxFromFS(latin1.py, latin-1) error: %v", err)
 		}
@@ -60,7 +64,7 @@ func TestSyntaxFromFS(t *testing.T) {
 		}
 	})
 	t.Run("explicit_lexer", func(t *testing.T) {
-		syntax, err := SyntaxFromFS(fsys, "app.py", WithSyntaxLexer("text"))
+		syntax, err := SyntaxFromFS(fsys, "app.py", syntaxpkg.WithSyntaxLexer("text"))
 		if err != nil {
 			t.Fatalf("SyntaxFromFS(app.py, text) error: %v", err)
 		}
@@ -97,11 +101,11 @@ func TestTextFromFS(t *testing.T) {
 		}
 	})
 	t.Run("options_applied", func(t *testing.T) {
-		text, err := TextFromFS(fsys, "sub/x.json", WithTextJustify(JustifyCenter), WithTextStyle("bold"))
+		text, err := TextFromFS(fsys, "sub/x.json", core.WithTextJustify(geometry.JustifyCenter), core.WithTextStyle("bold"))
 		if err != nil {
 			t.Fatalf("TextFromFS(sub/x.json) error: %v", err)
 		}
-		if justify := text.Justify(); justify == nil || *justify != JustifyCenter {
+		if justify := text.Justify(); justify == nil || *justify != geometry.JustifyCenter {
 			t.Fatalf("Justify() = %v, want JustifyCenter", justify)
 		}
 		if got, want := text.Plain(), "{\"a\": 1}\n"; got != want {
@@ -156,8 +160,8 @@ func TestMarkdownFromFS(t *testing.T) {
 	})
 	t.Run("options_applied", func(t *testing.T) {
 		markdown, err := MarkdownFromFS(fsys, "README.md",
-			WithMarkdownHyperlinks(false),
-			WithMarkdownCodeTheme("dracula"),
+			markdownpkg.WithMarkdownHyperlinks(false),
+			markdownpkg.WithMarkdownCodeTheme("dracula"),
 		)
 		if err != nil {
 			t.Fatalf("MarkdownFromFS(README.md) error: %v", err)

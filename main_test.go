@@ -2,6 +2,11 @@ package rich
 
 import (
 	"bytes"
+	"github.com/chhongzh/go-rich/color"
+	consolepkg "github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/geometry"
+	"github.com/chhongzh/go-rich/json"
+	"github.com/chhongzh/go-rich/pretty"
 	"os"
 	"path/filepath"
 	"slices"
@@ -67,7 +72,7 @@ func approx(a, b float64) bool {
 
 func TestColorBox(t *testing.T) {
 	box := ColorBox{}
-	opts := ConsoleOptions{Size: Size{Width: 10, Height: 5}, MaxWidth: 10, MaxHeight: 5}
+	opts := geometry.ConsoleOptions{Size: geometry.Size{Width: 10, Height: 5}, MaxWidth: 10, MaxHeight: 5}
 	segments := box.Render(nil, opts)
 	if len(segments) != 5*(10+1) {
 		t.Fatalf("len(segments) = %d, want %d", len(segments), 5*(10+1))
@@ -95,12 +100,12 @@ func TestMakeTestCardMatchesPythonOracle(t *testing.T) {
 		t.Fatal(err)
 	}
 	buffer := &bytes.Buffer{}
-	console := NewConsole(
-		WithFile(buffer),
-		WithWidth(80),
-		WithColorSystem(ColorSystemNone),
-		WithForceTerminal(false),
-		WithEnviron(map[string]string{}),
+	console := consolepkg.NewConsole(
+		consolepkg.WithFile(buffer),
+		consolepkg.WithWidth(80),
+		consolepkg.WithColorSystem(color.ColorSystemNone),
+		consolepkg.WithForceTerminal(false),
+		consolepkg.WithEnviron(map[string]string{}),
 	)
 	console.Print(MakeTestCard())
 	got := buffer.String()
@@ -145,7 +150,7 @@ func TestLoadIPythonExtension(t *testing.T) {
 }
 
 func TestOrderedMap(t *testing.T) {
-	m := NewOrderedMap[string, int]().Set("b", 2).Set("a", 1).Set("b", 3)
+	m := pretty.NewOrderedMap[string, int]().Set("b", 2).Set("a", 1).Set("b", 3)
 	if m.Len() != 2 {
 		t.Fatalf("Len() = %d, want 2", m.Len())
 	}
@@ -217,7 +222,7 @@ func TestOrderedMap(t *testing.T) {
 	}
 
 	// The zero value is ready to use.
-	var zero OrderedMap[string, int]
+	var zero pretty.OrderedMap[string, int]
 	if !zero.Empty() {
 		t.Fatal("zero OrderedMap should be empty")
 	}
@@ -227,7 +232,7 @@ func TestOrderedMap(t *testing.T) {
 	}
 
 	// A nil map is empty for readers and a no-op for writers.
-	var nilMap *OrderedMap[string, int]
+	var nilMap *pretty.OrderedMap[string, int]
 	nilMap.Set("x", 1)
 	if nilMap.Len() != 0 {
 		t.Fatal("nil OrderedMap Len() should be 0")
@@ -249,64 +254,64 @@ func TestOrderedMap(t *testing.T) {
 	}
 
 	// Pretty renders entries in insertion order.
-	prettyData := NewOrderedMap[string, any]().Set("b", 2).Set("a", 1)
-	if !IsExpandable(prettyData) || IsExpandable(nilMap) {
+	prettyData := pretty.NewOrderedMap[string, any]().Set("b", 2).Set("a", 1)
+	if !pretty.IsExpandable(prettyData) || pretty.IsExpandable(nilMap) {
 		t.Fatal("IsExpandable should be true for a populated OrderedMap and false for a nil one")
 	}
-	console := NewConsole(WithWidth(40), WithColorSystem(ColorSystemNone), WithEnviron(map[string]string{}))
+	console := consolepkg.NewConsole(consolepkg.WithWidth(40), consolepkg.WithColorSystem(color.ColorSystemNone), consolepkg.WithEnviron(map[string]string{}))
 	buffer := &bytes.Buffer{}
 	console.SetFile(buffer)
-	console.Print(NewPretty(prettyData, WithPrettyExpandAll(true)))
+	console.Print(pretty.NewPretty(prettyData, pretty.WithPrettyExpandAll(true)))
 	got := buffer.String()
 	if !strings.Contains(got, "'b': 2,\n    'a': 1") {
 		t.Fatalf("Pretty(OrderedMap) = %q, want insertion order", got)
 	}
 	// Non-string keys keep their insertion order too.
-	intKeys := NewOrderedMap[int, string]().Set(2, "b").Set(1, "a")
+	intKeys := pretty.NewOrderedMap[int, string]().Set(2, "b").Set(1, "a")
 	buffer.Reset()
-	console.Print(NewPretty(intKeys, WithPrettyExpandAll(true)))
+	console.Print(pretty.NewPretty(intKeys, pretty.WithPrettyExpandAll(true)))
 	if got := buffer.String(); !strings.Contains(got, "2: 'b',\n    1: 'a'") {
 		t.Fatalf("Pretty(OrderedMap[int]) = %q, want insertion order", got)
 	}
 	// Cycles are detected instead of recursing forever.
-	cyclic := NewOrderedMap[string, any]()
+	cyclic := pretty.NewOrderedMap[string, any]()
 	cyclic.Set("self", cyclic)
 	buffer.Reset()
-	console.Print(NewPretty(cyclic, WithPrettyExpandAll(true)))
+	console.Print(pretty.NewPretty(cyclic, pretty.WithPrettyExpandAll(true)))
 	if got := buffer.String(); !strings.Contains(got, "'self': ...") {
 		t.Fatalf("Pretty(cyclic OrderedMap) = %q, want cycle marker", got)
 	}
-	empty := NewOrderedMap[string, any]()
+	empty := pretty.NewOrderedMap[string, any]()
 	buffer.Reset()
-	console.Print(NewPretty(empty))
+	console.Print(pretty.NewPretty(empty))
 	if !strings.Contains(buffer.String(), "{}") {
 		t.Fatal("empty OrderedMap should render {}")
 	}
-	var nilOrdered *OrderedMap[string, any]
+	var nilOrdered *pretty.OrderedMap[string, any]
 	buffer.Reset()
-	console.Print(NewPretty(nilOrdered))
+	console.Print(pretty.NewPretty(nilOrdered))
 	if !strings.Contains(buffer.String(), "None") {
 		t.Fatal("nil OrderedMap should render None")
 	}
 
 	// JSON encodes entries in insertion order, ignoring sort_keys=false.
-	jsonData := NewOrderedMap[string, any]().Set("zeta", 1).Set("alpha", 2).Set("mid", []any{true, nil})
+	jsonData := pretty.NewOrderedMap[string, any]().Set("zeta", 1).Set("alpha", 2).Set("mid", []any{true, nil})
 	buffer.Reset()
-	console.Print(NewJSONFromData(jsonData))
+	console.Print(json.NewJSONFromData(jsonData))
 	wantJSON := "{\n  \"zeta\": 1,\n  \"alpha\": 2,\n  \"mid\": [\n    true,\n    null\n  ]\n}\n"
 	if got := buffer.String(); got != wantJSON {
 		t.Fatalf("JSON(OrderedMap) = %q, want %q", got, wantJSON)
 	}
 	// Sort keys still sorts ordered maps when requested.
 	buffer.Reset()
-	console.Print(NewJSONFromData(jsonData, WithJSONSortKeys(true)))
+	console.Print(json.NewJSONFromData(jsonData, json.WithJSONSortKeys(true)))
 	if got := buffer.String(); !strings.Contains(got, "\"alpha\": 2,\n  \"mid\": [") {
 		t.Fatalf("JSON(OrderedMap, sort_keys) = %q, want sorted keys", got)
 	}
 	// A nil OrderedMap encodes as null.
-	var nilJSON *OrderedMap[string, any]
+	var nilJSON *pretty.OrderedMap[string, any]
 	buffer.Reset()
-	console.Print(NewJSONFromData(nilJSON))
+	console.Print(json.NewJSONFromData(nilJSON))
 	if got := buffer.String(); got != "null\n" {
 		t.Fatalf("JSON(nil OrderedMap) = %q, want null", got)
 	}
@@ -316,9 +321,9 @@ func TestOrderedMap(t *testing.T) {
 		if recovered == nil {
 			t.Fatal("NewJSONFromData(cyclic) should panic")
 		}
-		if _, ok := recovered.(*JSONEncodeError); !ok {
+		if _, ok := recovered.(*json.JSONEncodeError); !ok {
 			t.Fatalf("NewJSONFromData(cyclic) panic = %T, want *JSONEncodeError", recovered)
 		}
 	}()
-	NewJSONFromData(cyclic)
+	json.NewJSONFromData(cyclic)
 }

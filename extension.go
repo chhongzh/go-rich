@@ -1,6 +1,10 @@
 package rich
 
-// Port of rich/_extension.py.
+import (
+	"github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/pretty"
+	"github.com/chhongzh/go-rich/traceback"
+)
 
 // LoadIPythonExtension is the Go counterpart of
 // rich._extension.load_ipython_extension. It installs the pretty printer and
@@ -9,6 +13,6 @@ func LoadIPythonExtension(ip any) {
 	// The parameter is accepted for API compatibility with IPython; it is not
 	// used by the Python implementation either.
 	_ = ip
-	Install(GetConsole())
-	InstallTraceback()
+	pretty.Install(console.GetConsole())
+	traceback.InstallTraceback()
 }

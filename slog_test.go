@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	colorpkg "github.com/chhongzh/go-rich/color"
+	consolepkg "github.com/chhongzh/go-rich/console"
+	slogpkg "github.com/chhongzh/go-rich/slog"
 	"log/slog"
 	"runtime"
 	"strings"
@@ -26,9 +29,9 @@ func slogTestRecord(level slog.Level, message string, attrs ...slog.Attr) slog.R
 
 // slogTestRender runs one record through a handler and returns the rendered
 // output without trailing padding or the final newline.
-func slogTestRender(width int, color any, handlerOpts []SlogHandlerOption, record slog.Record) string {
-	console, buffer := liveProgressTestConsole(WithWidth(width), WithColorSystem(color))
-	if err := NewSlogHandler(console, handlerOpts...).Handle(context.Background(), record); err != nil {
+func slogTestRender(width int, color any, handlerOpts []slogpkg.SlogHandlerOption, record slog.Record) string {
+	console, buffer := liveProgressTestConsole(consolepkg.WithWidth(width), consolepkg.WithColorSystem(color))
+	if err := slogpkg.NewSlogHandler(console, handlerOpts...).Handle(context.Background(), record); err != nil {
 		panic(err)
 	}
 	return strings.TrimRight(buffer.String(), " \n")
@@ -36,12 +39,12 @@ func slogTestRender(width int, color any, handlerOpts []SlogHandlerOption, recor
 
 // slogPlainOptions disables everything except the message and its attributes,
 // so attribute formatting can be asserted exactly.
-var slogPlainOptions = []SlogHandlerOption{
-	WithSlogShowTime(false),
-	WithSlogShowLevel(false),
-	WithSlogShowSource(false),
-	WithSlogHighlighter(nil),
-	WithSlogKeywords(),
+var slogPlainOptions = []slogpkg.SlogHandlerOption{
+	slogpkg.WithSlogShowTime(false),
+	slogpkg.WithSlogShowLevel(false),
+	slogpkg.WithSlogShowSource(false),
+	slogpkg.WithSlogHighlighter(nil),
+	slogpkg.WithSlogKeywords(),
 }
 
 type slogTestStringer struct{ text string }
@@ -60,7 +63,7 @@ func TestSlogHandlerEnabled(t *testing.T) {
 	ctx := context.Background()
 	tests := []struct {
 		name  string
-		opts  []SlogHandlerOption
+		opts  []slogpkg.SlogHandlerOption
 		level slog.Level
 		want  bool
 	}{
@@ -68,21 +71,21 @@ func TestSlogHandlerEnabled(t *testing.T) {
 		{"default_info", nil, slog.LevelInfo, true},
 		{"default_warn", nil, slog.LevelWarn, true},
 		{"default_error", nil, slog.LevelError, true},
-		{"debug_allows_debug", []SlogHandlerOption{WithSlogLevel(slog.LevelDebug)}, slog.LevelDebug, true},
-		{"debug_allows_below_debug", []SlogHandlerOption{WithSlogLevel(slog.LevelDebug)}, slog.LevelDebug - 1, false},
-		{"warn_rejects_info", []SlogHandlerOption{WithSlogLevel(slog.LevelWarn)}, slog.LevelInfo, false},
-		{"warn_allows_warn", []SlogHandlerOption{WithSlogLevel(slog.LevelWarn)}, slog.LevelWarn, true},
-		{"error_rejects_warn", []SlogHandlerOption{WithSlogLevel(slog.LevelError)}, slog.LevelWarn, false},
-		{"error_allows_error", []SlogHandlerOption{WithSlogLevel(slog.LevelError)}, slog.LevelError, true},
-		{"critical_allows_critical", []SlogHandlerOption{WithSlogLevel(SlogLevelCritical)}, SlogLevelCritical, true},
-		{"critical_rejects_error", []SlogHandlerOption{WithSlogLevel(SlogLevelCritical)}, slog.LevelError, false},
-		{"nil_leveler_uses_default", []SlogHandlerOption{WithSlogLevel(nil)}, slog.LevelInfo, true},
-		{"nil_leveler_rejects_debug", []SlogHandlerOption{WithSlogLevel(nil)}, slog.LevelDebug, false},
+		{"debug_allows_debug", []slogpkg.SlogHandlerOption{slogpkg.WithSlogLevel(slog.LevelDebug)}, slog.LevelDebug, true},
+		{"debug_allows_below_debug", []slogpkg.SlogHandlerOption{slogpkg.WithSlogLevel(slog.LevelDebug)}, slog.LevelDebug - 1, false},
+		{"warn_rejects_info", []slogpkg.SlogHandlerOption{slogpkg.WithSlogLevel(slog.LevelWarn)}, slog.LevelInfo, false},
+		{"warn_allows_warn", []slogpkg.SlogHandlerOption{slogpkg.WithSlogLevel(slog.LevelWarn)}, slog.LevelWarn, true},
+		{"error_rejects_warn", []slogpkg.SlogHandlerOption{slogpkg.WithSlogLevel(slog.LevelError)}, slog.LevelWarn, false},
+		{"error_allows_error", []slogpkg.SlogHandlerOption{slogpkg.WithSlogLevel(slog.LevelError)}, slog.LevelError, true},
+		{"critical_allows_critical", []slogpkg.SlogHandlerOption{slogpkg.WithSlogLevel(slogpkg.SlogLevelCritical)}, slogpkg.SlogLevelCritical, true},
+		{"critical_rejects_error", []slogpkg.SlogHandlerOption{slogpkg.WithSlogLevel(slogpkg.SlogLevelCritical)}, slog.LevelError, false},
+		{"nil_leveler_uses_default", []slogpkg.SlogHandlerOption{slogpkg.WithSlogLevel(nil)}, slog.LevelInfo, true},
+		{"nil_leveler_rejects_debug", []slogpkg.SlogHandlerOption{slogpkg.WithSlogLevel(nil)}, slog.LevelDebug, false},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			console, _ := liveProgressTestConsole()
-			handler := NewSlogHandler(console, test.opts...)
+			handler := slogpkg.NewSlogHandler(console, test.opts...)
 			if got := handler.Enabled(ctx, test.level); got != test.want {
 				t.Fatalf("Enabled(%v) = %v, want %v", test.level, got, test.want)
 			}
@@ -90,10 +93,10 @@ func TestSlogHandlerEnabled(t *testing.T) {
 	}
 
 	t.Run("dynamic_level_var", func(t *testing.T) {
-		console, buffer := liveProgressTestConsole(WithWidth(80), WithColorSystem(nil))
+		console, buffer := liveProgressTestConsole(consolepkg.WithWidth(80), consolepkg.WithColorSystem(nil))
 		var level slog.LevelVar
 		level.Set(slog.LevelDebug)
-		handler := NewSlogHandler(console, WithSlogLevel(&level), WithSlogShowTime(false), WithSlogShowSource(false))
+		handler := slogpkg.NewSlogHandler(console, slogpkg.WithSlogLevel(&level), slogpkg.WithSlogShowTime(false), slogpkg.WithSlogShowSource(false))
 		logger := slog.New(handler)
 		logger.Debug("first")
 		if !strings.Contains(buffer.String(), "first") {
@@ -112,7 +115,7 @@ func TestSlogHandlerEnabled(t *testing.T) {
 	})
 
 	t.Run("nil_receiver", func(t *testing.T) {
-		var handler *SlogHandler
+		var handler *slogpkg.SlogHandler
 		if handler.Enabled(ctx, slog.LevelInfo) {
 			t.Fatal("nil handler should not be enabled")
 		}
@@ -166,7 +169,7 @@ func TestSlogHandlerAttrs(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got := slogTestRender(200, ColorSystemNone, slogPlainOptions, slogTestRecord(slog.LevelInfo, test.message, test.attrs...))
+			got := slogTestRender(200, colorpkg.ColorSystemNone, slogPlainOptions, slogTestRecord(slog.LevelInfo, test.message, test.attrs...))
 			if got != test.want {
 				t.Fatalf("rendered = %q, want %q", got, test.want)
 			}
@@ -175,12 +178,12 @@ func TestSlogHandlerAttrs(t *testing.T) {
 }
 
 func TestSlogHandlerStyledLevels(t *testing.T) {
-	opts := []SlogHandlerOption{
-		WithSlogLevel(slog.LevelDebug - 8),
-		WithSlogShowTime(false),
-		WithSlogShowSource(false),
-		WithSlogHighlighter(nil),
-		WithSlogKeywords(),
+	opts := []slogpkg.SlogHandlerOption{
+		slogpkg.WithSlogLevel(slog.LevelDebug - 8),
+		slogpkg.WithSlogShowTime(false),
+		slogpkg.WithSlogShowSource(false),
+		slogpkg.WithSlogHighlighter(nil),
+		slogpkg.WithSlogKeywords(),
 	}
 	tests := []struct {
 		name  string
@@ -191,7 +194,7 @@ func TestSlogHandlerStyledLevels(t *testing.T) {
 		{"info", slog.LevelInfo, "\x1b[34mINFO    \x1b[0m hello"},
 		{"warn", slog.LevelWarn, "\x1b[33mWARN    \x1b[0m hello"},
 		{"error", slog.LevelError, "\x1b[1;31mERROR   \x1b[0m hello"},
-		{"critical", SlogLevelCritical, "\x1b[1;7;31mCRITICAL\x1b[0m hello"},
+		{"critical", slogpkg.SlogLevelCritical, "\x1b[1;7;31mCRITICAL\x1b[0m hello"},
 		{"custom_below_debug", slog.LevelDebug - 4, "\x1b[32mDEBUG-4 \x1b[0m hello"},
 		{"custom_info_offset", slog.LevelInfo + 2, "\x1b[34mINFO+2  \x1b[0m hello"},
 		{"custom_warn_offset", slog.LevelWarn + 1, "\x1b[33mWARN+1  \x1b[0m hello"},
@@ -234,11 +237,11 @@ func TestSlogHandlerStyledAttrsAndTime(t *testing.T) {
 	}
 
 	t.Run("time_style", func(t *testing.T) {
-		opts := []SlogHandlerOption{
-			WithSlogShowLevel(false),
-			WithSlogShowSource(false),
-			WithSlogHighlighter(nil),
-			WithSlogKeywords(),
+		opts := []slogpkg.SlogHandlerOption{
+			slogpkg.WithSlogShowLevel(false),
+			slogpkg.WithSlogShowSource(false),
+			slogpkg.WithSlogHighlighter(nil),
+			slogpkg.WithSlogKeywords(),
 		}
 		out := slogTestRender(100, "truecolor", opts, slogTestRecord(slog.LevelInfo, "hello"))
 		if !strings.HasPrefix(out, "\x1b[2;36m03:04:05\x1b[0m") || !strings.HasSuffix(out, "hello") {
@@ -248,65 +251,65 @@ func TestSlogHandlerStyledAttrsAndTime(t *testing.T) {
 }
 
 func TestSlogHandlerMarkupHighlightKeywords(t *testing.T) {
-	optsWith := func(extra ...SlogHandlerOption) []SlogHandlerOption {
-		base := []SlogHandlerOption{
-			WithSlogShowTime(false),
-			WithSlogShowLevel(false),
-			WithSlogShowSource(false),
+	optsWith := func(extra ...slogpkg.SlogHandlerOption) []slogpkg.SlogHandlerOption {
+		base := []slogpkg.SlogHandlerOption{
+			slogpkg.WithSlogShowTime(false),
+			slogpkg.WithSlogShowLevel(false),
+			slogpkg.WithSlogShowSource(false),
 		}
 		return append(base, extra...)
 	}
 	tests := []struct {
 		name    string
-		opts    []SlogHandlerOption
+		opts    []slogpkg.SlogHandlerOption
 		message string
 		want    string
 	}{
 		{
 			name:    "default_highlighter",
-			opts:    optsWith(WithSlogKeywords()),
+			opts:    optsWith(slogpkg.WithSlogKeywords()),
 			message: "value 123",
 			want:    "value \x1b[1;36m123\x1b[0m",
 		},
 		{
 			name:    "highlighter_nil_disables",
-			opts:    optsWith(WithSlogHighlighter(nil), WithSlogKeywords()),
+			opts:    optsWith(slogpkg.WithSlogHighlighter(nil), slogpkg.WithSlogKeywords()),
 			message: "value 123",
 			want:    "value 123",
 		},
 		{
 			name:    "markup_enabled",
-			opts:    optsWith(WithSlogMarkup(true), WithSlogHighlighter(nil), WithSlogKeywords()),
+			opts:    optsWith(slogpkg.WithSlogMarkup(true), slogpkg.WithSlogHighlighter(nil), slogpkg.WithSlogKeywords()),
 			message: "[bold]hello[/bold]",
 			want:    "\x1b[1mhello\x1b[0m",
 		},
 		{
 			name:    "markup_invalid_falls_back_to_plain",
-			opts:    optsWith(WithSlogMarkup(true), WithSlogHighlighter(nil), WithSlogKeywords()),
+			opts:    optsWith(slogpkg.WithSlogMarkup(true), slogpkg.WithSlogHighlighter(nil), slogpkg.WithSlogKeywords()),
 			message: "[/bold]oops",
 			want:    "[/bold]oops",
 		},
 		{
 			name:    "markup_disabled_keeps_tags",
-			opts:    optsWith(WithSlogHighlighter(nil), WithSlogKeywords()),
+			opts:    optsWith(slogpkg.WithSlogHighlighter(nil), slogpkg.WithSlogKeywords()),
 			message: "[bold]hello[/bold]",
 			want:    "[bold]hello[/bold]",
 		},
 		{
 			name:    "default_keywords",
-			opts:    optsWith(WithSlogHighlighter(nil)),
+			opts:    optsWith(slogpkg.WithSlogHighlighter(nil)),
 			message: "GET /x POST",
 			want:    "\x1b[1;33mGET\x1b[0m /x \x1b[1;33mPOST\x1b[0m",
 		},
 		{
 			name:    "custom_keywords",
-			opts:    optsWith(WithSlogHighlighter(nil), WithSlogKeywords("POST", "PUT")),
+			opts:    optsWith(slogpkg.WithSlogHighlighter(nil), slogpkg.WithSlogKeywords("POST", "PUT")),
 			message: "GET POST",
 			want:    "GET \x1b[1;33mPOST\x1b[0m",
 		},
 		{
 			name:    "no_keywords",
-			opts:    optsWith(WithSlogHighlighter(nil), WithSlogKeywords()),
+			opts:    optsWith(slogpkg.WithSlogHighlighter(nil), slogpkg.WithSlogKeywords()),
 			message: "GET POST",
 			want:    "GET POST",
 		},
@@ -322,48 +325,48 @@ func TestSlogHandlerMarkupHighlightKeywords(t *testing.T) {
 }
 
 func TestSlogHandlerTimeAndSource(t *testing.T) {
-	plain := []SlogHandlerOption{
-		WithSlogShowLevel(false),
-		WithSlogShowSource(false),
-		WithSlogHighlighter(nil),
-		WithSlogKeywords(),
+	plain := []slogpkg.SlogHandlerOption{
+		slogpkg.WithSlogShowLevel(false),
+		slogpkg.WithSlogShowSource(false),
+		slogpkg.WithSlogHighlighter(nil),
+		slogpkg.WithSlogKeywords(),
 	}
 	t.Run("default_time_format", func(t *testing.T) {
-		got := slogTestRender(100, ColorSystemNone, plain, slogTestRecord(slog.LevelInfo, "hello"))
+		got := slogTestRender(100, colorpkg.ColorSystemNone, plain, slogTestRecord(slog.LevelInfo, "hello"))
 		if got != "03:04:05 hello" {
 			t.Fatalf("rendered = %q, want 03:04:05 hello", got)
 		}
 	})
 	t.Run("custom_time_format", func(t *testing.T) {
-		opts := append([]SlogHandlerOption{WithSlogTimeFormat("2006-01-02 15:04:05.000")}, plain...)
-		got := slogTestRender(100, ColorSystemNone, opts, slogTestRecord(slog.LevelInfo, "hello"))
+		opts := append([]slogpkg.SlogHandlerOption{slogpkg.WithSlogTimeFormat("2006-01-02 15:04:05.000")}, plain...)
+		got := slogTestRender(100, colorpkg.ColorSystemNone, opts, slogTestRecord(slog.LevelInfo, "hello"))
 		if got != "2024-01-02 03:04:05.123 hello" {
 			t.Fatalf("rendered = %q, want custom Go layout", got)
 		}
 	})
 	t.Run("empty_time_format_uses_default", func(t *testing.T) {
-		opts := append([]SlogHandlerOption{WithSlogTimeFormat("")}, plain...)
-		got := slogTestRender(100, ColorSystemNone, opts, slogTestRecord(slog.LevelInfo, "hello"))
+		opts := append([]slogpkg.SlogHandlerOption{slogpkg.WithSlogTimeFormat("")}, plain...)
+		got := slogTestRender(100, colorpkg.ColorSystemNone, opts, slogTestRecord(slog.LevelInfo, "hello"))
 		if got != "03:04:05 hello" {
 			t.Fatalf("rendered = %q, want default time format", got)
 		}
 	})
 	t.Run("show_time_false", func(t *testing.T) {
-		opts := append([]SlogHandlerOption{WithSlogShowTime(false)}, plain...)
-		got := slogTestRender(100, ColorSystemNone, opts, slogTestRecord(slog.LevelInfo, "hello"))
+		opts := append([]slogpkg.SlogHandlerOption{slogpkg.WithSlogShowTime(false)}, plain...)
+		got := slogTestRender(100, colorpkg.ColorSystemNone, opts, slogTestRecord(slog.LevelInfo, "hello"))
 		if got != "hello" {
 			t.Fatalf("rendered = %q, want hello", got)
 		}
 	})
 	t.Run("show_level_false", func(t *testing.T) {
-		opts := []SlogHandlerOption{
-			WithSlogShowTime(false),
-			WithSlogShowLevel(false),
-			WithSlogShowSource(false),
-			WithSlogHighlighter(nil),
-			WithSlogKeywords(),
+		opts := []slogpkg.SlogHandlerOption{
+			slogpkg.WithSlogShowTime(false),
+			slogpkg.WithSlogShowLevel(false),
+			slogpkg.WithSlogShowSource(false),
+			slogpkg.WithSlogHighlighter(nil),
+			slogpkg.WithSlogKeywords(),
 		}
-		got := slogTestRender(100, ColorSystemNone, opts, slogTestRecord(slog.LevelError, "hello"))
+		got := slogTestRender(100, colorpkg.ColorSystemNone, opts, slogTestRecord(slog.LevelError, "hello"))
 		if got != "hello" {
 			t.Fatalf("rendered = %q, want hello without level", got)
 		}
@@ -372,13 +375,13 @@ func TestSlogHandlerTimeAndSource(t *testing.T) {
 	// Source location from the record's program counter.
 	pc, pcLine := slogTestPC()
 	sourceRecord := slog.NewRecord(slogTestTime(), slog.LevelInfo, "direct", pc)
-	sourceOpts := []SlogHandlerOption{
-		WithSlogShowTime(false),
-		WithSlogShowLevel(false),
-		WithSlogHighlighter(nil),
-		WithSlogKeywords(),
+	sourceOpts := []slogpkg.SlogHandlerOption{
+		slogpkg.WithSlogShowTime(false),
+		slogpkg.WithSlogShowLevel(false),
+		slogpkg.WithSlogHighlighter(nil),
+		slogpkg.WithSlogKeywords(),
 	}
-	got := slogTestRender(120, ColorSystemNone, sourceOpts, sourceRecord)
+	got := slogTestRender(120, colorpkg.ColorSystemNone, sourceOpts, sourceRecord)
 	wantSuffix := fmt.Sprintf("slog_test.go:%d", pcLine)
 	if !strings.HasSuffix(got, wantSuffix) {
 		t.Fatalf("direct source output = %q, want suffix %q", got, wantSuffix)
@@ -386,20 +389,20 @@ func TestSlogHandlerTimeAndSource(t *testing.T) {
 
 	// Source location captured by log/slog itself.
 	t.Run("show_source_false", func(t *testing.T) {
-		opts := append([]SlogHandlerOption{WithSlogShowSource(false)}, sourceOpts...)
-		got := slogTestRender(120, ColorSystemNone, opts, sourceRecord)
+		opts := append([]slogpkg.SlogHandlerOption{slogpkg.WithSlogShowSource(false)}, sourceOpts...)
+		got := slogTestRender(120, colorpkg.ColorSystemNone, opts, sourceRecord)
 		if strings.Contains(got, "slog_test.go") {
 			t.Fatalf("source should be hidden: %q", got)
 		}
 	})
 
 	// A logger call records its own caller line.
-	console, buffer := liveProgressTestConsole(WithWidth(120), WithColorSystem(nil))
-	logger := slog.New(NewSlogHandler(console,
-		WithSlogShowTime(false),
-		WithSlogShowLevel(false),
-		WithSlogHighlighter(nil),
-		WithSlogKeywords(),
+	console, buffer := liveProgressTestConsole(consolepkg.WithWidth(120), consolepkg.WithColorSystem(nil))
+	logger := slog.New(slogpkg.NewSlogHandler(console,
+		slogpkg.WithSlogShowTime(false),
+		slogpkg.WithSlogShowLevel(false),
+		slogpkg.WithSlogHighlighter(nil),
+		slogpkg.WithSlogKeywords(),
 	))
 	_, _, callLine, _ := runtime.Caller(0)
 	logger.Info("from logger")
@@ -419,8 +422,8 @@ func slogTestPC() (uintptr, int) {
 }
 
 func TestSlogHandlerWithAttrsAndGroup(t *testing.T) {
-	console, buffer := liveProgressTestConsole(WithWidth(160), WithColorSystem(nil))
-	base := NewSlogHandler(console, slogPlainOptions...)
+	console, buffer := liveProgressTestConsole(consolepkg.WithWidth(160), consolepkg.WithColorSystem(nil))
+	base := slogpkg.NewSlogHandler(console, slogPlainOptions...)
 	trimmed := func() string {
 		value := strings.TrimRight(buffer.String(), " \n")
 		buffer.Reset()
@@ -511,8 +514,8 @@ func TestSlogHandlerRepeatedTimes(t *testing.T) {
 	t2 := time.Date(2024, 1, 2, 3, 4, 6, 0, time.Local)         // next second
 
 	t.Run("omits_repeated_time_by_default", func(t *testing.T) {
-		console, buffer := liveProgressTestConsole(WithWidth(120), WithColorSystem(nil))
-		handler := NewSlogHandler(console, WithSlogShowSource(false), WithSlogHighlighter(nil), WithSlogKeywords())
+		console, buffer := liveProgressTestConsole(consolepkg.WithWidth(120), consolepkg.WithColorSystem(nil))
+		handler := slogpkg.NewSlogHandler(console, slogpkg.WithSlogShowSource(false), slogpkg.WithSlogHighlighter(nil), slogpkg.WithSlogKeywords())
 		for _, at := range []time.Time{t0, t1, t2} {
 			_ = handler.Handle(context.Background(), slog.NewRecord(at, slog.LevelInfo, "m", 0))
 		}
@@ -534,12 +537,12 @@ func TestSlogHandlerRepeatedTimes(t *testing.T) {
 		}
 	})
 	t.Run("keeps_repeated_time_when_disabled", func(t *testing.T) {
-		console, buffer := liveProgressTestConsole(WithWidth(120), WithColorSystem(nil))
-		handler := NewSlogHandler(console,
-			WithSlogOmitRepeatedTimes(false),
-			WithSlogShowSource(false),
-			WithSlogHighlighter(nil),
-			WithSlogKeywords(),
+		console, buffer := liveProgressTestConsole(consolepkg.WithWidth(120), consolepkg.WithColorSystem(nil))
+		handler := slogpkg.NewSlogHandler(console,
+			slogpkg.WithSlogOmitRepeatedTimes(false),
+			slogpkg.WithSlogShowSource(false),
+			slogpkg.WithSlogHighlighter(nil),
+			slogpkg.WithSlogKeywords(),
 		)
 		for _, at := range []time.Time{t0, t1, t2} {
 			_ = handler.Handle(context.Background(), slog.NewRecord(at, slog.LevelInfo, "m", 0))
@@ -558,13 +561,13 @@ func TestSlogHandlerRepeatedTimes(t *testing.T) {
 }
 
 func TestSlogHandlerWithLogger(t *testing.T) {
-	console, buffer := liveProgressTestConsole(WithWidth(160), WithColorSystem(nil))
-	logger := NewSlogLogger(console,
-		WithSlogShowTime(false),
-		WithSlogShowLevel(false),
-		WithSlogShowSource(false),
-		WithSlogHighlighter(nil),
-		WithSlogKeywords(),
+	console, buffer := liveProgressTestConsole(consolepkg.WithWidth(160), consolepkg.WithColorSystem(nil))
+	logger := slogpkg.NewSlogLogger(console,
+		slogpkg.WithSlogShowTime(false),
+		slogpkg.WithSlogShowLevel(false),
+		slogpkg.WithSlogShowSource(false),
+		slogpkg.WithSlogHighlighter(nil),
+		slogpkg.WithSlogKeywords(),
 	)
 	if logger == nil {
 		t.Fatal("NewSlogLogger returned nil")
@@ -584,8 +587,8 @@ func TestSlogHandlerWithLogger(t *testing.T) {
 }
 
 func TestSlogHandlerConcurrent(t *testing.T) {
-	console, buffer := liveProgressTestConsole(WithWidth(140), WithColorSystem(nil))
-	handler := NewSlogHandler(console, slogPlainOptions...)
+	console, buffer := liveProgressTestConsole(consolepkg.WithWidth(140), consolepkg.WithColorSystem(nil))
+	handler := slogpkg.NewSlogHandler(console, slogPlainOptions...)
 	logger := slog.New(handler)
 	const workers, perWorker = 8, 25
 	var wg sync.WaitGroup
@@ -618,8 +621,8 @@ func TestSlogHandlerConcurrent(t *testing.T) {
 }
 
 func TestSlogHandlerPanicRecovery(t *testing.T) {
-	console := NewConsole(WithFile(slogPanicWriter{}), WithWidth(80), WithColorSystem(nil))
-	handler := NewSlogHandler(console, WithSlogShowTime(false), WithSlogShowSource(false))
+	console := consolepkg.NewConsole(consolepkg.WithFile(slogPanicWriter{}), consolepkg.WithWidth(80), consolepkg.WithColorSystem(nil))
+	handler := slogpkg.NewSlogHandler(console, slogpkg.WithSlogShowTime(false), slogpkg.WithSlogShowSource(false))
 	err := handler.Handle(context.Background(), slogTestRecord(slog.LevelInfo, "boom"))
 	if err == nil || !strings.Contains(err.Error(), "rich: slog handler") {
 		t.Fatalf("Handle error = %v, want recovered render error", err)
@@ -627,7 +630,7 @@ func TestSlogHandlerPanicRecovery(t *testing.T) {
 }
 
 func TestSlogHandlerNilConsole(t *testing.T) {
-	handler := NewSlogHandler(nil)
+	handler := slogpkg.NewSlogHandler(nil)
 	if handler == nil {
 		t.Fatal("NewSlogHandler(nil) returned nil")
 	}

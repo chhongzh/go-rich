@@ -1,8 +1,8 @@
 package rich
 
-// Port of rich/_fileno.py.
-
-import "io"
+import (
+	"io"
+)
 
 // filenoLike is implemented by file-like values that expose a Fileno method.
 type filenoLike interface {

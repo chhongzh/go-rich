@@ -3,50 +3,42 @@ package rich
 import (
 	"bytes"
 	"fmt"
+	boxpkg "github.com/chhongzh/go-rich/box"
+	"github.com/chhongzh/go-rich/color"
+	consolepkg "github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	stylepkg "github.com/chhongzh/go-rich/style"
 	"regexp"
 	"strings"
 	"testing"
 )
 
-// This file is the foundation smoke test. Every expected value below was
-// captured from the Python rich oracle in ref/rich using:
-//
-//	PYTHONPATH=ref/rich python -c '...'
-//
-// with a Console configured like smokeTestConsole:
-//
-//	Console(file=io.StringIO(), force_terminal=True,
-//	        color_system="truecolor", width=..., legacy_windows=False,
-//	        _environ={}, highlight=False)
-//
-// The oracle process must be fresh (one per color system) because Python's
-// Style.parse / Style._ansi caches leak across color systems in one process.
-
 // smokeTestConsole builds a console matching the Python oracle configuration.
-func smokeTestConsole(width int, opts ...ConsoleOption) (*Console, *bytes.Buffer) {
+func smokeTestConsole(width int, opts ...consolepkg.ConsoleOption) (*consolepkg.Console, *bytes.Buffer) {
 	buffer := &bytes.Buffer{}
-	base := []ConsoleOption{
-		WithFile(buffer),
-		WithForceTerminal(true),
-		WithColorSystem("truecolor"),
-		WithWidth(width),
-		WithLegacyWindows(false),
-		WithEnviron(map[string]string{}),
-		WithHighlight(false),
+	base := []consolepkg.ConsoleOption{
+		consolepkg.WithFile(buffer),
+		consolepkg.WithForceTerminal(true),
+		consolepkg.WithColorSystem("truecolor"),
+		consolepkg.WithWidth(width),
+		consolepkg.WithLegacyWindows(false),
+		consolepkg.WithEnviron(map[string]string{}),
+		consolepkg.WithHighlight(false),
 	}
-	return NewConsole(append(base, opts...)...), buffer
+	return consolepkg.NewConsole(append(base, opts...)...), buffer
 }
 
 // smokeTestPrint prints objects with the oracle console and returns the
 // captured output.
-func smokeTestPrint(width int, objects []any, opts ...ConsoleOption) string {
+func smokeTestPrint(width int, objects []any, opts ...consolepkg.ConsoleOption) string {
 	console, buffer := smokeTestConsole(width, opts...)
 	console.Print(objects...)
 	return buffer.String()
 }
 
 // smokeTestLines returns the plain text of every line in a Lines value.
-func smokeTestLines(lines *Lines) []string {
+func smokeTestLines(lines *core.Lines) []string {
 	all := lines.All()
 	result := make([]string, len(all))
 	for index, line := range all {
@@ -55,7 +47,7 @@ func smokeTestLines(lines *Lines) []string {
 	return result
 }
 
-func smokeTestCheckLines(t *testing.T, label string, got *Lines, want []string) {
+func smokeTestCheckLines(t *testing.T, label string, got *core.Lines, want []string) {
 	t.Helper()
 	gotLines := smokeTestLines(got)
 	if strings.Join(gotLines, "\x00") != strings.Join(want, "\x00") {
@@ -65,15 +57,15 @@ func smokeTestCheckLines(t *testing.T, label string, got *Lines, want []string) 
 
 // smokeTestSpanStyleString renders a span's style the way Python's str(style)
 // does for the style definitions used in these tests.
-func smokeTestSpanStyleString(style StyleType) string {
+func smokeTestSpanStyleString(style geometry.StyleType) string {
 	switch value := style.(type) {
 	case nil:
 		return "None"
 	case string:
 		return value
-	case Style:
+	case stylepkg.Style:
 		return value.String()
-	case *Style:
+	case *stylepkg.Style:
 		if value == nil {
 			return "None"
 		}
@@ -83,7 +75,7 @@ func smokeTestSpanStyleString(style StyleType) string {
 	}
 }
 
-func smokeTestFormatSpans(spans []Span) string {
+func smokeTestFormatSpans(spans []core.Span) string {
 	parts := make([]string, len(spans))
 	for index, span := range spans {
 		parts[index] = fmt.Sprintf("Span(%d, %d, %s)", span.Start, span.End, smokeTestSpanStyleString(span.Style))
@@ -91,7 +83,7 @@ func smokeTestFormatSpans(spans []Span) string {
 	return "[" + strings.Join(parts, ", ") + "]"
 }
 
-func smokeTestStyleName(style *Style) string {
+func smokeTestStyleName(style *stylepkg.Style) string {
 	if style == nil {
 		return "None"
 	}
@@ -100,7 +92,7 @@ func smokeTestStyleName(style *Style) string {
 
 // smokeTestFormatSegmentLines renders lines of segments as
 // "{text|style},{text|style};{text|style}", matching the oracle dumps below.
-func smokeTestFormatSegmentLines(lines [][]Segment) string {
+func smokeTestFormatSegmentLines(lines [][]core.Segment) string {
 	lineParts := make([]string, len(lines))
 	for lineIndex, line := range lines {
 		segmentParts := make([]string, len(line))
@@ -113,7 +105,7 @@ func smokeTestFormatSegmentLines(lines [][]Segment) string {
 	return strings.Join(lineParts, ";")
 }
 
-func smokeTestFormatSegments(segments []Segment) string {
+func smokeTestFormatSegments(segments []core.Segment) string {
 	parts := make([]string, len(segments))
 	for index, segment := range segments {
 		text := strings.ReplaceAll(segment.Text, "\n", `\n`)
@@ -122,14 +114,10 @@ func smokeTestFormatSegments(segments []Segment) string {
 	return strings.Join(parts, ",")
 }
 
-// ---------------------------------------------------------------------------
-// Text plain render
-// ---------------------------------------------------------------------------
-
 func TestSmokeTextPlainRender(t *testing.T) {
 	// Python oracle: console.print(Text("Hello, World!"))
 	const want = "Hello, World!\n"
-	if got := smokeTestPrint(30, []any{NewText("Hello, World!")}); got != want {
+	if got := smokeTestPrint(30, []any{core.NewText("Hello, World!")}); got != want {
 		t.Errorf("plain Text print = %q, want %q", got, want)
 	}
 
@@ -137,7 +125,7 @@ func TestSmokeTextPlainRender(t *testing.T) {
 	// Python oracle: list(console.render(Text("Hello, World!"), console.options))
 	//   -> [Segment('Hello, World!'), Segment('\n')]
 	console, _ := smokeTestConsole(30)
-	segments := console.Render(NewText("Hello, World!"), nil)
+	segments := console.Render(core.NewText("Hello, World!"), nil)
 	var builder strings.Builder
 	for _, segment := range segments {
 		builder.WriteString(segment.Text)
@@ -146,10 +134,6 @@ func TestSmokeTextPlainRender(t *testing.T) {
 		t.Errorf("Text render segments = %q, want %q", got, "Hello, World!\n")
 	}
 }
-
-// ---------------------------------------------------------------------------
-// Text with spans and styles
-// ---------------------------------------------------------------------------
 
 func TestSmokeTextSpansAndStyles(t *testing.T) {
 	// Python oracle:
@@ -160,7 +144,7 @@ func TestSmokeTextSpansAndStyles(t *testing.T) {
 	//   console.print(t)
 	const want = "\x1b[1;31mHello\x1b[0m \x1b[3;34;47mWorld\x1b[0m\x1b[4;32m !\x1b[0m\n"
 
-	text := NewText("Hello World")
+	text := core.NewText("Hello World")
 	text.Stylize("bold red", 0, 5)
 	text.Stylize("italic blue on white", 6, 11)
 	text.Append(" !", "underline green")
@@ -168,10 +152,6 @@ func TestSmokeTextSpansAndStyles(t *testing.T) {
 		t.Errorf("styled Text print = %q, want %q", got, want)
 	}
 }
-
-// ---------------------------------------------------------------------------
-// Markup rendering (styles, emoji, escaping, links)
-// ---------------------------------------------------------------------------
 
 func TestSmokeMarkupRendering(t *testing.T) {
 	// Python oracle (highlight=False, emoji enabled):
@@ -233,45 +213,41 @@ func TestSmokeMarkupRendering(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Text wrapping and justification
-// ---------------------------------------------------------------------------
-
 func TestSmokeTextWrappingAndJustification(t *testing.T) {
 	const sentence = "The quick brown fox jumps over the lazy dog"
 
 	// Python oracle: t.wrap(console, 20, justify=...)
 	wrapTests := []struct {
-		justify JustifyMethod
+		justify geometry.JustifyMethod
 		want    []string
 	}{
-		{JustifyLeft, []string{"The quick brown fox ", "jumps over the lazy ", "dog                 "}},
-		{JustifyCenter, []string{"The quick brown fox ", "jumps over the lazy ", "        dog         "}},
-		{JustifyRight, []string{" The quick brown fox", " jumps over the lazy", "                 dog"}},
-		{JustifyFull, []string{"The quick brown  fox", "jumps over the  lazy", "dog"}},
+		{geometry.JustifyLeft, []string{"The quick brown fox ", "jumps over the lazy ", "dog                 "}},
+		{geometry.JustifyCenter, []string{"The quick brown fox ", "jumps over the lazy ", "        dog         "}},
+		{geometry.JustifyRight, []string{" The quick brown fox", " jumps over the lazy", "                 dog"}},
+		{geometry.JustifyFull, []string{"The quick brown  fox", "jumps over the  lazy", "dog"}},
 	}
 	for _, tt := range wrapTests {
 		t.Run("wrap-"+string(tt.justify), func(t *testing.T) {
 			console, _ := smokeTestConsole(20)
-			lines := NewText(sentence).Wrap(console, 20, WrapOptions{Justify: tt.justify})
+			lines := core.NewText(sentence).Wrap(console, 20, core.WrapOptions{Justify: tt.justify})
 			smokeTestCheckLines(t, "wrap "+string(tt.justify), lines, tt.want)
 		})
 	}
 
 	// Python oracle: console.print(sentence, justify=...)
 	printTests := []struct {
-		justify JustifyMethod
+		justify geometry.JustifyMethod
 		want    string
 	}{
-		{JustifyLeft, "The quick brown fox \njumps over the lazy \ndog                 \n"},
-		{JustifyCenter, "The quick brown fox \njumps over the lazy \n        dog         \n"},
-		{JustifyRight, " The quick brown fox\n jumps over the lazy\n                 dog\n"},
-		{JustifyFull, "The quick brown  fox\njumps over the  lazy\ndog\n"},
+		{geometry.JustifyLeft, "The quick brown fox \njumps over the lazy \ndog                 \n"},
+		{geometry.JustifyCenter, "The quick brown fox \njumps over the lazy \n        dog         \n"},
+		{geometry.JustifyRight, " The quick brown fox\n jumps over the lazy\n                 dog\n"},
+		{geometry.JustifyFull, "The quick brown  fox\njumps over the  lazy\ndog\n"},
 	}
 	for _, tt := range printTests {
 		t.Run("print-"+string(tt.justify), func(t *testing.T) {
 			console, buffer := smokeTestConsole(20)
-			console.PrintWith([]any{sentence}, WithPrintJustify(tt.justify))
+			console.PrintWith([]any{sentence}, core.WithPrintJustify(tt.justify))
 			if got := buffer.String(); got != tt.want {
 				t.Errorf("print justify %q = %q, want %q", tt.justify, got, tt.want)
 			}
@@ -282,24 +258,24 @@ func TestSmokeTextWrappingAndJustification(t *testing.T) {
 	// for Text("Hello World").
 	boolPtr := func(value bool) *bool { return &value }
 	overflowTests := []struct {
-		overflow OverflowMethod
+		overflow geometry.OverflowMethod
 		noWrap   bool
 		want     []string
 	}{
-		{OverflowFold, true, []string{"Hello Worl"}},
-		{OverflowFold, false, []string{"Hello     ", "World     "}},
-		{OverflowCrop, true, []string{"Hello Worl"}},
-		{OverflowCrop, false, []string{"Hello     ", "World     "}},
-		{OverflowEllipsis, true, []string{"Hello Wor…"}},
-		{OverflowEllipsis, false, []string{"Hello     ", "World     "}},
-		{OverflowIgnore, true, []string{"Hello World"}},
-		{OverflowIgnore, false, []string{"Hello World"}},
+		{geometry.OverflowFold, true, []string{"Hello Worl"}},
+		{geometry.OverflowFold, false, []string{"Hello     ", "World     "}},
+		{geometry.OverflowCrop, true, []string{"Hello Worl"}},
+		{geometry.OverflowCrop, false, []string{"Hello     ", "World     "}},
+		{geometry.OverflowEllipsis, true, []string{"Hello Wor…"}},
+		{geometry.OverflowEllipsis, false, []string{"Hello     ", "World     "}},
+		{geometry.OverflowIgnore, true, []string{"Hello World"}},
+		{geometry.OverflowIgnore, false, []string{"Hello World"}},
 	}
 	for _, tt := range overflowTests {
 		t.Run(fmt.Sprintf("overflow-%s-%v", tt.overflow, tt.noWrap), func(t *testing.T) {
 			console, _ := smokeTestConsole(10)
-			lines := NewText("Hello World").Wrap(console, 10, WrapOptions{
-				Justify:  JustifyLeft,
+			lines := core.NewText("Hello World").Wrap(console, 10, core.WrapOptions{
+				Justify:  geometry.JustifyLeft,
 				Overflow: tt.overflow,
 				NoWrap:   boolPtr(tt.noWrap),
 			})
@@ -314,9 +290,9 @@ func TestSmokeTextWrappingAndJustification(t *testing.T) {
 	//   -> ['The quick   ', 'brown fox   ', 'jumps over  ', 'the lazy dog']
 	//   with spans [Span(4, 9, 'bold red')] on the first line only.
 	console, _ := smokeTestConsole(12)
-	styled := NewText(sentence)
+	styled := core.NewText(sentence)
 	styled.Stylize("bold red", 4, 9)
-	lines := styled.Wrap(console, 12, WrapOptions{Justify: JustifyLeft})
+	lines := styled.Wrap(console, 12, core.WrapOptions{Justify: geometry.JustifyLeft})
 	wantLines := []string{"The quick   ", "brown fox   ", "jumps over  ", "the lazy dog"}
 	smokeTestCheckLines(t, "styled wrap", lines, wantLines)
 	if got := smokeTestFormatSpans(lines.GetItem(0).Spans()); got != "[Span(4, 9, bold red)]" {
@@ -329,17 +305,13 @@ func TestSmokeTextWrappingAndJustification(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Segment split / crop
-// ---------------------------------------------------------------------------
-
 func TestSmokeSegmentSplitAndCrop(t *testing.T) {
 	// Python oracle:
 	//   Segment("Hello World", Style.parse("bold red")).split_cells(5)
 	//   -> ('Hello', 'bold red', ' World', 'bold red')
-	boldRed := MustParseStyle("bold red")
-	segment := Segment{Text: "Hello World", Style: &boldRed}
-	left, right := SplitCells(segment, 5)
+	boldRed := stylepkg.MustParseStyle("bold red")
+	segment := core.Segment{Text: "Hello World", Style: &boldRed}
+	left, right := core.SplitCells(segment, 5)
 	if left.Text != "Hello" || right.Text != " World" {
 		t.Errorf("SplitCells(5) = (%q, %q), want (%q, %q)", left.Text, right.Text, "Hello", " World")
 	}
@@ -348,9 +320,9 @@ func TestSmokeSegmentSplitAndCrop(t *testing.T) {
 			smokeTestStyleName(left.Style), smokeTestStyleName(right.Style))
 	}
 
-	italic := MustParseStyle("italic")
-	segments := func() []Segment {
-		return []Segment{
+	italic := stylepkg.MustParseStyle("italic")
+	segments := func() []core.Segment {
+		return []core.Segment{
 			{Text: "Hello World\n"},
 			{Text: "Foo Bar Baz", Style: &italic},
 		}
@@ -358,7 +330,7 @@ func TestSmokeSegmentSplitAndCrop(t *testing.T) {
 
 	// Python oracle: list(Segment.split_and_crop_lines(segments, 8))
 	//   -> [[('Hello Wo', None), ('\n', None)], [('Foo Bar ', 'italic')]]
-	cropped := SplitAndCropLines(segments(), 8)
+	cropped := core.SplitAndCropLines(segments(), 8)
 	const wantCropped = "{Hello Wo|None},{\\n|None};{Foo Bar |italic}"
 	if got := smokeTestFormatSegmentLines(cropped); got != wantCropped {
 		t.Errorf("SplitAndCropLines(8) = %s, want %s", got, wantCropped)
@@ -366,7 +338,7 @@ func TestSmokeSegmentSplitAndCrop(t *testing.T) {
 
 	// Python oracle: Segment.split_and_crop_lines(segments, 8, include_new_lines=False)
 	//   -> [[('Hello Wo', None)], [('Foo Bar ', 'italic')]]
-	croppedNoNewLines := SplitAndCropLines(segments(), 8, WithSegmentIncludeNewLines(false))
+	croppedNoNewLines := core.SplitAndCropLines(segments(), 8, core.WithSegmentIncludeNewLines(false))
 	const wantCroppedNoNewLines = "{Hello Wo|None};{Foo Bar |italic}"
 	if got := smokeTestFormatSegmentLines(croppedNoNewLines); got != wantCroppedNoNewLines {
 		t.Errorf("SplitAndCropLines(8, include_new_lines=false) = %s, want %s", got, wantCroppedNoNewLines)
@@ -374,7 +346,7 @@ func TestSmokeSegmentSplitAndCrop(t *testing.T) {
 
 	// Python oracle: Segment.adjust_line_length(segments, 12)
 	//   -> [('Hello World\n', None), ('F', 'italic')]
-	adjusted := AdjustLineLength(segments(), 12)
+	adjusted := core.AdjustLineLength(segments(), 12)
 	const wantAdjusted = "{Hello World\\n|None},{F|italic}"
 	if got := smokeTestFormatSegments(adjusted); got != wantAdjusted {
 		t.Errorf("AdjustLineLength(12) = %s, want %s", got, wantAdjusted)
@@ -382,8 +354,8 @@ func TestSmokeSegmentSplitAndCrop(t *testing.T) {
 
 	// Python oracle: Segment.adjust_line_length([Segment("Hello", style)], 8, style=bold)
 	// pads the short line with a styled space segment.
-	short := []Segment{{Text: "Hello", Style: &italic}}
-	padded := AdjustLineLength(short, 8, WithSegmentStyle(&boldRed))
+	short := []core.Segment{{Text: "Hello", Style: &italic}}
+	padded := core.AdjustLineLength(short, 8, core.WithSegmentStyle(&boldRed))
 	const wantPadded = "{Hello|italic},{   |bold red}"
 	if got := smokeTestFormatSegments(padded); got != wantPadded {
 		t.Errorf("AdjustLineLength(8, pad) = %s, want %s", got, wantPadded)
@@ -391,16 +363,12 @@ func TestSmokeSegmentSplitAndCrop(t *testing.T) {
 
 	// Python oracle: list(Segment.split_lines(segments))
 	//   -> [[('Hello World', None)], [('Foo Bar Baz', 'italic')]]
-	splitLines := SplitLines(segments())
+	splitLines := core.SplitLines(segments())
 	const wantSplitLines = "{Hello World|None};{Foo Bar Baz|italic}"
 	if got := smokeTestFormatSegmentLines(splitLines); got != wantSplitLines {
 		t.Errorf("SplitLines = %s, want %s", got, wantSplitLines)
 	}
 }
-
-// ---------------------------------------------------------------------------
-// Color downgrade and ANSI codes
-// ---------------------------------------------------------------------------
 
 func TestSmokeColorDowngradeAndAnsiCodes(t *testing.T) {
 	// Python oracle:
@@ -410,20 +378,20 @@ func TestSmokeColorDowngradeAndAnsiCodes(t *testing.T) {
 	//   TRUECOLOR '#ff8800' 'TRUECOLOR' None 3822551360
 	//   EIGHT_BIT '#ff8800' 'EIGHT_BIT' 208 385208
 	//   STANDARD  '#ff8800' 'STANDARD' 9 91
-	base, err := ParseColor("#ff8800")
+	base, err := color.ParseColor("#ff8800")
 	if err != nil {
 		t.Fatalf("ParseColor(#ff8800) error = %v", err)
 	}
 	tests := []struct {
-		system ColorSystem
+		system color.ColorSystem
 		name   string
 		typ    string
 		number int
 		codes  string
 	}{
-		{ColorSystemTruecolor, "#ff8800", "TRUECOLOR", -1, "3822551360"},
-		{ColorSystemEightBit, "#ff8800", "EIGHT_BIT", 208, "385208"},
-		{ColorSystemStandard, "#ff8800", "STANDARD", 9, "91"},
+		{color.ColorSystemTruecolor, "#ff8800", "TRUECOLOR", -1, "3822551360"},
+		{color.ColorSystemEightBit, "#ff8800", "EIGHT_BIT", 208, "385208"},
+		{color.ColorSystemStandard, "#ff8800", "STANDARD", 9, "91"},
 	}
 	for _, tt := range tests {
 		downgraded := base.Downgrade(tt.system)
@@ -441,21 +409,21 @@ func TestSmokeColorDowngradeAndAnsiCodes(t *testing.T) {
 	//   Style.parse(style_def).render("X", color_system=system)
 	styleTests := []struct {
 		definition string
-		system     ColorSystem
+		system     color.ColorSystem
 		want       string
 	}{
-		{"bold red on blue", ColorSystemTruecolor, "\x1b[1;31;44mX\x1b[0m"},
-		{"bold red on blue", ColorSystemEightBit, "\x1b[1;31;44mX\x1b[0m"},
-		{"bold red on blue", ColorSystemStandard, "\x1b[1;31;44mX\x1b[0m"},
-		{"italic #ff8800 on #00ff00", ColorSystemTruecolor, "\x1b[3;38;2;255;136;0;48;2;0;255;0mX\x1b[0m"},
-		{"italic #ff8800 on #00ff00", ColorSystemEightBit, "\x1b[3;38;5;208;48;5;46mX\x1b[0m"},
-		{"italic #ff8800 on #00ff00", ColorSystemStandard, "\x1b[3;91;42mX\x1b[0m"},
-		{"underline2 strike", ColorSystemTruecolor, "\x1b[9;21mX\x1b[0m"},
-		{"underline2 strike", ColorSystemEightBit, "\x1b[9;21mX\x1b[0m"},
-		{"underline2 strike", ColorSystemStandard, "\x1b[9;21mX\x1b[0m"},
+		{"bold red on blue", color.ColorSystemTruecolor, "\x1b[1;31;44mX\x1b[0m"},
+		{"bold red on blue", color.ColorSystemEightBit, "\x1b[1;31;44mX\x1b[0m"},
+		{"bold red on blue", color.ColorSystemStandard, "\x1b[1;31;44mX\x1b[0m"},
+		{"italic #ff8800 on #00ff00", color.ColorSystemTruecolor, "\x1b[3;38;2;255;136;0;48;2;0;255;0mX\x1b[0m"},
+		{"italic #ff8800 on #00ff00", color.ColorSystemEightBit, "\x1b[3;38;5;208;48;5;46mX\x1b[0m"},
+		{"italic #ff8800 on #00ff00", color.ColorSystemStandard, "\x1b[3;91;42mX\x1b[0m"},
+		{"underline2 strike", color.ColorSystemTruecolor, "\x1b[9;21mX\x1b[0m"},
+		{"underline2 strike", color.ColorSystemEightBit, "\x1b[9;21mX\x1b[0m"},
+		{"underline2 strike", color.ColorSystemStandard, "\x1b[9;21mX\x1b[0m"},
 	}
 	for _, tt := range styleTests {
-		style, parseErr := ParseStyle(tt.definition)
+		style, parseErr := stylepkg.ParseStyle(tt.definition)
 		if parseErr != nil {
 			t.Fatalf("ParseStyle(%q) error = %v", tt.definition, parseErr)
 		}
@@ -476,16 +444,12 @@ func TestSmokeColorDowngradeAndAnsiCodes(t *testing.T) {
 		{"windows", "\x1b[1;33;102mhi\x1b[0m\n"},
 	}
 	for _, tt := range consoleTests {
-		got := smokeTestPrint(30, []any{"[bold #ff8800 on #00ff00]hi[/]"}, WithColorSystem(tt.system))
+		got := smokeTestPrint(30, []any{"[bold #ff8800 on #00ff00]hi[/]"}, consolepkg.WithColorSystem(tt.system))
 		if got != tt.want {
 			t.Errorf("console color system %q = %q, want %q", tt.system, got, tt.want)
 		}
 	}
 }
-
-// ---------------------------------------------------------------------------
-// Box rendering
-// ---------------------------------------------------------------------------
 
 func TestSmokeBoxRendering(t *testing.T) {
 	// Python oracle:
@@ -494,7 +458,7 @@ func TestSmokeBoxRendering(t *testing.T) {
 	//   b.get_row([10, 5], "foot"), b.get_bottom([10, 5])
 	tests := []struct {
 		name   string
-		box    Box
+		box    boxpkg.Box
 		top    string
 		head   string
 		row    string
@@ -503,7 +467,7 @@ func TestSmokeBoxRendering(t *testing.T) {
 	}{
 		{
 			name:   "ROUNDED",
-			box:    ROUNDED,
+			box:    boxpkg.ROUNDED,
 			top:    "╭──────────┬─────╮",
 			head:   "├──────────┼─────┤",
 			row:    "├──────────┼─────┤",
@@ -512,7 +476,7 @@ func TestSmokeBoxRendering(t *testing.T) {
 		},
 		{
 			name:   "HEAVY",
-			box:    HEAVY,
+			box:    boxpkg.HEAVY,
 			top:    "┏━━━━━━━━━━┳━━━━━┓",
 			head:   "┣━━━━━━━━━━╋━━━━━┫",
 			row:    "┣━━━━━━━━━━╋━━━━━┫",
@@ -521,7 +485,7 @@ func TestSmokeBoxRendering(t *testing.T) {
 		},
 		{
 			name:   "ASCII",
-			box:    ASCII,
+			box:    boxpkg.ASCII,
 			top:    "+----------------+",
 			head:   "|----------+-----|",
 			row:    "|----------+-----|",
@@ -530,7 +494,7 @@ func TestSmokeBoxRendering(t *testing.T) {
 		},
 		{
 			name:   "DOUBLE",
-			box:    DOUBLE,
+			box:    boxpkg.DOUBLE,
 			top:    "╔══════════╦═════╗",
 			head:   "╠══════════╬═════╣",
 			row:    "╠══════════╬═════╣",
@@ -560,10 +524,6 @@ func TestSmokeBoxRendering(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// ANSI decoding (TextFromAnsi / AnsiDecode), used by Text.from_ansi
-// ---------------------------------------------------------------------------
-
 func TestSmokeAnsiDecode(t *testing.T) {
 	// Python oracle:
 	//   t = Text.from_ansi("\x1b[1;31mHello\x1b[0m World")
@@ -572,21 +532,21 @@ func TestSmokeAnsiDecode(t *testing.T) {
 	//   console.print(t) -> '\x1b[1;31mHello\x1b[0m World\n'
 	//   AnsiDecoder().decode("\x1b[38;5;208mone\x1b[0m\ntwo")
 	//   -> 2 lines, first span style 'color(208)'
-	text := TextFromAnsi("\x1b[1;31mHello\x1b[0m World")
+	text := core.TextFromAnsi("\x1b[1;31mHello\x1b[0m World")
 	if got, want := text.Plain(), "Hello World"; got != want {
 		t.Errorf("TextFromAnsi plain = %q, want %q", got, want)
 	}
 	if got := smokeTestFormatSpans(text.Spans()); got != "[Span(0, 5, bold color(1))]" {
 		t.Errorf("TextFromAnsi spans = %s, want [Span(0, 5, bold color(1))]", got)
 	}
-	got := smokeTestPrint(30, []any{TextFromAnsi("\x1b[1;31mHello\x1b[0m World")})
+	got := smokeTestPrint(30, []any{core.TextFromAnsi("\x1b[1;31mHello\x1b[0m World")})
 	const want = "\x1b[1;31mHello\x1b[0m World\n"
 	if got != want {
 		t.Errorf("TextFromAnsi print = %q, want %q", got, want)
 	}
 
 	// 256-color and truecolor SGR sequences, plus line splitting.
-	lines := AnsiDecode("\x1b[38;5;208mone\x1b[0m\ntwo")
+	lines := core.AnsiDecode("\x1b[38;5;208mone\x1b[0m\ntwo")
 	if len(lines) != 2 {
 		t.Fatalf("AnsiDecode lines = %d, want 2", len(lines))
 	}
@@ -618,7 +578,7 @@ func TestSmokeConsolePrintAndCapture(t *testing.T) {
 }
 
 func TestSmokeConsoleRecordAndExport(t *testing.T) {
-	console, _ := smokeTestConsole(40, WithRecord(true))
+	console, _ := smokeTestConsole(40, consolepkg.WithRecord(true))
 	console.Print("[bold red]Hello[/]")
 	if got := console.ExportText(); got != "Hello\n" {
 		t.Fatalf("ExportText = %q, want %q", got, "Hello\n")

@@ -3,6 +3,7 @@ package rich
 import (
 	"errors"
 	"fmt"
+	colorpkg "github.com/chhongzh/go-rich/color"
 	"math"
 	"strconv"
 	"strings"
@@ -27,7 +28,7 @@ func colorOracleLines(data string) []string {
 }
 
 // mustColorOracleTriplet parses "r,g,b" into a ColorTriplet.
-func mustColorOracleTriplet(t *testing.T, value string) ColorTriplet {
+func mustColorOracleTriplet(t *testing.T, value string) colorpkg.ColorTriplet {
 	t.Helper()
 	parts := strings.Split(value, ",")
 	if len(parts) != 3 {
@@ -41,7 +42,7 @@ func mustColorOracleTriplet(t *testing.T, value string) ColorTriplet {
 		}
 		components[index] = uint8(number)
 	}
-	return ColorTriplet{Red: components[0], Green: components[1], Blue: components[2]}
+	return colorpkg.ColorTriplet{Red: components[0], Green: components[1], Blue: components[2]}
 }
 
 func joinColorCodes(codes []string) string {
@@ -50,16 +51,16 @@ func joinColorCodes(codes []string) string {
 
 func TestColorTripletBasics(t *testing.T) {
 	tests := []struct {
-		triplet ColorTriplet
+		triplet colorpkg.ColorTriplet
 		hex     string
 		rgb     string
 		str     string
 	}{
-		{ColorTriplet{255, 255, 255}, "#ffffff", "rgb(255,255,255)", "ColorTriplet(red=255, green=255, blue=255)"},
-		{ColorTriplet{0, 255, 0}, "#00ff00", "rgb(0,255,0)", "ColorTriplet(red=0, green=255, blue=0)"},
-		{ColorTriplet{0x10, 0x20, 0x30}, "#102030", "rgb(16,32,48)", "ColorTriplet(red=16, green=32, blue=48)"},
-		{ColorTriplet{1, 2, 3}, "#010203", "rgb(1,2,3)", "ColorTriplet(red=1, green=2, blue=3)"},
-		{ColorTriplet{}, "#000000", "rgb(0,0,0)", "ColorTriplet(red=0, green=0, blue=0)"},
+		{colorpkg.ColorTriplet{Red: 255, Green: 255, Blue: 255}, "#ffffff", "rgb(255,255,255)", "ColorTriplet(red=255, green=255, blue=255)"},
+		{colorpkg.ColorTriplet{Red: 0, Green: 255, Blue: 0}, "#00ff00", "rgb(0,255,0)", "ColorTriplet(red=0, green=255, blue=0)"},
+		{colorpkg.ColorTriplet{Red: 0x10, Green: 0x20, Blue: 0x30}, "#102030", "rgb(16,32,48)", "ColorTriplet(red=16, green=32, blue=48)"},
+		{colorpkg.ColorTriplet{Red: 1, Green: 2, Blue: 3}, "#010203", "rgb(1,2,3)", "ColorTriplet(red=1, green=2, blue=3)"},
+		{colorpkg.ColorTriplet{}, "#000000", "rgb(0,0,0)", "ColorTriplet(red=0, green=0, blue=0)"},
 	}
 	for _, tt := range tests {
 		if got := tt.triplet.Hex(); got != tt.hex {
@@ -75,43 +76,43 @@ func TestColorTripletBasics(t *testing.T) {
 }
 
 func TestColorTripletNormalized(t *testing.T) {
-	r, g, b := (ColorTriplet{255, 255, 255}).Normalized()
+	r, g, b := (colorpkg.ColorTriplet{Red: 255, Green: 255, Blue: 255}).Normalized()
 	if r != 1.0 || g != 1.0 || b != 1.0 {
 		t.Errorf("Normalized(255,255,255) = (%v,%v,%v), want (1,1,1)", r, g, b)
 	}
-	r, g, b = (ColorTriplet{0, 255, 0}).Normalized()
+	r, g, b = (colorpkg.ColorTriplet{Red: 0, Green: 255, Blue: 0}).Normalized()
 	if r != 0.0 || g != 1.0 || b != 0.0 {
 		t.Errorf("Normalized(0,255,0) = (%v,%v,%v), want (0,1,0)", r, g, b)
 	}
-	r, g, b = (ColorTriplet{1, 2, 3}).Normalized()
+	r, g, b = (colorpkg.ColorTriplet{Red: 1, Green: 2, Blue: 3}).Normalized()
 	if math.Abs(r-1.0/255.0) > 1e-15 || math.Abs(g-2.0/255.0) > 1e-15 || math.Abs(b-3.0/255.0) > 1e-15 {
 		t.Errorf("Normalized(1,2,3) = (%v,%v,%v)", r, g, b)
 	}
-	r2, g2, b2 := (ColorTriplet{1, 2, 3}).Normalize()
+	r2, g2, b2 := (colorpkg.ColorTriplet{Red: 1, Green: 2, Blue: 3}).Normalize()
 	if r2 != r || g2 != g || b2 != b {
 		t.Errorf("Normalize alias does not match Normalized")
 	}
 }
 
 func TestColorTripletBlend(t *testing.T) {
-	color1 := ColorTriplet{10, 20, 30}
-	color2 := ColorTriplet{30, 40, 50}
+	color1 := colorpkg.ColorTriplet{Red: 10, Green: 20, Blue: 30}
+	color2 := colorpkg.ColorTriplet{Red: 30, Green: 40, Blue: 50}
 	tests := []struct {
 		crossFade []float64
-		want      ColorTriplet
+		want      colorpkg.ColorTriplet
 	}{
-		{nil, ColorTriplet{20, 30, 40}},
-		{[]float64{0.5}, ColorTriplet{20, 30, 40}},
-		{[]float64{0.25}, ColorTriplet{15, 25, 35}},
-		{[]float64{0.33}, ColorTriplet{16, 26, 36}},
-		{[]float64{0}, ColorTriplet{10, 20, 30}},
-		{[]float64{1}, ColorTriplet{30, 40, 50}},
+		{nil, colorpkg.ColorTriplet{Red: 20, Green: 30, Blue: 40}},
+		{[]float64{0.5}, colorpkg.ColorTriplet{Red: 20, Green: 30, Blue: 40}},
+		{[]float64{0.25}, colorpkg.ColorTriplet{Red: 15, Green: 25, Blue: 35}},
+		{[]float64{0.33}, colorpkg.ColorTriplet{Red: 16, Green: 26, Blue: 36}},
+		{[]float64{0}, colorpkg.ColorTriplet{Red: 10, Green: 20, Blue: 30}},
+		{[]float64{1}, colorpkg.ColorTriplet{Red: 30, Green: 40, Blue: 50}},
 	}
 	for _, tt := range tests {
-		if got := BlendRGB(color1, color2, tt.crossFade...); got != tt.want {
+		if got := colorpkg.BlendRGB(color1, color2, tt.crossFade...); got != tt.want {
 			t.Errorf("BlendRGB(fade=%v) = %v, want %v", tt.crossFade, got, tt.want)
 		}
-		if got := BlendRgb(color1, color2, tt.crossFade...); got != tt.want {
+		if got := colorpkg.BlendRgb(color1, color2, tt.crossFade...); got != tt.want {
 			t.Errorf("BlendRgb alias (fade=%v) = %v, want %v", tt.crossFade, got, tt.want)
 		}
 		if got := color1.Blend(color2, tt.crossFade...); got != tt.want {
@@ -119,23 +120,23 @@ func TestColorTripletBlend(t *testing.T) {
 		}
 	}
 	// int() truncates toward zero, Python does not round.
-	if got := BlendRGB(ColorTriplet{0, 0, 0}, ColorTriplet{255, 255, 255}); got != (ColorTriplet{127, 127, 127}) {
+	if got := colorpkg.BlendRGB(colorpkg.ColorTriplet{Red: 0, Green: 0, Blue: 0}, colorpkg.ColorTriplet{Red: 255, Green: 255, Blue: 255}); got != (colorpkg.ColorTriplet{Red: 127, Green: 127, Blue: 127}) {
 		t.Errorf("BlendRGB midpoint = %v, want {127,127,127}", got)
 	}
 }
 
 func TestColorSystemAndColorTypeEnums(t *testing.T) {
 	systems := []struct {
-		value  ColorSystem
+		value  colorpkg.ColorSystem
 		number int
 		name   string
 		repr   string
 		str    string
 	}{
-		{ColorSystemStandard, 1, "STANDARD", "ColorSystem.STANDARD", "ColorSystem.STANDARD"},
-		{ColorSystemEightBit, 2, "EIGHT_BIT", "ColorSystem.EIGHT_BIT", "ColorSystem.EIGHT_BIT"},
-		{ColorSystemTruecolor, 3, "TRUECOLOR", "ColorSystem.TRUECOLOR", "ColorSystem.TRUECOLOR"},
-		{ColorSystemWindows, 4, "WINDOWS", "ColorSystem.WINDOWS", "ColorSystem.WINDOWS"},
+		{colorpkg.ColorSystemStandard, 1, "STANDARD", "ColorSystem.STANDARD", "ColorSystem.STANDARD"},
+		{colorpkg.ColorSystemEightBit, 2, "EIGHT_BIT", "ColorSystem.EIGHT_BIT", "ColorSystem.EIGHT_BIT"},
+		{colorpkg.ColorSystemTruecolor, 3, "TRUECOLOR", "ColorSystem.TRUECOLOR", "ColorSystem.TRUECOLOR"},
+		{colorpkg.ColorSystemWindows, 4, "WINDOWS", "ColorSystem.WINDOWS", "ColorSystem.WINDOWS"},
 	}
 	for _, tt := range systems {
 		if int(tt.value) != tt.number {
@@ -151,22 +152,22 @@ func TestColorSystemAndColorTypeEnums(t *testing.T) {
 			t.Errorf("%d.String() = %q, want %q", tt.number, got, tt.str)
 		}
 	}
-	if ColorSystemTrueColor != ColorSystemTruecolor {
+	if colorpkg.ColorSystemTrueColor != colorpkg.ColorSystemTruecolor {
 		t.Error("ColorSystemTrueColor alias does not match ColorSystemTruecolor")
 	}
 
 	types := []struct {
-		value  ColorType
+		value  colorpkg.ColorType
 		number int
 		name   string
 		repr   string
 		str    string
 	}{
-		{ColorTypeDefault, 0, "DEFAULT", "ColorType.DEFAULT", "0"},
-		{ColorTypeStandard, 1, "STANDARD", "ColorType.STANDARD", "1"},
-		{ColorTypeEightBit, 2, "EIGHT_BIT", "ColorType.EIGHT_BIT", "2"},
-		{ColorTypeTruecolor, 3, "TRUECOLOR", "ColorType.TRUECOLOR", "3"},
-		{ColorTypeWindows, 4, "WINDOWS", "ColorType.WINDOWS", "4"},
+		{colorpkg.ColorTypeDefault, 0, "DEFAULT", "ColorType.DEFAULT", "0"},
+		{colorpkg.ColorTypeStandard, 1, "STANDARD", "ColorType.STANDARD", "1"},
+		{colorpkg.ColorTypeEightBit, 2, "EIGHT_BIT", "ColorType.EIGHT_BIT", "2"},
+		{colorpkg.ColorTypeTruecolor, 3, "TRUECOLOR", "ColorType.TRUECOLOR", "3"},
+		{colorpkg.ColorTypeWindows, 4, "WINDOWS", "ColorType.WINDOWS", "4"},
 	}
 	for _, tt := range types {
 		if int(tt.value) != tt.number {
@@ -182,15 +183,15 @@ func TestColorSystemAndColorTypeEnums(t *testing.T) {
 			t.Errorf("%d.String() = %q, want %q", tt.number, got, tt.str)
 		}
 	}
-	if ColorTypeTrueColor != ColorTypeTruecolor {
+	if colorpkg.ColorTypeTrueColor != colorpkg.ColorTypeTruecolor {
 		t.Error("ColorTypeTrueColor alias does not match ColorTypeTruecolor")
 	}
 }
 
 func TestANSIColorNames(t *testing.T) {
 	entries := strings.Fields(colorOracleNames)
-	if len(ANSIColorNames) != len(entries) {
-		t.Fatalf("len(ANSIColorNames) = %d, want %d", len(ANSIColorNames), len(entries))
+	if len(colorpkg.ANSIColorNames) != len(entries) {
+		t.Fatalf("len(ANSIColorNames) = %d, want %d", len(colorpkg.ANSIColorNames), len(entries))
 	}
 	for _, entry := range entries {
 		name, numberText, ok := strings.Cut(entry, "=")
@@ -201,7 +202,7 @@ func TestANSIColorNames(t *testing.T) {
 		if err != nil {
 			t.Fatalf("malformed oracle number %q", entry)
 		}
-		got, exists := ANSIColorNames[name]
+		got, exists := colorpkg.ANSIColorNames[name]
 		if !exists {
 			t.Errorf("ANSIColorNames missing %q", name)
 			continue
@@ -209,7 +210,7 @@ func TestANSIColorNames(t *testing.T) {
 		if got != number {
 			t.Errorf("ANSIColorNames[%q] = %d, want %d", name, got, number)
 		}
-		if alias, exists := AnsiColorNames[name]; !exists || alias != got {
+		if alias, exists := colorpkg.AnsiColorNames[name]; !exists || alias != got {
 			t.Errorf("AnsiColorNames alias[%q] = %d (exists=%v), want %d", name, alias, exists, got)
 		}
 	}
@@ -219,12 +220,12 @@ func TestParseColorNamedColors(t *testing.T) {
 	for _, entry := range strings.Fields(colorOracleNames) {
 		name, numberText, _ := strings.Cut(entry, "=")
 		number, _ := strconv.Atoi(numberText)
-		colorType := ColorTypeEightBit
+		colorType := colorpkg.ColorTypeEightBit
 		if number < 16 {
-			colorType = ColorTypeStandard
+			colorType = colorpkg.ColorTypeStandard
 		}
-		want := Color{Name: name, Type: colorType, Number: number}
-		got, err := ParseColor(name)
+		want := colorpkg.Color{Name: name, Type: colorType, Number: number}
+		got, err := colorpkg.ParseColor(name)
 		if err != nil {
 			t.Errorf("ParseColor(%q) error = %v", name, err)
 			continue
@@ -241,12 +242,12 @@ func TestParseColorNamedColors(t *testing.T) {
 func TestParseColorNumberedColors(t *testing.T) {
 	for number := 0; number <= 255; number++ {
 		input := fmt.Sprintf("color(%d)", number)
-		colorType := ColorTypeEightBit
+		colorType := colorpkg.ColorTypeEightBit
 		if number < 16 {
-			colorType = ColorTypeStandard
+			colorType = colorpkg.ColorTypeStandard
 		}
-		want := Color{Name: input, Type: colorType, Number: number}
-		got, err := ParseColor(input)
+		want := colorpkg.Color{Name: input, Type: colorType, Number: number}
+		got, err := colorpkg.ParseColor(input)
 		if err != nil {
 			t.Errorf("ParseColor(%q) error = %v", input, err)
 			continue
@@ -256,11 +257,11 @@ func TestParseColorNumberedColors(t *testing.T) {
 		}
 	}
 	// color(001) keeps the original (normalized) text as its name.
-	got, err := ParseColor("color(001)")
+	got, err := colorpkg.ParseColor("color(001)")
 	if err != nil {
 		t.Fatalf("ParseColor(color(001)) error = %v", err)
 	}
-	want := Color{Name: "color(001)", Type: ColorTypeStandard, Number: 1}
+	want := colorpkg.Color{Name: "color(001)", Type: colorpkg.ColorTypeStandard, Number: 1}
 	if got != want {
 		t.Errorf("ParseColor(color(001)) = %+v, want %+v", got, want)
 	}
@@ -269,97 +270,97 @@ func TestParseColorNumberedColors(t *testing.T) {
 func TestParseColorSyntaxAndRepr(t *testing.T) {
 	tests := []struct {
 		input      string
-		want       Color
+		want       colorpkg.Color
 		wantString string
 	}{
 		{
 			"default",
-			Color{Name: "default", Type: ColorTypeDefault, Number: -1},
+			colorpkg.Color{Name: "default", Type: colorpkg.ColorTypeDefault, Number: -1},
 			"Color('default', ColorType.DEFAULT)",
 		},
 		{
 			" Default ",
-			Color{Name: "default", Type: ColorTypeDefault, Number: -1},
+			colorpkg.Color{Name: "default", Type: colorpkg.ColorTypeDefault, Number: -1},
 			"Color('default', ColorType.DEFAULT)",
 		},
 		{
 			" RED ",
-			Color{Name: "red", Type: ColorTypeStandard, Number: 1},
+			colorpkg.Color{Name: "red", Type: colorpkg.ColorTypeStandard, Number: 1},
 			"Color('red', ColorType.STANDARD, number=1)",
 		},
 		{
 			"red",
-			Color{Name: "red", Type: ColorTypeStandard, Number: 1},
+			colorpkg.Color{Name: "red", Type: colorpkg.ColorTypeStandard, Number: 1},
 			"Color('red', ColorType.STANDARD, number=1)",
 		},
 		{
 			"bright_red",
-			Color{Name: "bright_red", Type: ColorTypeStandard, Number: 9},
+			colorpkg.Color{Name: "bright_red", Type: colorpkg.ColorTypeStandard, Number: 9},
 			"Color('bright_red', ColorType.STANDARD, number=9)",
 		},
 		{
 			"yellow4",
-			Color{Name: "yellow4", Type: ColorTypeEightBit, Number: 106},
+			colorpkg.Color{Name: "yellow4", Type: colorpkg.ColorTypeEightBit, Number: 106},
 			"Color('yellow4', ColorType.EIGHT_BIT, number=106)",
 		},
 		{
 			"color(16)",
-			Color{Name: "color(16)", Type: ColorTypeEightBit, Number: 16},
+			colorpkg.Color{Name: "color(16)", Type: colorpkg.ColorTypeEightBit, Number: 16},
 			"Color('color(16)', ColorType.EIGHT_BIT, number=16)",
 		},
 		{
 			"color(17)",
-			Color{Name: "color(17)", Type: ColorTypeEightBit, Number: 17},
+			colorpkg.Color{Name: "color(17)", Type: colorpkg.ColorTypeEightBit, Number: 17},
 			"Color('color(17)', ColorType.EIGHT_BIT, number=17)",
 		},
 		{
 			"color(255)",
-			Color{Name: "color(255)", Type: ColorTypeEightBit, Number: 255},
+			colorpkg.Color{Name: "color(255)", Type: colorpkg.ColorTypeEightBit, Number: 255},
 			"Color('color(255)', ColorType.EIGHT_BIT, number=255)",
 		},
 		{
 			"#112233",
-			Color{Name: "#112233", Type: ColorTypeTruecolor, Number: -1, Triplet: ColorTriplet{0x11, 0x22, 0x33}, HasTriplet: true},
+			colorpkg.Color{Name: "#112233", Type: colorpkg.ColorTypeTruecolor, Number: -1, Triplet: colorpkg.ColorTriplet{Red: 0x11, Green: 0x22, Blue: 0x33}, HasTriplet: true},
 			"Color('#112233', ColorType.TRUECOLOR, triplet=ColorTriplet(red=17, green=34, blue=51))",
 		},
 		{
 			"#ABCDEF",
-			Color{Name: "#abcdef", Type: ColorTypeTruecolor, Number: -1, Triplet: ColorTriplet{0xAB, 0xCD, 0xEF}, HasTriplet: true},
+			colorpkg.Color{Name: "#abcdef", Type: colorpkg.ColorTypeTruecolor, Number: -1, Triplet: colorpkg.ColorTriplet{Red: 0xAB, Green: 0xCD, Blue: 0xEF}, HasTriplet: true},
 			"Color('#abcdef', ColorType.TRUECOLOR, triplet=ColorTriplet(red=171, green=205, blue=239))",
 		},
 		{
 			"rgb(90,100,110)",
-			Color{Name: "rgb(90,100,110)", Type: ColorTypeTruecolor, Number: -1, Triplet: ColorTriplet{90, 100, 110}, HasTriplet: true},
+			colorpkg.Color{Name: "rgb(90,100,110)", Type: colorpkg.ColorTypeTruecolor, Number: -1, Triplet: colorpkg.ColorTriplet{Red: 90, Green: 100, Blue: 110}, HasTriplet: true},
 			"Color('rgb(90,100,110)', ColorType.TRUECOLOR, triplet=ColorTriplet(red=90, green=100, blue=110))",
 		},
 		{
 			"rgb( 1 , 2 , 3 )",
-			Color{Name: "rgb( 1 , 2 , 3 )", Type: ColorTypeTruecolor, Number: -1, Triplet: ColorTriplet{1, 2, 3}, HasTriplet: true},
+			colorpkg.Color{Name: "rgb( 1 , 2 , 3 )", Type: colorpkg.ColorTypeTruecolor, Number: -1, Triplet: colorpkg.ColorTriplet{Red: 1, Green: 2, Blue: 3}, HasTriplet: true},
 			"Color('rgb( 1 , 2 , 3 )', ColorType.TRUECOLOR, triplet=ColorTriplet(red=1, green=2, blue=3))",
 		},
 		{
 			"RGB(1,2,3)",
-			Color{Name: "rgb(1,2,3)", Type: ColorTypeTruecolor, Number: -1, Triplet: ColorTriplet{1, 2, 3}, HasTriplet: true},
+			colorpkg.Color{Name: "rgb(1,2,3)", Type: colorpkg.ColorTypeTruecolor, Number: -1, Triplet: colorpkg.ColorTriplet{Red: 1, Green: 2, Blue: 3}, HasTriplet: true},
 			"Color('rgb(1,2,3)', ColorType.TRUECOLOR, triplet=ColorTriplet(red=1, green=2, blue=3))",
 		},
 		{
 			"rgb(1,\v2,3)",
-			Color{Name: "rgb(1,\v2,3)", Type: ColorTypeTruecolor, Number: -1, Triplet: ColorTriplet{1, 2, 3}, HasTriplet: true},
+			colorpkg.Color{Name: "rgb(1,\v2,3)", Type: colorpkg.ColorTypeTruecolor, Number: -1, Triplet: colorpkg.ColorTriplet{Red: 1, Green: 2, Blue: 3}, HasTriplet: true},
 			"Color('rgb(1,\\x0b2,3)', ColorType.TRUECOLOR, triplet=ColorTriplet(red=1, green=2, blue=3))",
 		},
 		{
 			"rgb(0,0,0)",
-			Color{Name: "rgb(0,0,0)", Type: ColorTypeTruecolor, Number: -1, Triplet: ColorTriplet{0, 0, 0}, HasTriplet: true},
+			colorpkg.Color{Name: "rgb(0,0,0)", Type: colorpkg.ColorTypeTruecolor, Number: -1, Triplet: colorpkg.ColorTriplet{Red: 0, Green: 0, Blue: 0}, HasTriplet: true},
 			"Color('rgb(0,0,0)', ColorType.TRUECOLOR, triplet=ColorTriplet(red=0, green=0, blue=0))",
 		},
 		{
 			"rgb(255,255,255)",
-			Color{Name: "rgb(255,255,255)", Type: ColorTypeTruecolor, Number: -1, Triplet: ColorTriplet{255, 255, 255}, HasTriplet: true},
+			colorpkg.Color{Name: "rgb(255,255,255)", Type: colorpkg.ColorTypeTruecolor, Number: -1, Triplet: colorpkg.ColorTriplet{Red: 255, Green: 255, Blue: 255}, HasTriplet: true},
 			"Color('rgb(255,255,255)', ColorType.TRUECOLOR, triplet=ColorTriplet(red=255, green=255, blue=255))",
 		},
 	}
 	for _, tt := range tests {
-		got, err := ParseColor(tt.input)
+		got, err := colorpkg.ParseColor(tt.input)
 		if err != nil {
 			t.Errorf("ParseColor(%q) error = %v", tt.input, err)
 			continue
@@ -404,18 +405,18 @@ func TestParseColorErrors(t *testing.T) {
 		{"rgb(1, 2 3,4)", "invalid literal for int() with base 10: ' 2 3'"},
 	}
 	for _, tt := range tests {
-		got, err := ParseColor(tt.input)
+		got, err := colorpkg.ParseColor(tt.input)
 		if err == nil {
 			t.Errorf("ParseColor(%q) = %+v, want error", tt.input, got)
 			continue
 		}
-		if got != (Color{}) {
+		if got != (colorpkg.Color{}) {
 			t.Errorf("ParseColor(%q) returned non-zero Color %+v on error", tt.input, got)
 		}
 		if err.Error() != tt.message {
 			t.Errorf("ParseColor(%q) error = %q, want %q", tt.input, err.Error(), tt.message)
 		}
-		var parseErr *ColorParseError
+		var parseErr *colorpkg.ColorParseError
 		if !errors.As(err, &parseErr) {
 			t.Errorf("ParseColor(%q) error type = %T, want *ColorParseError", tt.input, err)
 			continue
@@ -448,7 +449,7 @@ func TestColorPyRepr(t *testing.T) {
 		{"\x0b\x0c", `'\x0b\x0c'`},
 	}
 	for _, tt := range tests {
-		if got := colorPyRepr(tt.input); got != tt.want {
+		if got := colorpkg.ColorPyRepr(tt.input); got != tt.want {
 			t.Errorf("colorPyRepr(%q) = %q, want %q", tt.input, got, tt.want)
 		}
 	}
@@ -461,7 +462,7 @@ func TestGetAnsiCodes(t *testing.T) {
 			t.Fatalf("malformed oracle line %q", line)
 		}
 		name, wantForeground, wantBackground := parts[0], parts[1], parts[2]
-		color, err := ParseColor(name)
+		color, err := colorpkg.ParseColor(name)
 		if err != nil {
 			t.Fatalf("ParseColor(%q) error = %v", name, err)
 		}
@@ -485,7 +486,7 @@ func TestGetAnsiCodes(t *testing.T) {
 			t.Fatalf("malformed oracle line %q", line)
 		}
 		number, _ := strconv.Atoi(parts[0])
-		color := ColorFromAnsi(number)
+		color := colorpkg.ColorFromAnsi(number)
 		if got := joinColorCodes(color.GetAnsiCodes()); got != parts[1] {
 			t.Errorf("color(%d) GetAnsiCodes() = %q, want %q", number, got, parts[1])
 		}
@@ -505,7 +506,7 @@ func TestGetAnsiCodes(t *testing.T) {
 		{"rgb(90,100,110)", "38;2;90;100;110", "48;2;90;100;110"},
 	}
 	for _, tt := range tests {
-		color, err := ParseColor(tt.input)
+		color, err := colorpkg.ParseColor(tt.input)
 		if err != nil {
 			t.Fatalf("ParseColor(%q) error = %v", tt.input, err)
 		}
@@ -527,7 +528,7 @@ func TestGetAnsiCodes(t *testing.T) {
 		{15, "97", "107"},
 	}
 	for _, tt := range windowsTests {
-		color := Color{Name: "red", Type: ColorTypeWindows, Number: tt.number}
+		color := colorpkg.Color{Name: "red", Type: colorpkg.ColorTypeWindows, Number: tt.number}
 		if got := joinColorCodes(color.GetAnsiCodes()); got != tt.foreground {
 			t.Errorf("windows(%d) GetAnsiCodes() = %q, want %q", tt.number, got, tt.foreground)
 		}
@@ -545,14 +546,14 @@ func TestGetTruecolor(t *testing.T) {
 		}
 		name := parts[0]
 		want := mustColorOracleTriplet(t, parts[1])
-		color, err := ParseColor(name)
+		color, err := colorpkg.ParseColor(name)
 		if err != nil {
 			t.Fatalf("ParseColor(%q) error = %v", name, err)
 		}
 		if got := color.GetTruecolor(nil); got != want {
 			t.Errorf("%s GetTruecolor(nil) = %v, want %v", name, got, want)
 		}
-		if got := color.GetTruecolor(DefaultTerminalTheme); got != want {
+		if got := color.GetTruecolor(colorpkg.DefaultTerminalTheme); got != want {
 			t.Errorf("%s GetTruecolor(DefaultTerminalTheme) = %v, want %v", name, got, want)
 		}
 		if got := color.GetTruecolor(nil, true); got != want {
@@ -568,23 +569,23 @@ func TestGetTruecolor(t *testing.T) {
 
 	specials := []struct {
 		input      string
-		foreground ColorTriplet
-		background ColorTriplet
+		foreground colorpkg.ColorTriplet
+		background colorpkg.ColorTriplet
 	}{
-		{"default", ColorTriplet{0, 0, 0}, ColorTriplet{255, 255, 255}},
-		{"#ff0000", ColorTriplet{255, 0, 0}, ColorTriplet{255, 0, 0}},
-		{"#00ff00", ColorTriplet{0, 255, 0}, ColorTriplet{0, 255, 0}},
-		{"#0000ff", ColorTriplet{0, 0, 255}, ColorTriplet{0, 0, 255}},
-		{"#404142", ColorTriplet{64, 65, 66}, ColorTriplet{64, 65, 66}},
-		{"#123456", ColorTriplet{18, 52, 86}, ColorTriplet{18, 52, 86}},
-		{"rgb(90,100,110)", ColorTriplet{90, 100, 110}, ColorTriplet{90, 100, 110}},
-		{"color(0)", ColorTriplet{0, 0, 0}, ColorTriplet{0, 0, 0}},
-		{"color(15)", ColorTriplet{255, 255, 255}, ColorTriplet{255, 255, 255}},
-		{"color(16)", ColorTriplet{0, 0, 0}, ColorTriplet{0, 0, 0}},
-		{"color(255)", ColorTriplet{238, 238, 238}, ColorTriplet{238, 238, 238}},
+		{"default", colorpkg.ColorTriplet{Red: 0, Green: 0, Blue: 0}, colorpkg.ColorTriplet{Red: 255, Green: 255, Blue: 255}},
+		{"#ff0000", colorpkg.ColorTriplet{Red: 255, Green: 0, Blue: 0}, colorpkg.ColorTriplet{Red: 255, Green: 0, Blue: 0}},
+		{"#00ff00", colorpkg.ColorTriplet{Red: 0, Green: 255, Blue: 0}, colorpkg.ColorTriplet{Red: 0, Green: 255, Blue: 0}},
+		{"#0000ff", colorpkg.ColorTriplet{Red: 0, Green: 0, Blue: 255}, colorpkg.ColorTriplet{Red: 0, Green: 0, Blue: 255}},
+		{"#404142", colorpkg.ColorTriplet{Red: 64, Green: 65, Blue: 66}, colorpkg.ColorTriplet{Red: 64, Green: 65, Blue: 66}},
+		{"#123456", colorpkg.ColorTriplet{Red: 18, Green: 52, Blue: 86}, colorpkg.ColorTriplet{Red: 18, Green: 52, Blue: 86}},
+		{"rgb(90,100,110)", colorpkg.ColorTriplet{Red: 90, Green: 100, Blue: 110}, colorpkg.ColorTriplet{Red: 90, Green: 100, Blue: 110}},
+		{"color(0)", colorpkg.ColorTriplet{Red: 0, Green: 0, Blue: 0}, colorpkg.ColorTriplet{Red: 0, Green: 0, Blue: 0}},
+		{"color(15)", colorpkg.ColorTriplet{Red: 255, Green: 255, Blue: 255}, colorpkg.ColorTriplet{Red: 255, Green: 255, Blue: 255}},
+		{"color(16)", colorpkg.ColorTriplet{Red: 0, Green: 0, Blue: 0}, colorpkg.ColorTriplet{Red: 0, Green: 0, Blue: 0}},
+		{"color(255)", colorpkg.ColorTriplet{Red: 238, Green: 238, Blue: 238}, colorpkg.ColorTriplet{Red: 238, Green: 238, Blue: 238}},
 	}
 	for _, tt := range specials {
-		color, err := ParseColor(tt.input)
+		color, err := colorpkg.ParseColor(tt.input)
 		if err != nil {
 			t.Fatalf("ParseColor(%q) error = %v", tt.input, err)
 		}
@@ -598,14 +599,14 @@ func TestGetTruecolor(t *testing.T) {
 
 	windowsTests := []struct {
 		number int
-		want   ColorTriplet
+		want   colorpkg.ColorTriplet
 	}{
-		{1, ColorTriplet{197, 15, 31}},
-		{9, ColorTriplet{231, 72, 86}},
-		{15, ColorTriplet{242, 242, 242}},
+		{1, colorpkg.ColorTriplet{Red: 197, Green: 15, Blue: 31}},
+		{9, colorpkg.ColorTriplet{Red: 231, Green: 72, Blue: 86}},
+		{15, colorpkg.ColorTriplet{Red: 242, Green: 242, Blue: 242}},
 	}
 	for _, tt := range windowsTests {
-		color := Color{Name: "x", Type: ColorTypeWindows, Number: tt.number}
+		color := colorpkg.Color{Name: "x", Type: colorpkg.ColorTypeWindows, Number: tt.number}
 		if got := color.GetTruecolor(nil); got != tt.want {
 			t.Errorf("windows(%d) GetTruecolor() = %v, want %v", tt.number, got, tt.want)
 		}
@@ -614,38 +615,38 @@ func TestGetTruecolor(t *testing.T) {
 	// Custom theme: red maps to ansi_colors[1]; bright colors repeat normal
 	// when bright is not supplied; DEFAULT uses the theme's foreground and
 	// background.
-	normal := []ColorTriplet{
-		{10, 0, 0}, {11, 0, 0}, {12, 0, 0}, {13, 0, 0},
-		{14, 0, 0}, {15, 0, 0}, {16, 0, 0}, {17, 0, 0},
+	normal := []colorpkg.ColorTriplet{
+		{Red: 10, Green: 0, Blue: 0}, {Red: 11, Green: 0, Blue: 0}, {Red: 12, Green: 0, Blue: 0}, {Red: 13, Green: 0, Blue: 0},
+		{Red: 14, Green: 0, Blue: 0}, {Red: 15, Green: 0, Blue: 0}, {Red: 16, Green: 0, Blue: 0}, {Red: 17, Green: 0, Blue: 0},
 	}
-	theme := NewTerminalTheme(ColorTriplet{1, 2, 3}, ColorTriplet{4, 5, 6}, normal)
-	red, _ := ParseColor("red")
-	if got := red.GetTruecolor(theme); got != (ColorTriplet{11, 0, 0}) {
+	theme := colorpkg.NewTerminalTheme(colorpkg.ColorTriplet{Red: 1, Green: 2, Blue: 3}, colorpkg.ColorTriplet{Red: 4, Green: 5, Blue: 6}, normal)
+	red, _ := colorpkg.ParseColor("red")
+	if got := red.GetTruecolor(theme); got != (colorpkg.ColorTriplet{Red: 11, Green: 0, Blue: 0}) {
 		t.Errorf("red GetTruecolor(custom theme) = %v, want {11,0,0}", got)
 	}
-	brightRed, _ := ParseColor("bright_red")
-	if got := brightRed.GetTruecolor(theme); got != (ColorTriplet{11, 0, 0}) {
+	brightRed, _ := colorpkg.ParseColor("bright_red")
+	if got := brightRed.GetTruecolor(theme); got != (colorpkg.ColorTriplet{Red: 11, Green: 0, Blue: 0}) {
 		t.Errorf("bright_red GetTruecolor(custom theme) = %v, want {11,0,0}", got)
 	}
-	defaultColor := DefaultColor()
-	if got := defaultColor.GetTruecolor(theme); got != (ColorTriplet{4, 5, 6}) {
+	defaultColor := colorpkg.DefaultColor()
+	if got := defaultColor.GetTruecolor(theme); got != (colorpkg.ColorTriplet{Red: 4, Green: 5, Blue: 6}) {
 		t.Errorf("default GetTruecolor(custom theme) = %v, want {4,5,6}", got)
 	}
-	if got := defaultColor.GetTruecolor(theme, false); got != (ColorTriplet{1, 2, 3}) {
+	if got := defaultColor.GetTruecolor(theme, false); got != (colorpkg.ColorTriplet{Red: 1, Green: 2, Blue: 3}) {
 		t.Errorf("default GetTruecolor(custom theme, false) = %v, want {1,2,3}", got)
 	}
 	// Standard colors use the theme's ansi colors; 8-bit and truecolor colors
 	// do not consult the theme.
-	standardNine, _ := ParseColor("color(9)")
-	if got := standardNine.GetTruecolor(theme); got != (ColorTriplet{11, 0, 0}) {
+	standardNine, _ := colorpkg.ParseColor("color(9)")
+	if got := standardNine.GetTruecolor(theme); got != (colorpkg.ColorTriplet{Red: 11, Green: 0, Blue: 0}) {
 		t.Errorf("color(9) GetTruecolor(custom theme) = %v, want {11,0,0}", got)
 	}
-	eightBit, _ := ParseColor("color(196)")
-	if got := eightBit.GetTruecolor(theme); got != (ColorTriplet{255, 0, 0}) {
+	eightBit, _ := colorpkg.ParseColor("color(196)")
+	if got := eightBit.GetTruecolor(theme); got != (colorpkg.ColorTriplet{Red: 255, Green: 0, Blue: 0}) {
 		t.Errorf("color(196) GetTruecolor(custom theme) = %v, want {255,0,0}", got)
 	}
-	truecolor, _ := ParseColor("#010203")
-	if got := truecolor.GetTruecolor(theme); got != (ColorTriplet{1, 2, 3}) {
+	truecolor, _ := colorpkg.ParseColor("#010203")
+	if got := truecolor.GetTruecolor(theme); got != (colorpkg.ColorTriplet{Red: 1, Green: 2, Blue: 3}) {
 		t.Errorf("#010203 GetTruecolor(custom theme) = %v, want {1,2,3}", got)
 	}
 }
@@ -659,23 +660,23 @@ func TestDowngradeNamedColors(t *testing.T) {
 		name := parts[0]
 		standardType, standardNumber := parseColorOracleTypeNumber(t, parts[1])
 		windowsType, windowsNumber := parseColorOracleTypeNumber(t, parts[2])
-		color, err := ParseColor(name)
+		color, err := colorpkg.ParseColor(name)
 		if err != nil {
 			t.Fatalf("ParseColor(%q) error = %v", name, err)
 		}
-		wantStandard := Color{Name: name, Type: standardType, Number: standardNumber}
-		if got := color.Downgrade(ColorSystemStandard); got != wantStandard {
+		wantStandard := colorpkg.Color{Name: name, Type: standardType, Number: standardNumber}
+		if got := color.Downgrade(colorpkg.ColorSystemStandard); got != wantStandard {
 			t.Errorf("%s Downgrade(STANDARD) = %+v, want %+v", name, got, wantStandard)
 		}
-		wantWindows := Color{Name: name, Type: windowsType, Number: windowsNumber}
-		if got := color.Downgrade(ColorSystemWindows); got != wantWindows {
+		wantWindows := colorpkg.Color{Name: name, Type: windowsType, Number: windowsNumber}
+		if got := color.Downgrade(colorpkg.ColorSystemWindows); got != wantWindows {
 			t.Errorf("%s Downgrade(WINDOWS) = %+v, want %+v", name, got, wantWindows)
 		}
 		// Named colors are already at most 8-bit, so other targets return self.
-		if got := color.Downgrade(ColorSystemEightBit); got != color {
+		if got := color.Downgrade(colorpkg.ColorSystemEightBit); got != color {
 			t.Errorf("%s Downgrade(EIGHT_BIT) = %+v, want %+v", name, got, color)
 		}
-		if got := color.Downgrade(ColorSystemTruecolor); got != color {
+		if got := color.Downgrade(colorpkg.ColorSystemTruecolor); got != color {
 			t.Errorf("%s Downgrade(TRUECOLOR) = %+v, want %+v", name, got, color)
 		}
 		if got := color.Downgrade(0); got != color {
@@ -684,7 +685,7 @@ func TestDowngradeNamedColors(t *testing.T) {
 	}
 }
 
-func parseColorOracleTypeNumber(t *testing.T, value string) (ColorType, int) {
+func parseColorOracleTypeNumber(t *testing.T, value string) (colorpkg.ColorType, int) {
 	t.Helper()
 	typeText, numberText, ok := strings.Cut(value, ":")
 	if !ok {
@@ -698,7 +699,7 @@ func parseColorOracleTypeNumber(t *testing.T, value string) (ColorType, int) {
 	if err != nil {
 		t.Fatalf("malformed number in %q: %v", value, err)
 	}
-	return ColorType(colorType), number
+	return colorpkg.ColorType(colorType), number
 }
 
 func TestDowngradeNumberOfColors(t *testing.T) {
@@ -711,28 +712,28 @@ func TestDowngradeNumberOfColors(t *testing.T) {
 		standardNumber, _ := strconv.Atoi(parts[1])
 		windowsNumber, _ := strconv.Atoi(parts[2])
 		eightBitNumber, _ := strconv.Atoi(parts[3])
-		color := ColorFromAnsi(number)
+		color := colorpkg.ColorFromAnsi(number)
 
-		wantStandard := Color{Name: color.Name, Type: ColorTypeStandard, Number: standardNumber}
-		if got := color.Downgrade(ColorSystemStandard); got != wantStandard {
+		wantStandard := colorpkg.Color{Name: color.Name, Type: colorpkg.ColorTypeStandard, Number: standardNumber}
+		if got := color.Downgrade(colorpkg.ColorSystemStandard); got != wantStandard {
 			t.Errorf("color(%d) Downgrade(STANDARD) = %+v, want %+v", number, got, wantStandard)
 		}
-		wantWindows := Color{Name: color.Name, Type: ColorTypeWindows, Number: windowsNumber}
-		if got := color.Downgrade(ColorSystemWindows); got != wantWindows {
+		wantWindows := colorpkg.Color{Name: color.Name, Type: colorpkg.ColorTypeWindows, Number: windowsNumber}
+		if got := color.Downgrade(colorpkg.ColorSystemWindows); got != wantWindows {
 			t.Errorf("color(%d) Downgrade(WINDOWS) = %+v, want %+v", number, got, wantWindows)
 		}
-		eightBit := color.Downgrade(ColorSystemEightBit)
+		eightBit := color.Downgrade(colorpkg.ColorSystemEightBit)
 		if eightBit.Number != eightBitNumber {
 			t.Errorf("color(%d) Downgrade(EIGHT_BIT).Number = %d, want %d", number, eightBit.Number, eightBitNumber)
 		}
 		if eightBit.Type != color.Type || eightBit.Name != color.Name {
 			t.Errorf("color(%d) Downgrade(EIGHT_BIT) = %+v, want %+v", number, eightBit, color)
 		}
-		if got := color.Downgrade(ColorSystemTruecolor); got != color {
+		if got := color.Downgrade(colorpkg.ColorSystemTruecolor); got != color {
 			t.Errorf("color(%d) Downgrade(TRUECOLOR) = %+v, want %+v", number, got, color)
 		}
 		// Parsed form is identical to the constructor.
-		if parsed, err := ParseColor(fmt.Sprintf("color(%d)", number)); err != nil || parsed != color {
+		if parsed, err := colorpkg.ParseColor(fmt.Sprintf("color(%d)", number)); err != nil || parsed != color {
 			t.Errorf("ParseColor(color(%d)) = %+v, %v; want %+v", number, parsed, err, color)
 		}
 	}
@@ -749,21 +750,21 @@ func TestDowngradeTruecolor(t *testing.T) {
 		eightBitNumber, _ := strconv.Atoi(parts[1])
 		standardNumber, _ := strconv.Atoi(parts[2])
 		windowsNumber, _ := strconv.Atoi(parts[3])
-		color := ColorFromTriplet(triplet)
+		color := colorpkg.ColorFromTriplet(triplet)
 
-		wantEightBit := Color{Name: color.Name, Type: ColorTypeEightBit, Number: eightBitNumber}
-		if got := color.Downgrade(ColorSystemEightBit); got != wantEightBit {
+		wantEightBit := colorpkg.Color{Name: color.Name, Type: colorpkg.ColorTypeEightBit, Number: eightBitNumber}
+		if got := color.Downgrade(colorpkg.ColorSystemEightBit); got != wantEightBit {
 			t.Errorf("%v Downgrade(EIGHT_BIT) = %+v, want %+v", triplet, got, wantEightBit)
 		}
-		wantStandard := Color{Name: color.Name, Type: ColorTypeStandard, Number: standardNumber}
-		if got := color.Downgrade(ColorSystemStandard); got != wantStandard {
+		wantStandard := colorpkg.Color{Name: color.Name, Type: colorpkg.ColorTypeStandard, Number: standardNumber}
+		if got := color.Downgrade(colorpkg.ColorSystemStandard); got != wantStandard {
 			t.Errorf("%v Downgrade(STANDARD) = %+v, want %+v", triplet, got, wantStandard)
 		}
-		wantWindows := Color{Name: color.Name, Type: ColorTypeWindows, Number: windowsNumber}
-		if got := color.Downgrade(ColorSystemWindows); got != wantWindows {
+		wantWindows := colorpkg.Color{Name: color.Name, Type: colorpkg.ColorTypeWindows, Number: windowsNumber}
+		if got := color.Downgrade(colorpkg.ColorSystemWindows); got != wantWindows {
 			t.Errorf("%v Downgrade(WINDOWS) = %+v, want %+v", triplet, got, wantWindows)
 		}
-		if got := color.Downgrade(ColorSystemTruecolor); got != color {
+		if got := color.Downgrade(colorpkg.ColorSystemTruecolor); got != color {
 			t.Errorf("%v Downgrade(TRUECOLOR) = %+v, want %+v", triplet, got, color)
 		}
 	}
@@ -805,29 +806,29 @@ func TestDowngradeTruecolor(t *testing.T) {
 }
 
 func TestDowngradeEdgeCases(t *testing.T) {
-	defaultColor := DefaultColor()
-	for _, system := range []ColorSystem{ColorSystemStandard, ColorSystemEightBit, ColorSystemTruecolor, ColorSystemWindows, 0} {
+	defaultColor := colorpkg.DefaultColor()
+	for _, system := range []colorpkg.ColorSystem{colorpkg.ColorSystemStandard, colorpkg.ColorSystemEightBit, colorpkg.ColorSystemTruecolor, colorpkg.ColorSystemWindows, 0} {
 		if got := defaultColor.Downgrade(system); got != defaultColor {
 			t.Errorf("default Downgrade(%d) = %+v, want %+v", system, got, defaultColor)
 		}
 	}
 	// Upstream rich test: Color.parse("color(9)").downgrade(0) is unchanged.
-	nine, _ := ParseColor("color(9)")
+	nine, _ := colorpkg.ParseColor("color(9)")
 	if got := nine.Downgrade(0); got != nine {
 		t.Errorf("color(9) Downgrade(0) = %+v, want %+v", got, nine)
 	}
 	// Windows colors downgrade to STANDARD using the 8-bit palette entry.
-	winRed := Color{Name: "red", Type: ColorTypeWindows, Number: 1}
-	want := Color{Name: "red", Type: ColorTypeStandard, Number: 1}
-	if got := winRed.Downgrade(ColorSystemStandard); got != want {
+	winRed := colorpkg.Color{Name: "red", Type: colorpkg.ColorTypeWindows, Number: 1}
+	want := colorpkg.Color{Name: "red", Type: colorpkg.ColorTypeStandard, Number: 1}
+	if got := winRed.Downgrade(colorpkg.ColorSystemStandard); got != want {
 		t.Errorf("windows red Downgrade(STANDARD) = %+v, want %+v", got, want)
 	}
-	winNine := Color{Name: "x", Type: ColorTypeWindows, Number: 9}
-	wantNine := Color{Name: "x", Type: ColorTypeStandard, Number: 1}
-	if got := winNine.Downgrade(ColorSystemStandard); got != wantNine {
+	winNine := colorpkg.Color{Name: "x", Type: colorpkg.ColorTypeWindows, Number: 9}
+	wantNine := colorpkg.Color{Name: "x", Type: colorpkg.ColorTypeStandard, Number: 1}
+	if got := winNine.Downgrade(colorpkg.ColorSystemStandard); got != wantNine {
 		t.Errorf("windows 9 Downgrade(STANDARD) = %+v, want %+v", got, wantNine)
 	}
-	if got := winRed.Downgrade(ColorSystemEightBit); got != winRed {
+	if got := winRed.Downgrade(colorpkg.ColorSystemEightBit); got != winRed {
 		t.Errorf("windows red Downgrade(EIGHT_BIT) = %+v, want %+v", got, winRed)
 	}
 }
@@ -835,22 +836,22 @@ func TestDowngradeEdgeCases(t *testing.T) {
 func TestColorPropertiesAndConstructors(t *testing.T) {
 	type properties struct {
 		input           string
-		system          ColorSystem
+		system          colorpkg.ColorSystem
 		isDefault       bool
 		isSystemDefined bool
 	}
 	tests := []properties{
-		{"default", ColorSystemStandard, true, true},
-		{"red", ColorSystemStandard, false, true},
-		{"bright_white", ColorSystemStandard, false, true},
-		{"color(9)", ColorSystemStandard, false, true},
-		{"color(16)", ColorSystemEightBit, false, false},
-		{"yellow4", ColorSystemEightBit, false, false},
-		{"#ff0000", ColorSystemTruecolor, false, false},
-		{"rgb(1,2,3)", ColorSystemTruecolor, false, false},
+		{"default", colorpkg.ColorSystemStandard, true, true},
+		{"red", colorpkg.ColorSystemStandard, false, true},
+		{"bright_white", colorpkg.ColorSystemStandard, false, true},
+		{"color(9)", colorpkg.ColorSystemStandard, false, true},
+		{"color(16)", colorpkg.ColorSystemEightBit, false, false},
+		{"yellow4", colorpkg.ColorSystemEightBit, false, false},
+		{"#ff0000", colorpkg.ColorSystemTruecolor, false, false},
+		{"rgb(1,2,3)", colorpkg.ColorSystemTruecolor, false, false},
 	}
 	for _, tt := range tests {
-		color, err := ParseColor(tt.input)
+		color, err := colorpkg.ParseColor(tt.input)
 		if err != nil {
 			t.Fatalf("ParseColor(%q) error = %v", tt.input, err)
 		}
@@ -864,8 +865,8 @@ func TestColorPropertiesAndConstructors(t *testing.T) {
 			t.Errorf("%s IsSystemDefined() = %v, want %v", tt.input, got, tt.isSystemDefined)
 		}
 	}
-	windows := Color{Name: "red", Type: ColorTypeWindows, Number: 1}
-	if got := windows.System(); got != ColorSystemWindows {
+	windows := colorpkg.Color{Name: "red", Type: colorpkg.ColorTypeWindows, Number: 1}
+	if got := windows.System(); got != colorpkg.ColorSystemWindows {
 		t.Errorf("windows System() = %v, want WINDOWS", got)
 	}
 	if !windows.IsSystemDefined() || windows.IsDefault() {
@@ -875,42 +876,42 @@ func TestColorPropertiesAndConstructors(t *testing.T) {
 	// ColorFromAnsi
 	fromAnsi := []struct {
 		number int
-		want   Color
+		want   colorpkg.Color
 	}{
-		{0, Color{Name: "color(0)", Type: ColorTypeStandard, Number: 0}},
-		{1, Color{Name: "color(1)", Type: ColorTypeStandard, Number: 1}},
-		{15, Color{Name: "color(15)", Type: ColorTypeStandard, Number: 15}},
-		{16, Color{Name: "color(16)", Type: ColorTypeEightBit, Number: 16}},
-		{255, Color{Name: "color(255)", Type: ColorTypeEightBit, Number: 255}},
+		{0, colorpkg.Color{Name: "color(0)", Type: colorpkg.ColorTypeStandard, Number: 0}},
+		{1, colorpkg.Color{Name: "color(1)", Type: colorpkg.ColorTypeStandard, Number: 1}},
+		{15, colorpkg.Color{Name: "color(15)", Type: colorpkg.ColorTypeStandard, Number: 15}},
+		{16, colorpkg.Color{Name: "color(16)", Type: colorpkg.ColorTypeEightBit, Number: 16}},
+		{255, colorpkg.Color{Name: "color(255)", Type: colorpkg.ColorTypeEightBit, Number: 255}},
 	}
 	for _, tt := range fromAnsi {
-		if got := ColorFromAnsi(tt.number); got != tt.want {
+		if got := colorpkg.ColorFromAnsi(tt.number); got != tt.want {
 			t.Errorf("ColorFromAnsi(%d) = %+v, want %+v", tt.number, got, tt.want)
 		}
-		if got := ColorFromANSI(tt.number); got != tt.want {
+		if got := colorpkg.ColorFromANSI(tt.number); got != tt.want {
 			t.Errorf("ColorFromANSI(%d) = %+v, want %+v", tt.number, got, tt.want)
 		}
 	}
 
 	// ColorFromTriplet / ColorFromRGB / ColorFromRgb
-	wantTripletColor := Color{
+	wantTripletColor := colorpkg.Color{
 		Name:       "#102030",
-		Type:       ColorTypeTruecolor,
+		Type:       colorpkg.ColorTypeTruecolor,
 		Number:     -1,
-		Triplet:    ColorTriplet{0x10, 0x20, 0x30},
+		Triplet:    colorpkg.ColorTriplet{Red: 0x10, Green: 0x20, Blue: 0x30},
 		HasTriplet: true,
 	}
-	if got := ColorFromTriplet(ColorTriplet{0x10, 0x20, 0x30}); got != wantTripletColor {
+	if got := colorpkg.ColorFromTriplet(colorpkg.ColorTriplet{Red: 0x10, Green: 0x20, Blue: 0x30}); got != wantTripletColor {
 		t.Errorf("ColorFromTriplet = %+v, want %+v", got, wantTripletColor)
 	}
-	if got := ColorFromRGB(0x10, 0x20, 0x30); got != wantTripletColor {
+	if got := colorpkg.ColorFromRGB(0x10, 0x20, 0x30); got != wantTripletColor {
 		t.Errorf("ColorFromRGB = %+v, want %+v", got, wantTripletColor)
 	}
-	if got := ColorFromRgb(0x10, 0x20, 0x30); got != wantTripletColor {
+	if got := colorpkg.ColorFromRgb(0x10, 0x20, 0x30); got != wantTripletColor {
 		t.Errorf("ColorFromRgb = %+v, want %+v", got, wantTripletColor)
 	}
 	// Float components are truncated toward zero.
-	if got := ColorFromRGB(16.99, 32.5, 47.999); got.Triplet != (ColorTriplet{16, 32, 47}) {
+	if got := colorpkg.ColorFromRGB(16.99, 32.5, 47.999); got.Triplet != (colorpkg.ColorTriplet{Red: 16, Green: 32, Blue: 47}) {
 		t.Errorf("ColorFromRGB truncation = %v, want {16,32,47}", got.Triplet)
 	}
 	if got := wantTripletColor.String(); got != "Color('#102030', ColorType.TRUECOLOR, triplet=ColorTriplet(red=16, green=32, blue=48))" {
@@ -918,34 +919,34 @@ func TestColorPropertiesAndConstructors(t *testing.T) {
 	}
 
 	// DefaultColor
-	wantDefault := Color{Name: "default", Type: ColorTypeDefault, Number: -1}
-	if got := DefaultColor(); got != wantDefault {
+	wantDefault := colorpkg.Color{Name: "default", Type: colorpkg.ColorTypeDefault, Number: -1}
+	if got := colorpkg.DefaultColor(); got != wantDefault {
 		t.Errorf("DefaultColor() = %+v, want %+v", got, wantDefault)
 	}
-	if got := DefaultColor().String(); got != "Color('default', ColorType.DEFAULT)" {
+	if got := colorpkg.DefaultColor().String(); got != "Color('default', ColorType.DEFAULT)" {
 		t.Errorf("DefaultColor().String() = %q", got)
 	}
 }
 
 func TestColorStringQuoting(t *testing.T) {
 	tests := []struct {
-		color Color
+		color colorpkg.Color
 		want  string
 	}{
 		{
-			Color{Name: "it's", Type: ColorTypeStandard, Number: 1},
+			colorpkg.Color{Name: "it's", Type: colorpkg.ColorTypeStandard, Number: 1},
 			`Color("it's", ColorType.STANDARD, number=1)`,
 		},
 		{
-			Color{Name: `both ' and "`, Type: ColorTypeDefault, Number: -1},
+			colorpkg.Color{Name: `both ' and "`, Type: colorpkg.ColorTypeDefault, Number: -1},
 			`Color('both \' and "', ColorType.DEFAULT)`,
 		},
 		{
-			Color{Name: "win", Type: ColorTypeWindows, Number: 3},
+			colorpkg.Color{Name: "win", Type: colorpkg.ColorTypeWindows, Number: 3},
 			"Color('win', ColorType.WINDOWS, number=3)",
 		},
 		{
-			Color{Name: "x", Type: ColorTypeEightBit, Number: 100},
+			colorpkg.Color{Name: "x", Type: colorpkg.ColorTypeEightBit, Number: 100},
 			"Color('x', ColorType.EIGHT_BIT, number=100)",
 		},
 	}
@@ -955,39 +956,39 @@ func TestColorStringQuoting(t *testing.T) {
 		}
 	}
 	// The zero value behaves like the default color type in String().
-	if got := (Color{}).String(); got != "Color('', ColorType.DEFAULT)" {
+	if got := (colorpkg.Color{}).String(); got != "Color('', ColorType.DEFAULT)" {
 		t.Errorf("zero Color String() = %q", got)
 	}
 }
 
 func TestPalettes(t *testing.T) {
-	if len(StandardPalette) != 16 {
-		t.Errorf("len(StandardPalette) = %d, want 16", len(StandardPalette))
+	if len(colorpkg.StandardPalette) != 16 {
+		t.Errorf("len(StandardPalette) = %d, want 16", len(colorpkg.StandardPalette))
 	}
-	if len(WindowsPalette) != 16 {
-		t.Errorf("len(WindowsPalette) = %d, want 16", len(WindowsPalette))
+	if len(colorpkg.WindowsPalette) != 16 {
+		t.Errorf("len(WindowsPalette) = %d, want 16", len(colorpkg.WindowsPalette))
 	}
-	if len(EightBitPalette) != 256 {
-		t.Errorf("len(EightBitPalette) = %d, want 256", len(EightBitPalette))
+	if len(colorpkg.EightBitPalette) != 256 {
+		t.Errorf("len(EightBitPalette) = %d, want 256", len(colorpkg.EightBitPalette))
 	}
 	spotChecks := []struct {
-		palette Palette
+		palette colorpkg.Palette
 		index   int
-		want    ColorTriplet
+		want    colorpkg.ColorTriplet
 	}{
-		{StandardPalette, 0, ColorTriplet{0, 0, 0}},
-		{StandardPalette, 1, ColorTriplet{170, 0, 0}},
-		{StandardPalette, 7, ColorTriplet{170, 170, 170}},
-		{StandardPalette, 8, ColorTriplet{85, 85, 85}},
-		{StandardPalette, 15, ColorTriplet{255, 255, 255}},
-		{WindowsPalette, 0, ColorTriplet{12, 12, 12}},
-		{WindowsPalette, 1, ColorTriplet{197, 15, 31}},
-		{WindowsPalette, 15, ColorTriplet{242, 242, 242}},
-		{EightBitPalette, 16, ColorTriplet{0, 0, 0}},
-		{EightBitPalette, 17, ColorTriplet{0, 0, 95}},
-		{EightBitPalette, 231, ColorTriplet{255, 255, 255}},
-		{EightBitPalette, 232, ColorTriplet{8, 8, 8}},
-		{EightBitPalette, 255, ColorTriplet{238, 238, 238}},
+		{colorpkg.StandardPalette, 0, colorpkg.ColorTriplet{Red: 0, Green: 0, Blue: 0}},
+		{colorpkg.StandardPalette, 1, colorpkg.ColorTriplet{Red: 170, Green: 0, Blue: 0}},
+		{colorpkg.StandardPalette, 7, colorpkg.ColorTriplet{Red: 170, Green: 170, Blue: 170}},
+		{colorpkg.StandardPalette, 8, colorpkg.ColorTriplet{Red: 85, Green: 85, Blue: 85}},
+		{colorpkg.StandardPalette, 15, colorpkg.ColorTriplet{Red: 255, Green: 255, Blue: 255}},
+		{colorpkg.WindowsPalette, 0, colorpkg.ColorTriplet{Red: 12, Green: 12, Blue: 12}},
+		{colorpkg.WindowsPalette, 1, colorpkg.ColorTriplet{Red: 197, Green: 15, Blue: 31}},
+		{colorpkg.WindowsPalette, 15, colorpkg.ColorTriplet{Red: 242, Green: 242, Blue: 242}},
+		{colorpkg.EightBitPalette, 16, colorpkg.ColorTriplet{Red: 0, Green: 0, Blue: 0}},
+		{colorpkg.EightBitPalette, 17, colorpkg.ColorTriplet{Red: 0, Green: 0, Blue: 95}},
+		{colorpkg.EightBitPalette, 231, colorpkg.ColorTriplet{Red: 255, Green: 255, Blue: 255}},
+		{colorpkg.EightBitPalette, 232, colorpkg.ColorTriplet{Red: 8, Green: 8, Blue: 8}},
+		{colorpkg.EightBitPalette, 255, colorpkg.ColorTriplet{Red: 238, Green: 238, Blue: 238}},
 	}
 	for _, tt := range spotChecks {
 		if got := tt.palette.Get(tt.index); got != tt.want {
@@ -1007,34 +1008,34 @@ func TestPalettes(t *testing.T) {
 		standardIndex, _ := strconv.Atoi(parts[1])
 		windowsIndex, _ := strconv.Atoi(parts[2])
 		eightBitIndex, _ := strconv.Atoi(parts[3])
-		if got := StandardPalette.Match(color); got != standardIndex {
+		if got := colorpkg.StandardPalette.Match(color); got != standardIndex {
 			t.Errorf("StandardPalette.Match(%v) = %d, want %d", color, got, standardIndex)
 		}
-		if got := WindowsPalette.Match(color); got != windowsIndex {
+		if got := colorpkg.WindowsPalette.Match(color); got != windowsIndex {
 			t.Errorf("WindowsPalette.Match(%v) = %d, want %d", color, got, windowsIndex)
 		}
-		if got := EightBitPalette.Match(color); got != eightBitIndex {
+		if got := colorpkg.EightBitPalette.Match(color); got != eightBitIndex {
 			t.Errorf("EightBitPalette.Match(%v) = %d, want %d", color, got, eightBitIndex)
 		}
 	}
 
 	// Ties resolve to the earlier index, matching Python min().
-	tiePalette := Palette{{0, 0, 0}, {2, 0, 0}}
-	if got := tiePalette.Match(ColorTriplet{1, 0, 0}); got != 0 {
+	tiePalette := colorpkg.Palette{{Red: 0, Green: 0, Blue: 0}, {Red: 2, Green: 0, Blue: 0}}
+	if got := tiePalette.Match(colorpkg.ColorTriplet{Red: 1, Green: 0, Blue: 0}); got != 0 {
 		t.Errorf("tie match = %d, want 0", got)
 	}
 
 	// NewPalette copies its input and exposes Len/Get.
-	source := []ColorTriplet{{1, 2, 3}, {4, 5, 6}}
-	palette := NewPalette(source)
-	source[0] = ColorTriplet{9, 9, 9}
-	if got := palette.Get(0); got != (ColorTriplet{1, 2, 3}) {
+	source := []colorpkg.ColorTriplet{{Red: 1, Green: 2, Blue: 3}, {Red: 4, Green: 5, Blue: 6}}
+	palette := colorpkg.NewPalette(source)
+	source[0] = colorpkg.ColorTriplet{Red: 9, Green: 9, Blue: 9}
+	if got := palette.Get(0); got != (colorpkg.ColorTriplet{Red: 1, Green: 2, Blue: 3}) {
 		t.Errorf("NewPalette did not copy input: got %v", got)
 	}
 	if palette.Len() != 2 {
 		t.Errorf("Len() = %d, want 2", palette.Len())
 	}
-	if got := Palette(nil).Match(ColorTriplet{1, 2, 3}); got != -1 {
+	if got := colorpkg.Palette(nil).Match(colorpkg.ColorTriplet{Red: 1, Green: 2, Blue: 3}); got != -1 {
 		t.Errorf("empty palette Match = %d, want -1", got)
 	}
 }
@@ -1045,16 +1046,16 @@ func TestPaletteGetPanicsOutOfRange(t *testing.T) {
 			t.Error("Palette.Get out of range did not panic")
 		}
 	}()
-	StandardPalette.Get(16)
+	colorpkg.StandardPalette.Get(16)
 }
 
 func TestTerminalThemes(t *testing.T) {
-	themes := map[string]*TerminalTheme{
-		"DEFAULT_TERMINAL_THEME": DefaultTerminalTheme,
-		"MONOKAI":                Monokai,
-		"DIMMED_MONOKAI":         DimmedMonokai,
-		"NIGHT_OWLISH":           NightOwlish,
-		"SVG_EXPORT_THEME":       SVGExportTheme,
+	themes := map[string]*colorpkg.TerminalTheme{
+		"DEFAULT_TERMINAL_THEME": colorpkg.DefaultTerminalTheme,
+		"MONOKAI":                colorpkg.Monokai,
+		"DIMMED_MONOKAI":         colorpkg.DimmedMonokai,
+		"NIGHT_OWLISH":           colorpkg.NightOwlish,
+		"SVG_EXPORT_THEME":       colorpkg.SVGExportTheme,
 	}
 	seen := map[string]bool{}
 	for _, line := range colorOracleLines(colorOracleThemes) {
@@ -1098,21 +1099,21 @@ func TestTerminalThemes(t *testing.T) {
 			t.Errorf("theme %s was not covered by oracle data", name)
 		}
 	}
-	if SvgExportTheme != SVGExportTheme {
+	if colorpkg.SvgExportTheme != colorpkg.SVGExportTheme {
 		t.Error("SvgExportTheme alias does not match SVGExportTheme")
 	}
 }
 
 func TestNewTerminalTheme(t *testing.T) {
-	normal := []ColorTriplet{{1, 1, 1}, {2, 2, 2}}
-	theme := NewTerminalTheme(ColorTriplet{10, 10, 10}, ColorTriplet{20, 20, 20}, normal)
-	if theme.BackgroundColor != (ColorTriplet{10, 10, 10}) {
+	normal := []colorpkg.ColorTriplet{{Red: 1, Green: 1, Blue: 1}, {Red: 2, Green: 2, Blue: 2}}
+	theme := colorpkg.NewTerminalTheme(colorpkg.ColorTriplet{Red: 10, Green: 10, Blue: 10}, colorpkg.ColorTriplet{Red: 20, Green: 20, Blue: 20}, normal)
+	if theme.BackgroundColor != (colorpkg.ColorTriplet{Red: 10, Green: 10, Blue: 10}) {
 		t.Errorf("background = %v", theme.BackgroundColor)
 	}
-	if theme.ForegroundColor != (ColorTriplet{20, 20, 20}) {
+	if theme.ForegroundColor != (colorpkg.ColorTriplet{Red: 20, Green: 20, Blue: 20}) {
 		t.Errorf("foreground = %v", theme.ForegroundColor)
 	}
-	wantRepeated := Palette{{1, 1, 1}, {2, 2, 2}, {1, 1, 1}, {2, 2, 2}}
+	wantRepeated := colorpkg.Palette{{Red: 1, Green: 1, Blue: 1}, {Red: 2, Green: 2, Blue: 2}, {Red: 1, Green: 1, Blue: 1}, {Red: 2, Green: 2, Blue: 2}}
 	if len(theme.AnsiColors) != len(wantRepeated) {
 		t.Fatalf("len(AnsiColors) = %d, want %d", len(theme.AnsiColors), len(wantRepeated))
 	}
@@ -1122,14 +1123,14 @@ func TestNewTerminalTheme(t *testing.T) {
 		}
 	}
 	// bright omitted vs explicitly empty behave the same.
-	emptyBright := NewTerminalTheme(ColorTriplet{10, 10, 10}, ColorTriplet{20, 20, 20}, normal, []ColorTriplet{})
+	emptyBright := colorpkg.NewTerminalTheme(colorpkg.ColorTriplet{Red: 10, Green: 10, Blue: 10}, colorpkg.ColorTriplet{Red: 20, Green: 20, Blue: 20}, normal, []colorpkg.ColorTriplet{})
 	if len(emptyBright.AnsiColors) != len(wantRepeated) {
 		t.Errorf("empty bright len = %d, want %d", len(emptyBright.AnsiColors), len(wantRepeated))
 	}
 	// Explicit bright colors are appended after normal.
-	bright := []ColorTriplet{{3, 3, 3}, {4, 4, 4}}
-	withBright := NewTerminalTheme(ColorTriplet{10, 10, 10}, ColorTriplet{20, 20, 20}, normal, bright)
-	wantWithBright := Palette{{1, 1, 1}, {2, 2, 2}, {3, 3, 3}, {4, 4, 4}}
+	bright := []colorpkg.ColorTriplet{{Red: 3, Green: 3, Blue: 3}, {Red: 4, Green: 4, Blue: 4}}
+	withBright := colorpkg.NewTerminalTheme(colorpkg.ColorTriplet{Red: 10, Green: 10, Blue: 10}, colorpkg.ColorTriplet{Red: 20, Green: 20, Blue: 20}, normal, bright)
+	wantWithBright := colorpkg.Palette{{Red: 1, Green: 1, Blue: 1}, {Red: 2, Green: 2, Blue: 2}, {Red: 3, Green: 3, Blue: 3}, {Red: 4, Green: 4, Blue: 4}}
 	if len(withBright.AnsiColors) != len(wantWithBright) {
 		t.Fatalf("with bright len = %d", len(withBright.AnsiColors))
 	}
@@ -1139,12 +1140,12 @@ func TestNewTerminalTheme(t *testing.T) {
 		}
 	}
 	// The constructor copies its inputs.
-	normal[0] = ColorTriplet{9, 9, 9}
-	bright[0] = ColorTriplet{9, 9, 9}
-	if theme.AnsiColors[0] != (ColorTriplet{1, 1, 1}) {
+	normal[0] = colorpkg.ColorTriplet{Red: 9, Green: 9, Blue: 9}
+	bright[0] = colorpkg.ColorTriplet{Red: 9, Green: 9, Blue: 9}
+	if theme.AnsiColors[0] != (colorpkg.ColorTriplet{Red: 1, Green: 1, Blue: 1}) {
 		t.Errorf("theme aliased normal slice")
 	}
-	if withBright.AnsiColors[2] != (ColorTriplet{3, 3, 3}) {
+	if withBright.AnsiColors[2] != (colorpkg.ColorTriplet{Red: 3, Green: 3, Blue: 3}) {
 		t.Errorf("theme aliased bright slice")
 	}
 }
@@ -1152,16 +1153,16 @@ func TestNewTerminalTheme(t *testing.T) {
 func TestParseRGBHex(t *testing.T) {
 	valid := []struct {
 		input string
-		want  ColorTriplet
+		want  colorpkg.ColorTriplet
 	}{
-		{"aabbcc", ColorTriplet{0xAA, 0xBB, 0xCC}},
-		{"AABBCC", ColorTriplet{0xAA, 0xBB, 0xCC}},
-		{"000000", ColorTriplet{0, 0, 0}},
-		{"ffffff", ColorTriplet{255, 255, 255}},
-		{"102030", ColorTriplet{0x10, 0x20, 0x30}},
+		{"aabbcc", colorpkg.ColorTriplet{Red: 0xAA, Green: 0xBB, Blue: 0xCC}},
+		{"AABBCC", colorpkg.ColorTriplet{Red: 0xAA, Green: 0xBB, Blue: 0xCC}},
+		{"000000", colorpkg.ColorTriplet{Red: 0, Green: 0, Blue: 0}},
+		{"ffffff", colorpkg.ColorTriplet{Red: 255, Green: 255, Blue: 255}},
+		{"102030", colorpkg.ColorTriplet{Red: 0x10, Green: 0x20, Blue: 0x30}},
 	}
 	for _, tt := range valid {
-		got, err := ParseRGBHex(tt.input)
+		got, err := colorpkg.ParseRGBHex(tt.input)
 		if err != nil {
 			t.Errorf("ParseRGBHex(%q) error = %v", tt.input, err)
 			continue
@@ -1169,7 +1170,7 @@ func TestParseRGBHex(t *testing.T) {
 		if got != tt.want {
 			t.Errorf("ParseRGBHex(%q) = %v, want %v", tt.input, got, tt.want)
 		}
-		alias, err := ParseRgbHex(tt.input)
+		alias, err := colorpkg.ParseRgbHex(tt.input)
 		if err != nil || alias != tt.want {
 			t.Errorf("ParseRgbHex(%q) = %v, %v; want %v", tt.input, alias, err, tt.want)
 		}
@@ -1186,7 +1187,7 @@ func TestParseRGBHex(t *testing.T) {
 		{"aabbcg", "invalid literal for int() with base 16: 'cg'"},
 	}
 	for _, tt := range invalid {
-		if got, err := ParseRGBHex(tt.input); err == nil {
+		if got, err := colorpkg.ParseRGBHex(tt.input); err == nil {
 			t.Errorf("ParseRGBHex(%q) = %v, want error", tt.input, got)
 		} else if err.Error() != tt.message {
 			t.Errorf("ParseRGBHex(%q) error = %q, want %q", tt.input, err.Error(), tt.message)
@@ -1195,7 +1196,7 @@ func TestParseRGBHex(t *testing.T) {
 }
 
 func TestEnumUnknownValues(t *testing.T) {
-	system := ColorSystem(99)
+	system := colorpkg.ColorSystem(99)
 	if got := system.Name(); got != "" {
 		t.Errorf("ColorSystem(99).Name() = %q, want empty", got)
 	}
@@ -1205,7 +1206,7 @@ func TestEnumUnknownValues(t *testing.T) {
 	if got := system.String(); got != "ColorSystem(99)" {
 		t.Errorf("ColorSystem(99).String() = %q", got)
 	}
-	colorType := ColorType(9)
+	colorType := colorpkg.ColorType(9)
 	if got := colorType.Name(); got != "" {
 		t.Errorf("ColorType(9).Name() = %q, want empty", got)
 	}
@@ -1242,7 +1243,7 @@ func TestParseDecimalInt(t *testing.T) {
 		{"a", 0, false, false},
 	}
 	for _, tt := range tests {
-		value, overflow, ok := colorParseDecimalInt(tt.input)
+		value, overflow, ok := colorpkg.ColorParseDecimalInt(tt.input)
 		if ok != tt.ok || overflow != tt.overflow {
 			t.Errorf("colorParseDecimalInt(%q) = (%d, overflow=%v, ok=%v), want (overflow=%v, ok=%v)",
 				tt.input, value, overflow, ok, tt.overflow, tt.ok)
@@ -1253,8 +1254,6 @@ func TestParseDecimalInt(t *testing.T) {
 		}
 	}
 }
-
-// Oracle data generated from Python rich 15.1.0 (ref/rich/rich).
 
 const colorOracleNames = `black=0 red=1 green=2 yellow=3 blue=4 magenta=5 cyan=6 white=7 bright_black=8 bright_red=9 bright_green=10 bright_yellow=11 bright_blue=12 bright_magenta=13 bright_cyan=14 bright_white=15 grey0=16 gray0=16 navy_blue=17 dark_blue=18 blue3=20 blue1=21 dark_green=22 deep_sky_blue4=25 dodger_blue3=26 dodger_blue2=27 green4=28 spring_green4=29 turquoise4=30 deep_sky_blue3=32 dodger_blue1=33 green3=40 spring_green3=41 dark_cyan=36 light_sea_green=37 deep_sky_blue2=38 deep_sky_blue1=39 spring_green2=47 cyan3=43 dark_turquoise=44 turquoise2=45 green1=46 spring_green1=48 medium_spring_green=49 cyan2=50 cyan1=51 dark_red=88 deep_pink4=125 purple4=55 purple3=56 blue_violet=57 orange4=94 grey37=59 gray37=59 medium_purple4=60 slate_blue3=62 royal_blue1=63 chartreuse4=64 dark_sea_green4=71 pale_turquoise4=66 steel_blue=67 steel_blue3=68 cornflower_blue=69 chartreuse3=76 cadet_blue=73 sky_blue3=74 steel_blue1=81 pale_green3=114 sea_green3=78 aquamarine3=79 medium_turquoise=80 chartreuse2=112 sea_green2=83 sea_green1=85 aquamarine1=122 dark_slate_gray2=87 dark_magenta=91 dark_violet=128 purple=129 light_pink4=95 plum4=96 medium_purple3=98 slate_blue1=99 yellow4=106 wheat4=101 grey53=102 gray53=102 light_slate_grey=103 light_slate_gray=103 medium_purple=104 light_slate_blue=105 dark_olive_green3=149 dark_sea_green=108 light_sky_blue3=110 sky_blue2=111 dark_sea_green3=150 dark_slate_gray3=116 sky_blue1=117 chartreuse1=118 light_green=120 pale_green1=156 dark_slate_gray1=123 red3=160 medium_violet_red=126 magenta3=164 dark_orange3=166 indian_red=167 hot_pink3=168 medium_orchid3=133 medium_orchid=134 medium_purple2=140 dark_goldenrod=136 light_salmon3=173 rosy_brown=138 grey63=139 gray63=139 medium_purple1=141 gold3=178 dark_khaki=143 navajo_white3=144 grey69=145 gray69=145 light_steel_blue3=146 light_steel_blue=147 yellow3=184 dark_sea_green2=157 light_cyan3=152 light_sky_blue1=153 green_yellow=154 dark_olive_green2=155 dark_sea_green1=193 pale_turquoise1=159 deep_pink3=162 magenta2=200 hot_pink2=169 orchid=170 medium_orchid1=207 orange3=172 light_pink3=174 pink3=175 plum3=176 violet=177 light_goldenrod3=179 tan=180 misty_rose3=181 thistle3=182 plum2=183 khaki3=185 light_goldenrod2=222 light_yellow3=187 grey84=188 gray84=188 light_steel_blue1=189 yellow2=190 dark_olive_green1=192 honeydew2=194 light_cyan1=195 red1=196 deep_pink2=197 deep_pink1=199 magenta1=201 orange_red1=202 indian_red1=204 hot_pink=206 dark_orange=208 salmon1=209 light_coral=210 pale_violet_red1=211 orchid2=212 orchid1=213 orange1=214 sandy_brown=215 light_salmon1=216 light_pink1=217 pink1=218 plum1=219 gold1=220 navajo_white1=223 misty_rose1=224 thistle1=225 yellow1=226 light_goldenrod1=227 khaki1=228 wheat1=229 cornsilk1=230 grey100=231 gray100=231 grey3=232 gray3=232 grey7=233 gray7=233 grey11=234 gray11=234 grey15=235 gray15=235 grey19=236 gray19=236 grey23=237 gray23=237 grey27=238 gray27=238 grey30=239 gray30=239 grey35=240 gray35=240 grey39=241 gray39=241 grey42=242 gray42=242 grey46=243 gray46=243 grey50=244 gray50=244 grey54=245 gray54=245 grey58=246 gray58=246 grey62=247 gray62=247 grey66=248 gray66=248 grey70=249 gray70=249 grey74=250 gray74=250 grey78=251 gray78=251 grey82=252 gray82=252 grey85=253 gray85=253 grey89=254 gray89=254 grey93=255 gray93=255`
 

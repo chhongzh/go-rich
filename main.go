@@ -1,10 +1,19 @@
 package rich
 
-// Port of rich/__main__.py: the `python -m rich` feature demonstration card.
-
 import (
 	"bytes"
 	"fmt"
+	"github.com/chhongzh/go-rich/box"
+	colorpkg "github.com/chhongzh/go-rich/color"
+	consolepkg "github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	"github.com/chhongzh/go-rich/markdown"
+	"github.com/chhongzh/go-rich/panel"
+	"github.com/chhongzh/go-rich/pretty"
+	stylepkg "github.com/chhongzh/go-rich/style"
+	"github.com/chhongzh/go-rich/syntax"
+	tablepkg "github.com/chhongzh/go-rich/table"
 	"math"
 	"time"
 )
@@ -14,27 +23,27 @@ import (
 type ColorBox struct{}
 
 // Render implements Renderable.
-func (ColorBox) Render(console *Console, options ConsoleOptions) []Segment {
-	segments := make([]Segment, 0, options.MaxWidth*5+5)
+func (ColorBox) Render(console *consolepkg.Console, options geometry.ConsoleOptions) []core.Segment {
+	segments := make([]core.Segment, 0, options.MaxWidth*5+5)
 	for y := 0; y < 5; y++ {
 		for x := 0; x < options.MaxWidth; x++ {
 			h := float64(x) / float64(options.MaxWidth)
 			l := 0.1 + (float64(y)/5.0)*0.7
 			r1, g1, b1 := hlsToRGB(h, l, 1.0)
 			r2, g2, b2 := hlsToRGB(h, l+0.7/10.0, 1.0)
-			bgcolor := ColorFromRGB(r1*255, g1*255, b1*255)
-			color := ColorFromRGB(r2*255, g2*255, b2*255)
-			style := NewStyle(WithColor(color), WithBgcolor(bgcolor))
-			segments = append(segments, Segment{Text: "▄", Style: &style})
+			bgcolor := colorpkg.ColorFromRGB(r1*255, g1*255, b1*255)
+			color := colorpkg.ColorFromRGB(r2*255, g2*255, b2*255)
+			style := stylepkg.NewStyle(stylepkg.WithColor(color), stylepkg.WithBgcolor(bgcolor))
+			segments = append(segments, core.Segment{Text: "▄", Style: &style})
 		}
-		segments = append(segments, SegmentLine())
+		segments = append(segments, core.SegmentLine())
 	}
 	return segments
 }
 
 // Measure implements Measurable.
-func (ColorBox) Measure(console *Console, options ConsoleOptions) Measurement {
-	return Measurement{Minimum: 1, Maximum: options.MaxWidth}
+func (ColorBox) Measure(console *consolepkg.Console, options geometry.ConsoleOptions) core.Measurement {
+	return core.Measurement{Minimum: 1, Maximum: options.MaxWidth}
 }
 
 // hlsToRGB converts an HLS colour (all components in [0, 1]) to RGB, mirroring
@@ -73,18 +82,18 @@ func hlsV(m1, m2, hue float64) float64 {
 
 // MakeTestCard returns a renderable that demonstrates a number of rich
 // features. It mirrors rich.__main__.make_test_card.
-func MakeTestCard() *Table {
-	table := NewTableGrid(WithTablePadding(1), WithTablePadEdge(true))
+func MakeTestCard() *tablepkg.Table {
+	table := tablepkg.NewTableGrid(tablepkg.WithTablePadding(1), tablepkg.WithTablePadEdge(true))
 	table.Title = "Rich features"
-	table.AddColumn("Feature", WithColumnNoWrap(true), WithColumnJustify(JustifyCenter), WithColumnStyle("bold red"))
+	table.AddColumn("Feature", tablepkg.WithColumnNoWrap(true), tablepkg.WithColumnJustify(geometry.JustifyCenter), tablepkg.WithColumnStyle("bold red"))
 	table.AddColumn("Demonstration")
 
-	colorTable := NewTable(
-		WithTableNoBox(),
-		WithTableExpand(false),
-		WithTableShowHeader(false),
-		WithTableShowEdge(false),
-		WithTablePadEdge(false),
+	colorTable := tablepkg.NewTable(
+		tablepkg.WithTableNoBox(),
+		tablepkg.WithTableExpand(false),
+		tablepkg.WithTableShowHeader(false),
+		tablepkg.WithTableShowEdge(false),
+		tablepkg.WithTablePadEdge(false),
 	)
 	colorTable.AddRow(
 		"✓ [bold green]4-bit color[/]\n"+
@@ -102,29 +111,29 @@ func MakeTestCard() *Table {
 	)
 
 	lorem := "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quisque in metus sed sapien ultricies pretium a at justo. Maecenas luctus velit et auctor maximus."
-	loremTable := NewTableGrid(WithTablePadding(1), WithTableCollapsePadding(true))
+	loremTable := tablepkg.NewTableGrid(tablepkg.WithTablePadding(1), tablepkg.WithTableCollapsePadding(true))
 	loremTable.PadEdge = false
 	loremTable.AddRow(
-		NewText(lorem, WithTextJustify(JustifyLeft), WithTextStyle("green")),
-		NewText(lorem, WithTextJustify(JustifyCenter), WithTextStyle("yellow")),
-		NewText(lorem, WithTextJustify(JustifyRight), WithTextStyle("blue")),
-		NewText(lorem, WithTextJustify(JustifyFull), WithTextStyle("red")),
+		core.NewText(lorem, core.WithTextJustify(geometry.JustifyLeft), core.WithTextStyle("green")),
+		core.NewText(lorem, core.WithTextJustify(geometry.JustifyCenter), core.WithTextStyle("yellow")),
+		core.NewText(lorem, core.WithTextJustify(geometry.JustifyRight), core.WithTextStyle("blue")),
+		core.NewText(lorem, core.WithTextJustify(geometry.JustifyFull), core.WithTextStyle("red")),
 	)
-	markupText, err := TextFromMarkup("Word wrap text. Justify [green]left[/], [yellow]center[/], [blue]right[/] or [red]full[/].\n")
+	markupText, err := core.TextFromMarkup("Word wrap text. Justify [green]left[/], [yellow]center[/], [blue]right[/] or [red]full[/].\n")
 	if err != nil {
-		markupText = NewText("Word wrap text. Justify left, center, right or full.\n")
+		markupText = core.NewText("Word wrap text. Justify left, center, right or full.\n")
 	}
-	table.AddRow("Text", NewGroup(markupText, loremTable))
+	table.AddRow("Text", core.NewGroup(markupText, loremTable))
 
-	comparison := func(renderable1, renderable2 RenderableType) *Table {
-		comparisonTable := NewTable(
-			WithTableShowHeader(false),
-			WithTablePadEdge(false),
-			WithTableNoBox(),
-			WithTableExpand(true),
+	comparison := func(renderable1, renderable2 geometry.RenderableType) *tablepkg.Table {
+		comparisonTable := tablepkg.NewTable(
+			tablepkg.WithTableShowHeader(false),
+			tablepkg.WithTablePadEdge(false),
+			tablepkg.WithTableNoBox(),
+			tablepkg.WithTableExpand(true),
 		)
-		comparisonTable.AddColumn("1", WithColumnRatio(1))
-		comparisonTable.AddColumn("2", WithColumnRatio(1))
+		comparisonTable.AddColumn("1", tablepkg.WithColumnRatio(1))
+		comparisonTable.AddColumn("2", tablepkg.WithColumnRatio(1))
 		comparisonTable.AddRow(renderable1, renderable2)
 		return comparisonTable
 	}
@@ -138,26 +147,26 @@ func MakeTestCard() *Table {
 		":+1: :apple: :ant: :bear: :baguette_bread: :bus: "
 	table.AddRow("Markup", markupExample)
 
-	exampleTable := NewTable(
-		WithTableShowEdge(false),
-		WithTableShowHeader(true),
-		WithTableExpand(false),
-		WithTableRowStyles("none", "dim"),
-		WithTableBox(SIMPLE),
+	exampleTable := tablepkg.NewTable(
+		tablepkg.WithTableShowEdge(false),
+		tablepkg.WithTableShowHeader(true),
+		tablepkg.WithTableExpand(false),
+		tablepkg.WithTableRowStyles("none", "dim"),
+		tablepkg.WithTableBox(box.SIMPLE),
 	)
-	exampleTable.AddColumn("[green]Date", WithColumnStyle("green"), WithColumnNoWrap(true))
-	exampleTable.AddColumn("[blue]Title", WithColumnStyle("blue"))
+	exampleTable.AddColumn("[green]Date", tablepkg.WithColumnStyle("green"), tablepkg.WithColumnNoWrap(true))
+	exampleTable.AddColumn("[blue]Title", tablepkg.WithColumnStyle("blue"))
 	exampleTable.AddColumn(
 		"[cyan]Production Budget",
-		WithColumnStyle("cyan"),
-		WithColumnJustify(JustifyRight),
-		WithColumnNoWrap(true),
+		tablepkg.WithColumnStyle("cyan"),
+		tablepkg.WithColumnJustify(geometry.JustifyRight),
+		tablepkg.WithColumnNoWrap(true),
 	)
 	exampleTable.AddColumn(
 		"[magenta]Box Office",
-		WithColumnStyle("magenta"),
-		WithColumnJustify(JustifyRight),
-		WithColumnNoWrap(true),
+		tablepkg.WithColumnStyle("magenta"),
+		tablepkg.WithColumnJustify(geometry.JustifyRight),
+		tablepkg.WithColumnNoWrap(true),
 	)
 	exampleTable.AddRow(
 		"Dec 20, 2019",
@@ -198,17 +207,17 @@ func MakeTestCard() *Table {
 		"        previous_value = value\n" +
 		"    yield True, previous_value"
 
-	prettyData := NewOrderedMap[string, any]().
+	prettyData := pretty.NewOrderedMap[string, any]().
 		Set("foo", []any{
 			3.1427,
-			Tuple{"Paul Atreides", "Vladimir Harkonnen", "Thufir Hawat"},
+			core.Tuple{"Paul Atreides", "Vladimir Harkonnen", "Thufir Hawat"},
 		}).
-		Set("atomic", Tuple{false, true, nil})
+		Set("atomic", core.Tuple{false, true, nil})
 	table.AddRow(
 		"Syntax\nhighlighting\n&\npretty\nprinting",
 		comparison(
-			NewSyntax(code, "python3", WithSyntaxLineNumbers(true), WithSyntaxIndentGuides(true)),
-			NewPretty(prettyData, WithPrettyIndentGuides(true)),
+			syntax.NewSyntax(code, "python3", syntax.WithSyntaxLineNumbers(true), syntax.WithSyntaxIndentGuides(true)),
+			pretty.NewPretty(prettyData, pretty.WithPrettyIndentGuides(true)),
 		),
 	)
 
@@ -219,7 +228,7 @@ func MakeTestCard() *Table {
 		"- Block quotes\n" +
 		"- Lists, and more...\n    "
 	table.AddRow(
-		"Markdown", comparison("[cyan]"+markdownExample, NewMarkdown(markdownExample)),
+		"Markdown", comparison("[cyan]"+markdownExample, markdown.NewMarkdown(markdownExample)),
 	)
 
 	table.AddRow(
@@ -237,9 +246,9 @@ func roundOne(value float64) float64 {
 // RunMain runs the `python -m rich` demonstration, mirroring the __main__
 // block of rich/__main__.py.
 func RunMain() {
-	console := NewConsole(
-		WithFile(&bytes.Buffer{}),
-		WithForceTerminal(true),
+	console := consolepkg.NewConsole(
+		consolepkg.WithFile(&bytes.Buffer{}),
+		consolepkg.WithForceTerminal(true),
 	)
 	testCard := MakeTestCard()
 
@@ -254,21 +263,21 @@ func RunMain() {
 	console.Print(testCard)
 	taken := roundOne(float64(time.Since(start).Microseconds()) / 1000.0)
 
-	c := NewConsole(WithRecord(true))
+	c := consolepkg.NewConsole(consolepkg.WithRecord(true))
 	c.Print(testCard)
 
-	console = NewConsole()
+	console = consolepkg.NewConsole()
 	console.Print(fmt.Sprintf("[dim]rendered in [not dim]%sms[/] (cold cache)", formatFloat(preCacheTaken)))
 	console.Print(fmt.Sprintf("[dim]rendered in [not dim]%sms[/] (warm cache)", formatFloat(taken)))
 	console.Print()
 	console.Print(
-		NewPanel(
+		panel.NewPanel(
 			"[b magenta]Hope you enjoy using Rich![/]\n\n"+
 				"Consider sponsoring to ensure this project is maintained.\n\n"+
 				"[cyan]https://github.com/sponsors/willmcgugan[/cyan]",
-			WithPanelBorderStyle("green"),
-			WithPanelTitle("Help ensure Rich is maintained"),
-			WithPanelPadding([]int{1, 2}),
+			panel.WithPanelBorderStyle("green"),
+			panel.WithPanelTitle("Help ensure Rich is maintained"),
+			panel.WithPanelPadding([]int{1, 2}),
 		),
 	)
 }

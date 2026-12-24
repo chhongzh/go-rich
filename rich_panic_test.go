@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	consolepkg "github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/traceback"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -43,9 +46,6 @@ type richPanicBrokenError struct{}
 // Error panics.
 func (richPanicBrokenError) Error() string { panic("message failed") }
 
-// Panic helpers below are not inlined so their names and source lines always
-// appear in the stack captured by debug.Stack.
-
 //go:noinline
 func richPanicDivideByZero() {
 	one := 1
@@ -66,10 +66,10 @@ func richPanicMessage() {
 
 // capturePanicError runs fn and returns a PanicError built in the deferred
 // recover so NewPanicError captures the real panicking call stack.
-func capturePanicError(fn func()) (result *PanicError) {
+func capturePanicError(fn func()) (result *traceback.PanicError) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			result = NewPanicError(recovered)
+			result = traceback.NewPanicError(recovered)
 		}
 	}()
 	fn()
@@ -91,7 +91,7 @@ func richPanicLineAt(t *testing.T, filename string, lineno int) string {
 }
 
 // richPanicFrameNames returns the function names of frames.
-func richPanicFrameNames(frames []Frame) []string {
+func richPanicFrameNames(frames []traceback.Frame) []string {
 	names := make([]string, len(frames))
 	for index, frame := range frames {
 		names[index] = frame.Name
@@ -122,7 +122,7 @@ func TestPanicErrorMethods(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			panicErr := NewPanicErrorWithStack(tc.value, stack)
+			panicErr := traceback.NewPanicErrorWithStack(tc.value, stack)
 			if got := panicErr.Error(); got != tc.wantError {
 				t.Errorf("Error() = %q, want %q", got, tc.wantError)
 			}
@@ -155,14 +155,14 @@ func TestPanicErrorMethods(t *testing.T) {
 
 	// NewPanicErrorWithStack copies the stack slice.
 	original := []byte("main.foo()\n\tloop.go:29 +0x10\n")
-	copied := NewPanicErrorWithStack("x", original)
+	copied := traceback.NewPanicErrorWithStack("x", original)
 	original[0] = 'X'
 	if !bytes.Equal(copied.PanicStack(), stack) {
 		t.Errorf("PanicStack() aliases the caller's slice: %q", copied.PanicStack())
 	}
 
 	// NewPanicError captures the live stack.
-	live := NewPanicError("live")
+	live := traceback.NewPanicError("live")
 	if len(live.PanicStack()) == 0 {
 		t.Fatal("NewPanicError did not capture a stack")
 	}
@@ -177,7 +177,7 @@ func TestPanicErrorMethods(t *testing.T) {
 	}
 
 	// A nil *PanicError is safe to call.
-	var nilPanic *PanicError
+	var nilPanic *traceback.PanicError
 	if nilPanic.Error() != "panic: <nil>" {
 		t.Errorf("nil Error() = %q", nilPanic.Error())
 	}
@@ -234,7 +234,7 @@ func TestPanicErrorExtractionRealPanics(t *testing.T) {
 				t.Errorf("Error() = %q, want %q", got, tc.wantError)
 			}
 
-			trace := ExtractError(panicErr)
+			trace := traceback.ExtractError(panicErr)
 			if len(trace.Stacks) != 1 {
 				t.Fatalf("ExtractError stacks = %d, want 1 (recovered error duplicated?)", len(trace.Stacks))
 			}
@@ -245,7 +245,7 @@ func TestPanicErrorExtractionRealPanics(t *testing.T) {
 
 			// Frames must match the captured stack exactly: no duplicates,
 			// no lost frames.
-			expected := tracebackProcessFrames(parseGoStack(panicErr.PanicStack()), defaultExtractConfig())
+			expected := traceback.TracebackProcessFrames(traceback.ParseGoStack(panicErr.PanicStack()), traceback.DefaultExtractConfig())
 			if len(stack.Frames) != len(expected) {
 				t.Fatalf("frames = %d (%v), want %d (%v)", len(stack.Frames), richPanicFrameNames(stack.Frames), len(expected), richPanicFrameNames(expected))
 			}
@@ -286,7 +286,7 @@ func TestPanicErrorExtractionRealPanics(t *testing.T) {
 			}
 
 			// TracebackFromException and ExtractError agree.
-			tb := TracebackFromException(panicErr)
+			tb := traceback.TracebackFromException(panicErr)
 			if !reflect.DeepEqual(tb.Trace, trace) {
 				t.Errorf("TracebackFromException trace differs from ExtractError:\ngot:  %+v\nwant: %+v", tb.Trace, trace)
 			}
@@ -321,14 +321,14 @@ func TestPanicProviderExtraction(t *testing.T) {
 		},
 		{
 			name:       "panic error",
-			err:        NewPanicErrorWithStack("boom", stack),
+			err:        traceback.NewPanicErrorWithStack("boom", stack),
 			wantType:   "string",
 			wantValue:  "boom",
 			wantFrames: []string{"main.foo", "main.bar"},
 		},
 		{
 			name:       "panic error wrapping error",
-			err:        NewPanicErrorWithStack(errors.New("inner"), stack),
+			err:        traceback.NewPanicErrorWithStack(errors.New("inner"), stack),
 			wantType:   "errorString",
 			wantValue:  "inner",
 			wantFrames: []string{"main.foo", "main.bar"},
@@ -347,11 +347,11 @@ func TestPanicProviderExtraction(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			traces := map[string]*Trace{
-				"ExtractError":           ExtractError(tc.err),
-				"TracebackFromException": TracebackFromException(tc.err).Trace,
-				"ExtractPanic":           ExtractPanic(tc.err, nil),
-				"TracebackFromPanic":     TracebackFromPanic(tc.err, nil).Trace,
+			traces := map[string]*traceback.Trace{
+				"ExtractError":           traceback.ExtractError(tc.err),
+				"TracebackFromException": traceback.TracebackFromException(tc.err).Trace,
+				"ExtractPanic":           traceback.ExtractPanic(tc.err, nil),
+				"TracebackFromPanic":     traceback.TracebackFromPanic(tc.err, nil).Trace,
 			}
 			for source, trace := range traces {
 				if len(trace.Stacks) != 1 {
@@ -380,7 +380,7 @@ func TestPanicProviderExtraction(t *testing.T) {
 
 	// An explicit stack supplied to ExtractPanic overrides the carrier's stack.
 	explicitStack := []byte("override.fn()\n\tloop.go:31 +0x1\n")
-	trace := ExtractPanic(
+	trace := traceback.ExtractPanic(
 		richPanicCarrier{value: "boom", stack: stack, message: "carrier"},
 		explicitStack,
 	)
@@ -389,9 +389,9 @@ func TestPanicProviderExtraction(t *testing.T) {
 	}
 
 	// WithExtractFrames overrides the carrier's stack as well.
-	trace = ExtractError(
-		NewPanicErrorWithStack("boom", stack),
-		WithExtractFrames([]Frame{{Filename: "loop.go", Lineno: 29, Name: "override"}}),
+	trace = traceback.ExtractError(
+		traceback.NewPanicErrorWithStack("boom", stack),
+		traceback.WithExtractFrames([]traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "override"}}),
 	)
 	if got := richPanicFrameNames(trace.Stacks[0].Frames); !reflect.DeepEqual(got, []string{"override"}) {
 		t.Errorf("WithExtractFrames frames = %v, want [override]", got)
@@ -400,9 +400,9 @@ func TestPanicProviderExtraction(t *testing.T) {
 	// A carrier without a stack falls back to the recovered error's frames.
 	ownFrames := &uiFramesError{
 		msg:    "own",
-		frames: []Frame{{Filename: "loop.go", Lineno: 29, Name: "provider.own"}},
+		frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "provider.own"}},
 	}
-	trace = ExtractError(NewPanicErrorWithStack(ownFrames, nil))
+	trace = traceback.ExtractError(traceback.NewPanicErrorWithStack(ownFrames, nil))
 	if len(trace.Stacks) != 1 {
 		t.Fatalf("fallback stacks = %d, want 1", len(trace.Stacks))
 	}
@@ -417,7 +417,7 @@ func TestPanicProviderExtraction(t *testing.T) {
 	// A panic carrier used as a cause keeps its own stack and does not repeat
 	// the recovered error as its cause.
 	wrapped := fmt.Errorf("outer: %w", richPanicCarrier{value: "boom", stack: stack, message: "carrier"})
-	trace = ExtractError(wrapped)
+	trace = traceback.ExtractError(wrapped)
 	if len(trace.Stacks) != 2 {
 		t.Fatalf("wrapped carrier stacks = %d, want 2", len(trace.Stacks))
 	}
@@ -435,8 +435,8 @@ func TestPanicProviderExtraction(t *testing.T) {
 	// A recovered wrapping error keeps its own cause chain after the panic
 	// stack, without duplicating the panic frames.
 	root := errors.New("root")
-	panicErr := NewPanicErrorWithStack(fmt.Errorf("mid: %w", root), stack)
-	trace = ExtractError(panicErr)
+	panicErr := traceback.NewPanicErrorWithStack(fmt.Errorf("mid: %w", root), stack)
+	trace = traceback.ExtractError(panicErr)
 	if len(trace.Stacks) != 2 {
 		t.Fatalf("recovered wrapping error stacks = %d, want 2", len(trace.Stacks))
 	}
@@ -451,8 +451,8 @@ func TestPanicProviderExtraction(t *testing.T) {
 	}
 
 	// A nil carrier still renders without panicking.
-	var nilPanic *PanicError
-	trace = ExtractError(nilPanic)
+	var nilPanic *traceback.PanicError
+	trace = traceback.ExtractError(nilPanic)
 	if len(trace.Stacks) != 1 || trace.Stacks[0].ExcType != "None" {
 		t.Errorf("nil carrier trace = %+v", trace)
 	}
@@ -468,11 +468,11 @@ func TestPanicErrorTracebackMatchesPythonOracle(t *testing.T) {
 	// with a single frame loop.go:28 in rich.LoopFirst and the exception
 	// RuntimeError: bad. Feeding the same data through a PanicError must lay
 	// out the panels, source lines and exception line identically.
-	panicErr := NewPanicErrorWithStack(
+	panicErr := traceback.NewPanicErrorWithStack(
 		RuntimeError("bad"),
 		[]byte("rich.LoopFirst()\n\tloop.go:28 +0x10\n"),
 	)
-	tb := TracebackFromException(panicErr, WithTracebackWidth(80), WithTracebackExtraLines(1))
+	tb := traceback.TracebackFromException(panicErr, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(1))
 	got := tbRenderWith(t, false, 80, tb)
 
 	// Extraction normalizes the relative stack filename to an absolute path,
@@ -526,7 +526,7 @@ func TestPanicErrorPrintException(t *testing.T) {
 	}{
 		{
 			name: "panic error direct",
-			args: []any{realPanic, WithPrintExceptionWidth(120), WithPrintExceptionExtraLines(0)},
+			args: []any{realPanic, consolepkg.WithPrintExceptionWidth(120), consolepkg.WithPrintExceptionExtraLines(0)},
 			want: []string{
 				"Traceback (most recent call last)",
 				"rich_panic_test.go",
@@ -539,9 +539,9 @@ func TestPanicErrorPrintException(t *testing.T) {
 		{
 			name: "panic error option",
 			args: []any{
-				WithPrintExceptionError(realPanic),
-				WithPrintExceptionWidth(120),
-				WithPrintExceptionExtraLines(0),
+				consolepkg.WithPrintExceptionError(realPanic),
+				consolepkg.WithPrintExceptionWidth(120),
+				consolepkg.WithPrintExceptionExtraLines(0),
 			},
 			want: []string{
 				"rich_panic_test.go",
@@ -552,9 +552,9 @@ func TestPanicErrorPrintException(t *testing.T) {
 		{
 			name: "panic option captures stack",
 			args: []any{
-				WithPrintExceptionPanic("recovered boom", nil),
-				WithPrintExceptionWidth(120),
-				WithPrintExceptionExtraLines(0),
+				consolepkg.WithPrintExceptionPanic("recovered boom", nil),
+				consolepkg.WithPrintExceptionWidth(120),
+				consolepkg.WithPrintExceptionExtraLines(0),
 			},
 			want: []string{
 				"Traceback (most recent call last)",
@@ -566,9 +566,9 @@ func TestPanicErrorPrintException(t *testing.T) {
 		{
 			name: "panic option explicit stack",
 			args: []any{
-				WithPrintExceptionPanic("stack boom", loopStack),
-				WithPrintExceptionWidth(120),
-				WithPrintExceptionExtraLines(0),
+				consolepkg.WithPrintExceptionPanic("stack boom", loopStack),
+				consolepkg.WithPrintExceptionWidth(120),
+				consolepkg.WithPrintExceptionExtraLines(0),
 			},
 			want: []string{
 				"loop.go:29 in main.foo",
@@ -579,9 +579,9 @@ func TestPanicErrorPrintException(t *testing.T) {
 		{
 			name: "panic option uses carried panic error stack",
 			args: []any{
-				WithPrintExceptionPanic(NewPanicErrorWithStack("carried stack boom", loopStack), nil),
-				WithPrintExceptionWidth(120),
-				WithPrintExceptionExtraLines(0),
+				consolepkg.WithPrintExceptionPanic(traceback.NewPanicErrorWithStack("carried stack boom", loopStack), nil),
+				consolepkg.WithPrintExceptionWidth(120),
+				consolepkg.WithPrintExceptionExtraLines(0),
 			},
 			want: []string{
 				"loop.go:29 in main.foo",
@@ -592,9 +592,9 @@ func TestPanicErrorPrintException(t *testing.T) {
 		{
 			name: "panic option error value",
 			args: []any{
-				WithPrintExceptionPanic(errors.New("panic error value"), nil),
-				WithPrintExceptionWidth(120),
-				WithPrintExceptionExtraLines(0),
+				consolepkg.WithPrintExceptionPanic(errors.New("panic error value"), nil),
+				consolepkg.WithPrintExceptionWidth(120),
+				consolepkg.WithPrintExceptionExtraLines(0),
 			},
 			want: []string{
 				"rich_panic_test.go",
@@ -604,10 +604,10 @@ func TestPanicErrorPrintException(t *testing.T) {
 		{
 			name: "error with stack option",
 			args: []any{
-				WithPrintExceptionError(errors.New("stacked error")),
-				WithPrintExceptionStack(loopStack),
-				WithPrintExceptionWidth(120),
-				WithPrintExceptionExtraLines(0),
+				consolepkg.WithPrintExceptionError(errors.New("stacked error")),
+				consolepkg.WithPrintExceptionStack(loopStack),
+				consolepkg.WithPrintExceptionWidth(120),
+				consolepkg.WithPrintExceptionExtraLines(0),
 			},
 			want: []string{
 				"loop.go:29 in main.foo",
@@ -619,15 +619,15 @@ func TestPanicErrorPrintException(t *testing.T) {
 			name: "error default",
 			args: []any{
 				errors.New("default error"),
-				WithPrintExceptionWidth(120),
-				WithPrintExceptionExtraLines(0),
+				consolepkg.WithPrintExceptionWidth(120),
+				consolepkg.WithPrintExceptionExtraLines(0),
 			},
 			want: []string{"errorString: default error"},
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			console, buffer := uiTestConsole(WithWidth(120))
+			console, buffer := uiTestConsole(consolepkg.WithWidth(120))
 			console.PrintException(tc.args...)
 			out := buffer.String()
 			for _, want := range tc.want {
@@ -644,11 +644,11 @@ func TestPanicErrorPrintException(t *testing.T) {
 
 func TestConsoleTryPrintException(t *testing.T) {
 	const missingMessage = "Value for 'trace' required if not called in except: block"
-	console, buffer := uiTestConsole(WithWidth(80))
+	console, buffer := uiTestConsole(consolepkg.WithWidth(80))
 
 	// TryPrintException returns a *ConsoleError instead of panicking.
 	err := console.TryPrintException()
-	var consoleErr *ConsoleError
+	var consoleErr *core.ConsoleError
 	if !errors.As(err, &consoleErr) {
 		t.Fatalf("TryPrintException() error = %v, want *ConsoleError", err)
 	}
@@ -660,7 +660,7 @@ func TestConsoleTryPrintException(t *testing.T) {
 	// compatibility with existing callers and tests.
 	func() {
 		defer func() {
-			recovered, ok := recover().(*ConsoleError)
+			recovered, ok := recover().(*core.ConsoleError)
 			if !ok || recovered.Message != missingMessage {
 				t.Fatalf("PrintException() panic = %v, want *ConsoleError %q", recovered, missingMessage)
 			}
@@ -687,11 +687,11 @@ func TestConsoleTryPrintException(t *testing.T) {
 	}
 
 	// The success path returns nil and renders the traceback.
-	successConsole, successBuffer := uiTestConsole(WithWidth(120))
+	successConsole, successBuffer := uiTestConsole(consolepkg.WithWidth(120))
 	if err := successConsole.TryPrintException(
 		errors.New("try boom"),
-		WithPrintExceptionWidth(120),
-		WithPrintExceptionExtraLines(0),
+		consolepkg.WithPrintExceptionWidth(120),
+		consolepkg.WithPrintExceptionExtraLines(0),
 	); err != nil {
 		t.Fatalf("TryPrintException(err) = %v", err)
 	}
@@ -743,7 +743,7 @@ func TestInstallTracebackNilStack(t *testing.T) {
 		},
 		{
 			name:      "panic error carries stack",
-			recovered: NewPanicErrorWithStack("carried boom", loopStack),
+			recovered: traceback.NewPanicErrorWithStack("carried boom", loopStack),
 			stack:     nil,
 			want: []string{
 				"loop.go:29 in main.foo",
@@ -764,11 +764,11 @@ func TestInstallTracebackNilStack(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			console, buffer := uiTestConsole(WithWidth(120))
-			handler := InstallTraceback(
-				WithInstallConsole(console),
-				WithInstallWidth(120),
-				WithInstallExtraLines(0),
+			console, buffer := uiTestConsole(consolepkg.WithWidth(120))
+			handler := traceback.InstallTraceback(
+				traceback.WithInstallConsole(console),
+				traceback.WithInstallWidth(120),
+				traceback.WithInstallExtraLines(0),
 			)
 			handler(tc.recovered, tc.stack)
 			out := buffer.String()
