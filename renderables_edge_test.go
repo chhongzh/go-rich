@@ -2,6 +2,9 @@ package rich
 
 import (
 	"bytes"
+	"strings"
+	"testing"
+
 	consolepkg "github.com/chhongzh/go-rich/console"
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/exportformat"
@@ -11,8 +14,6 @@ import (
 	layoutpkg "github.com/chhongzh/go-rich/layout"
 	pagerpkg "github.com/chhongzh/go-rich/pager"
 	spinnerpkg "github.com/chhongzh/go-rich/spinner"
-	"strings"
-	"testing"
 )
 
 func edgeConsole(width int, opts ...consolepkg.ConsoleOption) (*consolepkg.Console, *bytes.Buffer) {

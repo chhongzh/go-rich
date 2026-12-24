@@ -3,6 +3,16 @@ package progress
 import (
 	"bufio"
 	"fmt"
+	"io"
+	"iter"
+	"math"
+	"os"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
 	"github.com/chhongzh/go-rich/color"
 	consolepkg "github.com/chhongzh/go-rich/console"
 	"github.com/chhongzh/go-rich/core"
@@ -13,15 +23,6 @@ import (
 	"github.com/chhongzh/go-rich/pretty"
 	"github.com/chhongzh/go-rich/spinner"
 	tablepkg "github.com/chhongzh/go-rich/table"
-	"io"
-	"iter"
-	"math"
-	"os"
-	"sort"
-	"strconv"
-	"strings"
-	"sync"
-	"time"
 )
 
 // TaskID is the identifier of a progress task. It mirrors rich.progress.TaskID.

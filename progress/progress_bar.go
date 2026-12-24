@@ -2,15 +2,16 @@ package progress
 
 import (
 	"fmt"
+	"math"
+	"strings"
+	"sync"
+	"time"
+
 	colorpkg "github.com/chhongzh/go-rich/color"
 	consolepkg "github.com/chhongzh/go-rich/console"
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
 	stylepkg "github.com/chhongzh/go-rich/style"
-	"math"
-	"strings"
-	"sync"
-	"time"
 )
 
 // PulseSize is the number of characters before the 'pulse' animation repeats.

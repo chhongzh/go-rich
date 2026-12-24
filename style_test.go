@@ -2,8 +2,6 @@ package rich
 
 import (
 	"errors"
-	colorpkg "github.com/chhongzh/go-rich/color"
-	stylepkg "github.com/chhongzh/go-rich/style"
 	"math"
 	"os"
 	"path/filepath"
@@ -11,6 +9,9 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	colorpkg "github.com/chhongzh/go-rich/color"
+	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
 func styleTestBoolPtr(value bool) *bool { return &value }

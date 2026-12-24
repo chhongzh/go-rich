@@ -4,15 +4,16 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	consolepkg "github.com/chhongzh/go-rich/console"
-	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/traceback"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	consolepkg "github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/traceback"
 )
 
 // RuntimeError is an error whose Go type name matches Python's built-in

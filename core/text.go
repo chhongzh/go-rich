@@ -2,16 +2,17 @@ package core
 
 import (
 	"fmt"
-	cellspkg "github.com/chhongzh/go-rich/cells"
-	"github.com/chhongzh/go-rich/color"
-	"github.com/chhongzh/go-rich/geometry"
-	"github.com/chhongzh/go-rich/internal/py"
-	stylepkg "github.com/chhongzh/go-rich/style"
 	"reflect"
 	"regexp"
 	"sort"
 	"strings"
 	"unicode/utf8"
+
+	cellspkg "github.com/chhongzh/go-rich/cells"
+	"github.com/chhongzh/go-rich/color"
+	"github.com/chhongzh/go-rich/geometry"
+	"github.com/chhongzh/go-rich/internal/py"
+	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
 // Span is a marked up region in some text. It mirrors rich.text.Span (a

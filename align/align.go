@@ -2,6 +2,8 @@ package align
 
 import (
 	"fmt"
+	"strings"
+
 	"github.com/chhongzh/go-rich/color"
 	"github.com/chhongzh/go-rich/constrain"
 	"github.com/chhongzh/go-rich/core"
@@ -9,7 +11,6 @@ import (
 	"github.com/chhongzh/go-rich/internal/py"
 	"github.com/chhongzh/go-rich/jupyter"
 	stylepkg "github.com/chhongzh/go-rich/style"
-	"strings"
 )
 
 // Align aligns a renderable by adding spaces if necessary. It mirrors

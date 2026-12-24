@@ -2,13 +2,14 @@ package diagnose
 
 import (
 	"fmt"
+	"os"
+	"runtime"
+
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/inspect"
 	"github.com/chhongzh/go-rich/panel"
 	"github.com/chhongzh/go-rich/pretty"
 	"github.com/chhongzh/go-rich/winconsole"
-	"os"
-	"runtime"
 )
 
 // diagnoseEnvNames are the environment variables reported by rich.diagnose.

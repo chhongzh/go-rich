@@ -4,6 +4,15 @@ import (
 	"bytes"
 	jsonpkg "encoding/json"
 	"fmt"
+	"io"
+	"os"
+	"reflect"
+	"regexp"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+
 	"github.com/chhongzh/go-rich/box"
 	consolepkg "github.com/chhongzh/go-rich/console"
 	"github.com/chhongzh/go-rich/core"
@@ -23,14 +32,6 @@ import (
 	"github.com/chhongzh/go-rich/table"
 	timerpkg "github.com/chhongzh/go-rich/timer"
 	"github.com/chhongzh/go-rich/winconsole"
-	"io"
-	"os"
-	"reflect"
-	"regexp"
-	"runtime"
-	"strings"
-	"testing"
-	"time"
 )
 
 // extrasTestConsole builds a console with a deterministic configuration for

@@ -2,12 +2,13 @@ package console
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/geometry"
-	"github.com/chhongzh/go-rich/table"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	"github.com/chhongzh/go-rich/table"
 )
 
 // LogRender renders log records in a grid of columns. It mirrors

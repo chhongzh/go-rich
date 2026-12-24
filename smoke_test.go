@@ -3,15 +3,16 @@ package rich
 import (
 	"bytes"
 	"fmt"
+	"regexp"
+	"strings"
+	"testing"
+
 	boxpkg "github.com/chhongzh/go-rich/box"
 	"github.com/chhongzh/go-rich/color"
 	consolepkg "github.com/chhongzh/go-rich/console"
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
 	stylepkg "github.com/chhongzh/go-rich/style"
-	"regexp"
-	"strings"
-	"testing"
 )
 
 // smokeTestConsole builds a console matching the Python oracle configuration.

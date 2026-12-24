@@ -4,15 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	colorpkg "github.com/chhongzh/go-rich/color"
-	consolepkg "github.com/chhongzh/go-rich/console"
-	slogpkg "github.com/chhongzh/go-rich/slog"
 	"log/slog"
 	"runtime"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	colorpkg "github.com/chhongzh/go-rich/color"
+	consolepkg "github.com/chhongzh/go-rich/console"
+	slogpkg "github.com/chhongzh/go-rich/slog"
 )
 
 // slogTestTime is the fixed record time used by most slog handler tests. It is

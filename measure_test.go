@@ -1,12 +1,13 @@
 package rich
 
 import (
+	"strings"
+	"testing"
+
 	consolepkg "github.com/chhongzh/go-rich/console"
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
 	"github.com/chhongzh/go-rich/internal/py"
-	"strings"
-	"testing"
 )
 
 func TestMeasurementSpan(t *testing.T) {

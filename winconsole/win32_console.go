@@ -1,10 +1,11 @@
 package winconsole
 
 import (
-	colorpkg "github.com/chhongzh/go-rich/color"
-	stylepkg "github.com/chhongzh/go-rich/style"
 	"io"
 	"unicode/utf8"
+
+	colorpkg "github.com/chhongzh/go-rich/color"
+	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
 const (

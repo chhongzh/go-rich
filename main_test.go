@@ -2,16 +2,17 @@ package rich
 
 import (
 	"bytes"
-	"github.com/chhongzh/go-rich/color"
-	consolepkg "github.com/chhongzh/go-rich/console"
-	"github.com/chhongzh/go-rich/geometry"
-	"github.com/chhongzh/go-rich/json"
-	"github.com/chhongzh/go-rich/pretty"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/chhongzh/go-rich/color"
+	consolepkg "github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/geometry"
+	"github.com/chhongzh/go-rich/json"
+	"github.com/chhongzh/go-rich/pretty"
 )
 
 func TestGetFileno(t *testing.T) {

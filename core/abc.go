@@ -1,8 +1,9 @@
 package core
 
 import (
-	"github.com/chhongzh/go-rich/geometry"
 	"reflect"
+
+	"github.com/chhongzh/go-rich/geometry"
 )
 
 // RichRenderable is the Go counterpart of rich.abc.RichRenderable. In Python

@@ -2,9 +2,10 @@ package core
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/geometry"
 	"strconv"
 	"strings"
+
+	"github.com/chhongzh/go-rich/geometry"
 )
 
 // StripControlCodePoints are the codepoints removed by [StripControlCodes].

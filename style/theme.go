@@ -2,13 +2,14 @@ package style
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/color"
 	"io"
 	"os"
 	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/chhongzh/go-rich/color"
 )
 
 // Theme is a container for style information, used by [Console].

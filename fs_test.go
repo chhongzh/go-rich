@@ -3,15 +3,16 @@ package rich
 import (
 	"embed"
 	"errors"
-	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/geometry"
-	markdownpkg "github.com/chhongzh/go-rich/markdown"
-	syntaxpkg "github.com/chhongzh/go-rich/syntax"
 	"io/fs"
 	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	markdownpkg "github.com/chhongzh/go-rich/markdown"
+	syntaxpkg "github.com/chhongzh/go-rich/syntax"
 )
 
 //go:embed testdata/main_card_plain.txt

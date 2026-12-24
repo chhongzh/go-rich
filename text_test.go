@@ -2,12 +2,13 @@ package rich
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/geometry"
-	stylepkg "github.com/chhongzh/go-rich/style"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
 type textTestExpectedLine struct {

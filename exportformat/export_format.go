@@ -2,10 +2,11 @@ package exportformat
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/color"
-	"github.com/chhongzh/go-rich/style"
 	"strconv"
 	"strings"
+
+	"github.com/chhongzh/go-rich/color"
+	"github.com/chhongzh/go-rich/style"
 )
 
 // ConsoleHTMLFormat is the default template used by [Console.ExportHTML].

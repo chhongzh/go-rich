@@ -2,6 +2,7 @@ package spinner
 
 import (
 	"fmt"
+
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
 	tablepkg "github.com/chhongzh/go-rich/table"

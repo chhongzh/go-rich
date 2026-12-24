@@ -3,12 +3,13 @@ package rich
 import (
 	"errors"
 	"fmt"
-	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/geometry"
-	stylepkg "github.com/chhongzh/go-rich/style"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
 func TestEmojiCodesTable(t *testing.T) {

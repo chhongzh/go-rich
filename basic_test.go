@@ -2,6 +2,10 @@ package rich
 
 import (
 	"bytes"
+	"reflect"
+	"strings"
+	"testing"
+
 	alignpkg "github.com/chhongzh/go-rich/align"
 	"github.com/chhongzh/go-rich/box"
 	"github.com/chhongzh/go-rich/color"
@@ -14,9 +18,6 @@ import (
 	panelpkg "github.com/chhongzh/go-rich/panel"
 	rulepkg "github.com/chhongzh/go-rich/rule"
 	stylepkg "github.com/chhongzh/go-rich/style"
-	"reflect"
-	"strings"
-	"testing"
 )
 
 // layoutRecover calls fn and returns the recovered panic value (nil when fn

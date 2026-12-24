@@ -1,11 +1,12 @@
 package rich
 
 import (
+	"reflect"
+	"testing"
+
 	fieldspkg "github.com/chhongzh/go-rich/fields"
 	progresspkg "github.com/chhongzh/go-rich/progress"
 	"github.com/chhongzh/go-rich/traceback"
-	"reflect"
-	"testing"
 )
 
 type fieldsEmbeddedBase struct {

@@ -2,6 +2,13 @@ package markdown
 
 import (
 	"fmt"
+	"html"
+	"regexp"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
 	"github.com/chhongzh/go-rich/box"
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
@@ -9,12 +16,6 @@ import (
 	stylepkg "github.com/chhongzh/go-rich/style"
 	syntaxpkg "github.com/chhongzh/go-rich/syntax"
 	tablepkg "github.com/chhongzh/go-rich/table"
-	"html"
-	"regexp"
-	"strconv"
-	"strings"
-	"unicode"
-	"unicode/utf8"
 )
 
 // MarkdownToken is a token produced by the Markdown parser. It mirrors the

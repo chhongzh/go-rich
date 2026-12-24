@@ -2,9 +2,6 @@ package core
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/color"
-	"github.com/chhongzh/go-rich/geometry"
-	stylepkg "github.com/chhongzh/go-rich/style"
 	"math"
 	"reflect"
 	"regexp"
@@ -13,6 +10,10 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/chhongzh/go-rich/color"
+	"github.com/chhongzh/go-rich/geometry"
+	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
 // MarkupError is returned when console markup is badly formatted. It mirrors

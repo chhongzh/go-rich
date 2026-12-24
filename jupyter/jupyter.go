@@ -2,11 +2,12 @@ package jupyter
 
 import (
 	"fmt"
+	"strings"
+
 	"github.com/chhongzh/go-rich/color"
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
 	"github.com/chhongzh/go-rich/style"
-	"strings"
 )
 
 // JupyterHTMLFormat is the HTML template used to wrap Jupyter output. It

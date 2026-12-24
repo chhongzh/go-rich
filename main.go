@@ -3,6 +3,9 @@ package rich
 import (
 	"bytes"
 	"fmt"
+	"math"
+	"time"
+
 	"github.com/chhongzh/go-rich/box"
 	colorpkg "github.com/chhongzh/go-rich/color"
 	consolepkg "github.com/chhongzh/go-rich/console"
@@ -14,8 +17,6 @@ import (
 	stylepkg "github.com/chhongzh/go-rich/style"
 	"github.com/chhongzh/go-rich/syntax"
 	tablepkg "github.com/chhongzh/go-rich/table"
-	"math"
-	"time"
 )
 
 // ColorBox renders a horizontal colour gradient demonstration. It mirrors

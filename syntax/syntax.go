@@ -2,12 +2,6 @@ package syntax
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/cells"
-	colorpkg "github.com/chhongzh/go-rich/color"
-	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/geometry"
-	"github.com/chhongzh/go-rich/internal/py"
-	stylepkg "github.com/chhongzh/go-rich/style"
 	"os"
 	pathpkg "path"
 	"regexp"
@@ -17,6 +11,13 @@ import (
 	"sync"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/chhongzh/go-rich/cells"
+	colorpkg "github.com/chhongzh/go-rich/color"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	"github.com/chhongzh/go-rich/internal/py"
+	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
 // TokenType identifies a Pygments token type. It is a dot separated path

@@ -3,11 +3,12 @@ package rich
 import (
 	"bytes"
 	"fmt"
+	"io/fs"
+	"unicode/utf8"
+
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/markdown"
 	"github.com/chhongzh/go-rich/syntax"
-	"io/fs"
-	"unicode/utf8"
 )
 
 // utf8BOM is the UTF-8 byte order mark stripped by readFSText.

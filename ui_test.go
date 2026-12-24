@@ -4,6 +4,15 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"reflect"
+	"runtime"
+	"runtime/debug"
+	"strings"
+	"testing"
+
 	consolepkg "github.com/chhongzh/go-rich/console"
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
@@ -13,14 +22,6 @@ import (
 	"github.com/chhongzh/go-rich/style"
 	syntaxpkg "github.com/chhongzh/go-rich/syntax"
 	"github.com/chhongzh/go-rich/traceback"
-	"io"
-	"os"
-	"path/filepath"
-	"reflect"
-	"runtime"
-	"runtime/debug"
-	"strings"
-	"testing"
 )
 
 // uiTestConsole returns a console writing to a buffer with no colour system,

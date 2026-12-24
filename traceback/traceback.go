@@ -3,6 +3,16 @@ package traceback
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"runtime"
+	"runtime/debug"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
 	"github.com/chhongzh/go-rich/cells"
 	"github.com/chhongzh/go-rich/color"
 	"github.com/chhongzh/go-rich/columns"
@@ -15,15 +25,6 @@ import (
 	"github.com/chhongzh/go-rich/scope"
 	stylepkg "github.com/chhongzh/go-rich/style"
 	syntaxpkg "github.com/chhongzh/go-rich/syntax"
-	"os"
-	"path/filepath"
-	"reflect"
-	"runtime"
-	"runtime/debug"
-	"strconv"
-	"strings"
-	"unicode"
-	"unicode/utf8"
 )
 
 // LocalsMaxLength is the default maximum length of containers in locals

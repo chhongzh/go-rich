@@ -1,12 +1,13 @@
 package pager
 
 import (
-	"github.com/chhongzh/go-rich/core"
 	"io"
 	"os"
 	"os/exec"
 	"runtime"
 	"strings"
+
+	"github.com/chhongzh/go-rich/core"
 )
 
 // Pager is the interface for a pager. It mirrors rich.pager.Pager.

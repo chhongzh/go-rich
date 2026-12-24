@@ -2,14 +2,15 @@ package core
 
 import (
 	"fmt"
+	"reflect"
+	"strconv"
+	"strings"
+
 	"github.com/chhongzh/go-rich/cells"
 	"github.com/chhongzh/go-rich/color"
 	"github.com/chhongzh/go-rich/geometry"
 	"github.com/chhongzh/go-rich/internal/py"
 	stylepkg "github.com/chhongzh/go-rich/style"
-	"reflect"
-	"strconv"
-	"strings"
 )
 
 // ControlType is the type of a non-printable control code which typically

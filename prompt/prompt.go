@@ -3,13 +3,14 @@ package prompt
 import (
 	"errors"
 	"fmt"
-	consolepkg "github.com/chhongzh/go-rich/console"
-	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/geometry"
 	"io"
 	"math"
 	"strconv"
 	"strings"
+
+	consolepkg "github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
 )
 
 // PromptError is the base error for prompt related errors. It mirrors

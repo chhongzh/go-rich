@@ -1,13 +1,14 @@
 package scope
 
 import (
+	"sort"
+	"strings"
+
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
 	"github.com/chhongzh/go-rich/panel"
 	"github.com/chhongzh/go-rich/pretty"
 	"github.com/chhongzh/go-rich/table"
-	"sort"
-	"strings"
 )
 
 // ScopeOption configures [RenderScope], standing in for the keyword

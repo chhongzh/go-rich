@@ -3,16 +3,17 @@ package console
 import (
 	"bytes"
 	"errors"
-	"github.com/chhongzh/go-rich/color"
-	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/geometry"
-	stylepkg "github.com/chhongzh/go-rich/style"
-	"github.com/chhongzh/go-rich/winconsole"
 	"io"
 	"os"
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/chhongzh/go-rich/color"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	stylepkg "github.com/chhongzh/go-rich/style"
+	"github.com/chhongzh/go-rich/winconsole"
 )
 
 // consoleTestWriter records output and can report an encoding and terminal

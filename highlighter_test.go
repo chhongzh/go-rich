@@ -3,11 +3,12 @@ package rich
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/chhongzh/go-rich/core"
 	"reflect"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/chhongzh/go-rich/core"
 )
 
 // highlighterTestSpans highlights input with h and returns the spans.

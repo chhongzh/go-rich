@@ -2,13 +2,14 @@ package core
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/geometry"
-	stylepkg "github.com/chhongzh/go-rich/style"
 	"io"
 	"os"
 	"reflect"
 	"strconv"
 	"time"
+
+	"github.com/chhongzh/go-rich/geometry"
+	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
 // consoleProcessStart is the reference point used by the default [Console.GetTime]

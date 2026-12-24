@@ -2,6 +2,19 @@ package console
 
 import (
 	"fmt"
+	"hash/adler32"
+	"io"
+	"math"
+	"os"
+	"path/filepath"
+	"reflect"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+	"unicode/utf8"
+
 	alignpkg "github.com/chhongzh/go-rich/align"
 	"github.com/chhongzh/go-rich/cells"
 	colorpkg "github.com/chhongzh/go-rich/color"
@@ -19,18 +32,6 @@ import (
 	stylepkg "github.com/chhongzh/go-rich/style"
 	"github.com/chhongzh/go-rich/styled"
 	"github.com/chhongzh/go-rich/winconsole"
-	"hash/adler32"
-	"io"
-	"math"
-	"os"
-	"path/filepath"
-	"reflect"
-	"runtime"
-	"strconv"
-	"strings"
-	"sync"
-	"time"
-	"unicode/utf8"
 )
 
 // ColorSystems maps the color system names accepted by Python's Console

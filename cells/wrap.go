@@ -1,9 +1,10 @@
 package cells
 
 import (
-	"github.com/chhongzh/go-rich/internal/py"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/chhongzh/go-rich/internal/py"
 )
 
 // Word is a word match produced by Words: the rune start index (inclusive),

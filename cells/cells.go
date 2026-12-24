@@ -2,8 +2,6 @@ package cells
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/internal/py"
-	"github.com/chhongzh/go-rich/internal/unicodedata"
 	"math"
 	"os"
 	"sort"
@@ -11,6 +9,9 @@ import (
 	"strings"
 	"sync"
 	"unicode/utf8"
+
+	"github.com/chhongzh/go-rich/internal/py"
+	"github.com/chhongzh/go-rich/internal/unicodedata"
 )
 
 // singleCellUnicodeRanges are ranges of unicode ordinals that produce a

@@ -2,6 +2,9 @@ package layout
 
 import (
 	"fmt"
+	"sort"
+	"sync"
+
 	"github.com/chhongzh/go-rich/align"
 	"github.com/chhongzh/go-rich/color"
 	"github.com/chhongzh/go-rich/core"
@@ -11,8 +14,6 @@ import (
 	ratiopkg "github.com/chhongzh/go-rich/ratio"
 	"github.com/chhongzh/go-rich/styled"
 	treepkg "github.com/chhongzh/go-rich/tree"
-	"sort"
-	"sync"
 )
 
 // LayoutRender is an individual layout render: the region a layout occupies

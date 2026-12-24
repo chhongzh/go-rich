@@ -3,15 +3,16 @@ package json
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/geometry"
-	"github.com/chhongzh/go-rich/pretty"
 	"io"
 	"math"
 	"math/big"
 	"reflect"
 	"strconv"
 	"strings"
+
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	"github.com/chhongzh/go-rich/pretty"
 )
 
 // JSONDecodeError is raised (as a panic) by [NewJSON] when the JSON text is

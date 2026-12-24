@@ -3,6 +3,14 @@ package progress
 import (
 	"bytes"
 	"fmt"
+	"io"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
 	barpkg "github.com/chhongzh/go-rich/bar"
 	consolepkg "github.com/chhongzh/go-rich/console"
 	"github.com/chhongzh/go-rich/core"
@@ -13,13 +21,6 @@ import (
 	"github.com/chhongzh/go-rich/screen"
 	spinnerpkg "github.com/chhongzh/go-rich/spinner"
 	tablepkg "github.com/chhongzh/go-rich/table"
-	"io"
-	"math"
-	"os"
-	"path/filepath"
-	"strings"
-	"testing"
-	"time"
 )
 
 // liveProgressTestConsole creates a console mirroring the upstream tests:

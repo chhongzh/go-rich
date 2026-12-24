@@ -1,10 +1,11 @@
 package core
 
 import (
-	"github.com/chhongzh/go-rich/color"
-	stylepkg "github.com/chhongzh/go-rich/style"
 	"regexp"
 	"strings"
+
+	"github.com/chhongzh/go-rich/color"
+	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
 // reAnsi is the Go equivalent of Python's rich.ansi.re_ansi.

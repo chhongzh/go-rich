@@ -1,11 +1,12 @@
 package live
 
 import (
+	"sync"
+	"time"
+
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
 	screenpkg "github.com/chhongzh/go-rich/screen"
-	"sync"
-	"time"
 )
 
 // liveRefreshThread is a goroutine that calls refresh() at regular intervals.

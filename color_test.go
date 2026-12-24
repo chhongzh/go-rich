@@ -3,11 +3,12 @@ package rich
 import (
 	"errors"
 	"fmt"
-	colorpkg "github.com/chhongzh/go-rich/color"
 	"math"
 	"strconv"
 	"strings"
 	"testing"
+
+	colorpkg "github.com/chhongzh/go-rich/color"
 )
 
 // colorOracleLines returns the non-empty lines of an oracle data block.

@@ -2,12 +2,6 @@ package pretty
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/cells"
-	"github.com/chhongzh/go-rich/color"
-	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/geometry"
-	"github.com/chhongzh/go-rich/internal/py"
-	"github.com/chhongzh/go-rich/jupyter"
 	iterpkg "iter"
 	"math"
 	"reflect"
@@ -17,6 +11,13 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/chhongzh/go-rich/cells"
+	"github.com/chhongzh/go-rich/color"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	"github.com/chhongzh/go-rich/internal/py"
+	"github.com/chhongzh/go-rich/jupyter"
 )
 
 // PrettyOption configures [Pretty], [PrettyRepr], [Traverse], [Pprint],

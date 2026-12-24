@@ -1,11 +1,12 @@
 package rich
 
 import (
+	"testing"
+
 	consolepkg "github.com/chhongzh/go-rich/console"
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
 	styledpkg "github.com/chhongzh/go-rich/styled"
-	"testing"
 )
 
 func TestStyledConstruction(t *testing.T) {

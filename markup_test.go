@@ -3,11 +3,12 @@ package rich
 import (
 	"errors"
 	"fmt"
-	"github.com/chhongzh/go-rich/core"
-	stylepkg "github.com/chhongzh/go-rich/style"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/chhongzh/go-rich/core"
+	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
 func markupTestTextToken(position int, text string) core.MarkupToken {

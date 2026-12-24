@@ -3,6 +3,15 @@ package console
 import (
 	"bytes"
 	"errors"
+	"math"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
 	alignpkg "github.com/chhongzh/go-rich/align"
 	"github.com/chhongzh/go-rich/color"
 	constrainpkg "github.com/chhongzh/go-rich/constrain"
@@ -14,14 +23,6 @@ import (
 	rulepkg "github.com/chhongzh/go-rich/rule"
 	"github.com/chhongzh/go-rich/screen"
 	"github.com/chhongzh/go-rich/style"
-	"math"
-	"os"
-	"path/filepath"
-	"runtime"
-	"strconv"
-	"strings"
-	"testing"
-	"time"
 )
 
 func exportTestConsole(opts ...ConsoleOption) (*Console, *bytes.Buffer) {

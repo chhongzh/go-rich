@@ -2,11 +2,12 @@ package padding
 
 import (
 	"fmt"
+	"reflect"
+
 	"github.com/chhongzh/go-rich/align"
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
 	"github.com/chhongzh/go-rich/jupyter"
-	"reflect"
 )
 
 // PaddingDimensions describes padding around content, in CSS order (top,

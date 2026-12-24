@@ -1,12 +1,13 @@
 package bar
 
 import (
-	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/geometry"
-	stylepkg "github.com/chhongzh/go-rich/style"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
 // BeginBlockElements are the left-aligned block characters for 1/8 to 8/8 of

@@ -2,6 +2,9 @@ package rich
 
 import (
 	"bytes"
+	"testing"
+	"time"
+
 	"github.com/chhongzh/go-rich/align"
 	"github.com/chhongzh/go-rich/box"
 	"github.com/chhongzh/go-rich/columns"
@@ -21,8 +24,6 @@ import (
 	"github.com/chhongzh/go-rich/syntax"
 	tablepkg "github.com/chhongzh/go-rich/table"
 	treepkg "github.com/chhongzh/go-rich/tree"
-	"testing"
-	"time"
 )
 
 func renderablesOracleConsole(width int, opts ...consolepkg.ConsoleOption) (*consolepkg.Console, *bytes.Buffer) {

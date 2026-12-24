@@ -1,10 +1,11 @@
 package rich
 
 import (
-	"github.com/chhongzh/go-rich/cells"
-	ratiopkg "github.com/chhongzh/go-rich/ratio"
 	"slices"
 	"testing"
+
+	"github.com/chhongzh/go-rich/cells"
+	ratiopkg "github.com/chhongzh/go-rich/ratio"
 )
 
 func TestWords(t *testing.T) {

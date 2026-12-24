@@ -4,6 +4,11 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"math"
+	"reflect"
+	"strings"
+	"testing"
+
 	"github.com/chhongzh/go-rich/align"
 	boxpkg "github.com/chhongzh/go-rich/box"
 	cellspkg "github.com/chhongzh/go-rich/cells"
@@ -16,10 +21,6 @@ import (
 	"github.com/chhongzh/go-rich/pretty"
 	tablepkg "github.com/chhongzh/go-rich/table"
 	treepkg "github.com/chhongzh/go-rich/tree"
-	"math"
-	"reflect"
-	"strings"
-	"testing"
 )
 
 // dataTestConsole is a console with a captured buffer and a fixed,

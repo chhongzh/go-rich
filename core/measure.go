@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+
 	"github.com/chhongzh/go-rich/cells"
 	"github.com/chhongzh/go-rich/geometry"
 	"github.com/chhongzh/go-rich/internal/py"

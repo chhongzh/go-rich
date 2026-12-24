@@ -2,11 +2,12 @@ package json
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/style"
 	"reflect"
 	"strconv"
 	"strings"
 	"unicode/utf16"
+
+	"github.com/chhongzh/go-rich/style"
 )
 
 // consoleJSONObject is an ordered JSON object, used so that re-encoding a JSON

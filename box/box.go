@@ -3,9 +3,10 @@ package box
 import (
 	"errors"
 	"fmt"
-	"github.com/chhongzh/go-rich/geometry"
 	"reflect"
 	"strings"
+
+	"github.com/chhongzh/go-rich/geometry"
 )
 
 // BoxRowLevel identifies the horizontal rule drawn by [Box.GetRow].

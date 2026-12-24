@@ -2,10 +2,11 @@ package traceback
 
 import (
 	"errors"
-	consolepkg "github.com/chhongzh/go-rich/console"
-	"github.com/chhongzh/go-rich/core"
 	"strings"
 	"testing"
+
+	consolepkg "github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/core"
 )
 
 func TestConsolePrintException(t *testing.T) {

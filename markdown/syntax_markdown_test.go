@@ -3,13 +3,6 @@ package markdown
 import (
 	"bytes"
 	"fmt"
-	"github.com/chhongzh/go-rich/color"
-	consolepkg "github.com/chhongzh/go-rich/console"
-	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/geometry"
-	"github.com/chhongzh/go-rich/panel"
-	stylepkg "github.com/chhongzh/go-rich/style"
-	syntaxpkg "github.com/chhongzh/go-rich/syntax"
 	"io"
 	"os"
 	"regexp"
@@ -17,6 +10,14 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/chhongzh/go-rich/color"
+	consolepkg "github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
+	"github.com/chhongzh/go-rich/panel"
+	stylepkg "github.com/chhongzh/go-rich/style"
+	syntaxpkg "github.com/chhongzh/go-rich/syntax"
 )
 
 // syntaxTestRender mirrors ref/rich/tests/render.py: a 100 column, truecolor,

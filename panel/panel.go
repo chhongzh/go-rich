@@ -2,6 +2,8 @@ package panel
 
 import (
 	"fmt"
+	"strings"
+
 	boxpkg "github.com/chhongzh/go-rich/box"
 	"github.com/chhongzh/go-rich/cells"
 	"github.com/chhongzh/go-rich/core"
@@ -10,7 +12,6 @@ import (
 	"github.com/chhongzh/go-rich/jupyter"
 	paddingpkg "github.com/chhongzh/go-rich/padding"
 	stylepkg "github.com/chhongzh/go-rich/style"
-	"strings"
 )
 
 // Panel is a console renderable that draws a border around its contents. It

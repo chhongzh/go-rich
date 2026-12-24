@@ -2,6 +2,9 @@ package table
 
 import (
 	"fmt"
+	"reflect"
+	"strings"
+
 	boxpkg "github.com/chhongzh/go-rich/box"
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
@@ -10,8 +13,6 @@ import (
 	"github.com/chhongzh/go-rich/pretty"
 	ratiopkg "github.com/chhongzh/go-rich/ratio"
 	stylepkg "github.com/chhongzh/go-rich/style"
-	"reflect"
-	"strings"
 )
 
 // Column defines a column within a [Table]. It mirrors rich.table.Column.

@@ -1,12 +1,13 @@
 package rich
 
 import (
-	"github.com/chhongzh/go-rich/cells"
-	"github.com/chhongzh/go-rich/internal/unicodedata"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/chhongzh/go-rich/cells"
+	"github.com/chhongzh/go-rich/internal/unicodedata"
 )
 
 func TestGetCharacterCellSize(t *testing.T) {

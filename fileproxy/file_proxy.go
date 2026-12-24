@@ -2,10 +2,11 @@ package fileproxy
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/core"
 	"io"
 	"os"
 	"strings"
+
+	"github.com/chhongzh/go-rich/core"
 )
 
 // FileProxy wraps a file and redirects writes to a console. It mirrors

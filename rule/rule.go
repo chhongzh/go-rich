@@ -2,6 +2,8 @@ package rule
 
 import (
 	"fmt"
+	"strings"
+
 	alignpkg "github.com/chhongzh/go-rich/align"
 	"github.com/chhongzh/go-rich/cells"
 	"github.com/chhongzh/go-rich/color"
@@ -9,7 +11,6 @@ import (
 	"github.com/chhongzh/go-rich/geometry"
 	"github.com/chhongzh/go-rich/internal/py"
 	"github.com/chhongzh/go-rich/jupyter"
-	"strings"
 )
 
 // Rule is a console renderable that draws a horizontal rule (line). It mirrors

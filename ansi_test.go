@@ -2,10 +2,11 @@ package rich
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/core"
-	stylepkg "github.com/chhongzh/go-rich/style"
 	"strings"
 	"testing"
+
+	"github.com/chhongzh/go-rich/core"
+	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
 func ansiTestFormatSpans(spans []core.Span) string {

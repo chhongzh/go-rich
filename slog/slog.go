@@ -3,9 +3,6 @@ package slog
 import (
 	"context"
 	"fmt"
-	consolepkg "github.com/chhongzh/go-rich/console"
-	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/geometry"
 	"log/slog"
 	"path/filepath"
 	"runtime"
@@ -14,6 +11,10 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	consolepkg "github.com/chhongzh/go-rich/console"
+	"github.com/chhongzh/go-rich/core"
+	"github.com/chhongzh/go-rich/geometry"
 )
 
 // SlogLevelCritical is the log/slog level rendered as CRITICAL with the

@@ -3,11 +3,12 @@ package rich
 import (
 	"errors"
 	"fmt"
-	boxpkg "github.com/chhongzh/go-rich/box"
-	"github.com/chhongzh/go-rich/geometry"
 	"reflect"
 	"strings"
 	"testing"
+
+	boxpkg "github.com/chhongzh/go-rich/box"
+	"github.com/chhongzh/go-rich/geometry"
 )
 
 // boxTestOptions builds ConsoleOptions mirroring the upstream test_box.py helper.

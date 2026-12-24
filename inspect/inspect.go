@@ -2,6 +2,12 @@ package inspect
 
 import (
 	"fmt"
+	"math"
+	"reflect"
+	"runtime"
+	sortpkg "sort"
+	"strings"
+
 	"github.com/chhongzh/go-rich/color"
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
@@ -9,11 +15,6 @@ import (
 	"github.com/chhongzh/go-rich/panel"
 	"github.com/chhongzh/go-rich/pretty"
 	"github.com/chhongzh/go-rich/table"
-	"math"
-	"reflect"
-	"runtime"
-	sortpkg "sort"
-	"strings"
 )
 
 // Documented may be implemented by Go values to provide documentation for

@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	colorpkg "github.com/chhongzh/go-rich/color"
-	"github.com/chhongzh/go-rich/geometry"
 	"hash/fnv"
 	"math"
 	"os"
@@ -13,6 +11,9 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	colorpkg "github.com/chhongzh/go-rich/color"
+	"github.com/chhongzh/go-rich/geometry"
 )
 
 // StyleSyntaxError is returned by [ParseStyle] when a style definition is

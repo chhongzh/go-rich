@@ -2,11 +2,12 @@ package filesize
 
 import (
 	"fmt"
-	"github.com/chhongzh/go-rich/pretty"
 	"math"
 	"math/big"
 	"strconv"
 	"strings"
+
+	"github.com/chhongzh/go-rich/pretty"
 )
 
 // DecimalSuffixes are the SI suffixes used by [Decimal]. They mirror the

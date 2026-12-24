@@ -1,13 +1,14 @@
 package rich
 
 import (
+	"reflect"
+	"strings"
+	"testing"
+
 	"github.com/chhongzh/go-rich/cells"
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
 	stylepkg "github.com/chhongzh/go-rich/style"
-	"reflect"
-	"strings"
-	"testing"
 )
 
 func segTestStyle(t *testing.T, definition string) *stylepkg.Style {
