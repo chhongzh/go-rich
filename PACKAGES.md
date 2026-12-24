@@ -84,8 +84,10 @@
 - 旧式（`*rich.Console` 具体参数）renderable 仍可传给根包 facade、`Console`、`core` 容器及
   测量函数：`console` 包的 `init` 会向 `core` 注册 legacy render/measure/check 钩子，用于
   双分派与 `IsRenderable`/`IsRichRenderable`/`Measurement.Get` 兼容。
-- `console`、`progress`、`prompt`、`slog` 以及根包 `rich` 保留具体 `*console.Console` 参数
-  （它们直接依赖 Console 的具体能力）；其余子包统一使用 `core.Console` 接口。
+- `console`、`progress`、`prompt`、`slog` 以及根包 `rich` 的公开 API 保留具体
+  `*console.Console` 参数（它们直接依赖 Console 的具体能力）；`traceback` 的公开 API 使用
+  `core.Console`，但内部为默认输出构造 `*console.Console`，因此也依赖 `console` 包。
+  其余子包统一使用 `core.Console` 接口。
 - 全局控制台状态位于 `console` 包：`console.GlobalConsole`、`console.GetConsole()`、
   `console.Reconfigure`。其他子包通过 `core.GetConsole()` 访问同一个提供者；根包 facade 的
   `rich.GetConsole()` 返回 `*rich.Console`（即 `*console.Console`）。
