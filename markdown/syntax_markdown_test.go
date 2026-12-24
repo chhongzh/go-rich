@@ -4031,7 +4031,6 @@ const syntaxTestCustomThemeWant = "\x1b[1;38;2;155;187;219;48;2;16;32;48m  \x1b[
 
 func TestSyntaxRenderCases(t *testing.T) {
 	for _, tc := range syntaxRenderCases {
-
 		t.Run(tc.name, func(t *testing.T) {
 			got := syntaxTestRenderCase(t, tc)
 			if got != tc.want {
@@ -4109,7 +4108,6 @@ const syntaxHighlightCode = "def f(x):\n    return x + 1\n"
 
 func TestSyntaxHighlightCases(t *testing.T) {
 	for _, tc := range syntaxHighlightCases {
-
 		t.Run(tc.name, func(t *testing.T) {
 			options := []syntaxpkg.SyntaxOption{syntaxpkg.WithSyntaxTheme(tc.theme)}
 			if tc.backgroundColor != "" {
@@ -4350,7 +4348,6 @@ func TestSyntaxPaddingOptions(t *testing.T) {
 
 func TestSyntaxLexerTokens(t *testing.T) {
 	for _, tc := range syntaxLexerCases {
-
 		t.Run(tc.name, func(t *testing.T) {
 			lexer := syntaxpkg.SyntaxGetLexer(tc.lexer)
 			if lexer == nil {
@@ -4363,7 +4360,6 @@ func TestSyntaxLexerTokens(t *testing.T) {
 
 func TestSyntaxLexerOptionCases(t *testing.T) {
 	for _, tc := range syntaxLexerOptionCases {
-
 		t.Run(tc.name, func(t *testing.T) {
 			lexer := syntaxpkg.SyntaxGetLexer(tc.lexer,
 				syntaxpkg.WithSyntaxLexerStripNL(tc.stripNL),
@@ -4379,7 +4375,6 @@ func TestSyntaxLexerOptionCases(t *testing.T) {
 
 func TestSyntaxLexerAliasCases(t *testing.T) {
 	for _, tc := range syntaxLexerAliasCases {
-
 		t.Run(tc.name, func(t *testing.T) {
 			lexer := syntaxpkg.SyntaxGetLexer(tc.lexer)
 			if lexer == nil {
@@ -4870,7 +4865,6 @@ func TestSyntaxFromPathEncoding(t *testing.T) {
 		{"unknown", []byte("abc\n"), "nosuch", "", true},
 	}
 	for index, tc := range cases {
-
 		t.Run(tc.name, func(t *testing.T) {
 			path := write("f"+strconv.Itoa(index)+".txt", tc.data)
 			options := []syntaxpkg.SyntaxOption{}
@@ -5022,7 +5016,6 @@ func TestSyntaxGuessLexer(t *testing.T) {
 
 func TestMarkdownRenderCases(t *testing.T) {
 	for _, tc := range markdownRenderCases {
-
 		t.Run(tc.name, func(t *testing.T) {
 			options := []MarkdownOption{}
 			if tc.codeTheme != "" {
@@ -5054,7 +5047,6 @@ func TestMarkdownRenderCases(t *testing.T) {
 
 func TestMarkdownParserCases(t *testing.T) {
 	for _, tc := range markdownParserCases {
-
 		t.Run(tc.name, func(t *testing.T) {
 			got := markdownTestDumpTokens(ParseMarkdown(tc.markup))
 			if got != tc.want {

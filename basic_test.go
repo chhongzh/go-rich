@@ -166,7 +166,6 @@ func TestLayoutAlignConstruction(t *testing.T) {
 func TestLayoutAlignValidation(t *testing.T) {
 	// Python: Align("foo", None) / "middle" / "" / "LEFT" raise ValueError.
 	for _, align := range []geometry.AlignMethod{"middle", "", "LEFT", "none", "top"} {
-
 		recovered := layoutExpectPanic(t, "align "+string(align), func() {
 			alignpkg.NewAlign("foo", align)
 		})
@@ -501,7 +500,6 @@ func TestLayoutAlignRender(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-
 		t.Run(item.name, func(t *testing.T) {
 			var got string
 			if item.height > 0 || item.name == "options height zero" {
@@ -612,7 +610,6 @@ func TestLayoutAlignStyle(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-
 		t.Run(item.name, func(t *testing.T) {
 			got := layoutPrint(item.width, []any{item.build()}, item.opts...)
 			if got != item.want {
@@ -823,7 +820,6 @@ func TestLayoutConstrainRender(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-
 		t.Run(item.name, func(t *testing.T) {
 			if got := smokeTestPrint(item.width, []any{item.build()}); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -1108,7 +1104,6 @@ func TestLayoutPaddingRender(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-
 		t.Run(item.name, func(t *testing.T) {
 			if got := layoutPrint(item.width, []any{item.build()}, item.opts...); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -1174,7 +1169,6 @@ func TestLayoutPaddingStyle(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-
 		t.Run(item.name, func(t *testing.T) {
 			if got := smokeTestPrint(item.width, []any{item.build()}); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -1236,7 +1230,6 @@ func TestLayoutPaddingMeasure(t *testing.T) {
 		{"max width equal to extra", func() geometry.RenderableType { return paddingpkg.NewPadding("foo", [2]int{0, 2}) }, 4, core.Measurement{Minimum: 4, Maximum: 4}},
 	}
 	for _, item := range cases {
-
 		t.Run(item.name, func(t *testing.T) {
 			options := console.Options()
 			if item.width > 0 {
@@ -1318,7 +1311,6 @@ func TestLayoutRuleConstruction(t *testing.T) {
 func TestLayoutRuleValidation(t *testing.T) {
 	// Python: Rule(characters="") raises ValueError.
 	for _, characters := range []string{"", "\u200b"} {
-
 		recovered := layoutExpectPanic(t, "characters "+characters, func() {
 			rulepkg.NewRule("foo", rulepkg.WithRuleCharacters(characters))
 		})
@@ -1330,7 +1322,6 @@ func TestLayoutRuleValidation(t *testing.T) {
 
 	// Python: console.rule("foo", align="foo") raises ValueError.
 	for _, align := range []geometry.AlignMethod{"foo", "", "center ", "LEFT"} {
-
 		recovered := layoutExpectPanic(t, "align "+string(align), func() {
 			rulepkg.NewRule("foo", rulepkg.WithRuleAlign(align))
 		})
@@ -1612,7 +1603,6 @@ func TestLayoutRuleRender(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-
 		t.Run(item.name, func(t *testing.T) {
 			var got string
 			switch {
@@ -1893,7 +1883,6 @@ func TestLayoutPanelRender(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-
 		t.Run(item.name, func(t *testing.T) {
 			if got := smokeTestPrint(50, []any{item.build()}); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -1934,7 +1923,6 @@ func TestLayoutPanelMeasure(t *testing.T) {
 		{"padding zero", func() geometry.RenderableType { return panelpkg.NewPanel("hi", panelpkg.WithPanelPadding(0)) }, 0, core.Measurement{Minimum: 4, Maximum: 4}},
 	}
 	for _, item := range cases {
-
 		t.Run(item.name, func(t *testing.T) {
 			options := console.Options()
 			if item.width > 0 {
@@ -2014,7 +2002,6 @@ func TestLayoutPanelTitleStyles(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-
 		t.Run(item.name, func(t *testing.T) {
 			if got := smokeTestPrint(50, []any{item.build()}); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -2355,7 +2342,6 @@ func TestLayoutPanelOptions(t *testing.T) {
 		},
 	}
 	for _, item := range plainCases {
-
 		t.Run(item.name, func(t *testing.T) {
 			if got := layoutPlainPrint(item.width, []any{item.build()}); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -2389,7 +2375,6 @@ func TestLayoutPanelOptions(t *testing.T) {
 		},
 	}
 	for _, item := range heightCases {
-
 		t.Run(item.name, func(t *testing.T) {
 			console, buffer := layoutPlainConsole(item.width)
 			console.PrintWith([]any{item.build()}, core.WithPrintHeight(item.height))
@@ -2470,7 +2455,6 @@ func TestLayoutPanelColorStyles(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-
 		t.Run(item.name, func(t *testing.T) {
 			if got := layoutPrint(item.width, []any{item.build()}, item.opts...); got != item.want {
 				t.Errorf("got %q, want %q", got, item.want)
@@ -2528,7 +2512,6 @@ func TestLayoutPanelASCIIAndLegacyWindows(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-
 		t.Run(item.name, func(t *testing.T) {
 			got := smokeTestFormatSegments(console.Render(item.build(), &item.options))
 			if got != item.want {
@@ -3126,7 +3109,6 @@ func TestLayoutColumnsCases(t *testing.T) {
 		},
 	}
 	for _, item := range cases {
-
 		t.Run(item.name, func(t *testing.T) {
 			var got string
 			if item.ansi {
@@ -3210,7 +3192,6 @@ func TestLayoutReprMimeBundle(t *testing.T) {
 		{"Columns", columnspkg.NewColumns([]geometry.RenderableType{"foo"})},
 	}
 	for _, item := range renderables {
-
 		t.Run(item.name, func(t *testing.T) {
 			bundler, ok := item.renderable.(interface {
 				ReprMimeBundle(include, exclude []string) map[string]string
