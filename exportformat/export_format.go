@@ -100,8 +100,8 @@ const ConsoleSVGFormat = `<svg class="rich-terminal" viewBox="0 0 {width} {heigh
 // The syntax follows Python's: "{{" and "}}" are literal braces, and
 // "{name}" is replaced by the value of args[name] converted the way Python's
 // str() would convert it (floats keep a trailing ".0", booleans are
-// "True"/"False"). It panics on malformed templates or missing fields, like
-// the ValueError and KeyError raised by Python.
+// "True"/"False"). It panics with a descriptive error on malformed templates
+// or missing fields.
 func FormatExportTemplate(template string, args map[string]any) string {
 	return formatExportTemplate(template, args)
 }
@@ -140,8 +140,7 @@ func formatExportTemplate(template string, args map[string]any) string {
 	return builder.String()
 }
 
-// exportTemplateError is raised (as a panic) for invalid format templates. It
-// mirrors Python's ValueError for str.format.
+// ExportTemplateError is raised (as a panic) for invalid format templates.
 type ExportTemplateError struct {
 	message string
 }
@@ -180,7 +179,7 @@ func formatExportField(field string, args map[string]any) string {
 	}
 	value, ok := args[name]
 	if !ok {
-		panic(&ExportTemplateError{message: "KeyError: '" + name + "'"})
+		panic(&ExportTemplateError{message: "unknown export template field \"" + name + "\""})
 	}
 	text := exportTemplateString(value)
 	switch conversion {

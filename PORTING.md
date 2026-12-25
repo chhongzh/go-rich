@@ -1,16 +1,16 @@
 # Rich Go 移植约定（所有 workflow agent 必读）
 
-> 包拆分说明见 `PACKAGES.md`：子包职责、协议兼容层（facade）与已知差异均在该文件维护。
+> 包拆分说明见 `PACKAGES.md`：子包职责、协议与 Go 原生设计均在该文件维护。
 
-- 目标目录：`C:\Users\chhongzh\Projects\go-rich`，模块 `github.com/chhongzh/go-rich`；根包 `package rich` 保留顶层 API、兼容 facade 与少量顶层文件，其余代码已按模块拆分为子包（详见 `PACKAGES.md`）。
+- 目标目录：`C:\Users\chhongzh\Projects\go-rich`，模块 `github.com/chhongzh/go-rich`；没有根 Go 包，所有代码位于子包中（详见 `PACKAGES.md`）。
 - Python 源码权威：`ref/rich/rich/*.py`；测试参考：`ref/rich/tests/*.py`。
-- 每个 Python 模块对应一个 Go 文件；拆分后文件位于对应子包中（例如 `color.py` -> `color/color.go`，`_wrap.py` -> `cells/wrap.go`，`_ratio.py` -> `ratio/ratio.go`），导出 API 仍由根包 `rich` 通过 facade 重导出。
+- 每个 Python 模块对应子包中的一个 Go 文件（例如 `color.py` -> `color/color.go`，`_wrap.py` -> `cells/wrap.go`，`_ratio.py` -> `ratio/ratio.go`）。
 - 导出标识符用 Go PascalCase 对应 Python 公共名；私有辅助函数不导出。
-- 类型契约（现位于 `geometry`、`core` 等子包，并由根包 facade 重导出；不要重复定义）：
+- 类型契约（位于 `geometry`、`core` 等子包；不要重复定义）：
   - `JustifyMethod` / `OverflowMethod` / `AlignMethod` / `VerticalAlignMethod`
   - `Size`（别名 `ConsoleDimensions`）、`Region`
-  - 子包协议 `core.Renderable`：`Render(console core.Console, options geometry.ConsoleOptions) []core.Segment`；`core.Measurable` 对应 `Measure`
-  - 根包旧协议 `rich.Renderable` / `rich.Measurable` 保留具体 `*rich.Console` 参数，用于兼容外部实现者（双分派由 `console` 注册的 legacy 钩子处理）；详见 `PACKAGES.md`
+  - 渲染协议 `core.Renderable`：`Render(console core.Console, options geometry.ConsoleOptions) []core.Segment`；`core.Measurable` 对应 `Measure`
+  - 旧的根包具体 `*rich.Console` 渲染协议已删除；所有 renderable 统一实现 `core.Renderable`/`core.Measurable`
   - `RenderableType = any`、`StyleType = any`
   - `ConsoleOptions`（字段与 Python 同名转 PascalCase）
 - 核心类型契约（由核心 agent 首先实现，后续 agent 直接使用现有签名）：
@@ -47,7 +47,7 @@
 
 ## 日志：`log/slog`（`slog.go`）
 
-Python 的 `logging` 模块（`Logger`、`Handler`、`LogRecord`、`Formatter`、数字 level 以及 `rich.logging.RichHandler`）没有 Go 对应物，相关移植代码已全部删除。Go 侧使用标准库 `log/slog`，由 `rich` 提供 `Console` 驱动的 `slog.Handler`：
+Python 的 `logging` 模块（`Logger`、`Handler`、`LogRecord`、`Formatter`、数字 level 以及 `rich.logging.RichHandler`）没有 Go 对应物，相关移植代码已全部删除。Go 侧使用标准库 `log/slog`，由 `console`（`slog/slog.go`）提供 `Console` 驱动的 `slog.Handler`：
 
 - `NewSlogHandler(console *Console, opts ...SlogHandlerOption) *SlogHandler`：返回不可变、并发安全的 `slog.Handler`；`console` 为 `nil` 时使用 `GetConsole()`。
 - `NewSlogLogger(console *Console, opts ...SlogHandlerOption) *slog.Logger`：便捷构造 `slog.New(NewSlogHandler(...))`。
@@ -62,24 +62,23 @@ Python 的 `logging` 模块（`Logger`、`Handler`、`LogRecord`、`Formatter`�
   - `WithSlogHighlighter(Highlighter)`：消息高亮器，传 `nil` 关闭高亮（默认 `NewReprHighlighter()`）。
   - `WithSlogKeywords(keywords ...string)`：消息关键字高亮；不传参数关闭关键字高亮，未使用该选项时默认高亮 `GET/POST/HEAD/PUT/DELETE/OPTIONS/TRACE/PATCH`。
 - 语义：`WithAttrs`/`WithGroup` 返回新 handler（原 handler 不变；空 `WithGroup("")`/空 `WithAttrs` 返回 receiver），先绑定的属性不受后续分组影响，分组属性以 `.` 连接并递归展开；字符串值按 `slog.TextHandler` 规则在需要时加引号；`WithAttrs` 复制调用方切片；`Handle` 捕获渲染 panic 并以 error 返回。
-- 已删除：`logging.go` 及 `RichHandler`、`RichHandlerOption`、`WithRichHandler*`、`RichHandlerTracebackFunc`、`RichHandlerKeywords`、`LogRecord`、`LogRecordOption`、`WithLogRecord*`、`LogFormatter`、`NewLogFormatter`、`ParseLogLevel`、`LogLevel*`。`Console.Log`/`Console.LogWith`（`console.go`）是 rich `Console.log` 的移植，仍然保留；其中无实际效果的 Python 兼容参数 `WithLogLocals` 已删除。
+- 已删除：`logging.go` 及 `RichHandler`、`RichHandlerOption`、`WithRichHandler*`、`RichHandlerTracebackFunc`、`RichHandlerKeywords`、`LogRecord`、`LogRecordOption`、`WithLogRecord*`、`LogFormatter`、`NewLogFormatter`、`ParseLogLevel`、`LogLevel*`。`Console.Log`/`Console.LogWith`（`console/console.go`）是 rich `Console.log` 的移植，仍然保留；其中无实际效果的 Python 兼容参数已删除。
 
-## 文件系统：`io/fs`（`fs.go`）
+## 文件系统：`io/fs`（`syntax/fs.go`、`core/fs.go`、`markdown/fs.go`）
 
 - `SyntaxFromFS(fsys fs.FS, path string, opts ...SyntaxOption) (*Syntax, error)`：`fs.ReadFile` 后复用 `SyntaxFromPath` 的解码/换行归一化/lexer 猜测逻辑，支持 `WithSyntaxEncoding` 与显式 `WithSyntaxLexer`。
 - `TextFromFS(fsys fs.FS, path string, opts ...TextOption) (*Text, error)`：读取 UTF-8 文本（去除 BOM、拒绝非法 UTF-8）并交给 `NewText`。
 - `MarkdownFromFS(fsys fs.FS, path string, opts ...MarkdownOption) (*Markdown, error)`：同上，交给 `NewMarkdown`。
 - 适用于 `os.DirFS`、`embed.FS`、`testing/fstest.MapFS` 等任意 `fs.FS`。`nil` `fs.FS` 返回 error。
 
-## 泛型与类型化字段（`fields.go`、`progress.go`）
+## 泛型与类型化字段（`fields/fields.go`、`progress/progress.go`）
 
 - `FieldsOf[T any](value T) map[string]any`：把结构体/结构体指针（支持 `rich`/`json` 标签、`omitempty`、`-`、嵌入展开）或字符串键 map 转为 `map[string]any`；类型参数保留调用方的具体类型，无需显式 `any` 转换。
 - `(*Progress).AddTaskOf[T any](description string, fields T, opts ...AddTaskOption) TaskID`：`AddTask` + `WithAddTaskFields(FieldsOf(fields))` 的泛型简写；同一次调用中的 `WithAddTaskFields` 会被 `fields` 覆盖。
 - `(*Progress).UpdateOf[T any](taskID TaskID, fields T, opts ...ProgressUpdateOption)`：`Update` + `WithUpdateFields(FieldsOf(fields))` 的泛型简写；字段与现有 `task.Fields` 合并。
-- `(Frame).WithLocals[T any](locals T) Frame`：返回设置了 `Locals = FieldsOf(locals)` 的帧副本，类型化结构体声明 traceback 局部变量。
-- 示例 `examples/dynamic_progress`、`examples/downloader` 使用 `AddTaskOf` + 类型化结构体声明模板字段；`examples/exception` 使用 `Frame.WithLocals`。
+- 示例 `examples/dynamic_progress`、`examples/downloader` 使用 `AddTaskOf` + 类型化结构体声明模板字段。
 
-## 有序映射：`OrderedMap[K comparable, V any]`（`pretty.go`、`json.go`）
+## 有序映射：`OrderedMap[K comparable, V any]`（`pretty/pretty.go`、`json/json.go`）
 
 原先无类型、模仿 Python `dict` 的 `OrderedMap` 已替换为泛型版本：
 
@@ -90,16 +89,18 @@ Python 的 `logging` 模块（`Logger`、`Handler`、`LogRecord`、`Formatter`�
 - `NewJSONFromData`/`NewJSON` 对 `OrderedMap` 按插入顺序编码（`WithJSONSortKeys(true)` 时再排序）；`nil` 编码为 `null`。
 - 已删除：非泛型 `OrderedMap{Entries []OrderedMapEntry}` 与 `OrderedMapEntry{Key, Value any}`，改为 `OrderedMapEntry[K comparable, V any]`（不导出字段）。
 
-## Panic / 异常（`panic_error.go`、`traceback.go`）
+## Traceback：Go 原生 panic / error 美化（`traceback/`、`console/traceback.go`）
 
-保持并推荐以下 Go 原生 API：
+`traceback` 是为 Go 设计的，不是 Python `rich.traceback` 的兼容移植：只美化 panic 的 stack trace 与 `error`，没有局部变量、Python 异常类型名、exception group、notes 或 SyntaxError。
 
-- `PanicError{Value any; Stack []byte}`、`NewPanicError(recovered any)`、`NewPanicErrorWithStack(recovered any, stack []byte)`；实现 `error`、`Unwrap() error`、`PanicValue()`、`PanicStack()`、`StackTrace()`。
-- `TracebackFromException(err error, opts ...TracebackOption)`、`TracebackFromPanic(recovered any, stack []byte, opts ...TracebackOption)`、`ExtractError(err, opts...)`、`ExtractPanic(recovered, stack, opts...)`；识别 `*PanicError` 与任意实现 `TracebackPanicProvider` 的类型（任意 `error` 收到 panic 时也可承载堆栈）。
-- `Console.PrintException(args ...any)` / `Console.TryPrintException(args ...any)`：可传 `error`、`WithPrintExceptionError(err)`、`WithPrintExceptionPanic(recovered, stack)`、`WithPrintExceptionStack(stack)` 等选项；非 nil 时 `PrintException` 以 `ConsoleError` panic。
-- `InstallTraceback(opts ...TracebackInstallOption) TracebackHandler` 与 `WithInstall*` 选项。
+- `Frame{Filename, Lineno, Name}`、`Trace{Message, Frames, Causes}`；原因来自 `Unwrap() error` / `errors.Join` 的 `Unwrap() []error`。
+- `ExtractPanic(recovered, stack, opts...)`、`ExtractError(err, opts...)`、`ParseGoStack(stack)`；帧来源为 `*PanicError`、任意实现 `TracebackPanicProvider` 的类型、`StackTrace() []byte` 或 `PanicStack() []byte`。
+- `TracebackFromPanic(recovered, stack, opts...)`、`TracebackFromError(err, opts...)`、`NewTraceback(trace, opts...)`、`InstallTraceback(opts...)`，选项为 `WithTraceback*`、`WithExtract*`、`WithInstall*`。
+- `PanicError{Value any; Stack []byte}`、`NewPanicError`、`NewPanicErrorWithStack`；实现 `error`、`Unwrap() error`、`PanicValue()`、`PanicStack()`、`StackTrace()`。
+- 控制台：`Console.PrintPanic` / `TryPrintPanic`、`Console.PrintError` / `TryPrintError`，选项 `WithPrintTracebackWidth`、`CodeWidth`、`ExtraLines`、`Theme`、`WordWrap`、`IndentGuides`、`Suppress`、`MaxFrames`、`Stack`。渲染经 `core.TracebackHooks` 由 `traceback` 包注册。
+- 措辞为 Go 原生：面板标题 `Panic traceback` / `Error traceback`，原因链 `caused by: ...`，消息头 `panic: ...` / `error: ...`。
 
 ## 其他
 
-- `Console.Log` 的 `WithLogLocals` 已移除（Go 无法枚举局部变量；`locals` 通过 `Frame.Locals` + `FieldsOf` 显式提供）。
-- 所有新增/修改代码仅依赖标准库；`gofmt`、`go vet` 干净；测试见 `slog_test.go`、`fs_test.go`、`fields_test.go`、`main_test.go`。
+- 根包 `rich`、兼容 facade 与旧渲染协议已删除；原来位于根包的顶层辅助函数分别归入 `console`（`Print*`/`Version`）、`core`（`TextFromFS`）、`syntax`（`SyntaxFromFS`）、`markdown`（`MarkdownFromFS`）、`extension`（`LoadIPythonExtension`）与 `cmd/rich`。
+- 所有新增/修改代码仅依赖标准库；测试见 `tests/` 以及各子包内测试（`console`、`progress`、`markdown`、`extension`、`traceback`、`cmd/rich`）。

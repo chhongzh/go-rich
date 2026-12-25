@@ -6,7 +6,6 @@ import (
 
 	fieldspkg "github.com/chhongzh/go-rich/fields"
 	progresspkg "github.com/chhongzh/go-rich/progress"
-	"github.com/chhongzh/go-rich/traceback"
 )
 
 type fieldsEmbeddedBase struct {
@@ -370,31 +369,6 @@ func TestProgressAddTaskOf(t *testing.T) {
 	}
 	if tasks[0].Description != "Installing" || tasks[3].Description != "overridden" {
 		t.Fatalf("descriptions = %q, %q", tasks[0].Description, tasks[3].Description)
-	}
-}
-
-func TestFrameWithLocals(t *testing.T) {
-	type locals struct {
-		Number  int
-		Divisor int
-		Result  string `rich:"result,omitempty"`
-	}
-	frame := traceback.Frame{Filename: "x.go", Lineno: 3, Name: "f"}.WithLocals(locals{Number: 4, Divisor: 2})
-	if frame.Filename != "x.go" || frame.Lineno != 3 || frame.Name != "f" {
-		t.Fatalf("WithLocals changed frame identity: %+v", frame)
-	}
-	want := map[string]any{"number": 4, "divisor": 2}
-	if !reflect.DeepEqual(frame.Locals, want) {
-		t.Fatalf("Locals = %#v, want %#v", frame.Locals, want)
-	}
-	// Map values pass through and the original frame is untouched.
-	original := traceback.Frame{Filename: "y.go"}
-	updated := original.WithLocals(map[string]any{"k": 1})
-	if original.Locals != nil {
-		t.Fatal("WithLocals mutated the receiver")
-	}
-	if !reflect.DeepEqual(updated.Locals, map[string]any{"k": 1}) {
-		t.Fatalf("updated Locals = %#v, want map[k:1]", updated.Locals)
 	}
 }
 

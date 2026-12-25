@@ -2055,7 +2055,7 @@ func TestProgressFormatTaskText(t *testing.T) {
 			t.Fatalf("formatTaskText(%q) = %q, want %q", test.format, got, test.want)
 		}
 	}
-	// Missing field panics with KeyError.
+	// Missing field panics with an unknown field error.
 	func() {
 		defer func() {
 			if recover() == nil {
@@ -2064,7 +2064,7 @@ func TestProgressFormatTaskText(t *testing.T) {
 		}()
 		formatTaskText("{task.fields[nope]}", task)
 	}()
-	// Unknown attribute panics with AttributeError.
+	// Unknown attribute panics with an unknown attribute error.
 	func() {
 		defer func() {
 			if recover() == nil {

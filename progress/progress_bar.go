@@ -222,8 +222,8 @@ func (b *ProgressBar) PercentageCompleted() *float64 {
 	if total != 0 {
 		completed = (b.Completed / total) * 100.0
 	} else if b.Completed > 0 {
-		// Python raises ZeroDivisionError here; treat as fully complete for
-		// robustness instead of crashing.
+		// Python raises when dividing by a zero total; treat the bar as fully
+		// complete for robustness instead of crashing.
 		completed = 100.0
 	}
 	completed = min(100, max(0.0, completed))

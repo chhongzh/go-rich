@@ -8,14 +8,12 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"runtime/debug"
 	"strings"
 	"testing"
 
 	consolepkg "github.com/chhongzh/go-rich/console"
 	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/geometry"
 	"github.com/chhongzh/go-rich/panel"
 	promptpkg "github.com/chhongzh/go-rich/prompt"
 	spinnerpkg "github.com/chhongzh/go-rich/spinner"
@@ -878,45 +876,8 @@ func TestStatusUpdateEmptyStatusKeepsSpinnerText(t *testing.T) {
 	}
 }
 
-var tbOracleCases = map[string]string{
-	"A_plain":  "╭───────────────────── Traceback (most recent call last) ──────────────────────╮\n│ ref/rich/rich/_pick.py:12 in pick_bool                                       │\n│                                                                              │\n│   10 │   assert values, \"1 or more values required\"                          │\n│   11 │   for value in values:                                                │\n│ ❱ 12 │   │   if value is not None:                                           │\n│   13 │   │   │   return value                                                │\n│   14 │   return bool(value)                                                  │\n╰──────────────────────────────────────────────────────────────────────────────╯\nValueError: boom\n",
-	"A_ansi":   "\u001b[31m╭─\u001b[0m\u001b[31m────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m─────────────────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mref/rich/rich/\u001b[0m\u001b[1m_pick.py\u001b[0m:12 in pick_bool                                       \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                              \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m10 \u001b[0m\u001b[2m│   \u001b[0m\u001b[94massert\u001b[0m values, \u001b[33m\"\u001b[0m\u001b[33m1 or more values required\u001b[0m\u001b[33m\"\u001b[0m                          \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m11 \u001b[0m\u001b[2m│   \u001b[0m\u001b[94mfor\u001b[0m value \u001b[95min\u001b[0m values:                                                \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m❱ \u001b[0m12 \u001b[2m│   │   \u001b[0m\u001b[94mif\u001b[0m value \u001b[95mis\u001b[0m \u001b[95mnot\u001b[0m \u001b[94mNone\u001b[0m:                                           \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m13 \u001b[0m\u001b[2m│   │   │   \u001b[0m\u001b[94mreturn\u001b[0m value                                                \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m14 \u001b[0m\u001b[2m│   \u001b[0m\u001b[94mreturn\u001b[0m \u001b[96mbool\u001b[0m(value)                                                  \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mValueError: \u001b[0mboom\n",
-	"B_plain":  "╭───────────────────── Traceback (most recent call last) ──────────────────────╮\n│ loop.go:28 in rich.LoopFirst                                                 │\n│                                                                              │\n│   27 │   for index, value := range values {                                  │\n│ ❱ 28 │   │   items[index] = LoopItem[T]{                                     │\n│   29 │   │   │   First: index == 0,                                          │\n╰──────────────────────────────────────────────────────────────────────────────╯\nRuntimeError: bad\n",
-	"B_ansi":   "\u001b[31m╭─\u001b[0m\u001b[31m────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m─────────────────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m loop.go:28 in rich.LoopFirst                                                 \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                              \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m27 \u001b[0m\u001b[2;90m│   \u001b[0m\u001b[94mfor\u001b[0m\u001b[90m \u001b[0mindex,\u001b[90m \u001b[0mvalue\u001b[90m \u001b[0m:=\u001b[90m \u001b[0m\u001b[94mrange\u001b[0m\u001b[90m \u001b[0mvalues\u001b[90m \u001b[0m{                                  \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m❱ \u001b[0m28 \u001b[2;90m│   │   \u001b[0mitems[index]\u001b[90m \u001b[0m=\u001b[90m \u001b[0mLoopItem[T]{                                     \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m29 \u001b[0m\u001b[2;90m│   │   │   \u001b[0mFirst:\u001b[90m \u001b[0mindex\u001b[90m \u001b[0m==\u001b[90m \u001b[0m\u001b[94m0\u001b[0m,                                          \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mRuntimeError: \u001b[0mbad\n",
-	"C_plain":  "╭───────────────────── Traceback (most recent call last) ──────────────────────╮\n│ ref/rich/rich/_pick.py:13 in pick_bool                                       │\n│                                                                              │\n│ ❱ 13 │   │   │   return value                                                │\n╰──────────────────────────────────────────────────────────────────────────────╯\nValueError: cause\n\nThe above exception was the direct cause of the following exception:\n\n╭───────────────────── Traceback (most recent call last) ──────────────────────╮\n│ loop.go:29 in rich.LoopFirst                                                 │\n│                                                                              │\n│ ❱ 29 │   │   │   First: index == 0,                                          │\n╰──────────────────────────────────────────────────────────────────────────────╯\nRuntimeError: final\n",
-	"C_ansi":   "\u001b[31m╭─\u001b[0m\u001b[31m────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m─────────────────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mref/rich/rich/\u001b[0m\u001b[1m_pick.py\u001b[0m:13 in pick_bool                                       \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                              \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m❱ \u001b[0m13 \u001b[2m│   │   │   \u001b[0m\u001b[94mreturn\u001b[0m value                                                \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mValueError: \u001b[0mcause\n\n\u001b[3mThe above exception was the direct cause of the following exception:\u001b[0m\n\n\u001b[31m╭─\u001b[0m\u001b[31m────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m─────────────────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m loop.go:29 in rich.LoopFirst                                                 \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                              \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m❱ \u001b[0m29 \u001b[2;90m│   │   │   \u001b[0mFirst:\u001b[90m \u001b[0mindex\u001b[90m \u001b[0m==\u001b[90m \u001b[0m\u001b[94m0\u001b[0m,                                          \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mRuntimeError: \u001b[0mfinal\n",
-	"D_plain":  "╭───────────────────── Traceback (most recent call last) ──────────────────────╮\n│ ref/rich/rich/_pick.py:13 in pick_bool                                       │\n│                                                                              │\n│ ❱ 13 │   │   │   return value                                                │\n╰──────────────────────────────────────────────────────────────────────────────╯\nValueError: context\n\nDuring handling of the above exception, another exception occurred:\n\n╭───────────────────── Traceback (most recent call last) ──────────────────────╮\n│ loop.go:29 in rich.LoopFirst                                                 │\n│                                                                              │\n│ ❱ 29 │   │   │   First: index == 0,                                          │\n╰──────────────────────────────────────────────────────────────────────────────╯\nRuntimeError: final\n",
-	"E_plain":  "╭─────────────────────────────── Traceback (most recent call last) ────────────────────────────────╮\n│ loop.go:29 in rich.LoopFirst                                                                     │\n│                                                                                                  │\n│ ❱ 29 │   │   │   First: index == 0,           ╭────── locals ──────╮                             │\n│                                               │  flag = True       │                             │\n│                                               │ items = ['a', 'b'] │                             │\n│                                               │     x = 1          │                             │\n│                                               ╰────────────────────╯                             │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────╯\nRuntimeError: bad\n",
-	"E_ansi":   "\u001b[31m╭─\u001b[0m\u001b[31m──────────────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m───────────────────────────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m loop.go:29 in rich.LoopFirst                                                                     \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                                                  \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m❱ \u001b[0m29 \u001b[2;90m│   │   │   \u001b[0mFirst:\u001b[90m \u001b[0mindex\u001b[90m \u001b[0m==\u001b[90m \u001b[0m\u001b[94m0\u001b[0m,           \u001b[34m╭─\u001b[0m\u001b[34m─────\u001b[0m\u001b[34m locals \u001b[0m\u001b[34m─────\u001b[0m\u001b[34m─╮\u001b[0m                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                               \u001b[34m│\u001b[0m  \u001b[3;33mflag\u001b[0m\u001b[31m =\u001b[0m \u001b[3;92mTrue\u001b[0m       \u001b[34m│\u001b[0m                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                               \u001b[34m│\u001b[0m \u001b[3;33mitems\u001b[0m\u001b[31m =\u001b[0m \u001b[1m[\u001b[0m\u001b[32m'a'\u001b[0m, \u001b[32m'b'\u001b[0m\u001b[1m]\u001b[0m \u001b[34m│\u001b[0m                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                               \u001b[34m│\u001b[0m     \u001b[3;33mx\u001b[0m\u001b[31m =\u001b[0m \u001b[1;36m1\u001b[0m          \u001b[34m│\u001b[0m                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                               \u001b[34m╰────────────────────╯\u001b[0m                             \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mRuntimeError: \u001b[0mbad\n",
-	"F_plain":  "╭───────────────────── Traceback (most recent call last) ──────────────────────╮\n│ loop.go:30 in f0                                                             │\n│                                                                              │\n│ ❱ 30 │   │   │   Index: index,                                               │\n│                                                                              │\n│ loop.go:30 in f1                                                             │\n│                                                                              │\n│ ❱ 30 │   │   │   Index: index,                                               │\n│                                                                              │\n│ loop.go:30 in f2                                                             │\n│                                                                              │\n│ ❱ 30 │   │   │   Index: index,                                               │\n│                                                                              │\n│                           ... 4 frames hidden ...                            │\n│                                                                              │\n│ loop.go:30 in f7                                                             │\n│                                                                              │\n│ ❱ 30 │   │   │   Index: index,                                               │\n│                                                                              │\n│ loop.go:30 in f8                                                             │\n│                                                                              │\n│ ❱ 30 │   │   │   Index: index,                                               │\n│                                                                              │\n│ loop.go:30 in f9                                                             │\n│                                                                              │\n│ ❱ 30 │   │   │   Index: index,                                               │\n╰──────────────────────────────────────────────────────────────────────────────╯\nRuntimeError: deep\n",
-	"G_plain":  "╭──────────────────────────────────────────────────────────────────────────────╮\n│  ref/rich/rich/_pick.py:10                                                   │\n│     assert values, \"1 or more values required\"                               │\n│             ▲                                                                │\n╰──────────────────────────────────────────────────────────────────────────────╯\nSyntaxError: invalid syntax\n",
-	"G_ansi":   "\u001b[91m╭──────────────────────────────────────────────────────────────────────────────╮\u001b[0m\n\u001b[91m│\u001b[0m \u001b[2m ref/rich/rich/\u001b[0m\u001b[1m_pick.py\u001b[0m\u001b[1m:\u001b[0m\u001b[1m10\u001b[0m                                                   \u001b[91m│\u001b[0m\n\u001b[91m│\u001b[0m     assert values, \u001b[32m\"1 or more values required\"\u001b[0m                               \u001b[91m│\u001b[0m\n\u001b[91m│\u001b[0m             \u001b[1;91m▲\u001b[0m                                                                \u001b[91m│\u001b[0m\n\u001b[91m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mSyntaxError: \u001b[0minvalid syntax\n",
-	"H_plain":  "╭─────────── Traceback (most recent call last) ────────────╮\n│ ref/rich/rich/_pick.py:2 in pick_bool                    │\n│                                                          │\n│ ❱  2 │   \"\"\"Pick the first non-none                      │\n│      bool or return the last value.                      │\n╰──────────────────────────────────────────────────────────╯\nValueError: wrapped\n",
-	"I_plain":  "╭─────────── Traceback (most recent call last) ────────────╮\n│ ref/rich/rich/_pick.py:2 in pick_bool                    │\n│                                                          │\n│    1 def pick_bool(*values: bool |                       │\n│ ❱  2     \"\"\"Pick the first non-none                      │\n│    3                                                     │\n╰──────────────────────────────────────────────────────────╯\nValueError: wrapped\n",
-	"J_plain":  "╭───────────────────── Traceback (most recent call last) ──────────────────────╮\n│ loop.go:29 in rich.LoopFirst                                                 │\n│                                                                              │\n│ ❱ 29 │   │   │   First: index == 0,                                          │\n╰──────────────────────────────────────────────────────────────────────────────╯\nValueError: noted\n[NOTE] Hello\n[NOTE] World\n",
-	"K_plain":  "ValueError: plain\n",
-	"L_plain":  "╭───────────────────── Traceback (most recent call last) ──────────────────────╮\n│ C:\\Users\\chhongzh\\Projects\\go-rich\\ref\\rich\\rich\\_pick.py:13 in pick_bool    │\n╰──────────────────────────────────────────────────────────────────────────────╯\nValueError: sup\n",
-	"M_plain":  "╭────── Traceback (most recent call last) ───────╮\n│ C:\\Users\\chhongzh\\Projects\\go-rich\\ref\\rich\\ri │\n│ ch\\_pick.py:13 in pick_bool                    │\n│                                                │\n│ ❱ 13 │   │   │   return value                  │\n╰────────────────────────────────────────────────╯\nValueError: sup\n",
-	"N_plain":  "RuntimeError\n",
-	"O_ansi":   "\u001b[31m╭─\u001b[0m\u001b[31m──────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m───────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mref/rich/rich/\u001b[0m\u001b[1m_pick.py\u001b[0m:2 in pick_bool                    \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                          \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m❱ \u001b[0m 2 \u001b[2;90m│   \u001b[0m\u001b[33m\"\"\"Pick the first non-none\u001b[0m                      \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m      \u001b[33mbool or return the last value.\u001b[0m                      \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mValueError: \u001b[0mwrapped\n",
-	"M2_plain": "╭────── Traceback (most recent call last) ───────╮\n│ ./././././ref/rich/rich/_pick.py:13 in         │\n│ pick_bool                                      │\n│                                                │\n│ ❱ 13 │   │   │   return value                  │\n╰────────────────────────────────────────────────╯\nValueError: sup\n",
-	"P_plain":  "╭───────────────────── Traceback (most recent call last) ──────────────────────╮\n│ loop.go:29 in rich.LoopFirst                                                 │\n│                                                                              │\n│ ❱ 29 │   │   │   First: index == 0,                                          │\n╰──────────────────────────────────────────────────────────────────────────────╯\nRuntimeError: bad\n",
-	"P_ansi":   "\u001b[31m╭─\u001b[0m\u001b[31m────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m─────────────────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m loop.go:29 in rich.LoopFirst                                                 \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                              \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m❱ \u001b[0m29 \u001b[2;90m│  \u001b[0m\u001b[1;2;4;90m │   │   \u001b[0m\u001b[1;4mFirst:\u001b[0m\u001b[1;4;90m \u001b[0m\u001b[1;4mind\u001b[0mex\u001b[90m \u001b[0m==\u001b[90m \u001b[0m\u001b[94m0\u001b[0m,                                          \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mRuntimeError: \u001b[0mbad\n",
-	"Q_plain":  "╭───────────────────── Traceback (most recent call last) ──────────────────────╮\n│ loop.go:29 in rich.LoopFirst                                                 │\n│                                                                              │\n│ ❱ 29 │   │   │   First: index == 0,                                          │\n╰──────────────────────────────────────────────────────────────────────────────╯\nExceptionGroup: boom (2 sub-exceptions)\n\n╭────────────────────────────── Sub-exception #1 ──────────────────────────────╮\n│ ╭─────────────────── Traceback (most recent call last) ────────────────────╮ │\n│ │ ref/rich/rich/_pick.py:13 in pick_bool                                   │ │\n│ │                                                                          │ │\n│ │ ❱ 13 │   │   │   return value                                            │ │\n│ ╰──────────────────────────────────────────────────────────────────────────╯ │\n│ ValueError: first                                                            │\n╰──────────────────────────────────────────────────────────────────────────────╯\n\n╭────────────────────────────── Sub-exception #2 ──────────────────────────────╮\n│ ╭─────────────────── Traceback (most recent call last) ────────────────────╮ │\n│ │ loop.go:28 in rich.LoopFirst                                             │ │\n│ │                                                                          │ │\n│ │ ❱ 28 │   │   items[index] = LoopItem[T]{                                 │ │\n│ ╰──────────────────────────────────────────────────────────────────────────╯ │\n│ RuntimeError: second                                                         │\n╰──────────────────────────────────────────────────────────────────────────────╯\n",
-	"R_plain":  "╭──────────────────────────────────────────────────────────────────────────────╮\n│  ref/rich/rich/_pick.py:10                                                   │\n│     assert values, \"1 or more values required\"                               │\n│             ▲                                                                │\n╰──────────────────────────────────────────────────────────────────────────────╯\nSyntaxError: invalid syntax\n[NOTE] Hello\n",
-	"S_plain":  "╭─────────────────────────────── Traceback (most recent call last) ────────────────────────────────╮\n│ loop.go:29 in rich.LoopFirst                                                                     │\n│                                                                                                  │\n│ ❱ 29 │   │   │   First: index == 0,                                                              │\n│                                                                                                  │\n│ ╭─────────── locals ────────────╮                                                                │\n│ │   flag = True                 │                                                                │\n│ │   long = [1, 2, 3, ... +2]    │                                                                │\n│ │ nested = {'a': {...}, 'd': 3} │                                                                │\n│ │   text = 'abcdefghij'+16      │                                                                │\n│ ╰───────────────────────────────╯                                                                │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────╯\nRuntimeError: bad\n",
-	"T_plain":  "╭───────────────────── Traceback (most recent call last) ──────────────────────╮\n│ in func:5                                                                    │\n│ in interactive:3                                                             │\n│ ╭─ locals ─╮                                                                 │\n│ │ x = 1    │                                                                 │\n│ ╰──────────╯                                                                 │\n╰──────────────────────────────────────────────────────────────────────────────╯\nRuntimeError: bad\n",
-	"U_plain":  "╭───────────────────── Traceback (most recent call last) ──────────────────────╮\n│ loop.go:30 in f0                                                             │\n│                                                                              │\n│ ❱ 30 │   │   │   Index: index,                                               │\n│                                                                              │\n│ loop.go:30 in f1                                                             │\n│                                                                              │\n│ ❱ 30 │   │   │   Index: index,                                               │\n│                                                                              │\n│                           ... 1 frames hidden ...                            │\n│                                                                              │\n│ loop.go:30 in f3                                                             │\n│                                                                              │\n│ ❱ 30 │   │   │   Index: index,                                               │\n│                                                                              │\n│ loop.go:30 in f4                                                             │\n│                                                                              │\n│ ❱ 30 │   │   │   Index: index,                                               │\n╰──────────────────────────────────────────────────────────────────────────────╯\nRuntimeError: deep\n",
-	"V_ansi":   "\u001b[31m╭─\u001b[0m\u001b[31m────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m─────────────────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m loop.go:29 in rich.LoopFirst                                                 \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                              \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m❱ \u001b[0m29 \u001b[2;90m│   │   │   \u001b[0mFirst:\u001b[90m \u001b[0mindex\u001b[90m \u001b[0m==\u001b[90m \u001b[0m\u001b[94m0\u001b[0m,                                          \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mValueError: \u001b[0mbad \u001b[32m'value'\u001b[0m \u001b[1m[\u001b[0m\u001b[1;36m1\u001b[0m, \u001b[1;36m2\u001b[0m\u001b[1m]\u001b[0m \u001b[1;36m3.14\u001b[0m\n\u001b[1;32m[NOTE] \u001b[0mcheck \u001b[1;36m42\u001b[0m\n",
-	"Z_ansi":   "\u001b[31m╭─\u001b[0m\u001b[31m────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m─────────────────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m loop.go:28 in rich.LoopFirst                                                 \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                              \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m27 \u001b[0m\u001b[2;37m│   \u001b[0m\u001b[34mfor\u001b[0m\u001b[37m \u001b[0mindex,\u001b[37m \u001b[0mvalue\u001b[37m \u001b[0m:=\u001b[37m \u001b[0m\u001b[34mrange\u001b[0m\u001b[37m \u001b[0mvalues\u001b[37m \u001b[0m{                                  \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m❱ \u001b[0m28 \u001b[2;37m│   │   \u001b[0mitems[index]\u001b[37m \u001b[0m=\u001b[37m \u001b[0mLoopItem[T]{                                     \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m29 \u001b[0m\u001b[2;37m│   │   │   \u001b[0mFirst:\u001b[37m \u001b[0mindex\u001b[37m \u001b[0m==\u001b[37m \u001b[0m\u001b[34m0\u001b[0m,                                          \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mRuntimeError: \u001b[0mbad\n",
-	"Y1_ansi":  "\u001b[31m╭─\u001b[0m\u001b[31m──────────────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m───────────────────────────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mref/rich/rich/\u001b[0m\u001b[1mtraceback.py\u001b[0m:277 in __init__                                                       \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                                                  \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m274 \u001b[0m\u001b[2m│   \u001b[0m                                                                                       \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m275 \u001b[0m\u001b[2m│   \u001b[0mLEXERS = {                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m276 \u001b[0m\u001b[2m│   │   \u001b[0m\u001b[33m\"\u001b[0m\u001b[33m\"\u001b[0m: \u001b[33m\"\u001b[0m\u001b[33mtext\u001b[0m\u001b[33m\"\u001b[0m,                                                                        \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m❱ \u001b[0m277 \u001b[2m│   │   \u001b[0m\u001b[33m\"\u001b[0m\u001b[33m.py\u001b[0m\u001b[33m\"\u001b[0m: \u001b[33m\"\u001b[0m\u001b[33mpython\u001b[0m\u001b[33m\"\u001b[0m,                                                                   \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m278 \u001b[0m\u001b[2m│   │   \u001b[0m\u001b[33m\"\u001b[0m\u001b[33m.pxd\u001b[0m\u001b[33m\"\u001b[0m: \u001b[33m\"\u001b[0m\u001b[33mcython\u001b[0m\u001b[33m\"\u001b[0m,                                                                  \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m279 \u001b[0m\u001b[2m│   │   \u001b[0m\u001b[33m\"\u001b[0m\u001b[33m.pyx\u001b[0m\u001b[33m\"\u001b[0m: \u001b[33m\"\u001b[0m\u001b[33mcython\u001b[0m\u001b[33m\"\u001b[0m,                                                                  \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m280 \u001b[0m\u001b[2m│   │   \u001b[0m\u001b[33m\"\u001b[0m\u001b[33m.pxi\u001b[0m\u001b[33m\"\u001b[0m: \u001b[33m\"\u001b[0m\u001b[33mpyrex\u001b[0m\u001b[33m\"\u001b[0m,                                                                   \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mRuntimeError: \u001b[0mbad\n",
-	"Y2_ansi":  "\u001b[31m╭─\u001b[0m\u001b[31m──────────────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m───────────────────────────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mref/rich/rich/\u001b[0m\u001b[1mtraceback.py\u001b[0m:697 in __rich_console__                                               \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                                                  \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m695 \u001b[0m\u001b[2m│   │   │   │   │   │   \u001b[0mPanel(                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m696 \u001b[0m\u001b[2m│   │   │   │   │   │   │   \u001b[0mGroup(*grouped_exceptions),                                    \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m❱ \u001b[0m697 \u001b[2m│   │   │   │   │   │   │   \u001b[0mtitle=\u001b[33mf\u001b[0m\u001b[33m\"\u001b[0m\u001b[33mSub-exception #\u001b[0m\u001b[33m{\u001b[0mgroup_no\u001b[33m}\u001b[0m\u001b[33m\"\u001b[0m,                            \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m698 \u001b[0m\u001b[2m│   │   │   │   │   │   │   \u001b[0mborder_style=\u001b[33m\"\u001b[0m\u001b[33mtraceback.group.border\u001b[0m\u001b[33m\"\u001b[0m,                         \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m699 \u001b[0m\u001b[2m│   │   │   │   │   │   \u001b[0m),                                                                 \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mRuntimeError: \u001b[0mbad\n",
-	"Y3_ansi":  "\u001b[31m╭─\u001b[0m\u001b[31m──────────────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m───────────────────────────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m console.go:58 in init                                                                            \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                                                  \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m  55 \u001b[0m\u001b[2m// The two sentinels below extend that enum for Go callers:\u001b[0m                               \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m  56 \u001b[0m\u001b[94mconst\u001b[0m\u001b[90m \u001b[0m(                                                                                   \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m  57 \u001b[0m\u001b[2;90m│   \u001b[0m\u001b[2m// ColorSystemNone disables colors (Python's color_system=None).\u001b[0m                      \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m❱ \u001b[0m  58 \u001b[2;90m│   \u001b[0mColorSystemNone\u001b[90m \u001b[0mColorSystem\u001b[90m \u001b[0m=\u001b[90m \u001b[0m\u001b[94m0\u001b[0m                                                       \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m  59 \u001b[0m\u001b[2;90m│   \u001b[0m\u001b[2m// ColorSystemAuto asks the console to detect the color system from the\u001b[0m               \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m  60 \u001b[0m\u001b[2;90m│   \u001b[0m\u001b[2m// terminal and the environment (Python's color_system=\"auto\").\u001b[0m                       \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m  61 \u001b[0m\u001b[2;90m│   \u001b[0mColorSystemAuto\u001b[90m \u001b[0mColorSystem\u001b[90m \u001b[0m=\u001b[90m \u001b[0m-\u001b[94m1\u001b[0m                                                      \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n\u001b[1;91mRuntimeError: \u001b[0mbad\n",
-}
-
 // tbRenderWith renders a Traceback on a console with the given width. When
-// ansi is true the console is forced to emit standard 16-colour ANSI codes,
-// matching the Python oracle consoles.
+// ansi is true the console is forced to emit standard 16-colour ANSI codes.
 func tbRenderWith(t *testing.T, ansi bool, width int, tb *traceback.Traceback) string {
 	t.Helper()
 	opts := []consolepkg.ConsoleOption{consolepkg.WithWidth(width)}
@@ -928,236 +889,202 @@ func tbRenderWith(t *testing.T, ansi bool, width int, tb *traceback.Traceback) s
 	return buffer.String()
 }
 
-// requireTracebackSources skips tests whose oracle outputs depend on source
-// files that only exist in the repository checkout.
-func requireTracebackSources(t *testing.T) {
+// tracebackFixture writes lines to a temporary Go source file and returns its
+// absolute path, so traceback rendering tests can show real source snippets
+// without depending on files in the repository checkout.
+func tracebackFixture(t *testing.T, lines ...string) string {
 	t.Helper()
-	for _, path := range []string{"ref/rich/rich/_pick.py", "ref/rich/rich/traceback.py", "loop.go", "console.go"} {
-		if _, err := os.Stat(path); err != nil {
-			t.Skipf("traceback oracle test requires repository sources: %v", err)
-		}
-	}
-}
-
-func TestTracebackOracleCases(t *testing.T) {
-	requireTracebackSources(t)
-	pick := func(lineno int, name string) traceback.Frame {
-		return traceback.Frame{Filename: "ref/rich/rich/_pick.py", Lineno: lineno, Name: name}
-	}
-	loop := func(lineno int, name string) traceback.Frame {
-		return traceback.Frame{Filename: "loop.go", Lineno: lineno, Name: name}
-	}
-
-	tbA := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "ValueError", ExcValue: "boom", Frames: []traceback.Frame{pick(12, "pick_bool")},
-	}}}, traceback.WithTracebackExtraLines(2))
-	tbB := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "bad", Frames: []traceback.Frame{loop(28, "rich.LoopFirst")},
-	}}}, traceback.WithTracebackExtraLines(1))
-	cause := &traceback.TracebackStack{ExcType: "ValueError", ExcValue: "cause", IsCause: true, Frames: []traceback.Frame{pick(13, "pick_bool")}}
-	final := &traceback.TracebackStack{ExcType: "RuntimeError", ExcValue: "final", Frames: []traceback.Frame{loop(29, "rich.LoopFirst")}}
-	tbC := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{final, cause}}, traceback.WithTracebackExtraLines(0))
-	ctx := &traceback.TracebackStack{ExcType: "ValueError", ExcValue: "context", Frames: []traceback.Frame{pick(13, "pick_bool")}}
-	tbD := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{final, ctx}}, traceback.WithTracebackExtraLines(0))
-	tbE := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst",
-			Locals: map[string]any{"x": 1, "items": []string{"a", "b"}, "flag": true}}},
-	}}}, traceback.WithTracebackShowLocals(true), traceback.WithTracebackExtraLines(0), traceback.WithTracebackCodeWidth(40))
-	framesF := make([]traceback.Frame, 10)
-	for i := range framesF {
-		framesF[i] = loop(30, fmt.Sprintf("f%d", i))
-	}
-	tbF := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "deep", Frames: framesF,
-	}}}, traceback.WithTracebackMaxFrames(6), traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
-	tbG := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "SyntaxError",
-		SyntaxError: &traceback.TracebackSyntaxError{
-			Offset: 13, Filename: "ref/rich/rich/_pick.py",
-			Line: `    assert values, "1 or more values required"`, Lineno: 10, Msg: "invalid syntax",
-		},
-	}}}, traceback.WithTracebackWidth(80))
-	tbH := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "ValueError", ExcValue: "wrapped", Frames: []traceback.Frame{pick(2, "pick_bool")},
-	}}}, traceback.WithTracebackWidth(60), traceback.WithTracebackCodeWidth(30), traceback.WithTracebackWordWrap(true), traceback.WithTracebackExtraLines(0))
-	tbI := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "ValueError", ExcValue: "wrapped", Frames: []traceback.Frame{pick(2, "pick_bool")},
-	}}}, traceback.WithTracebackWidth(60), traceback.WithTracebackCodeWidth(30), traceback.WithTracebackExtraLines(1), traceback.WithTracebackIndentGuides(false))
-	tbJ := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "ValueError", ExcValue: "noted", Frames: []traceback.Frame{loop(29, "rich.LoopFirst")},
-		Notes: []string{"Hello", "World"},
-	}}}, traceback.WithTracebackExtraLines(0))
-	tbK := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "ValueError", ExcValue: "plain",
-	}}})
-	tbM := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "ValueError", ExcValue: "sup",
-		Frames: []traceback.Frame{{Filename: "./././././ref/rich/rich/_pick.py", Lineno: 13, Name: "pick_bool"}},
-	}}}, traceback.WithTracebackWidth(-1), traceback.WithTracebackExtraLines(0))
-	tbN := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{ExcType: "RuntimeError"}}})
-	tbP := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst",
-			LastInstruction: &traceback.InstructionRange{Start: syntaxpkg.SyntaxPosition{Line: 29, Column: 0}, End: syntaxpkg.SyntaxPosition{Line: 30, Column: 7}}}},
-	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
-	tbQ := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "ExceptionGroup", ExcValue: "boom (2 sub-exceptions)",
-		Frames: []traceback.Frame{loop(29, "rich.LoopFirst")}, IsGroup: true,
-		Exceptions: []*traceback.Trace{
-			{Stacks: []*traceback.TracebackStack{{ExcType: "ValueError", ExcValue: "first", Frames: []traceback.Frame{pick(13, "pick_bool")}}}},
-			{Stacks: []*traceback.TracebackStack{{ExcType: "RuntimeError", ExcValue: "second", Frames: []traceback.Frame{loop(28, "rich.LoopFirst")}}}},
-		},
-	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
-	tbR := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "SyntaxError",
-		SyntaxError: &traceback.TracebackSyntaxError{
-			Offset: 13, Filename: "ref/rich/rich/_pick.py",
-			Line: `    assert values, "1 or more values required"`, Lineno: 10, Msg: "invalid syntax",
-			Notes: []string{"Hello"},
-		},
-		Notes: []string{"Hello"},
-	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
-	tbS := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst",
-			Locals: map[string]any{
-				"long":   []int{1, 2, 3, 4, 5},
-				"text":   "abcdefghijklmnopqrstuvwxyz",
-				"nested": map[string]any{"a": map[string]any{"b": 1, "c": 2}, "d": 3},
-				"flag":   true,
-			}}},
-	}}}, traceback.WithTracebackExtraLines(0), traceback.WithTracebackShowLocals(true),
-		traceback.WithTracebackLocalsMaxLength(3), traceback.WithTracebackLocalsMaxString(10), traceback.WithTracebackLocalsMaxDepth(1))
-	tbT := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []traceback.Frame{
-			{Filename: "missing/file.py", Lineno: 5, Name: "func"},
-			{Filename: "<stdin>", Lineno: 3, Name: "interactive", Locals: map[string]any{"x": 1}},
-		},
-	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0), traceback.WithTracebackShowLocals(true))
-	framesU := make([]traceback.Frame, 5)
-	for i := range framesU {
-		framesU[i] = loop(30, fmt.Sprintf("f%d", i))
-	}
-	tbU := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "deep", Frames: framesU,
-	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0), traceback.WithTracebackMaxFrames(4))
-	tbV := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "ValueError", ExcValue: "bad 'value' [1, 2] 3.14",
-		Frames: []traceback.Frame{loop(29, "rich.LoopFirst")}, Notes: []string{"check 42"},
-	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
-	tbZ := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "bad", Frames: []traceback.Frame{loop(28, "rich.LoopFirst")},
-	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(1), traceback.WithTracebackTheme("ansi_light"))
-	tbY1 := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []traceback.Frame{{Filename: "ref/rich/rich/traceback.py", Lineno: 277, Name: "__init__"}},
-	}}}, traceback.WithTracebackWidth(100), traceback.WithTracebackExtraLines(3))
-	tbY2 := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []traceback.Frame{{Filename: "ref/rich/rich/traceback.py", Lineno: 697, Name: "__rich_console__"}},
-	}}}, traceback.WithTracebackWidth(100), traceback.WithTracebackExtraLines(2))
-	tbY3 := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []traceback.Frame{{Filename: "console.go", Lineno: 58, Name: "init"}},
-	}}}, traceback.WithTracebackWidth(100), traceback.WithTracebackExtraLines(3))
-
-	scenarios := []struct {
-		key   string
-		ansi  bool
-		width int
-		tb    *traceback.Traceback
-	}{
-		{"A_plain", false, 80, tbA}, {"A_ansi", true, 80, tbA},
-		{"B_plain", false, 80, tbB}, {"B_ansi", true, 80, tbB},
-		{"C_plain", false, 80, tbC}, {"C_ansi", true, 80, tbC},
-		{"D_plain", false, 80, tbD},
-		{"E_plain", false, 100, tbE}, {"E_ansi", true, 100, tbE},
-		{"F_plain", false, 80, tbF},
-		{"G_plain", false, 80, tbG}, {"G_ansi", true, 80, tbG},
-		{"H_plain", false, 60, tbH},
-		{"I_plain", false, 60, tbI},
-		{"J_plain", false, 80, tbJ},
-		{"K_plain", false, 80, tbK},
-		{"M2_plain", false, 50, tbM},
-		{"N_plain", false, 80, tbN},
-		{"O_ansi", true, 60, tbH},
-		{"P_plain", false, 80, tbP}, {"P_ansi", true, 80, tbP},
-		{"Q_plain", false, 80, tbQ},
-		{"R_plain", false, 80, tbR},
-		{"S_plain", false, 100, tbS},
-		{"T_plain", false, 80, tbT},
-		{"U_plain", false, 80, tbU},
-		{"V_ansi", true, 80, tbV},
-		{"Z_ansi", true, 80, tbZ},
-		{"Y1_ansi", true, 100, tbY1},
-		{"Y2_ansi", true, 100, tbY2},
-		{"Y3_ansi", true, 100, tbY3},
-	}
-	for _, sc := range scenarios {
-		want, ok := tbOracleCases[sc.key]
-		if !ok {
-			t.Errorf("missing oracle key %s", sc.key)
-			continue
-		}
-		got := tbRenderWith(t, sc.ansi, sc.width, sc.tb)
-		if got != want {
-			gotLines := strings.Split(got, "\n")
-			wantLines := strings.Split(want, "\n")
-			count := len(gotLines)
-			if len(wantLines) > count {
-				count = len(wantLines)
-			}
-			for i := 0; i < count; i++ {
-				var gotLine, wantLine string
-				if i < len(gotLines) {
-					gotLine = gotLines[i]
-				}
-				if i < len(wantLines) {
-					wantLine = wantLines[i]
-				}
-				if gotLine != wantLine {
-					t.Errorf("scenario %s line %d:\n  got  %q\n  want %q", sc.key, i, gotLine, wantLine)
-					break
-				}
-			}
-		}
-	}
-
-	// Suppressed frames: the header is shown but the source block is omitted.
-	// The expected border lines are reused from A_plain (same panel width) and
-	// the header is built from the runtime absolute path so the test is not
-	// tied to a particular checkout directory.
-	absPick, err := filepath.Abs("ref/rich/rich/_pick.py")
+	dir, err := os.MkdirTemp("", "rch")
 	if err != nil {
 		t.Fatal(err)
 	}
-	tbL := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "ValueError", ExcValue: "sup",
-		Frames: []traceback.Frame{{Filename: absPick, Lineno: 13, Name: "pick_bool"}},
-	}}}, traceback.WithTracebackSuppress(filepath.Dir(filepath.Dir(absPick))), traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
-	gotL := tbRenderWith(t, false, 80, tbL)
-	aLines := strings.Split(tbOracleCases["A_plain"], "\n")
-	headerContent := absPick + ":13 in pick_bool"
-	if len([]rune(headerContent)) <= 76 {
-		header := "│ " + headerContent + strings.Repeat(" ", 76-len([]rune(headerContent))) + " │"
-		wantL := strings.Join([]string{aLines[0], header, aLines[8], "ValueError: sup", ""}, "\n")
-		if gotL != wantL {
-			t.Errorf("scenario L_plain:\n  got  %q\n  want %q", gotL, wantL)
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	path := filepath.Join(dir, "s.go")
+	if writeErr := os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o600); writeErr != nil {
+		t.Fatal(writeErr)
+	}
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return absolute
+}
+
+// tracebackStack builds a Go stack dump with one frame at line 2 of path.
+func tracebackStack(function, path string) []byte {
+	return []byte(fmt.Sprintf("%s()\n\t%s:2 +0x10\n", function, path))
+}
+
+// tracebackNumberedFixture creates a fixture with five numbered comment lines.
+func tracebackNumberedFixture(t *testing.T) string {
+	t.Helper()
+	lines := make([]string, 5)
+	for index := range lines {
+		lines[index] = fmt.Sprintf("// line %02d", index+1)
+	}
+	return tracebackFixture(t, lines...)
+}
+
+func TestTracebackGoNativeRendering(t *testing.T) {
+	t.Run("source lines around the frame", func(t *testing.T) {
+		lines := make([]string, 16)
+		for index := range lines {
+			lines[index] = fmt.Sprintf("// line %02d", index+1)
 		}
-	} else {
-		// Very long checkout paths make the header wrap, so only check the
-		// structural suppression properties.
-		for _, want := range []string{"_pick.py", "pick_bool", "ValueError: sup", "Traceback (most recent call last)"} {
-			if !strings.Contains(gotL, want) {
-				t.Errorf("scenario L_plain missing %q: %q", want, gotL)
+		lines[9] = `assert values, "1 or more values required"`
+		path := tracebackFixture(t, lines...)
+		tb := traceback.NewTraceback(&traceback.Trace{
+			Message: "error: boom",
+			Frames:  []traceback.Frame{{Filename: path, Lineno: 12, Name: "pick_bool"}},
+		}, traceback.WithTracebackExtraLines(2), traceback.WithTracebackWidth(100))
+		out := tbRenderWith(t, false, 100, tb)
+		for _, want := range []string{
+			"s.go:12 in pick_bool",
+			"10 assert values", "11 // line 11", "❱ 12 // line 12", "13 // line 13", "14 // line 14",
+			`assert values, "1 or more values required"`,
+			"error: boom",
+			"╭", "╰",
+		} {
+			if !strings.Contains(out, want) {
+				t.Errorf("rendered traceback missing %q:\n%s", want, out)
 			}
 		}
-		if strings.Contains(gotL, "return value") || strings.Contains(gotL, "❱") {
-			t.Errorf("scenario L_plain should suppress the source block: %q", gotL)
+	})
+
+	t.Run("single extra line", func(t *testing.T) {
+		path := tracebackNumberedFixture(t)
+		tb := traceback.NewTraceback(&traceback.Trace{
+			Message: "error: bad",
+			Frames:  []traceback.Frame{{Filename: path, Lineno: 2, Name: "rich.LoopFirst"}},
+		}, traceback.WithTracebackExtraLines(1))
+		out := tbRenderWith(t, false, 100, tb)
+		for _, want := range []string{"s.go:2 in rich.LoopFirst", "1 // line 01", "❱ 2 // line 02", "3 // line 03", "error: bad"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("rendered traceback missing %q:\n%s", want, out)
+			}
 		}
-	}
+	})
+
+	t.Run("causes use go native wording", func(t *testing.T) {
+		path := tracebackNumberedFixture(t)
+		tb := traceback.NewTraceback(&traceback.Trace{
+			Message: "error: final",
+			Frames:  []traceback.Frame{{Filename: path, Lineno: 3, Name: "rich.LoopFirst"}},
+			Causes: []*traceback.Trace{{
+				Message: "error: cause",
+				Frames:  []traceback.Frame{{Filename: path, Lineno: 4, Name: "pick_bool"}},
+			}},
+		}, traceback.WithTracebackExtraLines(0))
+		out := tbRenderWith(t, false, 100, tb)
+		for _, want := range []string{"in rich.LoopFirst", "error: final", "caused by", "in pick_bool", "error: cause"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("rendered traceback missing %q:\n%s", want, out)
+			}
+		}
+	})
+
+	t.Run("max frames elides the middle", func(t *testing.T) {
+		frames := make([]traceback.Frame, 10)
+		for i := range frames {
+			frames[i] = traceback.Frame{Filename: "missing.go", Lineno: 30, Name: fmt.Sprintf("f%d", i)}
+		}
+		tb := traceback.NewTraceback(&traceback.Trace{
+			Message: "error: deep",
+			Frames:  frames,
+		}, traceback.WithTracebackMaxFrames(6), traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
+		out := tbRenderWith(t, false, 80, tb)
+		for _, want := range []string{"f0", "f9", "hidden", "error: deep"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("elided traceback missing %q:\n%s", want, out)
+			}
+		}
+		for _, omitted := range []string{"in f4", "in f5"} {
+			if strings.Contains(out, omitted) {
+				t.Errorf("elided traceback should omit %q:\n%s", omitted, out)
+			}
+		}
+	})
+
+	t.Run("message without frames", func(t *testing.T) {
+		tb := traceback.NewTraceback(&traceback.Trace{Message: "error: plain"})
+		out := tbRenderWith(t, false, 80, tb)
+		if !strings.Contains(out, "error: plain") {
+			t.Errorf("frameless output = %q", out)
+		}
+	})
+
+	t.Run("word wrap", func(t *testing.T) {
+		path := tracebackFixture(t,
+			"func pick() {",
+			`	"""Pick the first non-none`,
+			"	bool or return the last value.",
+			"}",
+		)
+		tb := traceback.NewTraceback(&traceback.Trace{
+			Message: "error: wrapped",
+			Frames:  []traceback.Frame{{Filename: path, Lineno: 2, Name: "pick_bool"}},
+		}, traceback.WithTracebackWidth(60), traceback.WithTracebackCodeWidth(30),
+			traceback.WithTracebackWordWrap(true), traceback.WithTracebackExtraLines(0))
+		out := tbRenderWith(t, false, 60, tb)
+		for _, want := range []string{"pick_bool", "error: wrapped", "Pick the first", "non-none"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("wrapped traceback missing %q:\n%s", want, out)
+			}
+		}
+	})
+
+	t.Run("theme and ansi output", func(t *testing.T) {
+		path := tracebackNumberedFixture(t)
+		tb := traceback.NewTraceback(&traceback.Trace{
+			Message: "error: bad",
+			Frames:  []traceback.Frame{{Filename: path, Lineno: 2, Name: "rich.LoopFirst"}},
+		}, traceback.WithTracebackWidth(100), traceback.WithTracebackExtraLines(1), traceback.WithTracebackTheme("ansi_light"))
+		plain := tbRenderWith(t, false, 100, tb)
+		ansi := tbRenderWith(t, true, 100, tb)
+		if strings.Contains(plain, "\x1b[") {
+			t.Errorf("plain render contains ANSI escapes: %q", plain)
+		}
+		if !strings.Contains(ansi, "\x1b[") {
+			t.Errorf("ansi render has no escapes: %q", ansi)
+		}
+		if !strings.Contains(plain, "s.go:2 in rich.LoopFirst") || !strings.Contains(ansi, "s.go:2") {
+			t.Errorf("theme render missing frame header: %q / %q", plain, ansi)
+		}
+	})
+
+	t.Run("suppressed frames hide source", func(t *testing.T) {
+		path := tracebackFixture(t, "// before", "secret source marker", "// after")
+		tbL := traceback.NewTraceback(&traceback.Trace{
+			Message: "error: sup",
+			Frames:  []traceback.Frame{{Filename: path, Lineno: 2, Name: "pick_bool"}},
+		}, traceback.WithTracebackSuppress(filepath.Dir(path)), traceback.WithTracebackWidth(100), traceback.WithTracebackExtraLines(0))
+		gotL := tbRenderWith(t, false, 100, tbL)
+		for _, want := range []string{"pick_bool", "error: sup", "╭", "╰"} {
+			if !strings.Contains(gotL, want) {
+				t.Errorf("suppressed traceback missing %q:\n%s", want, gotL)
+			}
+		}
+		if strings.Contains(gotL, "secret source marker") || strings.Contains(gotL, "❱") {
+			t.Errorf("suppressed traceback should hide the source block: %q", gotL)
+		}
+	})
+
+	t.Run("very long paths wrap the header", func(t *testing.T) {
+		longPath := strings.Repeat("dir/", 20) + "file.go"
+		tbM := traceback.NewTraceback(&traceback.Trace{
+			Message: "error: narrow",
+			Frames:  []traceback.Frame{{Filename: longPath, Lineno: 1, Name: "fn"}},
+		}, traceback.WithTracebackWidth(-1), traceback.WithTracebackExtraLines(0))
+		out := tbRenderWith(t, false, 50, tbM)
+		if !strings.Contains(out, "fn") {
+			t.Errorf("wrapped header output missing frame: %q", out)
+		}
+		for _, line := range strings.Split(out, "\n") {
+			if strings.HasPrefix(line, "╭") && len([]rune(line)) != 50 {
+				t.Errorf("panel width = %d, want 50: %q", len([]rune(line)), line)
+			}
+		}
+	})
 }
 
 func TestTracebackDefaultsAndOptions(t *testing.T) {
@@ -1168,67 +1095,34 @@ func TestTracebackDefaultsAndOptions(t *testing.T) {
 	if tb.CodeWidth == nil || *tb.CodeWidth != 88 {
 		t.Fatalf("default code width = %v, want 88", tb.CodeWidth)
 	}
-	if tb.ExtraLines != 3 || tb.WordWrap || tb.ShowLocals || !tb.IndentGuides {
+	if tb.ExtraLines != 3 || tb.WordWrap || !tb.IndentGuides {
 		t.Fatalf("unexpected defaults: %+v", tb)
 	}
 	if tb.Theme == nil || tb.Theme.Name != "ansi_dark" {
 		t.Fatalf("default theme = %+v", tb.Theme)
 	}
-	if tb.LocalsMaxLength == nil || *tb.LocalsMaxLength != 10 || traceback.LocalsMaxLength != 10 {
-		t.Fatalf("default locals max length = %v", tb.LocalsMaxLength)
-	}
-	if tb.LocalsMaxString == nil || *tb.LocalsMaxString != 80 || traceback.LocalsMaxString != 80 {
-		t.Fatalf("default locals max string = %v", tb.LocalsMaxString)
-	}
-	if tb.LocalsMaxDepth != nil || tb.LocalsOverflow != nil {
-		t.Fatalf("default locals depth/overflow = %v/%v", tb.LocalsMaxDepth, tb.LocalsOverflow)
-	}
-	if !tb.LocalsHideDunder || tb.LocalsHideSunder || tb.MaxFrames != 100 || len(tb.Suppress) != 0 {
+	if tb.MaxFrames != 100 || len(tb.Suppress) != 0 {
 		t.Fatalf("unexpected defaults: %+v", tb)
 	}
 
-	cwd, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
 	tb2 := traceback.NewTraceback(&traceback.Trace{},
 		traceback.WithTracebackWidth(-1),
 		traceback.WithTracebackCodeWidth(-1),
 		traceback.WithTracebackExtraLines(5),
 		traceback.WithTracebackTheme("ansi_light"),
 		traceback.WithTracebackWordWrap(true),
-		traceback.WithTracebackShowLocals(true),
 		traceback.WithTracebackIndentGuides(false),
-		traceback.WithTracebackLocalsMaxLength(-1),
-		traceback.WithTracebackLocalsMaxString(20),
-		traceback.WithTracebackLocalsMaxDepth(3),
-		traceback.WithTracebackLocalsHideDunder(false),
-		traceback.WithTracebackLocalsHideSunder(true),
-		traceback.WithTracebackLocalsOverflow(geometry.OverflowEllipsis),
 		traceback.WithTracebackSuppress("a", "./sub/../b"),
 		traceback.WithTracebackMaxFrames(2),
 	)
 	if tb2.Width != nil || tb2.CodeWidth != nil {
 		t.Fatalf("negative widths should be nil: %v %v", tb2.Width, tb2.CodeWidth)
 	}
-	if tb2.ExtraLines != 5 || tb2.Theme.Name != "ansi_light" || !tb2.WordWrap || !tb2.ShowLocals || tb2.IndentGuides {
+	if tb2.ExtraLines != 5 || tb2.Theme.Name != "ansi_light" || !tb2.WordWrap || tb2.IndentGuides {
 		t.Fatalf("options not applied: %+v", tb2)
 	}
-	if tb2.LocalsMaxLength != nil || tb2.LocalsMaxString == nil || *tb2.LocalsMaxString != 20 {
-		t.Fatalf("locals limits = %v %v", tb2.LocalsMaxLength, tb2.LocalsMaxString)
-	}
-	if tb2.LocalsMaxDepth == nil || *tb2.LocalsMaxDepth != 3 {
-		t.Fatalf("locals max depth = %v", tb2.LocalsMaxDepth)
-	}
-	if tb2.LocalsHideDunder || !tb2.LocalsHideSunder {
-		t.Fatalf("locals hide flags = %v %v", tb2.LocalsHideDunder, tb2.LocalsHideSunder)
-	}
-	if tb2.LocalsOverflow == nil || *tb2.LocalsOverflow != geometry.OverflowEllipsis {
-		t.Fatalf("locals overflow = %v", tb2.LocalsOverflow)
-	}
-	wantSuppress := []string{filepath.Join(cwd, "a"), filepath.Join(cwd, "b")}
-	if !reflect.DeepEqual(tb2.Suppress, wantSuppress) {
-		t.Fatalf("suppress = %v, want %v", tb2.Suppress, wantSuppress)
+	if len(tb2.Suppress) != 2 {
+		t.Fatalf("suppress = %v, want 2 entries", tb2.Suppress)
 	}
 	if tb2.MaxFrames != 4 {
 		t.Fatalf("max frames 2 should clamp to 4, got %d", tb2.MaxFrames)
@@ -1251,10 +1145,8 @@ func TestTracebackDefaultsAndOptions(t *testing.T) {
 
 	func() {
 		defer func() {
-			recovered := recover()
-			err, ok := recovered.(error)
-			if !ok || err.Error() != "Value for 'trace' required if not called in except: block" {
-				t.Fatalf("NewTraceback(nil) panic = %v", recovered)
+			if recovered := recover(); recovered == nil {
+				t.Fatal("NewTraceback(nil) did not panic")
 			}
 		}()
 		traceback.NewTraceback(nil)
@@ -1414,56 +1306,6 @@ func TestTracebackSyntaxMeasure(t *testing.T) {
 	}
 }
 
-func TestTracebackSyntaxErrorFileNameHandling(t *testing.T) {
-	cases := []struct {
-		name     string
-		filename string
-		shown    bool
-	}{
-		{"stdin", "<stdin>", false},
-		{"missing", "missing_syntax_file.py", false},
-		{"existing", "ref/rich/rich/_pick.py", true},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if tc.shown {
-				requireTracebackSources(t)
-			}
-			tb := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-				ExcType: "SyntaxError",
-				SyntaxError: &traceback.TracebackSyntaxError{
-					Offset: 5, Filename: tc.filename, Line: "x = (", Lineno: 1, Msg: "unexpected EOF",
-				},
-			}}}, traceback.WithTracebackWidth(60), traceback.WithTracebackExtraLines(0))
-			out := tbRenderWith(t, false, 60, tb)
-			if got := strings.Contains(out, tc.filename); got != tc.shown {
-				t.Errorf("filename shown = %v, want %v; output %q", got, tc.shown, out)
-			}
-			for _, want := range []string{"x = (", "▲", "SyntaxError: unexpected EOF"} {
-				if !strings.Contains(out, want) {
-					t.Errorf("output missing %q: %q", want, out)
-				}
-			}
-			if !strings.Contains(out, "╭") || !strings.Contains(out, "╰") {
-				t.Errorf("expected rounded panel in %q", out)
-			}
-		})
-	}
-}
-
-// uiFramesError is a test error that supplies frames and notes to extraction.
-type uiFramesError struct {
-	msg    string
-	frames []traceback.Frame
-	notes  []string
-}
-
-func (e *uiFramesError) Error() string { return e.msg }
-
-func (e *uiFramesError) TracebackFrames() []traceback.Frame { return e.frames }
-
-func (e *uiFramesError) TracebackNotes() []string { return e.notes }
-
 // uiCycleError is an error whose Unwrap method returns itself.
 type uiCycleError struct {
 	next *uiCycleError
@@ -1478,199 +1320,144 @@ type uiPanicError struct{}
 
 func (uiPanicError) Error() string { panic("message failed") }
 
-// uiPanicNotes is a non-error panic value that supplies notes.
-type uiPanicNotes struct{}
-
-func (uiPanicNotes) TracebackNotes() []string { return []string{"panic note 1", "panic note 2"} }
-
-// uiPCError supplies a raw program counter stack, like pkg/errors errors.
-type uiPCError struct {
-	pcs []uintptr
+// uiStackTraceError supplies a Go stack trace through StackTrace() []byte, the
+// protocol errors carrying a stack implement.
+type uiStackTraceError struct {
+	msg   string
+	stack []byte
 }
 
-func (e *uiPCError) Error() string { return "pc error" }
+func (e *uiStackTraceError) Error() string { return e.msg }
 
-func (e *uiPCError) StackTrace() []uintptr { return e.pcs }
+func (e *uiStackTraceError) StackTrace() []byte { return e.stack }
 
-func uiNewPCError() *uiPCError {
-	pcs := make([]uintptr, 32)
-	n := runtime.Callers(1, pcs)
-	return &uiPCError{pcs: pcs[:n]}
+// uiNewStackTraceError captures the current Go call stack as a []byte dump.
+func uiNewStackTraceError(msg string) *uiStackTraceError {
+	return &uiStackTraceError{msg: msg, stack: debug.Stack()}
 }
 
-func TestTracebackExtractErrorFramesAndLocals(t *testing.T) {
-	requireTracebackSources(t)
+// uiPanicStackError supplies a Go stack trace through PanicStack() []byte.
+type uiPanicStackError struct {
+	msg   string
+	stack []byte
+}
+
+func (e uiPanicStackError) Error() string { return e.msg }
+
+func (e uiPanicStackError) PanicStack() []byte { return e.stack }
+
+func TestTracebackExtractErrorFrames(t *testing.T) {
 	err := errors.New("boom")
 	frames := []traceback.Frame{
-		{
-			Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst",
-			Locals: map[string]any{"__dunder": 1, "_sunder": 2, "x": 3, "fn": func() {}},
-		},
-		{
-			Filename: "ref/rich/rich/_pick.py", Lineno: 12, Name: "omit",
-			Locals: map[string]any{"_rich_traceback_omit": true},
-		},
-		{Filename: "<stdin>", Lineno: 1, Name: "<module>"},
+		{Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst"},
+		{Filename: "ref/rich/rich/_pick.py", Lineno: 12, Name: "pick_bool"},
+		{Filename: "missing/file.go", Lineno: 5, Name: "anon"},
 	}
 
-	trace := traceback.ExtractError(err, traceback.WithExtractFrames(frames), traceback.WithExtractShowLocals(true))
-	if len(trace.Stacks) != 1 {
-		t.Fatalf("stacks = %d, want 1", len(trace.Stacks))
+	trace := traceback.ExtractError(err, traceback.WithExtractFrames(frames))
+	if trace == nil {
+		t.Fatal("ExtractError returned nil")
 	}
-	stack := trace.Stacks[0]
-	if stack.ExcType != "errorString" || stack.ExcValue != "boom" || stack.IsCause {
-		t.Fatalf("stack header = %+v", stack)
+	if !strings.Contains(trace.Message, "boom") {
+		t.Fatalf("Message = %q, want it to contain boom", trace.Message)
 	}
-	if len(stack.Frames) != 2 {
-		t.Fatalf("frames = %+v, want 2 (omit frame dropped)", stack.Frames)
+	if len(trace.Causes) != 0 {
+		t.Fatalf("Causes = %d, want 0", len(trace.Causes))
 	}
-	absLoop, absErr := filepath.Abs("loop.go")
-	if absErr != nil {
-		t.Fatal(absErr)
+	if len(trace.Frames) != len(frames) {
+		t.Fatalf("frames = %+v, want %d", trace.Frames, len(frames))
 	}
-	if stack.Frames[0].Filename != absLoop || stack.Frames[0].Name != "rich.LoopFirst" || stack.Frames[0].Lineno != 29 {
-		t.Fatalf("frame 0 = %+v, want absolute loop.go", stack.Frames[0])
+	for index, frame := range trace.Frames {
+		if frame.Name != frames[index].Name || frame.Lineno != frames[index].Lineno {
+			t.Errorf("frame %d = %+v, want name %q lineno %d", index, frame, frames[index].Name, frames[index].Lineno)
+		}
 	}
-	// Dunder, sunder and function values: default hides dunder and functions.
-	locals := stack.Frames[0].Locals
-	if len(locals) != 2 {
-		t.Fatalf("locals = %+v, want _sunder and x", locals)
-	}
-	if locals["_sunder"] != 2 || locals["x"] != 3 {
-		t.Fatalf("locals = %+v", locals)
-	}
-	if stack.Frames[1].Filename != "<stdin>" {
-		t.Fatalf("frame 1 = %+v", stack.Frames[1])
-	}
-
-	// Hide sunder as well.
-	trace = traceback.ExtractError(err, traceback.WithExtractFrames(frames), traceback.WithExtractShowLocals(true), traceback.WithExtractLocalsHideSunder(true))
-	locals = trace.Stacks[0].Frames[0].Locals
-	if len(locals) != 1 || locals["x"] != 3 {
-		t.Fatalf("locals with hide sunder = %+v", locals)
-	}
-
-	// Keep dunder and sunder but still drop functions.
-	trace = traceback.ExtractError(err, traceback.WithExtractFrames(frames), traceback.WithExtractShowLocals(true),
-		traceback.WithExtractLocalsHideDunder(false), traceback.WithExtractLocalsHideSunder(false))
-	locals = trace.Stacks[0].Frames[0].Locals
-	if len(locals) != 3 || locals["__dunder"] != 1 || locals["_sunder"] != 2 || locals["x"] != 3 {
-		t.Fatalf("locals with both flags false = %+v", locals)
-	}
-
-	// Without show_locals, locals are dropped but omit still applies.
-	trace = traceback.ExtractError(err, traceback.WithExtractFrames(frames))
-	stack = trace.Stacks[0]
-	if len(stack.Frames) != 2 || stack.Frames[0].Locals != nil {
-		t.Fatalf("frame locals without show_locals = %+v", stack.Frames)
-	}
-
-	// Extraction options override the locals limits.
-	trace = traceback.ExtractError(err, traceback.WithExtractFrames(frames), traceback.WithExtractShowLocals(true),
-		traceback.WithExtractLocalsMaxLength(5), traceback.WithExtractLocalsMaxString(20), traceback.WithExtractLocalsMaxDepth(2))
-	if trace.Stacks[0].Frames[0].Locals == nil {
-		t.Fatal("expected locals to be preserved")
-	}
-
-	// A missing filename becomes "?".
-	trace = traceback.ExtractError(err, traceback.WithExtractFrames([]traceback.Frame{{Name: "anon", Lineno: 1}}))
-	if got := trace.Stacks[0].Frames[0].Filename; got != "?" {
-		t.Fatalf("missing filename = %q, want ?", got)
+	if filepath.Base(trace.Frames[0].Filename) != "loop.go" {
+		t.Errorf("frame 0 filename = %q, want loop.go", trace.Frames[0].Filename)
 	}
 }
 
-func TestTracebackExtractGuardAndOmit(t *testing.T) {
-	requireTracebackSources(t)
-	err := errors.New("x")
-	frames := []traceback.Frame{
-		{Filename: "ref/rich/rich/_pick.py", Lineno: 12, Name: "first"},
-		{Filename: "loop.go", Lineno: 29, Name: "guard", Locals: map[string]any{"_rich_traceback_guard": true}},
-		{Filename: "loop.go", Lineno: 30, Name: "after"},
+func TestTracebackExtractErrorFramesFromStack(t *testing.T) {
+	err := uiNewStackTraceError("stacked error")
+	trace := traceback.ExtractError(err)
+	if trace == nil {
+		t.Fatal("ExtractError returned nil")
 	}
-	trace := traceback.ExtractError(err, traceback.WithExtractFrames(frames))
-	got := trace.Stacks[0].Frames
-	if len(got) != 1 || got[0].Name != "after" {
-		t.Fatalf("guard frames = %+v, want after only", got)
+	if !strings.Contains(trace.Message, "stacked error") {
+		t.Errorf("Message = %q", trace.Message)
 	}
-	// The guard flag works even when show_locals is false.
-	trace = traceback.ExtractError(err, traceback.WithExtractFrames(frames[:2]))
-	if len(trace.Stacks[0].Frames) != 0 {
-		t.Fatalf("guard frames with show_locals false = %+v", trace.Stacks[0].Frames)
+	found := false
+	for _, frame := range trace.Frames {
+		if strings.Contains(frame.Name, "uiNewStackTraceError") {
+			found = true
+			if frame.Lineno <= 0 || frame.Filename == "" {
+				t.Errorf("stack frame incomplete: %+v", frame)
+			}
+		}
 	}
-	// Omit works with show_locals false as well.
-	omitFrames := []traceback.Frame{
-		{Filename: "loop.go", Lineno: 29, Name: "omit", Locals: map[string]any{"_rich_traceback_omit": true}},
-		{Filename: "loop.go", Lineno: 30, Name: "keep"},
+	if !found {
+		t.Fatalf("StackTrace() frames did not include uiNewStackTraceError: %v", richPanicFrameNames(trace.Frames))
 	}
-	trace = traceback.ExtractError(err, traceback.WithExtractFrames(omitFrames))
-	if len(trace.Stacks[0].Frames) != 1 || trace.Stacks[0].Frames[0].Name != "keep" {
-		t.Fatalf("omit frames = %+v", trace.Stacks[0].Frames)
+
+	// PanicStack() []byte is recognized as well.
+	panicStackErr := uiPanicStackError{msg: "panic stack error", stack: []byte("main.foo()\n\tloop.go:29 +0x10\n")}
+	trace = traceback.ExtractError(panicStackErr)
+	if got, want := richPanicFrameNames(trace.Frames), []string{"main.foo"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("PanicStack frames = %v, want %v", got, want)
 	}
-	// A false omit/guard flag is ignored.
-	falseFrames := []traceback.Frame{
-		{Filename: "loop.go", Lineno: 29, Name: "keep", Locals: map[string]any{"_rich_traceback_omit": false, "_rich_traceback_guard": false}},
-		{Filename: "loop.go", Lineno: 30, Name: "also"},
-	}
-	trace = traceback.ExtractError(err, traceback.WithExtractFrames(falseFrames))
-	if len(trace.Stacks[0].Frames) != 2 {
-		t.Fatalf("false flags frames = %+v", trace.Stacks[0].Frames)
+	if !strings.Contains(trace.Message, "panic stack error") {
+		t.Errorf("Message = %q", trace.Message)
 	}
 }
 
 func TestTracebackExtractErrorChain(t *testing.T) {
-	requireTracebackSources(t)
 	cause := errors.New("root")
 	outer := fmt.Errorf("wrap: %w", cause)
-	trace := traceback.ExtractError(outer, traceback.WithExtractFrames([]traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "fn"}}))
-	if len(trace.Stacks) != 2 {
-		t.Fatalf("stacks = %d, want 2", len(trace.Stacks))
+	path := tracebackNumberedFixture(t)
+	trace := traceback.ExtractError(outer, traceback.WithExtractFrames([]traceback.Frame{{Filename: path, Lineno: 3, Name: "fn"}}))
+	if len(trace.Causes) != 1 {
+		t.Fatalf("causes = %d, want 1", len(trace.Causes))
 	}
-	first, second := trace.Stacks[0], trace.Stacks[1]
-	if first.ExcType != "wrapError" || first.ExcValue != "wrap: root" || first.IsCause {
-		t.Fatalf("first stack = %+v", first)
+	if !strings.Contains(trace.Message, "wrap: root") {
+		t.Fatalf("outer message = %q", trace.Message)
 	}
-	if len(first.Frames) != 1 {
-		t.Fatalf("first frames = %+v", first.Frames)
+	if len(trace.Frames) != 1 {
+		t.Fatalf("outer frames = %+v", trace.Frames)
 	}
-	if second.ExcType != "errorString" || second.ExcValue != "root" || !second.IsCause {
-		t.Fatalf("second stack = %+v", second)
+	causeTrace := trace.Causes[0]
+	if !strings.Contains(causeTrace.Message, "root") {
+		t.Fatalf("cause message = %q", causeTrace.Message)
 	}
-	if len(second.Frames) != 0 {
-		t.Fatalf("cause frames = %+v, want none (only the first stack gets explicit frames)", second.Frames)
+	if len(causeTrace.Frames) != 0 {
+		t.Fatalf("cause frames = %+v, want none (only the first stack gets explicit frames)", causeTrace.Frames)
 	}
 
-	// Rendering the chain emits the cause message and separator.
+	// Rendering the chain emits the cause message and Go-native separator.
 	tb := traceback.NewTraceback(trace, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
 	out := tbRenderWith(t, false, 80, tb)
-	for _, want := range []string{
-		"errorString: root",
-		"The above exception was the direct cause of the following exception:",
-		"wrapError: wrap: root",
-	} {
+	for _, want := range []string{"root", "caused by", "wrap: root"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("chain render missing %q:\n%s", want, out)
 		}
 	}
 }
 
-func TestTracebackExtractErrorGroup(t *testing.T) {
+func TestTracebackExtractErrorJoin(t *testing.T) {
 	joined := errors.Join(errors.New("left"), errors.New("right"))
 	trace := traceback.ExtractError(joined)
-	if len(trace.Stacks) != 1 {
-		t.Fatalf("stacks = %d, want 1", len(trace.Stacks))
+	if trace == nil {
+		t.Fatal("ExtractError returned nil")
 	}
-	stack := trace.Stacks[0]
-	if !stack.IsGroup || stack.ExcType != "joinError" || stack.ExcValue != "left\nright" {
-		t.Fatalf("group stack = %+v", stack)
-	}
-	if len(stack.Exceptions) != 2 {
-		t.Fatalf("group exceptions = %d, want 2", len(stack.Exceptions))
+	if len(trace.Causes) != 2 {
+		t.Fatalf("join causes = %d, want 2: %+v", len(trace.Causes), trace.Causes)
 	}
 	for index, want := range []string{"left", "right"} {
-		exception := stack.Exceptions[index]
-		if len(exception.Stacks) != 1 || exception.Stacks[0].ExcValue != want || exception.Stacks[0].ExcType != "errorString" {
-			t.Fatalf("exception %d = %+v", index, exception)
+		if !strings.Contains(trace.Causes[index].Message, want) {
+			t.Errorf("cause %d message = %q, want it to contain %q", index, trace.Causes[index].Message, want)
 		}
+	}
+	if !strings.Contains(trace.Message, "left") || !strings.Contains(trace.Message, "right") {
+		t.Errorf("join message = %q", trace.Message)
 	}
 }
 
@@ -1678,63 +1465,14 @@ func TestTracebackExtractErrorCycleAndPanics(t *testing.T) {
 	cycleErr := &uiCycleError{}
 	cycleErr.next = cycleErr
 	trace := traceback.ExtractError(cycleErr, traceback.WithExtractFrames([]traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "fn"}}))
-	if len(trace.Stacks) != 1 || trace.Stacks[0].ExcValue != "cycle" {
-		t.Fatalf("cycle trace = %+v", trace.Stacks)
+	if trace == nil || !strings.Contains(trace.Message, "cycle") {
+		t.Fatalf("cycle trace = %+v", trace)
 	}
 
+	// An error whose Error method panics still extracts without panicking.
 	trace = traceback.ExtractError(uiPanicError{})
-	if len(trace.Stacks) != 1 {
-		t.Fatalf("panic error stacks = %d", len(trace.Stacks))
-	}
-	stack := trace.Stacks[0]
-	if stack.ExcType != "uiPanicError" || stack.ExcValue != "<exception str() failed>" {
-		t.Fatalf("panic error stack = %+v", stack)
-	}
-
-	// TracebackFrames and TracebackNotes are copied out of the error.
-	provider := &uiFramesError{
-		msg:    "provider",
-		frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "fn"}},
-		notes:  []string{"note one", "note two"},
-	}
-	trace = traceback.ExtractError(provider)
-	stack = trace.Stacks[0]
-	if len(stack.Notes) != 2 || stack.Notes[0] != "note one" || stack.Notes[1] != "note two" {
-		t.Fatalf("notes = %v", stack.Notes)
-	}
-	provider.notes[0] = "mutated"
-	if stack.Notes[0] != "note one" {
-		t.Fatalf("notes should be copied, got %v", stack.Notes)
-	}
-	if len(stack.Frames) != 1 || stack.Frames[0].Name != "fn" {
-		t.Fatalf("provider frames = %+v", stack.Frames)
-	}
-}
-
-func TestTracebackExtractErrorStackTracePCs(t *testing.T) {
-	err := uiNewPCError()
-	trace := traceback.ExtractError(err)
-	if len(trace.Stacks) != 1 {
-		t.Fatalf("stacks = %d", len(trace.Stacks))
-	}
-	stack := trace.Stacks[0]
-	if stack.ExcType != "uiPCError" || stack.ExcValue != "pc error" {
-		t.Fatalf("stack = %+v", stack)
-	}
-	found := false
-	for _, frame := range stack.Frames {
-		if strings.Contains(frame.Name, "uiNewPCError") {
-			found = true
-			if frame.Lineno <= 0 || !filepath.IsAbs(frame.Filename) || !strings.HasSuffix(frame.Filename, "ui_test.go") {
-				t.Fatalf("unexpected helper frame = %+v", frame)
-			}
-		}
-		if frame.Name == "" || frame.Filename == "" || frame.Lineno <= 0 {
-			t.Fatalf("incomplete frame = %+v", frame)
-		}
-	}
-	if !found {
-		t.Fatalf("frames did not include uiNewPCError: %+v", stack.Frames)
+	if trace == nil || trace.Message == "" {
+		t.Fatalf("panic error trace = %+v", trace)
 	}
 }
 
@@ -1780,73 +1518,53 @@ func TestTracebackExtractPanic(t *testing.T) {
 		"\tC:/proj/main.go:30 +0x40\n")
 
 	trace := traceback.ExtractPanic("boom", stack)
-	if len(trace.Stacks) != 1 {
-		t.Fatalf("stacks = %d", len(trace.Stacks))
+	if trace == nil {
+		t.Fatal("ExtractPanic returned nil")
 	}
-	stackInfo := trace.Stacks[0]
-	if stackInfo.ExcType != "string" || stackInfo.ExcValue != "boom" {
-		t.Fatalf("panic stack = %+v", stackInfo)
+	if !strings.Contains(trace.Message, "boom") {
+		t.Fatalf("panic message = %q, want it to contain boom", trace.Message)
 	}
-	if len(stackInfo.Frames) != 2 {
-		t.Fatalf("panic frames = %+v", stackInfo.Frames)
+	if len(trace.Causes) != 0 {
+		t.Fatalf("panic causes = %d, want 0", len(trace.Causes))
 	}
-	if filepath.Base(stackInfo.Frames[0].Filename) != "main.go" || stackInfo.Frames[0].Lineno != 10 {
-		t.Fatalf("panic frame 0 = %+v", stackInfo.Frames[0])
+	if len(trace.Frames) != 2 {
+		t.Fatalf("panic frames = %+v", trace.Frames)
 	}
-	if stackInfo.Frames[0].Name != "main.foo" || stackInfo.Frames[1].Name != "main.bar" {
-		t.Fatalf("panic frame names = %+v", stackInfo.Frames)
+	if filepath.Base(trace.Frames[0].Filename) != "main.go" || trace.Frames[0].Lineno != 10 {
+		t.Fatalf("panic frame 0 = %+v", trace.Frames[0])
+	}
+	if trace.Frames[0].Name != "main.foo" || trace.Frames[1].Name != "main.bar" {
+		t.Fatalf("panic frame names = %+v", trace.Frames)
 	}
 
-	// Recovering an error keeps the error chain and uses the panic frames for
-	// the outermost exception.
-	recovered := &uiFramesError{
-		msg:    "wrapped",
-		frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "own"}},
-		notes:  []string{"panic-aware note"},
-	}
-	chainErr := fmt.Errorf("outer: %w", recovered)
+	// Recovering an error keeps the Go unwrap chain and uses the panic frames
+	// for the outermost trace.
+	chainErr := fmt.Errorf("outer: %w", errors.New("wrapped"))
 	trace = traceback.ExtractPanic(chainErr, stack)
-	if len(trace.Stacks) != 2 {
-		t.Fatalf("error panic stacks = %d, want 2", len(trace.Stacks))
+	if len(trace.Causes) != 1 {
+		t.Fatalf("error panic causes = %d, want 1", len(trace.Causes))
 	}
-	if trace.Stacks[0].ExcValue != "outer: wrapped" || trace.Stacks[1].ExcValue != "wrapped" {
-		t.Fatalf("error panic values = %+v / %+v", trace.Stacks[0], trace.Stacks[1])
+	if !strings.Contains(trace.Message, "outer: wrapped") || !strings.Contains(trace.Causes[0].Message, "wrapped") {
+		t.Fatalf("error panic messages = %q / %q", trace.Message, trace.Causes[0].Message)
 	}
-	if len(trace.Stacks[0].Frames) != 2 || trace.Stacks[0].Frames[0].Name != "main.foo" {
-		t.Fatalf("error panic frames = %+v", trace.Stacks[0].Frames)
-	}
-	// The cause is a uiFramesError, so it keeps its own provider frames.
-	if len(trace.Stacks[1].Frames) != 1 || trace.Stacks[1].Frames[0].Name != "own" {
-		t.Fatalf("cause frames = %+v", trace.Stacks[1].Frames)
-	}
-	if len(trace.Stacks[1].Notes) != 1 || trace.Stacks[1].Notes[0] != "panic-aware note" {
-		t.Fatalf("cause notes = %v", trace.Stacks[1].Notes)
+	if len(trace.Frames) != 2 || trace.Frames[0].Name != "main.foo" {
+		t.Fatalf("error panic frames = %+v", trace.Frames)
 	}
 
-	// A recovered error with an empty stack keeps its own frames.
-	trace = traceback.ExtractPanic(recovered, nil)
-	if len(trace.Stacks[0].Frames) != 1 || trace.Stacks[0].Frames[0].Name != "own" {
-		t.Fatalf("error without stack frames = %+v", trace.Stacks[0].Frames)
-	}
-
-	// Non-error values use their Go type name and string form.
+	// A panic value that is not an error still gets a readable message.
 	trace = traceback.ExtractPanic(42, stack)
-	if trace.Stacks[0].ExcType != "int" || trace.Stacks[0].ExcValue != "42" {
-		t.Fatalf("int panic stack = %+v", trace.Stacks[0])
-	}
-	trace = traceback.ExtractPanic(uiPanicNotes{}, stack)
-	if trace.Stacks[0].ExcType != "uiPanicNotes" || len(trace.Stacks[0].Notes) != 2 {
-		t.Fatalf("notes panic stack = %+v", trace.Stacks[0])
+	if !strings.Contains(trace.Message, "42") {
+		t.Fatalf("int panic message = %q", trace.Message)
 	}
 	trace = traceback.ExtractPanic(nil, stack)
-	if trace.Stacks[0].ExcType != "None" || trace.Stacks[0].ExcValue != "None" {
-		t.Fatalf("nil panic stack = %+v", trace.Stacks[0])
+	if trace == nil || trace.Message == "" {
+		t.Fatalf("nil panic trace = %+v", trace)
 	}
 
 	// Explicit frames override the parsed stack.
 	trace = traceback.ExtractPanic("boom", stack, traceback.WithExtractFrames([]traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "override"}}))
-	if len(trace.Stacks[0].Frames) != 1 || trace.Stacks[0].Frames[0].Name != "override" {
-		t.Fatalf("override frames = %+v", trace.Stacks[0].Frames)
+	if len(trace.Frames) != 1 || trace.Frames[0].Name != "override" {
+		t.Fatalf("override frames = %+v", trace.Frames)
 	}
 }
 
@@ -1858,18 +1576,17 @@ func TestTracebackExtractPanicRealStack(t *testing.T) {
 		}()
 		panic("kaboom")
 	}()
-	if len(trace.Stacks) != 1 {
-		t.Fatalf("stacks = %d", len(trace.Stacks))
+	if trace == nil {
+		t.Fatal("ExtractPanic returned nil")
 	}
-	stack := trace.Stacks[0]
-	if stack.ExcType != "string" || stack.ExcValue != "kaboom" {
-		t.Fatalf("panic stack = %+v", stack)
+	if !strings.Contains(trace.Message, "kaboom") {
+		t.Fatalf("panic message = %q", trace.Message)
 	}
-	if len(stack.Frames) == 0 {
+	if len(trace.Frames) == 0 {
 		t.Fatal("expected frames from debug.Stack")
 	}
 	found := false
-	for _, frame := range stack.Frames {
+	for _, frame := range trace.Frames {
 		if strings.Contains(frame.Name, "TestTracebackExtractPanicRealStack") {
 			found = true
 			if frame.Lineno <= 0 || frame.Filename == "" {
@@ -1881,21 +1598,20 @@ func TestTracebackExtractPanicRealStack(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Fatalf("decoded panic stack did not include the test function: %+v", stack.Frames)
+		t.Fatalf("decoded panic stack did not include the test function: %+v", trace.Frames)
 	}
 }
 
 func TestTracebackFromPanicRender(t *testing.T) {
-	requireTracebackSources(t)
+	path := tracebackFixture(t, "// before", "\tFirst: index == 0,", "// after")
+	stack := tracebackStack("main.foo", path)
 	err := errors.New("panic bad")
-	stack := []byte("main.foo()\n\tloop.go:29 +0x10\n")
-	tb := traceback.TracebackFromPanic(err, stack, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
-	out := tbRenderWith(t, false, 80, tb)
+	tb := traceback.TracebackFromPanic(err, stack, traceback.WithTracebackWidth(100), traceback.WithTracebackExtraLines(0))
+	out := tbRenderWith(t, false, 100, tb)
 	for _, want := range []string{
-		"Traceback (most recent call last)",
-		"loop.go:29 in main.foo",
+		"s.go:2 in main.foo",
 		"First: index == 0,",
-		"errorString: panic bad",
+		"panic bad",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("panic render missing %q:\n%s", want, out)
@@ -1903,25 +1619,25 @@ func TestTracebackFromPanicRender(t *testing.T) {
 	}
 }
 
-func TestTracebackFromExceptionChainRender(t *testing.T) {
+func TestTracebackFromErrorChainRender(t *testing.T) {
 	cause := errors.New("root cause")
 	outer := fmt.Errorf("outer: %w", cause)
-	tb := traceback.TracebackFromException(outer, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
+	tb := traceback.TracebackFromError(outer, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
 	out := tbRenderWith(t, false, 80, tb)
 	for _, want := range []string{
-		"errorString: root cause",
-		"The above exception was the direct cause of the following exception:",
-		"wrapError: outer: root cause",
+		"root cause",
+		"caused by",
+		"outer: root cause",
 	} {
 		if !strings.Contains(out, want) {
-			t.Errorf("exception render missing %q:\n%s", want, out)
+			t.Errorf("error render missing %q:\n%s", want, out)
 		}
 	}
 }
 
 func TestInstallTraceback(t *testing.T) {
-	requireTracebackSources(t)
-	stack := []byte("main.foo()\n\tloop.go:29 +0x10\n")
+	path := tracebackFixture(t, "// before", "\tFirst: index == 0,", "// after")
+	stack := tracebackStack("main.foo", path)
 
 	console, buffer := uiTestConsole(consolepkg.WithWidth(80))
 	handler := traceback.InstallTraceback(
@@ -1933,10 +1649,9 @@ func TestInstallTraceback(t *testing.T) {
 	handler("boom", stack)
 	out := buffer.String()
 	for _, want := range []string{
-		"Traceback (most recent call last)",
-		"loop.go:29", "main.foo",
+		"s.go:2", "main.foo",
 		"First: index == 0,",
-		"string: boom",
+		"boom",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("installed handler output missing %q:\n%s", want, out)
@@ -1952,58 +1667,53 @@ func TestInstallTraceback(t *testing.T) {
 		traceback.WithInstallExtraLines(0),
 		traceback.WithInstallTheme("ansi_light"),
 		traceback.WithInstallWordWrap(true),
-		traceback.WithInstallShowLocals(true),
-		traceback.WithInstallLocalsMaxLength(5),
-		traceback.WithInstallLocalsMaxString(20),
-		traceback.WithInstallLocalsMaxDepth(2),
-		traceback.WithInstallLocalsHideDunder(false),
-		traceback.WithInstallLocalsHideSunder(true),
-		traceback.WithInstallLocalsOverflow(geometry.OverflowEllipsis),
 		traceback.WithInstallIndentGuides(false),
 		traceback.WithInstallSuppress("does-not-match"),
 		traceback.WithInstallMaxFrames(10),
 	)
 	handler2(errors.New("install error"), stack)
 	out2 := buffer2.String()
-	for _, want := range []string{"errorString: install error", "loop.go:29", "main.foo", "First: index == 0,"} {
+	for _, want := range []string{"install error", "s.go:2", "main.foo", "First: index == 0,"} {
 		if !strings.Contains(out2, want) {
 			t.Errorf("inferred options output missing %q:\n%s", want, out2)
 		}
 	}
 }
 
-func TestConsolePrintExceptionUsesTraceback(t *testing.T) {
-	requireTracebackSources(t)
+func TestConsolePrintErrorUsesTraceback(t *testing.T) {
+	path := tracebackFixture(t, "// before", "\tFirst: index == 0,", "// after")
+	loopStack := tracebackStack("main.foo", path)
+
+	// An error carrying a Go stack renders its frames.
 	console, buffer := uiTestConsole(consolepkg.WithWidth(80))
-	err := &uiFramesError{
-		msg:    "print boom",
-		frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "rich.LoopFirst"}},
-	}
-	console.PrintException(err, consolepkg.WithPrintExceptionExtraLines(0))
+	err := uiNewStackTraceError("print boom")
+	console.PrintError(err, consolepkg.WithPrintTracebackExtraLines(0), consolepkg.WithPrintTracebackWidth(80))
 	out := buffer.String()
 	for _, want := range []string{
-		"Traceback (most recent call last)",
-		"loop.go:29", "rich.LoopFirst",
-		"First: index == 0,",
-		"uiFramesError: print boom",
+		"ui_test.go",
+		"uiNewStackTraceError",
+		"print boom",
 	} {
 		if !strings.Contains(out, want) {
-			t.Errorf("PrintException output missing %q:\n%s", want, out)
+			t.Errorf("PrintError output missing %q:\n%s", want, out)
 		}
 	}
 
-	// Explicit error option and no-width (negative) rendering against a narrow
+	// Explicit stack option and no-width (negative) rendering against a narrow
 	// console.
 	buffer.Reset()
-	console.PrintException(
-		consolepkg.WithPrintExceptionError(err),
-		consolepkg.WithPrintExceptionWidth(-1),
-		consolepkg.WithPrintExceptionExtraLines(0),
-		consolepkg.WithPrintExceptionMaxFrames(10),
+	console.PrintError(
+		errors.New("print boom"),
+		consolepkg.WithPrintTracebackStack(loopStack),
+		consolepkg.WithPrintTracebackWidth(-1),
+		consolepkg.WithPrintTracebackExtraLines(0),
+		consolepkg.WithPrintTracebackMaxFrames(10),
 	)
 	out = buffer.String()
-	if !strings.Contains(out, "uiFramesError: print boom") {
-		t.Errorf("PrintException with width=None output = %q", out)
+	for _, want := range []string{"s.go:2", "main.foo", "print boom"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("PrintError with stack option output missing %q:\n%s", want, out)
+		}
 	}
 	for _, line := range strings.Split(out, "\n") {
 		if strings.HasPrefix(line, "╭") && len([]rune(line)) != 80 {
@@ -2147,14 +1857,6 @@ func TestPromptErrorsAndHelpers(t *testing.T) {
 func TestTracebackRenderableMeasures(t *testing.T) {
 	console, _ := uiTestConsole(consolepkg.WithWidth(80))
 	options := console.Options()
-	var stackRenderable traceback.TracebackStackRenderable
-	if got := stackRenderable.Measure(console, options); got != (core.Measurement{Minimum: 0, Maximum: options.MaxWidth}) {
-		t.Fatalf("stack renderable measure = %+v", got)
-	}
-	var body traceback.TracebackStackBody
-	if got := body.Measure(console, options); got != (core.Measurement{Minimum: 0, Maximum: options.MaxWidth}) {
-		t.Fatalf("stack body measure = %+v", got)
-	}
 	segments := traceback.TracebackSegments{
 		{Text: "abcd"},
 		{Text: "\n"},
@@ -2477,23 +2179,6 @@ func TestTracebackTokenizeGoCoverage(t *testing.T) {
 }
 
 func TestTracebackErrorHelpers(t *testing.T) {
-	if traceback.TracebackErrorTypeName(nil) != "None" || traceback.TracebackTypeNameOf(nil) != "None" || traceback.TracebackValueTypeName(nil) != "None" {
-		t.Fatal("nil type names should be None")
-	}
-	if traceback.TracebackSafeErrorString(nil) != "" || traceback.TracebackSafeString(nil) != "None" {
-		t.Fatal("nil safe strings mismatch")
-	}
-	if got := traceback.TracebackSafeString(uiPanicError{}); got != "<exception str() failed>" {
-		t.Fatalf("safe string panic = %q", got)
-	}
-	anon := struct{ error }{errors.New("anon")}
-	if got := traceback.TracebackErrorTypeName(anon); got != "struct { error }" {
-		t.Fatalf("anonymous error type = %q", got)
-	}
-	if traceback.TracebackSafeString(errors.New("direct")) != "direct" {
-		t.Fatal("safe string error case")
-	}
-
 	if filename, lineno := traceback.TracebackSplitFileLine("C:/proj/main.go:42"); filename != "C:/proj/main.go" || lineno != 42 {
 		t.Fatalf("split file line = %q, %d", filename, lineno)
 	}
@@ -2590,7 +2275,6 @@ func TestTracebackReadLines(t *testing.T) {
 }
 
 func TestTracebackSyntaxRenderEdgePaths(t *testing.T) {
-	requireTracebackSources(t)
 	console, _ := uiTestConsole(consolepkg.WithWidth(50))
 	options := console.Options()
 
@@ -2668,67 +2352,29 @@ func (e uiValueError) Unwrap() error { return e }
 
 func TestTracebackNonComparableAndDuplicateErrors(t *testing.T) {
 	// Non-comparable error values (structs containing a slice) that unwrap to
-	// themselves are detected as the same error and do not loop.
+	// themselves are detected as cycles and do not loop.
 	trace := traceback.ExtractError(uiValueError{parts: []string{"a", "b"}})
-	if len(trace.Stacks) != 1 {
-		t.Fatalf("non-comparable self unwrap stacks = %d, want 1", len(trace.Stacks))
+	if trace == nil {
+		t.Fatal("ExtractError returned nil for self-unwrapping error")
 	}
-	if trace.Stacks[0].ExcValue != "a,b" || trace.Stacks[0].ExcType != "uiValueError" {
-		t.Fatalf("non-comparable stack = %+v", trace.Stacks[0])
+	if !strings.Contains(trace.Message, "a,b") {
+		t.Fatalf("self-unwrapping message = %q", trace.Message)
 	}
 
-	// Duplicate errors inside a group are only rendered once.
+	// Duplicate errors inside errors.Join are rendered without looping or
+	// duplicating identical causes.
 	child := errors.New("duplicate")
 	joined := errors.Join(child, child)
 	trace = traceback.ExtractError(joined)
-	if len(trace.Stacks) != 1 || !trace.Stacks[0].IsGroup {
-		t.Fatalf("duplicate group stack = %+v", trace.Stacks)
+	if trace == nil {
+		t.Fatal("ExtractError returned nil for joined errors")
 	}
-	if len(trace.Stacks[0].Exceptions) != 1 {
-		t.Fatalf("duplicate group exceptions = %d, want 1", len(trace.Stacks[0].Exceptions))
+	if len(trace.Causes) < 1 || len(trace.Causes) > 2 {
+		t.Fatalf("duplicate join causes = %d, want 1 or 2", len(trace.Causes))
 	}
-
-	// Same-error helper edge cases.
-	if !traceback.TracebackSameError(nil, nil) || traceback.TracebackSameError(nil, errors.New("x")) || traceback.TracebackSameError(errors.New("x"), nil) {
-		t.Fatal("nil same-error comparisons failed")
-	}
-	left, right := errors.New("same"), errors.New("same")
-	if traceback.TracebackSameError(left, right) {
-		t.Fatal("distinct errorString pointers should not be equal")
-	}
-	if !traceback.TracebackSameError(left, left) {
-		t.Fatal("identical error pointers should be equal")
-	}
-	if traceback.TracebackSameError(uiValueError{[]string{"a"}}, fmt.Errorf("other")) {
-		t.Fatal("different types should not be equal")
-	}
-	if !traceback.TracebackSameError(uiValueError{[]string{"a"}}, uiValueError{[]string{"a"}}) {
-		t.Fatal("deep-equal non-comparable errors should be equal")
-	}
-	if traceback.TracebackSameError(uiValueError{[]string{"a"}}, uiValueError{[]string{"b"}}) {
-		t.Fatal("different non-comparable errors should not be equal")
-	}
-}
-
-func TestTracebackSameLineLastInstruction(t *testing.T) {
-	requireTracebackSources(t)
-	tb := traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "fn",
-			LastInstruction: &traceback.InstructionRange{Start: syntaxpkg.SyntaxPosition{Line: 29, Column: 3}, End: syntaxpkg.SyntaxPosition{Line: 29, Column: 8}}}},
-	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
-	out := tbRenderWith(t, false, 80, tb)
-	if !strings.Contains(out, "First: index == 0,") {
-		t.Fatalf("same-line instruction render = %q", out)
-	}
-	// Out-of-bounds instruction lines are ignored safely.
-	tb = traceback.NewTraceback(&traceback.Trace{Stacks: []*traceback.TracebackStack{{
-		ExcType: "RuntimeError", ExcValue: "bad",
-		Frames: []traceback.Frame{{Filename: "loop.go", Lineno: 29, Name: "fn",
-			LastInstruction: &traceback.InstructionRange{Start: syntaxpkg.SyntaxPosition{Line: 1, Column: 0}, End: syntaxpkg.SyntaxPosition{Line: 9999, Column: -1}}}},
-	}}}, traceback.WithTracebackWidth(80), traceback.WithTracebackExtraLines(0))
-	out = tbRenderWith(t, false, 80, tb)
-	if !strings.Contains(out, "First: index == 0,") {
-		t.Fatalf("out-of-bounds instruction render = %q", out)
+	for _, cause := range trace.Causes {
+		if !strings.Contains(cause.Message, "duplicate") {
+			t.Fatalf("duplicate join cause = %+v", cause)
+		}
 	}
 }

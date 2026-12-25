@@ -479,25 +479,25 @@ func resolveTaskField(name string, task *Task) taskFieldValue {
 			case 5:
 				raw, ok := value.m[key]
 				if !ok {
-					panic(fmt.Errorf("KeyError: %s", color.ColorPyRepr(key)))
+					panic(fmt.Errorf("progress: unknown task field %s", color.ColorPyRepr(key)))
 				}
 				value = taskFieldFromAny(raw)
 			case 1:
 				// String index.
 				number, err := strconv.Atoi(key)
 				if err != nil {
-					panic(fmt.Errorf("KeyError: %s", color.ColorPyRepr(key)))
+					panic(fmt.Errorf("progress: unknown task field %s", color.ColorPyRepr(key)))
 				}
 				runes := []rune(value.s)
 				if number < 0 {
 					number += len(runes)
 				}
 				if number < 0 || number >= len(runes) {
-					panic(fmt.Errorf("IndexError: string index out of range"))
+					panic(fmt.Errorf("progress: task field string index out of range"))
 				}
 				value = taskFieldValue{kind: 1, s: string(runes[number])}
 			default:
-				panic(fmt.Errorf("KeyError: %s", color.ColorPyRepr(key)))
+				panic(fmt.Errorf("progress: unknown task field %s", color.ColorPyRepr(key)))
 			}
 			haveValue = true
 		default:
@@ -553,7 +553,7 @@ func taskAttribute(task *Task, attr string) taskFieldValue {
 	case "time_remaining":
 		return taskFieldFromFloatPtr(task.TimeRemaining())
 	}
-	panic(fmt.Errorf("AttributeError: 'Task' object has no attribute %s", color.ColorPyRepr(attr)))
+	panic(fmt.Errorf("progress: unknown task attribute %s", color.ColorPyRepr(attr)))
 }
 
 // taskFieldString returns the plain string of a field value.
@@ -2955,7 +2955,7 @@ func (p *Progress) StartTask(taskID TaskID) {
 	defer p.mu.Unlock()
 	task := p.tasks[taskID]
 	if task == nil {
-		panic(fmt.Errorf("KeyError: %d", int(taskID)))
+		panic(fmt.Errorf("progress: unknown task id %d", int(taskID)))
 	}
 	if task.StartTime == nil {
 		current := p.GetTime()
@@ -2970,7 +2970,7 @@ func (p *Progress) StopTask(taskID TaskID) {
 	defer p.mu.Unlock()
 	task := p.tasks[taskID]
 	if task == nil {
-		panic(fmt.Errorf("KeyError: %d", int(taskID)))
+		panic(fmt.Errorf("progress: unknown task id %d", int(taskID)))
 	}
 	currentTime := p.GetTime()
 	if task.StartTime == nil {
@@ -3078,7 +3078,7 @@ func (p *Progress) Update(taskID TaskID, opts ...ProgressUpdateOption) {
 	task := p.tasks[taskID]
 	if task == nil {
 		p.mu.Unlock()
-		panic(fmt.Errorf("KeyError: %d", int(taskID)))
+		panic(fmt.Errorf("progress: unknown task id %d", int(taskID)))
 	}
 	completedStart := task.Completed
 
@@ -3208,7 +3208,7 @@ func (p *Progress) Reset(taskID TaskID, opts ...ProgressResetOption) {
 	task := p.tasks[taskID]
 	if task == nil {
 		p.mu.Unlock()
-		panic(fmt.Errorf("KeyError: %d", int(taskID)))
+		panic(fmt.Errorf("progress: unknown task id %d", int(taskID)))
 	}
 	task.resetLocked()
 	if options.start {
@@ -3248,7 +3248,7 @@ func (p *Progress) Advance(taskID TaskID, advance ...float64) {
 	task := p.tasks[taskID]
 	if task == nil {
 		p.mu.Unlock()
-		panic(fmt.Errorf("KeyError: %d", int(taskID)))
+		panic(fmt.Errorf("progress: unknown task id %d", int(taskID)))
 	}
 	completedStart := task.Completed
 	task.Completed += step
@@ -3429,7 +3429,7 @@ func (p *Progress) RemoveTask(taskID TaskID) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if _, ok := p.tasks[taskID]; !ok {
-		panic(fmt.Errorf("KeyError: %d", int(taskID)))
+		panic(fmt.Errorf("progress: unknown task id %d", int(taskID)))
 	}
 	delete(p.tasks, taskID)
 	for index, id := range p.taskOrder {

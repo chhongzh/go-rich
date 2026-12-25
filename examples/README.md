@@ -24,7 +24,7 @@ PYTHONPATH=ref/rich python ref/rich/examples/<name>.py
 | [`cp_progress`](cp_progress/main.go) | [`cp_progress.py`](../ref/rich/examples/cp_progress.py) | Minimal `cp` clone with a progress bar. Usage: `cp_progress <src> <dst>`. |
 | [`downloader`](downloader/main.go) | [`downloader.py`](../ref/rich/examples/downloader.py) | URL downloader demonstrating progress bars (requires URLs/network). Supports `-duration`. |
 | [`dynamic_progress`](dynamic_progress/main.go) | [`dynamic_progress.py`](../ref/rich/examples/dynamic_progress.py) | Dynamic multi-level progress bars. Supports `-duration`. |
-| [`exception`](exception/main.go) | [`exception.py`](../ref/rich/examples/exception.py) | Renders tracebacks for exceptions with `extra_lines=8` and locals. |
+| [`exception`](exception/main.go) | [`exception.py`](../ref/rich/examples/exception.py) | Go-native counterpart: beautifies a recovered panic and a wrapped error with `extra_lines=8`; no locals panel. |
 | [`export`](export/main.go) | [`export.py`](../ref/rich/examples/export.py) | Exports recorded console output as text and HTML files. |
 | [`file_progress`](file_progress/main.go) | [`file_progress.py`](../ref/rich/examples/file_progress.py) | Progress bar while reading a URL (requires network). Supports `-duration`. |
 | [`fullscreen`](fullscreen/main.go) | [`fullscreen.py`](../ref/rich/examples/fullscreen.py) | A layout/live "application" with jobs and clocks. Supports `-duration`. |
@@ -43,7 +43,7 @@ PYTHONPATH=ref/rich python ref/rich/examples/<name>.py
 | [`padding`](padding/main.go) | [`padding.py`](../ref/rich/examples/padding.py) | Demonstrates the `Padding` renderable. |
 | [`print_calendar`](print_calendar/main.go) | [`print_calendar.py`](../ref/rich/examples/print_calendar.py) | Calendar layout built with `Columns` and `Table`. Usage: `print_calendar <YEAR>`. |
 | [`rainbow`](rainbow/main.go) | [`rainbow.py`](../ref/rich/examples/rainbow.py) | Custom highlighter applying random colors per character. |
-| [`recursive_error`](recursive_error/main.go) | [`recursive_error.py`](../ref/rich/examples/recursive_error.py) | Traceback for a recursion error with `max_frames=20`. |
+| [`recursive_error`](recursive_error/main.go) | [`recursive_error.py`](../ref/rich/examples/recursive_error.py) | Go-native panic traceback for a deep call chain with `max_frames=20`. |
 | [`repr`](repr/main.go) | [`repr.py`](../ref/rich/examples/repr.py) | `@rich.repr.auto`-style rich repr for a map of `Bird` values. |
 | [`save_table_svg`](save_table_svg/main.go) | [`save_table_svg.py`](../ref/rich/examples/save_table_svg.py) | Exports a table to `table.svg` (and opens it in a browser in a terminal). Supports `-output` and `-open`. |
 | [`screen`](screen/main.go) | [`screen.py`](../ref/rich/examples/screen.py) | Demonstrates `Console.Screen`. Supports `-duration` (defaults to 2s when stdout is not a terminal). |
@@ -67,9 +67,10 @@ These are inherent to Go or to the Go port, not output bugs:
 - **Traceback source locations:** Go tracebacks show the Go source files
   (`main.go`) and line numbers, not the Python example files. `suppress`
   suppresses the Go runtime source directory instead of the `click` package.
-- **Local variables:** Go cannot enumerate local variables, so the `locals`
-  panel is absent; traceback locals must be supplied explicitly through
-  `Frame.Locals` (see the `exception` example).
+- **Go-native tracebacks:** the traceback renderer is designed for Go, not
+  Python exceptions. It beautifies recovered panic stack traces and `error`
+  values (`Unwrap` chains render as `caused by:`), and has no locals panel or
+  Python exception concepts (`exception`, `recursive_error`, `suppress`).
 - **Random output:** `rainbow` picks random colors; its plain (non-terminal)
   output is identical, but the specific ANSI colors differ per run.
 - **Timing:** `layout`, `screen`, `status`, `spinners`, `live_progress`,

@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -15,27 +14,16 @@ import (
 
 	"github.com/chhongzh/go-rich/cells"
 	"github.com/chhongzh/go-rich/color"
-	"github.com/chhongzh/go-rich/columns"
 	consolepkg "github.com/chhongzh/go-rich/console"
 	"github.com/chhongzh/go-rich/constrain"
 	"github.com/chhongzh/go-rich/core"
-	"github.com/chhongzh/go-rich/fields"
 	"github.com/chhongzh/go-rich/geometry"
 	panelpkg "github.com/chhongzh/go-rich/panel"
-	"github.com/chhongzh/go-rich/scope"
 	stylepkg "github.com/chhongzh/go-rich/style"
 	syntaxpkg "github.com/chhongzh/go-rich/syntax"
 )
 
-// LocalsMaxLength is the default maximum length of containers in locals
-// before abbreviating. It mirrors traceback.LOCALS_MAX_LENGTH.
-const LocalsMaxLength = 10
-
-// LocalsMaxString is the default maximum length of strings in locals before
-// truncating. It mirrors traceback.LOCALS_MAX_STRING.
-const LocalsMaxString = 80
-
-// tracebackNone is the display name of Python's None.
+// tracebackNone is the display name used for missing values.
 const tracebackNone = "None"
 
 // tracebackNumberFloatToken is the Pygments token type of float literals.
@@ -43,90 +31,27 @@ const tracebackNone = "None"
 //nolint:gosec // G101 false positive: a Pygments token type name, not a credential.
 const tracebackNumberFloatToken = "Token.Literal.Number.Float"
 
-// InstructionRange is the source range of the last executed instruction of a
-// frame (Python 3.11's last_instruction).
-type InstructionRange struct {
-	// Start is the start of the range.
-	Start syntaxpkg.SyntaxPosition
-	// End is the end of the range.
-	End syntaxpkg.SyntaxPosition
-}
-
-// Frame is a single frame in a traceback stack. It mirrors traceback.Frame.
+// Frame is a single Go stack frame in a traceback.
 type Frame struct {
 	// Filename is the source file name.
 	Filename string
 	// Lineno is the 1-based line number.
 	Lineno int
-	// Name is the function name.
+	// Name is the function name, as reported by runtime/debug.Stack.
 	Name string
-	// Line is reserved for compatibility with Python's Frame.line.
-	Line string
-	// Locals holds the local variables of the frame, or nil when they are
-	// not available. In Python these are pretty.Node trees; the Go port keeps
-	// the raw values and pretty-prints them when rendering.
-	Locals map[string]any
-	// LastInstruction is the range of the last executed instruction, used to
-	// underline the failing expression.
-	LastInstruction *InstructionRange
 }
 
-// WithLocals returns a copy of the frame whose Locals are the fields of value
-// converted by [FieldsOf]. It lets callers describe frame locals with a typed
-// struct instead of a map literal:
-//
-//	frame = frame.WithLocals(divideLocals{Number: n, Divisor: d})
-func (f Frame) WithLocals[T any](locals T) Frame {
-	f.Locals = fields.FieldsOf(locals)
-	return f
-}
-
-// TracebackSyntaxError describes a syntax error in a traceback. It mirrors
-// the private traceback._SyntaxError dataclass.
-//
-//nolint:revive // Exported name is part of the public API.
-type TracebackSyntaxError struct {
-	// Offset is the 1-based column offset of the error.
-	Offset int
-	// Filename is the source file name.
-	Filename string
-	// Line is the offending source line.
-	Line string
-	// Lineno is the 1-based line number.
-	Lineno int
-	// Msg is the error message.
-	Msg string
-	// Notes holds additional notes attached to the exception.
-	Notes []string
-}
-
-// TracebackStack is one exception in a traceback chain. It mirrors traceback.Stack.
-//
-//nolint:revive // Exported name is part of the public API.
-type TracebackStack struct {
-	// ExcType is the exception type name.
-	ExcType string
-	// ExcValue is the string value of the exception.
-	ExcValue string
-	// SyntaxError is set for syntax errors.
-	SyntaxError *TracebackSyntaxError
-	// IsCause is true when this stack is the explicit cause of the next one.
-	IsCause bool
-	// Frames are the frames of the stack, most recent call last.
-	Frames []Frame
-	// Notes are the exception notes.
-	Notes []string
-	// IsGroup is true for an exception group.
-	IsGroup bool
-	// Exceptions holds the traces of the sub-exceptions of a group.
-	Exceptions []*Trace
-}
-
-// Trace is a chain of stacks. It mirrors traceback.Trace.
+// Trace is one link in a Go error or panic chain.
 type Trace struct {
-	// Stacks are the stacks, with the final exception first and its causes
-	// following.
-	Stacks []*TracebackStack
+	// Message is the header of the trace. For a panic it starts with
+	// "panic: ", for an error with "error: ". Causes hold the bare error
+	// message.
+	Message string
+	// Frames are the Go stack frames, most recent call first.
+	Frames []Frame
+	// Causes are the errors obtained by unwrapping the root error.
+	// errors.Join errors yield one cause per joined error.
+	Causes []*Trace
 }
 
 // TracebackTheme maps token names to styles and provides a background style.
@@ -282,16 +207,15 @@ func (t *TracebackTheme) GetBackgroundStyle() stylepkg.Style {
 	return stylepkg.NullStyle()
 }
 
-// Traceback is a renderable that renders a traceback. It mirrors
-// rich.traceback.Traceback.
+// Traceback is a renderable that renders a Go panic or error traceback.
 type Traceback struct {
 	// Trace is the extracted trace.
 	Trace *Trace
-	// Width is the maximum width in characters, or nil for no constraint
-	// (Python's width=None). Defaults to 100.
+	// Width is the maximum width in characters, or nil for no constraint.
+	// Defaults to 100.
 	Width *int
 	// CodeWidth is the width of the source code column, or nil to use all
-	// available width (Python's code_width=None). Defaults to 88.
+	// available width. Defaults to 88.
 	CodeWidth *int
 	// ExtraLines is the number of additional source lines to render around
 	// the failing line. Defaults to 3.
@@ -300,39 +224,23 @@ type Traceback struct {
 	Theme *TracebackTheme
 	// WordWrap enables word wrapping of long source lines.
 	WordWrap bool
-	// ShowLocals enables display of local variables.
-	ShowLocals bool
-	// IndentGuides enables indent guides in code and locals.
+	// IndentGuides enables indent guides in source code.
 	IndentGuides bool
-	// LocalsMaxLength is the maximum length of containers before
-	// abbreviating, or nil for no limit. Defaults to 10.
-	LocalsMaxLength *int
-	// LocalsMaxString is the maximum length of strings before truncating, or
-	// nil to disable. Defaults to 80.
-	LocalsMaxString *int
-	// LocalsMaxDepth is the maximum depth of nested locals, or nil to disable.
-	LocalsMaxDepth *int
-	// LocalsHideDunder hides locals prefixed with double underscore.
-	LocalsHideDunder bool
-	// LocalsHideSunder hides locals prefixed with single underscore.
-	LocalsHideSunder bool
-	// LocalsOverflow is how overflowing locals are handled, or nil to disable.
-	LocalsOverflow *geometry.OverflowMethod
-	// Suppress lists absolute paths or modules to exclude from the traceback.
+	// Suppress lists absolute paths to exclude from the traceback. Source
+	// snippets of matching frames are omitted.
 	Suppress []string
 	// MaxFrames is the maximum number of frames to show (0 for no limit).
-	// Values between 1 and 3 are raised to 4, as in Python.
+	// Values between 1 and 3 are raised to 4.
 	MaxFrames int
 }
 
-// TracebackOption configures a [Traceback]. It stands in for the keyword
-// arguments of the Traceback constructor.
+// TracebackOption configures a [Traceback].
 //
 //nolint:revive // Exported name is part of the public API.
 type TracebackOption func(*Traceback)
 
 // WithTracebackWidth sets the maximum width of the traceback. A negative
-// width means Python's width=None (no constraint).
+// width means no constraint.
 func WithTracebackWidth(width int) TracebackOption {
 	return func(tb *Traceback) {
 		if width < 0 {
@@ -345,7 +253,7 @@ func WithTracebackWidth(width int) TracebackOption {
 }
 
 // WithTracebackCodeWidth sets the width of the source code column. A negative
-// width means Python's code_width=None.
+// width means no constraint.
 func WithTracebackCodeWidth(width int) TracebackOption {
 	return func(tb *Traceback) {
 		if width < 0 {
@@ -373,110 +281,46 @@ func WithTracebackWordWrap(wordWrap bool) TracebackOption {
 	return func(tb *Traceback) { tb.WordWrap = wordWrap }
 }
 
-// WithTracebackShowLocals enables or disables display of local variables.
-func WithTracebackShowLocals(showLocals bool) TracebackOption {
-	return func(tb *Traceback) { tb.ShowLocals = showLocals }
-}
-
 // WithTracebackIndentGuides enables or disables indent guides.
 func WithTracebackIndentGuides(indentGuides bool) TracebackOption {
 	return func(tb *Traceback) { tb.IndentGuides = indentGuides }
 }
 
-// WithTracebackLocalsMaxLength sets the maximum length of containers in
-// locals. A negative value means Python's None (no limit).
-func WithTracebackLocalsMaxLength(maxLength int) TracebackOption {
-	return func(tb *Traceback) { tb.LocalsMaxLength = tracebackOptionalLimit(maxLength) }
-}
-
-// WithTracebackLocalsMaxString sets the maximum length of strings in locals.
-// A negative value means Python's None (no limit).
-func WithTracebackLocalsMaxString(maxString int) TracebackOption {
-	return func(tb *Traceback) { tb.LocalsMaxString = tracebackOptionalLimit(maxString) }
-}
-
-// WithTracebackLocalsMaxDepth sets the maximum depth of nested locals. A
-// negative value means Python's None (no limit).
-func WithTracebackLocalsMaxDepth(maxDepth int) TracebackOption {
-	return func(tb *Traceback) { tb.LocalsMaxDepth = tracebackOptionalLimit(maxDepth) }
-}
-
-// WithTracebackLocalsHideDunder enables or disables hiding locals prefixed
-// with double underscore (default true).
-func WithTracebackLocalsHideDunder(hide bool) TracebackOption {
-	return func(tb *Traceback) { tb.LocalsHideDunder = hide }
-}
-
-// WithTracebackLocalsHideSunder enables or disables hiding locals prefixed
-// with single underscore (default false).
-func WithTracebackLocalsHideSunder(hide bool) TracebackOption {
-	return func(tb *Traceback) { tb.LocalsHideSunder = hide }
-}
-
-// WithTracebackLocalsOverflow sets how overflowing locals are handled.
-func WithTracebackLocalsOverflow(overflow geometry.OverflowMethod) TracebackOption {
-	return func(tb *Traceback) {
-		value := overflow
-		tb.LocalsOverflow = &value
-	}
-}
-
-// WithTracebackSuppress excludes paths or modules from the traceback. Paths
-// are converted to absolute, cleaned paths as in Python.
+// WithTracebackSuppress excludes paths from the traceback. Paths are
+// converted to absolute, cleaned paths.
 func WithTracebackSuppress(paths ...string) TracebackOption {
 	return func(tb *Traceback) { tb.Suppress = append([]string(nil), paths...) }
 }
 
 // WithTracebackMaxFrames sets the maximum number of frames to show (0 for no
-// limit). Values between 1 and 3 are raised to 4, as in Python.
+// limit). Values between 1 and 3 are raised to 4.
 func WithTracebackMaxFrames(maxFrames int) TracebackOption {
 	return func(tb *Traceback) { tb.MaxFrames = maxFrames }
 }
 
-// tracebackOptionalLimit converts a negative limit to nil (Python's None).
-func tracebackOptionalLimit(limit int) *int {
-	if limit < 0 {
-		return nil
-	}
-	value := limit
-	return &value
-}
-
-// defaultTraceback returns a Traceback with the Python defaults.
+// defaultTraceback returns a Traceback with the default settings.
 func defaultTraceback() *Traceback {
 	width := 100
 	codeWidth := 88
-	maxLength := LocalsMaxLength
-	maxString := LocalsMaxString
 	return &Traceback{
-		Width:            &width,
-		CodeWidth:        &codeWidth,
-		ExtraLines:       3,
-		Theme:            GetTracebackTheme(""),
-		IndentGuides:     true,
-		LocalsMaxLength:  &maxLength,
-		LocalsMaxString:  &maxString,
-		LocalsHideDunder: true,
-		MaxFrames:        100,
+		Width:        &width,
+		CodeWidth:    &codeWidth,
+		ExtraLines:   3,
+		Theme:        GetTracebackTheme(""),
+		IndentGuides: true,
+		MaxFrames:    100,
 	}
 }
 
-// applyTracebackOptions applies options and normalizes the traceback the way
-// Traceback.__init__ does (suppress paths and max_frames).
+// applyTracebackOptions applies options and normalizes the traceback: suppress
+// paths are made absolute and clean, and max_frames has its minimum of 4.
 func applyTracebackOptions(tb *Traceback, opts []TracebackOption) {
 	for _, option := range opts {
 		if option != nil {
 			option(tb)
 		}
 	}
-	normalized := make([]string, 0, len(tb.Suppress))
-	for _, path := range tb.Suppress {
-		if abs, err := filepath.Abs(path); err == nil {
-			path = abs
-		}
-		normalized = append(normalized, filepath.Clean(path))
-	}
-	tb.Suppress = normalized
+	tb.Suppress = normalizeSuppressPaths(tb.Suppress)
 	if tb.MaxFrames > 0 {
 		tb.MaxFrames = max(4, tb.MaxFrames)
 	} else {
@@ -484,12 +328,23 @@ func applyTracebackOptions(tb *Traceback, opts []TracebackOption) {
 	}
 }
 
+// normalizeSuppressPaths converts suppress entries to absolute, cleaned paths.
+func normalizeSuppressPaths(paths []string) []string {
+	normalized := make([]string, 0, len(paths))
+	for _, path := range paths {
+		if abs, err := filepath.Abs(path); err == nil {
+			path = abs
+		}
+		normalized = append(normalized, filepath.Clean(path))
+	}
+	return normalized
+}
+
 // NewTraceback creates a Traceback from an extracted trace. A nil trace
-// panics, mirroring the ValueError raised by rich.traceback.Traceback when it
-// is constructed outside an except block.
+// panics.
 func NewTraceback(trace *Trace, opts ...TracebackOption) *Traceback {
 	if trace == nil {
-		panic(errors.New("Value for 'trace' required if not called in except: block")) //nolint:staticcheck // Mirrors Python rich's ValueError message.
+		panic(errors.New("traceback: trace must not be nil"))
 	}
 	tb := defaultTraceback()
 	tb.Trace = trace
@@ -497,99 +352,43 @@ func NewTraceback(trace *Trace, opts ...TracebackOption) *Traceback {
 	return tb
 }
 
-// TracebackFromException creates a Traceback from an error. It is the Go
-// counterpart of Traceback.from_exception (Go errors carry no traceback
-// object, so the trace is extracted with [ExtractError]). A *PanicError or any
-// [TracebackPanicProvider] is rendered using its captured stack and the panic
-// value's type and message.
+// TracebackFromError creates a Traceback from an error. Frames come from a
+// *PanicError or any error carrying a stack; Unwrap chains become causes.
 //
 //nolint:revive // Exported name is part of the public API.
-func TracebackFromException(err error, opts ...TracebackOption) *Traceback {
+func TracebackFromError(err error, opts ...TracebackOption) *Traceback {
 	tb := defaultTraceback()
 	applyTracebackOptions(tb, opts)
-	tb.Trace = extractErrorWithConfig(err, tb.extractConfig())
+	tb.Trace = extractErrorWithConfig(err, ExtractConfig{})
 	return tb
 }
 
 // TracebackFromPanic creates a Traceback from a recovered panic value and a
 // stack trace, typically obtained with debug.Stack() in a deferred recover.
-// It is the Go counterpart of Traceback.from_exception for panics. A
-// *PanicError (or any [TracebackPanicProvider]) is unwrapped and its captured
+// A *PanicError (or any [TracebackPanicProvider]) is unwrapped and its captured
 // stack is used when stack is empty.
 //
 //nolint:revive // Exported name is part of the public API.
 func TracebackFromPanic(recovered any, stack []byte, opts ...TracebackOption) *Traceback {
 	tb := defaultTraceback()
 	applyTracebackOptions(tb, opts)
-	tb.Trace = extractPanicWithConfig(recovered, stack, tb.extractConfig())
+	tb.Trace = extractPanicWithConfig(recovered, stack, ExtractConfig{})
 	return tb
 }
 
-// extractConfig returns the extraction settings implied by the traceback.
-func (tb *Traceback) extractConfig() ExtractConfig {
-	return ExtractConfig{
-		showLocals:       tb.ShowLocals,
-		localsMaxLength:  tb.LocalsMaxLength,
-		localsMaxString:  tb.LocalsMaxString,
-		localsMaxDepth:   tb.LocalsMaxDepth,
-		localsHideDunder: tb.LocalsHideDunder,
-		localsHideSunder: tb.LocalsHideSunder,
-	}
-}
-
-// extractConfig holds the options of extraction.
+// ExtractConfig holds the options of extraction.
 type ExtractConfig struct {
-	showLocals       bool
-	localsMaxLength  *int
-	localsMaxString  *int
-	localsMaxDepth   *int
-	localsHideDunder bool
-	localsHideSunder bool
-	frames           []Frame
-	hasFrames        bool
+	frames    []Frame
+	hasFrames bool
+	suppress  []string
+	maxFrames int
 }
 
 // ExtractOption configures [ExtractError] and [ExtractPanic].
 type ExtractOption func(*ExtractConfig)
 
-// WithExtractShowLocals enables or disables extraction of local variables.
-func WithExtractShowLocals(showLocals bool) ExtractOption {
-	return func(config *ExtractConfig) { config.showLocals = showLocals }
-}
-
-// WithExtractLocalsMaxLength sets the maximum length of containers in locals.
-// A negative value means no limit.
-func WithExtractLocalsMaxLength(maxLength int) ExtractOption {
-	return func(config *ExtractConfig) { config.localsMaxLength = tracebackOptionalLimit(maxLength) }
-}
-
-// WithExtractLocalsMaxString sets the maximum length of strings in locals. A
-// negative value means no limit.
-func WithExtractLocalsMaxString(maxString int) ExtractOption {
-	return func(config *ExtractConfig) { config.localsMaxString = tracebackOptionalLimit(maxString) }
-}
-
-// WithExtractLocalsMaxDepth sets the maximum depth of nested locals. A
-// negative value means no limit.
-func WithExtractLocalsMaxDepth(maxDepth int) ExtractOption {
-	return func(config *ExtractConfig) { config.localsMaxDepth = tracebackOptionalLimit(maxDepth) }
-}
-
-// WithExtractLocalsHideDunder enables or disables hiding locals prefixed with
-// double underscore (default true).
-func WithExtractLocalsHideDunder(hide bool) ExtractOption {
-	return func(config *ExtractConfig) { config.localsHideDunder = hide }
-}
-
-// WithExtractLocalsHideSunder enables or disables hiding locals prefixed with
-// single underscore (default false).
-func WithExtractLocalsHideSunder(hide bool) ExtractOption {
-	return func(config *ExtractConfig) { config.localsHideSunder = hide }
-}
-
-// WithExtractFrames supplies explicit frames for the extracted stack. It is a
-// Go extension used to attach frames (and locals) to an error that does not
-// carry its own stack.
+// WithExtractFrames supplies explicit frames for the extracted root trace. It
+// is used to attach frames to an error that does not carry its own stack.
 func WithExtractFrames(frames []Frame) ExtractOption {
 	return func(config *ExtractConfig) {
 		config.frames = frames
@@ -597,15 +396,28 @@ func WithExtractFrames(frames []Frame) ExtractOption {
 	}
 }
 
-// defaultExtractConfig returns the Python defaults.
-func DefaultExtractConfig() ExtractConfig {
-	maxLength := LocalsMaxLength
-	maxString := LocalsMaxString
-	return ExtractConfig{
-		localsMaxLength:  &maxLength,
-		localsMaxString:  &maxString,
-		localsHideDunder: true,
+// WithExtractSuppress excludes frames whose source file path starts with any
+// of paths.
+func WithExtractSuppress(paths ...string) ExtractOption {
+	return func(config *ExtractConfig) {
+		config.suppress = append([]string(nil), paths...)
 	}
+}
+
+// WithExtractMaxFrames limits the number of frames kept per trace. A value of
+// 0 or less keeps all frames.
+func WithExtractMaxFrames(maxFrames int) ExtractOption {
+	return func(config *ExtractConfig) {
+		if maxFrames < 0 {
+			maxFrames = 0
+		}
+		config.maxFrames = maxFrames
+	}
+}
+
+// DefaultExtractConfig returns the default extraction config.
+func DefaultExtractConfig() ExtractConfig {
+	return ExtractConfig{}
 }
 
 func applyExtractOptions(opts []ExtractOption) ExtractConfig {
@@ -615,22 +427,8 @@ func applyExtractOptions(opts []ExtractOption) ExtractConfig {
 			option(&config)
 		}
 	}
+	config.suppress = normalizeSuppressPaths(config.suppress)
 	return config
-}
-
-// tracebackFramesProvider may be implemented by an error to provide frames.
-type tracebackFramesProvider interface {
-	TracebackFrames() []Frame
-}
-
-// tracebackStackTracer is the pkg/errors StackTrace convention.
-type tracebackStackTracer interface {
-	StackTrace() []uintptr
-}
-
-// tracebackNotesProvider may be implemented by an error to provide notes.
-type tracebackNotesProvider interface {
-	TracebackNotes() []string
 }
 
 // TracebackPanicProvider is implemented by errors that carry a recovered panic
@@ -645,9 +443,9 @@ type tracebackNotesProvider interface {
 //	func (p MyPanic) PanicValue() any    { return p.value }
 //	func (p MyPanic) PanicStack() []byte { return p.stack }
 //
-// [ExtractError], [TracebackFromException], [ExtractPanic] and
+// [ExtractError], [TracebackFromError], [ExtractPanic] and
 // [TracebackFromPanic] build the traceback frames from PanicStack and use the
-// type and message of PanicValue as the exception, instead of the bare
+// type and message of PanicValue as the panic header, instead of the bare
 // "panic: ..." string of the carrier error.
 //
 //nolint:revive // Exported name is part of the public API.
@@ -656,6 +454,18 @@ type TracebackPanicProvider interface {
 	PanicValue() any
 	// PanicStack returns the stack captured at the panic, in the format
 	// produced by runtime/debug.Stack.
+	PanicStack() []byte
+}
+
+// tracebackStackBytesProvider is implemented by errors that carry a Go stack
+// in the runtime/debug.Stack format through a StackTrace method.
+type tracebackStackBytesProvider interface {
+	StackTrace() []byte
+}
+
+// tracebackPanicStackProvider is implemented by errors that expose a captured
+// panic stack without a panic value.
+type tracebackPanicStackProvider interface {
 	PanicStack() []byte
 }
 
@@ -684,28 +494,15 @@ func tracebackIsPanicProvider(value any) bool {
 	return ok
 }
 
-// tracebackPanicTypeValue returns the exception type and message for a
-// recovered panic value. Errors keep their Go type name and Error() message;
-// other values use their Go type name and string form.
-func tracebackPanicTypeValue(value any) (excType, excValue string) {
-	if err, ok := value.(error); ok {
-		return TracebackErrorTypeName(err), TracebackSafeErrorString(err)
-	}
-	return TracebackValueTypeName(value), TracebackSafeString(value)
-}
-
-// ExtractError extracts traceback information from an error. It is the Go
-// counterpart of Traceback.extract.
+// ExtractError extracts traceback information from an error.
 //
 // Frames come from the first of: frames supplied with [WithExtractFrames], the
 // PanicStack of a [TracebackPanicProvider] (for example *PanicError), a
-// TracebackFrames() []Frame method, a StackTrace() []uintptr method
-// (runtime.CallersFrames), or nothing. A *PanicError or any
-// [TracebackPanicProvider] at the head of the chain renders its panic value's
-// type and message with its captured stack; one appearing as a cause is
-// rendered the same way without duplicating the recovered error as its cause.
-// Unwrap() error chains become cause stacks; Unwrap() []error chains
-// (errors.Join) become exception groups.
+// StackTrace() []byte method, a PanicStack() []byte method, or nothing. A
+// *PanicError or any [TracebackPanicProvider] at the head of the chain renders
+// its panic value's header with its captured stack; one appearing as a cause
+// is rendered the same way. Unwrap() error chains and Unwrap() []error chains
+// (errors.Join) become [Trace.Causes].
 func ExtractError(err error, opts ...ExtractOption) *Trace {
 	return extractErrorWithConfig(err, applyExtractOptions(opts))
 }
@@ -715,95 +512,58 @@ func extractErrorWithConfig(err error, config ExtractConfig) *Trace {
 	if _, ok := err.(TracebackPanicProvider); ok {
 		return extractPanicWithConfig(err, nil, config)
 	}
-	return extractErrorChain(err, config, 0)
+	return extractErrorTrace(err, config, 0)
 }
 
-// extractErrorChain extracts an error and its cause chain.
-func extractErrorChain(err error, config ExtractConfig, depth int) *Trace {
-	if depth > 100 {
-		return &Trace{Stacks: []*TracebackStack{{
-			ExcType:  TracebackErrorTypeName(err),
-			ExcValue: TracebackSafeErrorString(err),
-		}}}
-	}
-	stacks := make([]*TracebackStack, 0, 2)
-	visited := make([]error, 0, 4)
-	current := err
-	isCause := false
-	for step := 0; step < 1000 && current != nil; step++ {
-		if step > 0 && tracebackErrorVisited(visited, current) {
-			break
-		}
-		panicProvider, isPanic := current.(TracebackPanicProvider)
-		excType := TracebackErrorTypeName(current)
-		excValue := TracebackSafeErrorString(current)
-		panicValue := any(current)
-		if isPanic {
-			panicValue, _ = tracebackUnwrapPanicProvider(panicProvider.PanicValue(), nil)
-			excType, excValue = tracebackPanicTypeValue(panicValue)
-		}
-		stack := &TracebackStack{
-			ExcType:  excType,
-			ExcValue: excValue,
-			IsCause:  isCause,
-		}
-		notesSource := any(current)
-		if isPanic {
-			notesSource = panicValue
-		}
-		if notes, ok := notesSource.(tracebackNotesProvider); ok {
-			stack.Notes = append([]string(nil), notes.TracebackNotes()...)
-		} else if isPanic {
-			if notes, ok := current.(tracebackNotesProvider); ok {
-				stack.Notes = append([]string(nil), notes.TracebackNotes()...)
-			}
-		}
-		if joined, ok := current.(interface{ Unwrap() []error }); ok {
-			children := joined.Unwrap()
-			if len(children) > 0 {
-				stack.IsGroup = true
-				for _, child := range children {
-					if child == nil || tracebackErrorVisited(visited, child) {
-						continue
-					}
-					visited = append(visited, child)
-					stack.Exceptions = append(stack.Exceptions, extractErrorChain(child, config, depth+1))
-				}
-				stack.Frames = tracebackExtractFrames(current, config, len(stacks) == 0)
-				stacks = append(stacks, stack)
-				break
-			}
-		}
-		stack.Frames = tracebackExtractFrames(current, config, len(stacks) == 0)
-		stacks = append(stacks, stack)
+// tracebackMaxCauseDepth bounds cause extraction for pathological chains.
+const tracebackMaxCauseDepth = 100
 
-		visited = append(visited, current)
-		// A panic carrier's Unwrap leads to the recovered error, which is
-		// already the displayed exception; follow the recovered error's own
-		// cause chain instead so the same exception is not shown twice.
-		if isPanic {
-			inner, ok := panicValue.(error)
-			if !ok {
-				break
-			}
-			cause := errors.Unwrap(inner)
-			if cause == nil || TracebackSameError(cause, inner) || tracebackErrorVisited(visited, cause) {
-				break
-			}
-			current = cause
-			isCause = true
+// extractErrorTrace extracts an error and its cause chain.
+func extractErrorTrace(err error, config ExtractConfig, depth int) *Trace {
+	if err == nil {
+		return &Trace{Message: "error: <nil>"}
+	}
+	trace := &Trace{
+		Message: "error: " + tracebackSafeErrorString(err),
+		Frames:  framesForError(err, config, true),
+	}
+	if depth < tracebackMaxCauseDepth {
+		trace.Causes = extractCauses(err, config, []error{err}, depth+1)
+	}
+	return trace
+}
+
+// extractCauses extracts the Unwrap chain of err as cause traces.
+func extractCauses(err error, config ExtractConfig, visited []error, depth int) []*Trace {
+	if err == nil || depth > tracebackMaxCauseDepth {
+		return nil
+	}
+	var children []error
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		children = append(children, joined.Unwrap()...)
+	} else if cause := errors.Unwrap(err); cause != nil {
+		children = append(children, cause)
+	}
+	causes := make([]*Trace, 0, len(children))
+	for _, child := range children {
+		if child == nil || tracebackErrorVisited(visited, child) {
 			continue
 		}
-		cause := errors.Unwrap(current)
-		if cause == nil || TracebackSameError(cause, current) || tracebackErrorVisited(visited, cause) {
-			break
+		visited = append(visited, child)
+		if _, ok := child.(TracebackPanicProvider); ok {
+			causeConfig := config
+			causeConfig.hasFrames = false
+			causes = append(causes, extractPanicWithConfig(child, nil, causeConfig))
+			continue
 		}
-		current = cause
-		// Go's Unwrap chain is the closest analogue of Python's explicit
-		// __cause__ chain.
-		isCause = true
+		cause := &Trace{
+			Message: tracebackSafeErrorString(child),
+			Frames:  framesForError(child, config, false),
+		}
+		cause.Causes = extractCauses(child, config, visited, depth+1)
+		causes = append(causes, cause)
 	}
-	return &Trace{Stacks: stacks}
+	return causes
 }
 
 // tracebackErrorVisited reports whether err is in visited.
@@ -812,7 +572,7 @@ func tracebackErrorVisited(visited []error, err error) bool {
 		return false
 	}
 	for _, seen := range visited {
-		if TracebackSameError(seen, err) {
+		if tracebackSameError(seen, err) {
 			return true
 		}
 	}
@@ -821,9 +581,7 @@ func tracebackErrorVisited(visited []error, err error) bool {
 
 // tracebackSameError compares two errors safely, even when they are not
 // comparable (for example structs containing slices).
-//
-//nolint:revive // Exported name is part of the public API.
-func TracebackSameError(left, right error) bool {
+func tracebackSameError(left, right error) bool {
 	if left == nil || right == nil {
 		return left == nil && right == nil
 	}
@@ -833,7 +591,8 @@ func TracebackSameError(left, right error) bool {
 		return false
 	}
 	if leftType.Comparable() {
-		return errors.Is(left, right)
+		//nolint:errorlint // Identity comparison for cycle detection, not wrapping.
+		return left == right
 	}
 	leftValue := reflect.ValueOf(left)
 	rightValue := reflect.ValueOf(right)
@@ -843,20 +602,8 @@ func TracebackSameError(left, right error) bool {
 	return reflect.DeepEqual(left, right)
 }
 
-// tracebackErrorTypeName returns a Python-like class name for an error.
-//
-//nolint:revive // Exported name is part of the public API.
-func TracebackErrorTypeName(err error) string {
-	if err == nil {
-		return tracebackNone
-	}
-	return TracebackTypeNameOf(reflect.TypeOf(err))
-}
-
 // tracebackTypeNameOf returns the short name of a type.
-//
-//nolint:revive // Exported name is part of the public API.
-func TracebackTypeNameOf(t reflect.Type) string {
+func tracebackTypeNameOf(t reflect.Type) string {
 	if t == nil {
 		return tracebackNone
 	}
@@ -870,38 +617,32 @@ func TracebackTypeNameOf(t reflect.Type) string {
 }
 
 // tracebackValueTypeName returns the short type name of any value.
-//
-//nolint:revive // Exported name is part of the public API.
-func TracebackValueTypeName(value any) string {
+func tracebackValueTypeName(value any) string {
 	if value == nil {
 		return tracebackNone
 	}
-	return TracebackTypeNameOf(reflect.TypeOf(value))
+	return tracebackTypeNameOf(reflect.TypeOf(value))
 }
 
-// tracebackSafeErrorString returns err.Error(), recovering from panics like
-// Python's safe_str.
-//
-//nolint:revive // Exported name is part of the public API.
-func TracebackSafeErrorString(err error) (result string) {
+// tracebackSafeErrorString returns err.Error(), recovering from panics.
+func tracebackSafeErrorString(err error) (result string) {
 	if err == nil {
 		return ""
 	}
 	defer func() {
 		if recover() != nil {
-			result = "<exception str() failed>"
+			result = "<error Error() failed>"
 		}
 	}()
 	return err.Error()
 }
 
-// tracebackSafeString returns str(value), recovering from panics.
-//
-//nolint:revive // Exported name is part of the public API.
-func TracebackSafeString(value any) (result string) {
+// tracebackSafeString returns the string form of value, recovering from
+// panics.
+func tracebackSafeString(value any) (result string) {
 	defer func() {
 		if recover() != nil {
-			result = "<exception str() failed>"
+			result = "<error String() failed>"
 		}
 	}()
 	switch typed := value.(type) {
@@ -916,171 +657,127 @@ func TracebackSafeString(value any) (result string) {
 	}
 }
 
-// tracebackExtractFrames obtains the frames for one error.
-func tracebackExtractFrames(err error, config ExtractConfig, first bool) []Frame {
-	var frames []Frame
-	switch {
-	case config.hasFrames && first:
-		frames = append([]Frame(nil), config.frames...)
-	default:
-		if provider, ok := err.(TracebackPanicProvider); ok {
-			frames = tracebackPanicProviderFrames(provider, config)
-		}
-		if len(frames) == 0 {
-			if provider, ok := err.(tracebackFramesProvider); ok {
-				frames = append([]Frame(nil), provider.TracebackFrames()...)
-			} else if tracer, ok := err.(tracebackStackTracer); ok {
-				frames = tracebackFramesFromPCs(tracer.StackTrace())
-			}
-		}
+// framesForError obtains the Go frames carried by an error.
+func framesForError(err error, config ExtractConfig, first bool) []Frame {
+	if config.hasFrames && first {
+		return processFrames(append([]Frame(nil), config.frames...), config)
 	}
-	return TracebackProcessFrames(frames, config)
+	return processFrames(tracebackErrorOwnFrames(err), config)
 }
 
-// tracebackPanicProviderFrames returns the frames of a panic carrier from its
-// captured stack. When the stack is empty it falls back to the frames of the
-// recovered error, if the panic value is an error that supplies them.
-func tracebackPanicProviderFrames(provider TracebackPanicProvider, config ExtractConfig) []Frame {
-	value, stack := tracebackUnwrapPanicProvider(provider, nil)
-	if frames := ParseGoStack(stack); len(frames) > 0 {
-		return frames
+// tracebackErrorOwnFrames returns the raw frames carried by err.
+func tracebackErrorOwnFrames(err error) []Frame {
+	if err == nil {
+		return nil
 	}
-	if err, ok := value.(error); ok && !tracebackIsPanicProvider(err) {
-		return tracebackExtractFrames(err, config, false)
+	if provider, ok := err.(TracebackPanicProvider); ok {
+		value, stack := tracebackUnwrapPanicProvider(provider, nil)
+		if frames := ParseGoStack(stack); len(frames) > 0 {
+			return frames
+		}
+		if inner, ok := value.(error); ok && !tracebackIsPanicProvider(inner) {
+			return tracebackErrorOwnFrames(inner)
+		}
+		return nil
+	}
+	if provider, ok := err.(tracebackStackBytesProvider); ok {
+		if frames := ParseGoStack(provider.StackTrace()); len(frames) > 0 {
+			return frames
+		}
+	}
+	if provider, ok := err.(tracebackPanicStackProvider); ok {
+		if frames := ParseGoStack(provider.PanicStack()); len(frames) > 0 {
+			return frames
+		}
 	}
 	return nil
 }
 
-// tracebackFramesFromPCs converts runtime program counters to frames.
-func tracebackFramesFromPCs(pcs []uintptr) []Frame {
-	frames := make([]Frame, 0, len(pcs))
-	iter := runtime.CallersFrames(pcs)
-	for {
-		frame, more := iter.Next()
-		if frame.Function != "" || frame.File != "" {
-			frames = append(frames, Frame{
-				Filename: frame.File,
-				Lineno:   frame.Line,
-				Name:     frame.Function,
-			})
-		}
-		if !more {
-			break
-		}
-	}
-	return frames
-}
-
-// tracebackProcessFrames normalizes filenames, honours the
-// _rich_traceback_omit/_rich_traceback_guard locals flags and filters locals.
-//
-//nolint:revive // Exported name is part of the public API.
-func TracebackProcessFrames(frames []Frame, config ExtractConfig) []Frame {
+// processFrames normalizes filenames and applies suppression and the frame
+// limit.
+func processFrames(frames []Frame, config ExtractConfig) []Frame {
 	result := make([]Frame, 0, len(frames))
 	for _, frame := range frames {
-		if frame.Filename != "" && !strings.HasPrefix(frame.Filename, "<") && !filepath.IsAbs(frame.Filename) {
+		if frame.Filename != "" && !strings.HasPrefix(frame.Filename, "<") {
 			if abs, err := filepath.Abs(frame.Filename); err == nil {
 				frame.Filename = abs
 			}
-		}
-		if tracebackLocalFlag(frame.Locals, "_rich_traceback_omit") {
-			continue
+			frame.Filename = filepath.Clean(frame.Filename)
 		}
 		if frame.Filename == "" {
 			frame.Filename = "?"
 		}
-		guard := tracebackLocalFlag(frame.Locals, "_rich_traceback_guard")
-		if config.showLocals {
-			frame.Locals = tracebackFilterLocals(frame.Locals, config)
-		} else {
-			frame.Locals = nil
+		if tracebackPathSuppressed(frame.Filename, config.suppress) {
+			continue
 		}
 		result = append(result, frame)
-		if guard {
-			result = result[:0]
-		}
+	}
+	if config.maxFrames > 0 && len(result) > config.maxFrames {
+		result = result[:config.maxFrames]
 	}
 	return result
 }
 
-// tracebackLocalFlag reports whether locals[key] is truthy.
-func tracebackLocalFlag(locals map[string]any, key string) bool {
-	if locals == nil {
-		return false
-	}
-	value, ok := locals[key]
-	if !ok {
-		return false
-	}
-	return core.Truthy(value)
-}
-
-// tracebackFilterLocals applies locals_hide_dunder and locals_hide_sunder and
-// removes function values, mirroring Traceback.extract's get_locals.
-func tracebackFilterLocals(locals map[string]any, config ExtractConfig) map[string]any {
-	if locals == nil {
-		return nil
-	}
-	filtered := make(map[string]any, len(locals))
-	for key, value := range locals {
-		if config.localsHideDunder && strings.HasPrefix(key, "__") {
-			continue
+// tracebackPathSuppressed reports whether filename matches one of the
+// suppressed paths.
+func tracebackPathSuppressed(filename string, suppress []string) bool {
+	for _, path := range suppress {
+		if path != "" && strings.HasPrefix(filename, path) {
+			return true
 		}
-		if config.localsHideSunder && strings.HasPrefix(key, "_") {
-			continue
-		}
-		if value != nil && reflect.TypeOf(value).Kind() == reflect.Func {
-			continue
-		}
-		filtered[key] = value
 	}
-	return filtered
+	return false
 }
 
 // ExtractPanic extracts traceback information from a recovered panic value
-// and a stack trace (for example debug.Stack()). It is the Go counterpart of
-// Traceback.extract for panics. A *PanicError or any [TracebackPanicProvider]
-// is unwrapped automatically, using its PanicValue and PanicStack.
+// and a stack trace (for example debug.Stack()). A *PanicError or any
+// [TracebackPanicProvider] is unwrapped automatically, using its PanicValue and
+// PanicStack.
 func ExtractPanic(recovered any, stack []byte, opts ...ExtractOption) *Trace {
 	return extractPanicWithConfig(recovered, stack, applyExtractOptions(opts))
+}
+
+// panicTraceMessage returns the Go-native panic header for a panic value.
+func panicTraceMessage(value any) string {
+	if value == nil {
+		return "panic: <nil>"
+	}
+	if err, ok := value.(error); ok {
+		return "panic: " + tracebackSafeErrorString(err)
+	}
+	return "panic: " + tracebackValueTypeName(value) + ": " + tracebackSafeString(value)
 }
 
 // extractPanicWithConfig implements ExtractPanic with an explicit config.
 func extractPanicWithConfig(recovered any, stack []byte, config ExtractConfig) *Trace {
 	// A recovered *PanicError (or any TracebackPanicProvider) carries the panic
 	// value and stack itself; unwrap it so the render shows the panic value's
-	// type and message rather than the carrier's "panic: ..." string.
+	// header rather than the carrier's "panic: ..." string.
 	recovered, stack = tracebackUnwrapPanicProvider(recovered, stack)
-	panicFrames := TracebackProcessFrames(ParseGoStack(stack), config)
+	panicFrames := processFrames(ParseGoStack(stack), config)
 	if config.hasFrames {
-		panicFrames = TracebackProcessFrames(append([]Frame(nil), config.frames...), config)
+		panicFrames = processFrames(append([]Frame(nil), config.frames...), config)
+	}
+	trace := &Trace{
+		Message: panicTraceMessage(recovered),
+		Frames:  panicFrames,
 	}
 	if err, ok := recovered.(error); ok {
-		trace := extractErrorChain(err, config, 0)
-		if len(trace.Stacks) > 0 && len(panicFrames) > 0 {
-			trace.Stacks[0].Frames = panicFrames
+		if len(trace.Frames) == 0 {
+			trace.Frames = framesForError(err, config, false)
 		}
-		return trace
+		trace.Causes = extractCauses(err, config, []error{err}, 1)
 	}
-	stackInfo := &TracebackStack{
-		ExcType:  TracebackValueTypeName(recovered),
-		ExcValue: TracebackSafeString(recovered),
-		Frames:   panicFrames,
-	}
-	if provider, ok := recovered.(tracebackNotesProvider); ok {
-		stackInfo.Notes = append([]string(nil), provider.TracebackNotes()...)
-	}
-	return &Trace{Stacks: []*TracebackStack{stackInfo}}
+	return trace
 }
 
 // tracebackCaptureStack captures the current goroutine's stack in the format
-// produced by runtime/debug.Stack. It is the single stack capture entry point
-// used by the traceback and console code.
+// produced by runtime/debug.Stack.
 func tracebackCaptureStack() []byte {
 	return debug.Stack()
 }
 
-// parseGoStack parses the output of debug.Stack() (or runtime.Stack) into
+// ParseGoStack parses the output of debug.Stack() (or runtime.Stack) into
 // frames. Frames created by "created by" lines are ignored.
 func ParseGoStack(stack []byte) []Frame {
 	if len(stack) == 0 {
@@ -1139,29 +836,22 @@ func TracebackSplitFileLine(location string) (string, int) {
 //nolint:revive // Exported name is part of the public API.
 type TracebackHandler func(recovered any, stack []byte)
 
-// TracebackInstallOption configures [InstallTraceback]. It stands in for the
-// keyword arguments of rich.traceback.install.
+// TracebackInstallOption configures [InstallTraceback].
 //
 //nolint:revive // Exported name is part of the public API.
 type TracebackInstallOption func(*InstallTracebackOptions)
 
+// InstallTracebackOptions holds the options of [InstallTraceback].
 type InstallTracebackOptions struct {
-	console          core.Console
-	width            int
-	codeWidth        int
-	extraLines       int
-	theme            string
-	wordWrap         bool
-	showLocals       bool
-	localsMaxLength  int
-	localsMaxString  int
-	localsMaxDepth   *int
-	localsHideDunder bool
-	localsHideSunder *bool
-	localsOverflow   *geometry.OverflowMethod
-	indentGuides     bool
-	suppress         []string
-	maxFrames        int
+	console      core.Console
+	width        int
+	codeWidth    int
+	extraLines   int
+	theme        string
+	wordWrap     bool
+	indentGuides bool
+	suppress     []string
+	maxFrames    int
 }
 
 // WithInstallConsole sets the console used by the handler. The default is a
@@ -1195,52 +885,12 @@ func WithInstallWordWrap(wordWrap bool) TracebackInstallOption {
 	return func(options *InstallTracebackOptions) { options.wordWrap = wordWrap }
 }
 
-// WithInstallShowLocals enables or disables display of locals.
-func WithInstallShowLocals(showLocals bool) TracebackInstallOption {
-	return func(options *InstallTracebackOptions) { options.showLocals = showLocals }
-}
-
-// WithInstallLocalsMaxLength sets the maximum length of containers in locals.
-func WithInstallLocalsMaxLength(maxLength int) TracebackInstallOption {
-	return func(options *InstallTracebackOptions) { options.localsMaxLength = maxLength }
-}
-
-// WithInstallLocalsMaxString sets the maximum length of strings in locals.
-func WithInstallLocalsMaxString(maxString int) TracebackInstallOption {
-	return func(options *InstallTracebackOptions) { options.localsMaxString = maxString }
-}
-
-// WithInstallLocalsMaxDepth sets the maximum depth of nested locals.
-func WithInstallLocalsMaxDepth(maxDepth int) TracebackInstallOption {
-	return func(options *InstallTracebackOptions) { options.localsMaxDepth = tracebackOptionalLimit(maxDepth) }
-}
-
-// WithInstallLocalsHideDunder enables or disables hiding double underscore
-// locals (default true).
-func WithInstallLocalsHideDunder(hide bool) TracebackInstallOption {
-	return func(options *InstallTracebackOptions) { options.localsHideDunder = hide }
-}
-
-// WithInstallLocalsHideSunder enables or disables hiding single underscore
-// locals (default false).
-func WithInstallLocalsHideSunder(hide bool) TracebackInstallOption {
-	return func(options *InstallTracebackOptions) { options.localsHideSunder = tracebackOptionalBool(hide) }
-}
-
-// WithInstallLocalsOverflow sets how overflowing locals are handled.
-func WithInstallLocalsOverflow(overflow geometry.OverflowMethod) TracebackInstallOption {
-	return func(options *InstallTracebackOptions) {
-		value := overflow
-		options.localsOverflow = &value
-	}
-}
-
 // WithInstallIndentGuides enables or disables indent guides (default true).
 func WithInstallIndentGuides(indentGuides bool) TracebackInstallOption {
 	return func(options *InstallTracebackOptions) { options.indentGuides = indentGuides }
 }
 
-// WithInstallSuppress excludes paths or modules from the traceback.
+// WithInstallSuppress excludes paths from the traceback.
 func WithInstallSuppress(paths ...string) TracebackInstallOption {
 	return func(options *InstallTracebackOptions) { options.suppress = append([]string(nil), paths...) }
 }
@@ -1251,23 +901,15 @@ func WithInstallMaxFrames(maxFrames int) TracebackInstallOption {
 	return func(options *InstallTracebackOptions) { options.maxFrames = maxFrames }
 }
 
-// tracebackOptionalBool returns a pointer to a bool.
-func tracebackOptionalBool(value bool) *bool {
-	return &value
-}
-
-// InstallTraceback creates a rich traceback handler. It is the Go counterpart
-// of rich.traceback.install; it is named InstallTraceback because
-// rich.pretty.install is exported as [Install].
+// InstallTraceback creates a rich traceback handler.
 //
-// Go cannot replace a global exception hook, so the returned handler is meant
-// to be called from a deferred recover. The handler accepts the recovered
-// panic value and a stack captured with debug.Stack. If stack is nil or empty
-// and the recovered value does not carry its own stack (for example a
-// *PanicError), the handler captures the stack itself with debug.Stack before
-// rendering:
+// Go cannot replace a global panic hook, so the returned handler is meant to
+// be called from a deferred recover. The handler accepts the recovered panic
+// value and a stack captured with debug.Stack. If stack is nil or empty and
+// the recovered value does not carry its own stack (for example a *PanicError),
+// the handler captures the stack itself with debug.Stack before rendering:
 //
-//	handler := rich.InstallTraceback()
+//	handler := traceback.InstallTraceback()
 //	defer func() {
 //		if recovered := recover(); recovered != nil {
 //			handler(recovered, nil)
@@ -1281,14 +923,11 @@ func tracebackOptionalBool(value bool) *bool {
 // is equivalent and keeps the capture site explicit.
 func InstallTraceback(opts ...TracebackInstallOption) TracebackHandler {
 	options := InstallTracebackOptions{
-		width:            100,
-		codeWidth:        88,
-		extraLines:       3,
-		localsMaxLength:  LocalsMaxLength,
-		localsMaxString:  LocalsMaxString,
-		localsHideDunder: true,
-		indentGuides:     true,
-		maxFrames:        100,
+		width:        100,
+		codeWidth:    88,
+		extraLines:   3,
+		indentGuides: true,
+		maxFrames:    100,
 	}
 	for _, option := range opts {
 		if option != nil {
@@ -1299,32 +938,15 @@ func InstallTraceback(opts ...TracebackInstallOption) TracebackHandler {
 	if tracebackConsole == nil {
 		tracebackConsole = consolepkg.NewConsole(consolepkg.WithStderr(true))
 	}
-	hideSunder := false
-	if options.localsHideSunder != nil {
-		hideSunder = *options.localsHideSunder
-	} else if tracebackConsole.IsJupyter() {
-		hideSunder = true
-	}
 	tracebackOpts := []TracebackOption{
 		WithTracebackWidth(options.width),
 		WithTracebackCodeWidth(options.codeWidth),
 		WithTracebackExtraLines(options.extraLines),
 		WithTracebackTheme(options.theme),
 		WithTracebackWordWrap(options.wordWrap),
-		WithTracebackShowLocals(options.showLocals),
-		WithTracebackLocalsMaxLength(options.localsMaxLength),
-		WithTracebackLocalsMaxString(options.localsMaxString),
-		WithTracebackLocalsHideDunder(options.localsHideDunder),
-		WithTracebackLocalsHideSunder(hideSunder),
 		WithTracebackIndentGuides(options.indentGuides),
 		WithTracebackSuppress(options.suppress...),
 		WithTracebackMaxFrames(options.maxFrames),
-	}
-	if options.localsMaxDepth != nil {
-		tracebackOpts = append(tracebackOpts, WithTracebackLocalsMaxDepth(*options.localsMaxDepth))
-	}
-	if options.localsOverflow != nil {
-		tracebackOpts = append(tracebackOpts, WithTracebackLocalsOverflow(*options.localsOverflow))
 	}
 	return func(recovered any, stack []byte) {
 		if len(stack) == 0 {
@@ -1334,16 +956,9 @@ func InstallTraceback(opts ...TracebackInstallOption) TracebackHandler {
 				stack = debug.Stack()
 			}
 		}
-		traceback := TracebackFromPanic(recovered, stack, tracebackOpts...)
-		tracebackConsole.Print(traceback)
+		tracebackConsole.Print(TracebackFromPanic(recovered, stack, tracebackOpts...))
 	}
 }
-
-// ensure unicode and utf8 imports are used by the tokenizers below.
-var (
-	_ = unicode.IsSpace
-	_ = utf8.RuneLen
-)
 
 // PathHighlighter highlights a path, dimming the directory and emboldening the
 // file name. It mirrors rich.traceback.PathHighlighter.
@@ -1377,46 +992,52 @@ func tracebackHighlightString(highlighter core.Highlighter, value string) *core.
 	return text
 }
 
-// tracebackStackRenderable renders a stack lazily so that it is rendered with
-// the options of its container (for example a sub-exception panel).
+// tracebackStackRenderable renders one trace lazily so that it is rendered
+// with the options of its container.
 //
 //nolint:revive // Exported name is part of the public API.
-type TracebackStackRenderable struct {
+type tracebackStackRenderable struct {
 	tb         *Traceback
-	stack      *TracebackStack
-	last       bool
+	trace      *Trace
+	root       bool
 	background stylepkg.Style
 }
 
 // Render implements [Renderable].
-func (r TracebackStackRenderable) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
-	return r.tb.renderStack(console, options, r.stack, r.last, r.background)
+func (r tracebackStackRenderable) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
+	if r.tb == nil {
+		return nil
+	}
+	return r.tb.renderTrace(console, options, r.trace, r.root, r.background)
 }
 
 // Measure implements [Measurable].
-func (r TracebackStackRenderable) Measure(_ core.Console, options geometry.ConsoleOptions) core.Measurement {
+func (r tracebackStackRenderable) Measure(_ core.Console, options geometry.ConsoleOptions) core.Measurement {
 	return core.Measurement{Minimum: 0, Maximum: options.MaxWidth}
 }
 
-// tracebackStackBody lazily renders the frames of a stack inside its panel.
+// tracebackStackBody lazily renders the frames of a trace inside its panel.
 //
 //nolint:revive // Exported name is part of the public API.
-type TracebackStackBody struct {
-	tb    *Traceback
-	stack *TracebackStack
+type tracebackStackBody struct {
+	tb     *Traceback
+	frames []Frame
 }
 
 // Render implements [Renderable].
-func (b TracebackStackBody) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
-	return b.tb.renderStackFrames(console, options, b.stack)
+func (b tracebackStackBody) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
+	if b.tb == nil {
+		return nil
+	}
+	return b.tb.renderFrames(console, options, b.frames)
 }
 
 // Measure implements [Measurable].
-func (b TracebackStackBody) Measure(_ core.Console, options geometry.ConsoleOptions) core.Measurement {
+func (b tracebackStackBody) Measure(_ core.Console, options geometry.ConsoleOptions) core.Measurement {
 	return core.Measurement{Minimum: 0, Maximum: options.MaxWidth}
 }
 
-// tracebackSegments wraps already rendered segments as a renderable.
+// TracebackSegments wraps already rendered segments as a renderable.
 //
 //nolint:revive // Exported name is part of the public API.
 type TracebackSegments []core.Segment
@@ -1440,7 +1061,7 @@ func (s TracebackSegments) Measure(_ core.Console, options geometry.ConsoleOptio
 	return core.Measurement{Minimum: maxWidth, Maximum: maxWidth}
 }
 
-// Render implements [Renderable], mirroring Traceback.__rich_console__.
+// Render implements [Renderable].
 func (tb *Traceback) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
 	if console == nil {
 		console = core.GetConsole()
@@ -1449,201 +1070,85 @@ func (tb *Traceback) Render(console core.Console, options geometry.ConsoleOption
 	if theme == nil {
 		theme = GetTracebackTheme("")
 	}
-	backgroundStyle := theme.GetBackgroundStyle()
-	out := make([]core.Segment, 0)
-	var stacks []*TracebackStack
-	if tb.Trace != nil {
-		stacks = tb.Trace.Stacks
+	if tb.Trace == nil {
+		return nil
 	}
-	for index := len(stacks) - 1; index >= 0; index-- {
-		last := index == 0
-		out = append(out, tb.renderStack(console, options, stacks[index], last, backgroundStyle)...)
-	}
-	return out
+	return tb.renderTrace(console, options, tb.Trace, true, theme.GetBackgroundStyle())
 }
 
-// renderStack renders a single stack, mirroring the render_stack generator
-// inside Traceback.__rich_console__.
-func (tb *Traceback) renderStack(console core.Console, options geometry.ConsoleOptions, stack *TracebackStack, last bool, backgroundStyle stylepkg.Style) []core.Segment {
-	if stack == nil {
+// tracebackTitle returns the panel title for a trace.
+func tracebackTitle(trace *Trace) string {
+	if trace != nil && strings.HasPrefix(trace.Message, "panic:") {
+		return "Panic traceback"
+	}
+	return "Error traceback"
+}
+
+// renderTrace renders one trace: its frames panel, its message, then its
+// causes.
+func (tb *Traceback) renderTrace(console core.Console, options geometry.ConsoleOptions, trace *Trace, root bool, backgroundStyle stylepkg.Style) []core.Segment {
+	if trace == nil {
 		return nil
 	}
 	out := make([]core.Segment, 0)
-	width := tb.Width
-	if len(stack.Frames) > 0 {
-		// Note: Python pushes a traceback theme with console.use_theme around
-		// the yielded panel, but the @group wrapper consumes the generator
-		// eagerly, so the theme is already popped when the panel renders. The
-		// Go port renders without pushing the theme to match the output.
-		body := TracebackStackBody{tb: tb, stack: stack}
+	if !root {
+		out = append(out, console.Render("", &options)...)
+	}
+	if len(trace.Frames) > 0 {
+		body := tracebackStackBody{tb: tb, frames: trace.Frames}
 		panel := panelpkg.NewPanel(body,
-			panelpkg.WithPanelTitle("[traceback.title]Traceback [dim](most recent call last)"),
+			panelpkg.WithPanelTitle("[traceback.title]"+tracebackTitle(trace)),
 			panelpkg.WithPanelStyle(backgroundStyle),
 			panelpkg.WithPanelBorderStyle("traceback.border"),
 			panelpkg.WithPanelExpand(true),
 			panelpkg.WithPanelPadding([2]int{0, 1}),
 		)
 		var renderable geometry.RenderableType = panel
-		if width != nil {
-			renderable = constrain.NewConstrain(panel, *width)
+		if tb.Width != nil {
+			renderable = constrain.NewConstrain(panel, *tb.Width)
 		}
 		out = append(out, console.Render(renderable, &options)...)
 	}
-	switch {
-	case stack.SyntaxError != nil:
-		syntaxBody := TracebackSegments(tb.renderSyntaxError(console, options, stack.SyntaxError))
-		panelOpts := []panelpkg.PanelOption{
-			panelpkg.WithPanelStyle(backgroundStyle),
-			panelpkg.WithPanelBorderStyle("traceback.border.syntax_error"),
-			panelpkg.WithPanelExpand(true),
-			panelpkg.WithPanelPadding([2]int{0, 1}),
-		}
-		if width != nil {
-			panelOpts = append(panelOpts, panelpkg.WithPanelWidth(*width))
-		}
-		panel := panelpkg.NewPanel(syntaxBody, panelOpts...)
-		var renderable geometry.RenderableType = panel
-		if width != nil {
-			renderable = constrain.NewConstrain(panel, *width)
-		}
-		out = append(out, console.Render(renderable, &options)...)
-		message := tracebackHighlightString(core.NewReprHighlighter(), stack.SyntaxError.Msg)
-		excText := core.TextAssemble([]any{
-			core.TextPart{Text: stack.ExcType + ": ", Style: "traceback.exc_type"},
-			message,
-		})
-		out = append(out, console.Render(excText, &options)...)
-	case stack.ExcValue != "":
-		message := tracebackHighlightString(core.NewReprHighlighter(), stack.ExcValue)
-		excText := core.TextAssemble([]any{
-			core.TextPart{Text: stack.ExcType + ": ", Style: "traceback.exc_type"},
-			message,
-		})
-		out = append(out, console.Render(excText, &options)...)
-	default:
-		excText := core.TextAssemble([]any{
-			core.TextPart{Text: stack.ExcType, Style: "traceback.exc_type"},
-		})
-		out = append(out, console.Render(excText, &options)...)
+	if trace.Message != "" {
+		out = append(out, console.Render(tracebackMessageText(trace.Message, !root), &options)...)
 	}
-	for _, note := range stack.Notes {
-		noteText := core.TextAssemble([]any{
-			core.TextPart{Text: "[NOTE] ", Style: "traceback.note"},
-			tracebackHighlightString(core.NewReprHighlighter(), note),
-		})
-		out = append(out, console.Render(noteText, &options)...)
-	}
-	if stack.IsGroup {
-		for groupIndex, groupException := range stack.Exceptions {
-			if groupException == nil {
-				continue
-			}
-			grouped := make([]geometry.RenderableType, 0, len(groupException.Stacks))
-			for index, groupStack := range groupException.Stacks {
-				grouped = append(grouped, TracebackStackRenderable{
-					tb:         tb,
-					stack:      groupStack,
-					last:       index == len(groupException.Stacks)-1,
-					background: backgroundStyle,
-				})
-			}
-			out = append(out, console.Render("", &options)...)
-			panel := panelpkg.NewPanel(core.NewGroup(grouped...),
-				panelpkg.WithPanelTitle(fmt.Sprintf("Sub-exception #%d", groupIndex+1)),
-				panelpkg.WithPanelBorderStyle("traceback.group.border"),
-			)
-			var renderable geometry.RenderableType = panel
-			if width != nil {
-				renderable = constrain.NewConstrain(panel, *width)
-			}
-			out = append(out, console.Render(renderable, &options)...)
-		}
-	}
-	if !last {
-		markup := "\n[i]During handling of the above exception, another exception occurred:\n"
-		if stack.IsCause {
-			markup = "\n[i]The above exception was the direct cause of the following exception:\n"
-		}
-		message, err := core.TextFromMarkup(markup)
-		if err != nil {
-			panic(err)
-		}
-		out = append(out, console.Render(message, &options)...)
+	for _, cause := range trace.Causes {
+		out = append(out, tb.renderTrace(console, options, cause, false, backgroundStyle)...)
 	}
 	return out
 }
 
-// renderSyntaxError renders a syntax error block, mirroring
-// Traceback._render_syntax_error.
-func (tb *Traceback) renderSyntaxError(console core.Console, options geometry.ConsoleOptions, syntaxError *TracebackSyntaxError) []core.Segment {
+// tracebackMessageText renders the header message of a trace. Root messages
+// start with "panic: " or "error: "; causes are prefixed with "caused by: ".
+func tracebackMessageText(message string, cause bool) *core.Text {
 	highlighter := core.NewReprHighlighter()
-	pathHighlighter := NewPathHighlighter()
-	out := make([]core.Segment, 0)
-	if syntaxError.Filename != "<stdin>" && TracebackFileExists(syntaxError.Filename) {
-		text := core.TextAssemble([]any{
-			core.TextPart{Text: " " + syntaxError.Filename, Style: "pygments.string"},
-			core.TextPart{Text: ":", Style: "pygments.text"},
-			core.TextPart{Text: strconv.Itoa(syntaxError.Lineno), Style: "pygments.number"},
-		}, core.WithTextStyle("pygments.text"))
-		out = append(out, console.Render(pathHighlighter.Apply(text), &options)...)
+	if cause {
+		return core.TextAssemble([]any{
+			core.TextPart{Text: "caused by: ", Style: "traceback.exc_type"},
+			tracebackHighlightString(highlighter, message),
+		})
 	}
-	syntaxErrorText := tracebackHighlightString(highlighter, strings.TrimRightFunc(syntaxError.Line, unicode.IsSpace))
-	noWrap := true
-	syntaxErrorText.SetNoWrap(&noWrap)
-	offset := syntaxError.Offset - 1
-	if offset > syntaxErrorText.Len() {
-		offset = syntaxErrorText.Len()
+	prefix, rest, ok := strings.Cut(message, ": ")
+	if ok && (prefix == "panic" || prefix == "error") {
+		return core.TextAssemble([]any{
+			core.TextPart{Text: prefix + ": ", Style: "traceback.exc_type"},
+			tracebackHighlightString(highlighter, rest),
+		})
 	}
-	if offset < 0 {
-		offset = 0
-	}
-	syntaxErrorText.Stylize("bold underline", offset, offset)
-	marker, err := core.TextFromMarkup("\n"+strings.Repeat(" ", offset)+"[traceback.offset]▲[/]", core.WithTextStyle("pygments.text"))
-	if err != nil {
-		panic(err)
-	}
-	syntaxErrorText.Append(marker)
-	out = append(out, console.Render(syntaxErrorText, &options)...)
-	return out
+	return core.TextAssemble([]any{
+		core.TextPart{Text: message, Style: "traceback.exc_type"},
+	})
 }
 
-// tracebackLimitValue converts an optional limit to the negative "no limit"
-// convention used by RenderScope.
-func tracebackLimitValue(limit *int) int {
-	if limit == nil {
-		return -1
-	}
-	return *limit
-}
-
-// renderLocalsRenderable returns the locals scope renderable for a frame, or
-// nil when the frame has no locals.
-func (tb *Traceback) renderLocalsRenderable(frame Frame) geometry.RenderableType {
-	if len(frame.Locals) == 0 {
-		return nil
-	}
-	opts := []scope.ScopeOption{
-		scope.WithScopeTitle("locals"),
-		scope.WithScopeIndentGuides(tb.IndentGuides),
-		scope.WithScopeMaxLength(tracebackLimitValue(tb.LocalsMaxLength)),
-		scope.WithScopeMaxString(tracebackLimitValue(tb.LocalsMaxString)),
-		scope.WithScopeMaxDepth(tracebackLimitValue(tb.LocalsMaxDepth)),
-	}
-	if tb.LocalsOverflow != nil {
-		opts = append(opts, scope.WithScopeOverflow(*tb.LocalsOverflow))
-	}
-	return scope.RenderScope(frame.Locals, opts...)
-}
-
-// syntaxLineColumns is one (line, column1, column2) range yielded by
-// traceback._iter_syntax_lines.
+// SyntaxLineColumns is one (line, column1, column2) range.
 type SyntaxLineColumns struct {
 	Line    int
 	Column1 int
 	Column2 int
 }
 
-// tracebackIterSyntaxLines mirrors _iter_syntax_lines.
+// TracebackIterSyntaxLines yields the column ranges covered by a syntax
+// position range.
 //
 //nolint:revive // Exported name is part of the public API.
 func TracebackIterSyntaxLines(start, end syntaxpkg.SyntaxPosition) []SyntaxLineColumns {
@@ -1664,15 +1169,14 @@ func TracebackIterSyntaxLines(start, end syntaxpkg.SyntaxPosition) []SyntaxLineC
 	return result
 }
 
-// renderStackFrames renders the frames, source lines and locals of a stack,
-// mirroring Traceback._render_stack.
-func (tb *Traceback) renderStackFrames(console core.Console, options geometry.ConsoleOptions, stack *TracebackStack) []core.Segment {
+// renderFrames renders the frames and source lines of a trace.
+func (tb *Traceback) renderFrames(console core.Console, options geometry.ConsoleOptions, frames []Frame) []core.Segment {
 	out := make([]core.Segment, 0)
 	pathHighlighter := NewPathHighlighter()
-	excludeStart, excludeEnd, hasExclusion := tb.frameExclusion(len(stack.Frames))
+	excludeStart, excludeEnd, hasExclusion := tb.frameExclusion(len(frames))
 
 	excluded := false
-	for frameIndex, frame := range stack.Frames {
+	for frameIndex, frame := range frames {
 		if hasExclusion && frameIndex >= excludeStart && frameIndex < excludeEnd {
 			excluded = true
 			continue
@@ -1702,15 +1206,10 @@ func (tb *Traceback) frameExclusion(frameCount int) (start, end int, hasExclusio
 
 // isSuppressed reports whether filename matches one of the suppressed paths.
 func (tb *Traceback) isSuppressed(filename string) bool {
-	for _, path := range tb.Suppress {
-		if strings.HasPrefix(filename, path) {
-			return true
-		}
-	}
-	return false
+	return tracebackPathSuppressed(filename, tb.Suppress)
 }
 
-// renderFrame renders one frame: its header, optional locals and source code.
+// renderFrame renders one frame: its header and source code.
 func (tb *Traceback) renderFrame(console core.Console, options geometry.ConsoleOptions, pathHighlighter PathHighlighter, frame Frame, frameIndex int) []core.Segment {
 	out := make([]core.Segment, 0)
 	suppressed := tb.isSuppressed(frame.Filename)
@@ -1720,9 +1219,6 @@ func (tb *Traceback) renderFrame(console core.Console, options geometry.ConsoleO
 	}
 	out = append(out, console.Render(text, &options)...)
 	if strings.HasPrefix(frame.Filename, "<") {
-		if localsRenderable := tb.renderLocalsRenderable(frame); localsRenderable != nil {
-			out = append(out, console.Render(localsRenderable, &options)...)
-		}
 		return out
 	}
 	if suppressed {
@@ -1736,19 +1232,17 @@ func (tb *Traceback) renderFrame(console core.Console, options geometry.ConsoleO
 	if code == "" {
 		return out
 	}
-	syntax := tb.buildFrameSyntax(frame, code, codeLines)
+	syntax := tb.buildFrameSyntax(frame, code)
 	out = append(out, console.Render("", &options)...)
-	var renderable geometry.RenderableType = syntax
-	if localsRenderable := tb.renderLocalsRenderable(frame); localsRenderable != nil {
-		renderable = columns.NewColumns([]geometry.RenderableType{syntax, localsRenderable}, columns.WithColumnsPadding(1))
-	}
-	out = append(out, console.Render(renderable, &options)...)
+	out = append(out, console.Render(syntax, &options)...)
 	return out
 }
 
-// frameHeaderText builds the "file:line in function" header of a frame.
+// frameHeaderText builds the Go-native "file:line in function" header of a
+// frame. Go stack traces always identify the source location, even when the
+// file is not available for a source snippet.
 func frameHeaderText(frame Frame, pathHighlighter PathHighlighter) *core.Text {
-	if TracebackFileExists(frame.Filename) {
+	if frame.Filename != "" && frame.Filename != "?" {
 		filenameText := pathHighlighter.Apply(core.NewText(frame.Filename, core.WithTextStyle("pygments.string")))
 		return core.TextAssemble([]any{
 			filenameText,
@@ -1767,8 +1261,8 @@ func frameHeaderText(frame Frame, pathHighlighter PathHighlighter) *core.Text {
 }
 
 // buildFrameSyntax creates the highlighted source view of a frame.
-func (tb *Traceback) buildFrameSyntax(frame Frame, code string, codeLines []string) *TracebackSyntax {
-	syntax := &TracebackSyntax{
+func (tb *Traceback) buildFrameSyntax(frame Frame, code string) *TracebackSyntax {
+	return &TracebackSyntax{
 		Code:           code,
 		Lexer:          GuessLexer(frame.Filename, code),
 		Theme:          tb.Theme,
@@ -1780,31 +1274,6 @@ func (tb *Traceback) buildFrameSyntax(frame Frame, code string, codeLines []stri
 		TabSize:        4,
 		WordWrap:       tb.WordWrap,
 		IndentGuides:   tb.IndentGuides,
-	}
-	if frame.LastInstruction != nil {
-		stylizeLastInstruction(syntax, frame.LastInstruction, codeLines)
-	}
-	return syntax
-}
-
-// stylizeLastInstruction underlines the last executed instruction of a frame.
-func stylizeLastInstruction(syntax *TracebackSyntax, instruction *InstructionRange, codeLines []string) {
-	for _, lineRange := range TracebackIterSyntaxLines(instruction.Start, instruction.End) {
-		line1, column1, column2 := lineRange.Line, lineRange.Column1, lineRange.Column2
-		if line1-1 < 0 || line1-1 >= len(codeLines) {
-			continue
-		}
-		line := codeLines[line1-1]
-		if column1 == 0 {
-			column1 = utf8.RuneCountInString(line) - utf8.RuneCountInString(strings.TrimLeftFunc(line, unicode.IsSpace))
-		}
-		if column2 == -1 {
-			column2 = utf8.RuneCountInString(line)
-		}
-		syntax.StylizeRange("traceback.error_range",
-			syntaxpkg.SyntaxPosition{Line: line1, Column: column1},
-			syntaxpkg.SyntaxPosition{Line: line1, Column: column2},
-			false)
 	}
 }
 
@@ -1819,9 +1288,9 @@ func TracebackFileExists(filename string) bool {
 	return err == nil
 }
 
-// tracebackReadLines reads a file like linecache.getlines: universal newlines
-// are normalized to "\n" and each line keeps its trailing newline. ok is false
-// when the file cannot be read.
+// tracebackReadLines reads a file with universal newlines normalized to "\n";
+// each line keeps its trailing newline. ok is false when the file cannot be
+// read.
 //
 //nolint:revive // Exported name is part of the public API.
 func TracebackReadLines(filename string) ([]string, bool) {
@@ -1846,6 +1315,12 @@ func TracebackReadLines(filename string) ([]string, bool) {
 	}
 	return lines, true
 }
+
+// ensure unicode and utf8 imports are used by the tokenizers below.
+var (
+	_ = unicode.IsSpace
+	_ = utf8.RuneLen
+)
 
 // tracebackLineRange is the inclusive line range rendered by tracebackSyntax.
 // A zero Start or End means open in that direction.

@@ -1,9 +1,8 @@
-// Port of ref/rich/examples/suppress.py
+// Go-native counterpart of ref/rich/examples/suppress.py
 //
-// Python's example installs the rich traceback handler suppressing the click
-// library and then divides by zero. Go has no click, so this port implements
-// the same command with the standard flag package and suppresses the Go
-// runtime's source directory instead.
+// Installs the rich traceback handler with the Go runtime's source directory
+// suppressed, then panics with an integer divide by zero. Frame source for
+// suppressed paths is omitted from the beautified panic traceback.
 package main
 
 import (
@@ -18,12 +17,12 @@ import (
 	richtraceback "github.com/chhongzh/go-rich/traceback"
 )
 
-// name would be the value echoed by the greeting loop; like the Python
-// example, hello fails before reaching it.
+// name would be echoed by the greeting loop; like the upstream example,
+// hello panics before reaching it.
 var name string
 
-// hello mirrors the click command in suppress.py. It divides by zero before
-// the (never reached) greeting loop.
+// hello simulates the CLI command. It panics with an integer divide by zero
+// before the (never reached) greeting loop.
 func hello(count int) {
 	one := 1
 	zero := 0
@@ -44,7 +43,7 @@ func main() {
 	}
 	flag.Parse()
 
-	// install(suppress=[click]): suppress the Go runtime library sources.
+	// Suppress the Go runtime library sources so only user frames show code.
 	goroot := build.Default.GOROOT
 	installOptions := make([]richtraceback.TracebackInstallOption, 0, 1)
 	if goroot != "" {

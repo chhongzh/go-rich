@@ -8,8 +8,8 @@ import (
 )
 
 // FieldsOf converts value into a map[string]any suitable for APIs that expect
-// string-keyed fields, such as [WithAddTaskFields], [WithUpdateFields] and
-// [Frame.Locals]. The type parameter documents the concrete type being
+// string-keyed fields, such as [WithAddTaskFields] and [WithUpdateFields].
+// The type parameter documents the concrete type being
 // converted and lets callers pass typed structs without an any conversion;
 // [Progress.AddTaskOf] and [Progress.UpdateOf] do that conversion for you.
 //

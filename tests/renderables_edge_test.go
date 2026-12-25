@@ -166,7 +166,7 @@ func TestEdgeExportTemplateErrors(t *testing.T) {
 		{"{", "Single '{' encountered in format string"},
 		{"}", "Single '}' encountered in format string"},
 		{"{}", "empty replacement field"},
-		{"{missing}", "KeyError: 'missing'"},
+		{"{missing}", "unknown export template field \"missing\""},
 		{"{a!}", "expected conversion after '!'"},
 		{"{a!sx}", "expected ':' after conversion specifier"},
 		{"{a.b}", "attribute and item access are not supported in export templates: a.b"},

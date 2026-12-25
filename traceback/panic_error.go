@@ -6,7 +6,7 @@ import (
 
 // PanicError wraps a value recovered from a Go panic together with the stack
 // captured at the panic. It implements error so it can be returned, wrapped
-// and passed to [Console.PrintException], [TracebackFromException] and
+// and passed to console.Console.PrintError, [TracebackFromError] and
 // [ExtractError].
 type PanicError struct {
 	// Value is the recovered panic value.
@@ -29,7 +29,7 @@ var (
 //
 //	defer func() {
 //		if recovered := recover(); recovered != nil {
-//			err := rich.NewPanicError(recovered)
+//			err := traceback.NewPanicError(recovered)
 //			// ...
 //		}
 //	}()
@@ -49,17 +49,17 @@ func NewPanicErrorWithStack(recovered any, stack []byte) *PanicError {
 	return &PanicError{Value: recovered, Stack: stack}
 }
 
-// Error implements error. The message includes the panic type and value. When
-// the recovered value is an error its Error() message is used directly and
-// may be unwrapped with [PanicError.Unwrap].
+// Error implements error. The message is the Go-native panic header. When the
+// recovered value is an error its Error() message is used directly and may be
+// unwrapped with [PanicError.Unwrap].
 func (e *PanicError) Error() string {
 	if e == nil || e.Value == nil {
 		return "panic: <nil>"
 	}
 	if err, ok := e.Value.(error); ok {
-		return "panic: " + TracebackSafeErrorString(err)
+		return "panic: " + tracebackSafeErrorString(err)
 	}
-	return "panic: " + TracebackValueTypeName(e.Value) + ": " + TracebackSafeString(e.Value)
+	return "panic: " + tracebackValueTypeName(e.Value) + ": " + tracebackSafeString(e.Value)
 }
 
 // Unwrap returns the recovered value as an error when it implements error,
