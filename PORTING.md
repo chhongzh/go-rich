@@ -20,21 +20,21 @@
   - `Segment{Text string; Style *Style; Control []ControlCode}`，方法 `CellLength() int`、`IsControl() bool` 等（对应 `segment.py` 全部类方法）。
   - `Text`：字段私有，提供 `Plain()/SetPlain()`、`Spans()/SetSpans()`、`Justify`、`Overflow`、`NoWrap`、`End`、`TabSize` 以及 `text.py` 中全部公共方法。
   - `ConsoleOptions` 已定义；`Measurement{Minimum, Maximum int}` 放在 `measure.go`。
-- `Console` 契约（console.go 负责实现；其他模块统一使用这些签名）：
+- `Console` 契约（`console/console.go` 实现；渲染协议见 `core.Renderable`/`core.Measurable`）：
   - 字段：`TabSize int`
-  - `func (c *Console) GetStyle(style StyleType, defaults ...Style) Style`
-  - `func (c *Console) Render(renderable RenderableType, options *ConsoleOptions) []Segment`（options 为 nil 时用 console 默认 options）
-  - `func (c *Console) RenderLines(renderable RenderableType, options *ConsoleOptions) []Segment`
-  - `func (c *Console) Measure(renderable RenderableType, options *ConsoleOptions) Measurement`
-  - `func (c *Console) Options() ConsoleOptions`
-  - `func (c *Console) Size() Size` / `Width() int` / `Height() int`
-  - `func (c *Console) IsTerminal() bool` / `ColorSystem() ColorSystem` / `LegacyWindows() bool` / `Encoding() string`
+  - `func (c *Console) GetStyle(style style.StyleType, defaults ...style.Style) style.Style`
+  - `func (c *Console) Render(renderable geometry.RenderableType, options *geometry.ConsoleOptions) []core.Segment`（options 为 nil 时用 console 默认 options）
+  - `func (c *Console) RenderLines(renderable geometry.RenderableType, options *geometry.ConsoleOptions, opts ...core.RenderLinesOption) [][]core.Segment`
+  - `func (c *Console) Measure(renderable geometry.RenderableType, options *geometry.ConsoleOptions) core.Measurement`
+  - `func (c *Console) Options() geometry.ConsoleOptions`
+  - `func (c *Console) Size() geometry.Size` / `Width() int` / `Height() int`
+  - `func (c *Console) IsTerminal() bool` / `ColorSystem() color.ColorSystem` / `LegacyWindows() bool` / `Encoding() string`
 - 兼容性原则：行为（输出、边界条件、错误）以 Python 为准；Go 侧可用结构体字段/函数选项替代 Python kwargs，但方法语义与默认值保持一致。
 - 已定义的错误类型（后续 agent 不要重复定义）：
-  - `style.go`: `StyleSyntaxError`, `StyleStackError`
-  - `theme.go`: `ThemeConfigError`, `ThemeStackError`
-  - `color.go`: `ColorParseError`（由 color agent 定义）
-  - `markup.go`: `MarkupError`
+  - `style/style.go`: `StyleSyntaxError`, `StyleStackError`
+  - `style/theme.go`: `ThemeConfigError`, `ThemeStackError`
+  - `color/color.go`: `ColorParseError`
+  - `core/markup.go`: `MarkupError`
   - 写 `errors.go` 前先 grep 现有声明，只补充缺失的错误类型。
 - 不要修改不属于你负责的文件；需要跨文件改动时在返回结果里说明。
 - 完成后运行 `go build ./...`（允许因其他 agent 尚未完成的文件报错，但你的文件不能有语法/类型错误）。

@@ -65,11 +65,6 @@ type TracebackTheme struct {
 	Styles map[string]stylepkg.Style
 }
 
-// tracebackTokenStyle builds a token style map from a compact definition.
-func tracebackTokenStyle(definitions map[string]stylepkg.Style) map[string]stylepkg.Style {
-	return definitions
-}
-
 // ANSI color names used by the traceback syntax themes.
 const (
 	tracebackColorBrightBlack   = "bright_black"
@@ -153,7 +148,7 @@ func tracebackAnsiStyles(light bool) map[string]stylepkg.Style {
 		}
 		styles[spec.token] = stylepkg.NewStyle(opts...)
 	}
-	return tracebackTokenStyle(styles)
+	return styles
 }
 
 func tracebackAnsiDarkStyles() map[string]stylepkg.Style {

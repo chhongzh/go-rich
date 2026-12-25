@@ -17,7 +17,7 @@ import (
 var console = richconsole.NewConsole()
 
 // divideBy panics with runtime error: integer divide by zero when divisor is
-// zero, exactly like any Go program doing integer division.
+// zero.
 //
 //go:noinline
 func divideBy(number, divisor int) int {
