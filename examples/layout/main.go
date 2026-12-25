@@ -10,7 +10,12 @@ import (
 	"os/signal"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richalign "github.com/chhongzh/go-rich/align"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richlayout "github.com/chhongzh/go-rich/layout"
+	richlive "github.com/chhongzh/go-rich/live"
 )
 
 // pythonCtime formats t like Python's datetime.ctime(), e.g.
@@ -22,11 +27,11 @@ func pythonCtime(t time.Time) string {
 // clock renders the time in the center of the screen.
 type clock struct{}
 
-func (clock) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
-	text := rich.NewText(
+func (clock) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
+	text := richcore.NewText(
 		pythonCtime(time.Now()),
-		rich.WithTextStyle("bold magenta"),
-		rich.WithTextJustify(rich.JustifyCenter),
+		richcore.WithTextStyle("bold magenta"),
+		richcore.WithTextJustify(richgeometry.JustifyCenter),
 	)
 	return text.Render(console, options)
 }
@@ -35,29 +40,29 @@ func main() {
 	duration := flag.Duration("duration", 0, "how long to run (0 = until interrupted; defaults to 3s when stdout is not a terminal)")
 	flag.Parse()
 
-	console := rich.NewConsole()
-	layout := rich.NewLayout(nil)
+	console := richconsole.NewConsole()
+	layout := richlayout.NewLayout(nil)
 
 	layout.Split([]any{
-		rich.NewLayout(nil, rich.WithLayoutName("header"), rich.WithLayoutSize(1)),
-		rich.NewLayout(nil, rich.WithLayoutRatio(1), rich.WithLayoutName("main")),
-		rich.NewLayout(nil, rich.WithLayoutSize(10), rich.WithLayoutName("footer")),
+		richlayout.NewLayout(nil, richlayout.WithLayoutName("header"), richlayout.WithLayoutSize(1)),
+		richlayout.NewLayout(nil, richlayout.WithLayoutRatio(1), richlayout.WithLayoutName("main")),
+		richlayout.NewLayout(nil, richlayout.WithLayoutSize(10), richlayout.WithLayoutName("footer")),
 	})
 
 	layout.GetItem("main").SplitRow(
-		rich.NewLayout(nil, rich.WithLayoutName("side")),
-		rich.NewLayout(nil, rich.WithLayoutName("body"), rich.WithLayoutRatio(2)),
+		richlayout.NewLayout(nil, richlayout.WithLayoutName("side")),
+		richlayout.NewLayout(nil, richlayout.WithLayoutName("body"), richlayout.WithLayoutRatio(2)),
 	)
 
-	layout.GetItem("side").Split([]any{rich.NewLayout(nil), rich.NewLayout(nil)})
+	layout.GetItem("side").Split([]any{richlayout.NewLayout(nil), richlayout.NewLayout(nil)})
 
 	layout.GetItem("body").Update(
-		rich.NewAlignCenter(
-			rich.NewText(
-				"This is a demonstration of rich.Layout\n\nHit Ctrl+C to exit",
-				rich.WithTextJustify(rich.JustifyCenter),
+		richalign.NewAlignCenter(
+			richcore.NewText(
+				"This is a demonstration of richlayout.Layout\n\nHit Ctrl+C to exit",
+				richcore.WithTextJustify(richgeometry.JustifyCenter),
 			),
-			rich.WithAlignVertical(rich.VerticalAlignMiddle),
+			richalign.WithAlignVertical(richgeometry.VerticalAlignMiddle),
 		),
 	)
 
@@ -68,11 +73,11 @@ func main() {
 		runFor = 3 * time.Second
 	}
 
-	live := rich.NewLive(
+	live := richlive.NewLive(
 		layout,
-		rich.WithLiveConsole(console),
-		rich.WithLiveScreen(true),
-		rich.WithLiveRedirectStderr(false),
+		richlive.WithLiveConsole(console),
+		richlive.WithLiveScreen(true),
+		richlive.WithLiveRedirectStderr(false),
 	)
 	live.Enter()
 	defer live.Exit()

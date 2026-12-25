@@ -16,7 +16,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chhongzh/go-rich"
+	richbox "github.com/chhongzh/go-rich/box"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richlive "github.com/chhongzh/go-rich/live"
+	richtable "github.com/chhongzh/go-rich/table"
 )
 
 type process struct {
@@ -94,7 +97,7 @@ func generateProcess(pid int, now time.Time) process {
 	}
 }
 
-func createProcessTable(height int) *rich.Table {
+func createProcessTable(height int) *richtable.Table {
 	now := time.Now()
 	processes := make([]process, 0, max(height, 0))
 	for pid := 0; pid < height; pid++ {
@@ -103,9 +106,9 @@ func createProcessTable(height int) *rich.Table {
 	sort.SliceStable(processes, func(i, j int) bool {
 		return processes[i].cpuPercent > processes[j].cpuPercent
 	})
-	table := rich.NewTable(
+	table := richtable.NewTable(
 		"PID", "Command", "CPU %", "Memory", "Time", "Thread #", "State",
-		rich.WithTableBox(rich.SIMPLE),
+		richtable.WithTableBox(richbox.SIMPLE),
 	)
 	for _, p := range processes {
 		table.AddRow(
@@ -137,12 +140,12 @@ func main() {
 		defer cancel()
 	}
 
-	console := rich.NewConsole()
-	live := rich.NewLive(
+	console := richconsole.NewConsole()
+	live := richlive.NewLive(
 		nil,
-		rich.WithLiveConsole(console),
-		rich.WithLiveScreen(true),
-		rich.WithLiveAutoRefresh(false),
+		richlive.WithLiveConsole(console),
+		richlive.WithLiveScreen(true),
+		richlive.WithLiveAutoRefresh(false),
 	)
 	live.Enter()
 	defer live.Exit()

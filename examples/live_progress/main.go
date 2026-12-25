@@ -12,7 +12,10 @@ import (
 	"os/signal"
 	"time"
 
-	"github.com/chhongzh/go-rich"
+	richlive "github.com/chhongzh/go-rich/live"
+	richpanel "github.com/chhongzh/go-rich/panel"
+	richprogress "github.com/chhongzh/go-rich/progress"
+	richtable "github.com/chhongzh/go-rich/table"
 )
 
 func main() {
@@ -34,15 +37,15 @@ func main() {
 }
 
 func run(ctx context.Context) {
-	jobProgress := rich.NewProgress(rich.AsProgressColumns(
+	jobProgress := richprogress.NewProgress(richprogress.AsProgressColumns(
 		"{task.description}",
-		rich.NewSpinnerColumn(),
-		rich.NewBarColumn(),
-		rich.NewTextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
+		richprogress.NewSpinnerColumn(),
+		richprogress.NewBarColumn(),
+		richprogress.NewTextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
 	))
 	job1 := jobProgress.AddTask("[green]Cooking")
-	job2 := jobProgress.AddTask("[magenta]Baking", rich.WithAddTaskTotalValue(200))
-	job3 := jobProgress.AddTask("[cyan]Mixing", rich.WithAddTaskTotalValue(400))
+	job2 := jobProgress.AddTask("[magenta]Baking", richprogress.WithAddTaskTotalValue(200))
+	job3 := jobProgress.AddTask("[cyan]Mixing", richprogress.WithAddTaskTotalValue(400))
 	_ = job1
 	_ = job2
 	_ = job3
@@ -53,26 +56,26 @@ func run(ctx context.Context) {
 			total += *task.Total
 		}
 	}
-	overallProgress := rich.NewProgress(nil)
-	overallTask := overallProgress.AddTask("All Jobs", rich.WithAddTaskTotalValue(float64(int(total))))
+	overallProgress := richprogress.NewProgress(nil)
+	overallTask := overallProgress.AddTask("All Jobs", richprogress.WithAddTaskTotalValue(float64(int(total))))
 
-	progressTable := rich.NewTableGrid()
+	progressTable := richtable.NewTableGrid()
 	progressTable.AddRow(
-		rich.NewPanelFit(
+		richpanel.NewPanelFit(
 			overallProgress,
-			rich.WithPanelTitle("Overall Progress"),
-			rich.WithPanelBorderStyle("green"),
-			rich.WithPanelPadding([2]int{2, 2}),
+			richpanel.WithPanelTitle("Overall Progress"),
+			richpanel.WithPanelBorderStyle("green"),
+			richpanel.WithPanelPadding([2]int{2, 2}),
 		),
-		rich.NewPanelFit(
+		richpanel.NewPanelFit(
 			jobProgress,
-			rich.WithPanelTitle("[b]Jobs"),
-			rich.WithPanelBorderStyle("red"),
-			rich.WithPanelPadding([2]int{1, 2}),
+			richpanel.WithPanelTitle("[b]Jobs"),
+			richpanel.WithPanelBorderStyle("red"),
+			richpanel.WithPanelPadding([2]int{1, 2}),
 		),
 	)
 
-	live := rich.NewLive(progressTable, rich.WithLiveRefreshPerSecond(10))
+	live := richlive.NewLive(progressTable, richlive.WithLiveRefreshPerSecond(10))
 	live.Enter()
 	defer live.Exit()
 
@@ -89,7 +92,7 @@ func run(ctx context.Context) {
 		for _, task := range jobProgress.Tasks() {
 			completed += task.Completed
 		}
-		overallProgress.Update(overallTask, rich.WithUpdateCompleted(completed))
+		overallProgress.Update(overallTask, richprogress.WithUpdateCompleted(completed))
 	}
 }
 

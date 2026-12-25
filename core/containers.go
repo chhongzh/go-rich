@@ -89,9 +89,6 @@ func renderContainerItem(console Console, options geometry.ConsoleOptions, rende
 	case string:
 		return NewText(value).Render(nil, options)
 	default:
-		if segments, ok := renderLegacyRenderable(console, options, renderable); ok {
-			return segments
-		}
 		panic(fmt.Sprintf("rich: unable to render %T", renderable))
 	}
 }

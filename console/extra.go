@@ -89,42 +89,4 @@ func ConsoleFrom(console core.Console) *Console { //nolint:revive // established
 
 func init() {
 	core.SetConsoleProvider(func() core.Console { return GetConsole() })
-	core.SetLegacyRenderableCheck(func(value any) bool {
-		_, ok := value.(interface {
-			Render(*Console, geometry.ConsoleOptions) []core.Segment
-		})
-		return ok
-	})
-	core.SetLegacyRenderHook(func(console core.Console, options geometry.ConsoleOptions, renderable any) ([]core.Segment, bool) {
-		legacy, ok := renderable.(interface {
-			Render(*Console, geometry.ConsoleOptions) []core.Segment
-		})
-		if !ok {
-			return nil, false
-		}
-		var c *Console
-		if console != nil {
-			c, _ = console.(*Console)
-		}
-		return legacy.Render(c, options), true
-	})
-	core.SetLegacyMeasureHook(func(renderable any) (bool, core.LegacyMeasureFunc) {
-		if _, ok := renderable.(interface {
-			Render(*Console, geometry.ConsoleOptions) []core.Segment
-		}); !ok {
-			return false, nil
-		}
-		if measurable, ok := renderable.(interface {
-			Measure(*Console, geometry.ConsoleOptions) core.Measurement
-		}); ok {
-			return true, func(console core.Console, options geometry.ConsoleOptions) core.Measurement {
-				var c *Console
-				if console != nil {
-					c, _ = console.(*Console)
-				}
-				return measurable.Measure(c, options)
-			}
-		}
-		return true, nil
-	})
 }

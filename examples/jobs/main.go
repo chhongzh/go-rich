@@ -12,7 +12,8 @@ import (
 	"os/signal"
 	"time"
 
-	"github.com/chhongzh/go-rich"
+	richpanel "github.com/chhongzh/go-rich/panel"
+	richprogress "github.com/chhongzh/go-rich/progress"
 )
 
 var jobs = []int{100, 150, 25, 70, 110, 90}
@@ -36,18 +37,18 @@ func main() {
 }
 
 func run(ctx context.Context) {
-	progress := rich.NewProgress(nil, rich.WithProgressAutoRefresh(false))
+	progress := richprogress.NewProgress(nil, richprogress.WithProgressAutoRefresh(false))
 	total := 0
 	for _, job := range jobs {
 		total += job
 	}
-	masterTask := progress.AddTask("overall", rich.WithAddTaskTotalValue(float64(total)))
+	masterTask := progress.AddTask("overall", richprogress.WithAddTaskTotalValue(float64(total)))
 	jobsTask := progress.AddTask("jobs")
 
 	progress.Console().Print(
-		rich.NewPanel(
+		richpanel.NewPanel(
 			"[bold blue]A demonstration of progress with a current task and overall progress.",
-			rich.WithPanelPadding(1),
+			richpanel.WithPanelPadding(1),
 		),
 	)
 
@@ -61,15 +62,15 @@ func run(ctx context.Context) {
 		}
 		progress.Reset(
 			jobsTask,
-			rich.WithResetTotal(float64(job)),
-			rich.WithResetDescription(fmt.Sprintf("job [bold yellow]#%d", jobNo)),
+			richprogress.WithResetTotal(float64(job)),
+			richprogress.WithResetDescription(fmt.Sprintf("job [bold yellow]#%d", jobNo)),
 		)
 		progress.StartTask(jobsTask)
 		sequence := make([]int, job)
 		for i := range sequence {
 			sequence[i] = i
 		}
-		for range rich.ProgressTrack[int](progress, sequence, rich.WithTrackTaskID(jobsTask)) {
+		for range richprogress.ProgressTrack[int](progress, sequence, richprogress.WithTrackTaskID(jobsTask)) {
 			if !sleepOrDone(ctx, 10*time.Millisecond) {
 				return
 			}
@@ -78,10 +79,10 @@ func run(ctx context.Context) {
 		progress.Console().Log(fmt.Sprintf("Job #%d is complete", jobNo))
 	}
 	progress.Console().Log(
-		rich.NewPanel(
+		richpanel.NewPanel(
 			":sparkle: All done! :sparkle:",
-			rich.WithPanelBorderStyle("green"),
-			rich.WithPanelPadding(1),
+			richpanel.WithPanelBorderStyle("green"),
+			richpanel.WithPanelPadding(1),
 		),
 	)
 }

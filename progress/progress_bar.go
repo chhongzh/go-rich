@@ -353,8 +353,12 @@ func (b *ProgressBar) renderPulse(console *consolepkg.Console, width int, ascii 
 	return append([]core.Segment(nil), segments[offset:end]...)
 }
 
-// Render implements [Renderable]. It mirrors ProgressBar.__rich_console__.
-func (b *ProgressBar) Render(console *consolepkg.Console, options geometry.ConsoleOptions) []core.Segment {
+// Render implements [core.Renderable]. It mirrors ProgressBar.__rich_console__.
+func (b *ProgressBar) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
+	concrete := consolepkg.ConsoleFrom(console)
+	if concrete == nil {
+		concrete = consolepkg.GetConsole()
+	}
 	width := options.MaxWidth
 	if b.Width != nil && *b.Width != 0 {
 		width = *b.Width
@@ -368,7 +372,7 @@ func (b *ProgressBar) Render(console *consolepkg.Console, options geometry.Conso
 	ascii := options.LegacyWindows || options.AsciiOnly()
 	shouldPulse := b.Pulse || b.Total == nil
 	if shouldPulse {
-		return b.renderPulse(console, width, ascii)
+		return b.renderPulse(concrete, width, ascii)
 	}
 
 	total := *b.Total
@@ -388,13 +392,13 @@ func (b *ProgressBar) Render(console *consolepkg.Console, options geometry.Conso
 	}
 	barCount := completeHalves / 2
 	halfBarCount := completeHalves % 2
-	style := console.GetStyle(b.Style)
+	style := concrete.GetStyle(b.Style)
 	isFinished := b.Completed >= total
 	completeStyleName := b.CompleteStyle
 	if isFinished {
 		completeStyleName = b.FinishedStyle
 	}
-	completeStyle := console.GetStyle(completeStyleName)
+	completeStyle := concrete.GetStyle(completeStyleName)
 
 	segments := make([]core.Segment, 0, 4)
 	if barCount != 0 {
@@ -404,9 +408,9 @@ func (b *ProgressBar) Render(console *consolepkg.Console, options geometry.Conso
 		segments = append(segments, core.Segment{Text: strings.Repeat(halfBarRight, halfBarCount), Style: &completeStyle})
 	}
 
-	if !console.NoColor {
+	if !concrete.NoColor {
 		remainingBars := width - barCount - halfBarCount
-		if remainingBars != 0 && console.ColorSystem() != colorpkg.ColorSystemNone {
+		if remainingBars != 0 && concrete.ColorSystem() != colorpkg.ColorSystemNone {
 			if halfBarCount == 0 && barCount != 0 {
 				segments = append(segments, core.Segment{Text: halfBarLeft, Style: &style})
 				remainingBars--
@@ -419,8 +423,8 @@ func (b *ProgressBar) Render(console *consolepkg.Console, options geometry.Conso
 	return segments
 }
 
-// Measure implements [Measurable]. It mirrors ProgressBar.__rich_measure__.
-func (b *ProgressBar) Measure(_ *consolepkg.Console, options geometry.ConsoleOptions) core.Measurement {
+// Measure implements [core.Measurable]. It mirrors ProgressBar.__rich_measure__.
+func (b *ProgressBar) Measure(_ core.Console, options geometry.ConsoleOptions) core.Measurement {
 	if b.Width != nil {
 		return core.Measurement{Minimum: *b.Width, Maximum: *b.Width}
 	}
@@ -429,10 +433,6 @@ func (b *ProgressBar) Measure(_ *consolepkg.Console, options geometry.ConsoleOpt
 
 // Compile-time interface checks.
 var (
-	_ interface {
-		Render(*consolepkg.Console, geometry.ConsoleOptions) []core.Segment
-	} = (*ProgressBar)(nil)
-	_ interface {
-		Measure(*consolepkg.Console, geometry.ConsoleOptions) core.Measurement
-	} = (*ProgressBar)(nil)
+	_ core.Renderable = (*ProgressBar)(nil)
+	_ core.Measurable = (*ProgressBar)(nil)
 )

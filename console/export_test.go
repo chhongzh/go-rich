@@ -344,7 +344,7 @@ func TestConsoleExportSVGOptions(t *testing.T) {
 
 type testSegmentsRenderable struct{ segments []core.Segment }
 
-func (r testSegmentsRenderable) Render(console *Console, options geometry.ConsoleOptions) []core.Segment {
+func (r testSegmentsRenderable) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
 	return r.segments
 }
 

@@ -13,7 +13,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/chhongzh/go-rich"
+	richcolumns "github.com/chhongzh/go-rich/columns"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
 )
 
 func main() {
@@ -41,19 +44,19 @@ func main() {
 		return strings.ToLower(filenames[i]) < strings.ToLower(filenames[j])
 	})
 
-	filenameText := make([]rich.RenderableType, 0, len(filenames))
+	filenameText := make([]richgeometry.RenderableType, 0, len(filenames))
 	for _, filename := range filenames {
 		filenameText = append(filenameText, makeFilenameText(rootPath, filename))
 	}
-	columns := rich.NewColumns(
+	columns := richcolumns.NewColumns(
 		filenameText,
-		rich.WithColumnsEqual(true),
-		rich.WithColumnsColumnFirst(true),
+		richcolumns.WithColumnsEqual(true),
+		richcolumns.WithColumnsColumnFirst(true),
 	)
-	rich.Print(columns)
+	richconsole.Print(columns)
 }
 
-func makeFilenameText(rootPath, filename string) *rich.Text {
+func makeFilenameText(rootPath, filename string) *richcore.Text {
 	path, err := filepath.Abs(filepath.Join(rootPath, filename))
 	if err != nil {
 		path = filepath.Join(rootPath, filename)
@@ -62,7 +65,7 @@ func makeFilenameText(rootPath, filename string) *rich.Text {
 	if info, err := os.Stat(path); err == nil && info.IsDir() { //nolint:gosec // path is derived from the directory the user asked to list
 		style = "bold blue"
 	}
-	text := rich.NewText(filename, rich.WithTextStyle(style))
+	text := richcore.NewText(filename, richcore.WithTextStyle(style))
 	text.Stylize("link file://" + path)
 	text.HighlightRegex(`\..*?$`, "bold")
 	return text

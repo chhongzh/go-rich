@@ -4,16 +4,21 @@
 // Group. In Go the generator is a function returning the renderables.
 package main
 
-import rich "github.com/chhongzh/go-rich"
+import (
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richpanel "github.com/chhongzh/go-rich/panel"
+)
 
 // getPanels mirrors the @group decorated generator in group2.py.
-func getPanels() []rich.RenderableType {
-	return []rich.RenderableType{
-		rich.NewPanel("Hello", rich.WithPanelStyle("on blue")),
-		rich.NewPanel("World", rich.WithPanelStyle("on red")),
+func getPanels() []richgeometry.RenderableType {
+	return []richgeometry.RenderableType{
+		richpanel.NewPanel("Hello", richpanel.WithPanelStyle("on blue")),
+		richpanel.NewPanel("World", richpanel.WithPanelStyle("on red")),
 	}
 }
 
 func main() {
-	rich.Print(rich.NewPanel(rich.NewGroup(getPanels()...)))
+	richconsole.Print(richpanel.NewPanel(richcore.NewGroup(getPanels()...)))
 }

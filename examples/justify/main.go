@@ -3,14 +3,18 @@
 // This example demonstrates the justify argument to print.
 package main
 
-import rich "github.com/chhongzh/go-rich"
+import (
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+)
 
 func main() {
-	console := rich.NewConsole(rich.WithWidth(20))
+	console := richconsole.NewConsole(richconsole.WithWidth(20))
 
 	style := "bold white on blue"
-	console.PrintWith([]any{"Rich"}, rich.WithPrintStyle(style))
-	console.PrintWith([]any{"Rich"}, rich.WithPrintStyle(style), rich.WithPrintJustify(rich.JustifyLeft))
-	console.PrintWith([]any{"Rich"}, rich.WithPrintStyle(style), rich.WithPrintJustify(rich.JustifyCenter))
-	console.PrintWith([]any{"Rich"}, rich.WithPrintStyle(style), rich.WithPrintJustify(rich.JustifyRight))
+	console.PrintWith([]any{"Rich"}, richcore.WithPrintStyle(style))
+	console.PrintWith([]any{"Rich"}, richcore.WithPrintStyle(style), richcore.WithPrintJustify(richgeometry.JustifyLeft))
+	console.PrintWith([]any{"Rich"}, richcore.WithPrintStyle(style), richcore.WithPrintJustify(richgeometry.JustifyCenter))
+	console.PrintWith([]any{"Rich"}, richcore.WithPrintStyle(style), richcore.WithPrintJustify(richgeometry.JustifyRight))
 }

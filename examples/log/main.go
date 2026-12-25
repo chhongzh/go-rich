@@ -10,11 +10,14 @@ import (
 	"log/slog"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richslog "github.com/chhongzh/go-rich/slog"
+	richstyle "github.com/chhongzh/go-rich/style"
 )
 
 func main() {
-	requestHighlighter := rich.NewRegexHighlighter(
+	requestHighlighter := richcore.NewRegexHighlighter(
 		[]string{
 			`^(?P<protocol>\w+) (?P<method>\w+) (?P<path>\S+) (?P<result>\w+) (?P<stats>\[.+\])$`,
 			`\/(?P<filename>\w+\..{3,4})`,
@@ -22,7 +25,7 @@ func main() {
 		"req.",
 	)
 
-	theme := rich.NewTheme(map[string]string{
+	theme := richstyle.NewTheme(map[string]string{
 		"req.protocol": "dim bold green",
 		"req.method":   "bold cyan",
 		"req.path":     "magenta",
@@ -30,16 +33,16 @@ func main() {
 		"req.result":   "yellow",
 		"req.stats":    "dim",
 	})
-	console := rich.NewConsole(rich.WithTheme(theme))
+	console := richconsole.NewConsole(richconsole.WithTheme(theme))
 
 	// Log through log/slog: SlogHandler prints to the rich console with the
 	// time, level, highlighted message, source location and attributes.
 	// Keyword highlighting is disabled so the custom request highlighter
 	// controls the styling of HTTP method names.
-	logger := slog.New(rich.NewSlogHandler(console,
-		rich.WithSlogTimeFormat(time.TimeOnly),
-		rich.WithSlogHighlighter(requestHighlighter),
-		rich.WithSlogKeywords(),
+	logger := slog.New(richslog.NewSlogHandler(console,
+		richslog.WithSlogTimeFormat(time.TimeOnly),
+		richslog.WithSlogHighlighter(requestHighlighter),
+		richslog.WithSlogKeywords(),
 	))
 
 	logger.Info("Server starting...")

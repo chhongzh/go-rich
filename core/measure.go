@@ -98,9 +98,6 @@ func (m Measurement) Get(console Console, options geometry.ConsoleOptions, rende
 
 	_, isRenderable := renderable.(Renderable)
 	if !isRenderable {
-		if measured, ok := measureLegacyRenderable(console, options, renderable); ok {
-			return measured
-		}
 		panic(fmt.Sprintf(
 			"Unable to get render width for %v; a str, Segment, or object with __rich_console__ method is required",
 			renderable,

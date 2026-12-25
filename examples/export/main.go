@@ -7,15 +7,17 @@ import (
 	"fmt"
 	"os"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richtable "github.com/chhongzh/go-rich/table"
 )
 
-func printTable(console *rich.Console) {
-	table := rich.NewTable(rich.WithTableTitle("Star Wars Movies"))
+func printTable(console *richconsole.Console) {
+	table := richtable.NewTable(richtable.WithTableTitle("Star Wars Movies"))
 
-	table.AddColumn("Released", rich.WithColumnStyle("cyan"), rich.WithColumnNoWrap(true))
-	table.AddColumn("Title", rich.WithColumnStyle("magenta"))
-	table.AddColumn("Box Office", rich.WithColumnJustify(rich.JustifyRight), rich.WithColumnStyle("green"))
+	table.AddColumn("Released", richtable.WithColumnStyle("cyan"), richtable.WithColumnNoWrap(true))
+	table.AddColumn("Title", richtable.WithColumnStyle("magenta"))
+	table.AddColumn("Box Office", richtable.WithColumnJustify(richgeometry.JustifyRight), richtable.WithColumnStyle("green"))
 
 	table.AddRow("Dec 20, 2019", "Star Wars: The Rise of Skywalker", "$952,110,690")
 	table.AddRow("May 25, 2018", "Solo: A Star Wars Story", "$393,151,347")
@@ -33,7 +35,7 @@ func writeFile(path, contents string) {
 }
 
 func main() {
-	console := rich.NewConsole(rich.WithRecord(true))
+	console := richconsole.NewConsole(richconsole.WithRecord(true))
 
 	// Prints table
 	printTable(console)
@@ -51,13 +53,13 @@ func main() {
 	// Get console output as html
 	// use clear=False so output is not flushed after export
 	file2 := "table_export_html.html"
-	html := console.ExportHTML(rich.WithExportHTMLClear(false))
+	html := console.ExportHTML(richconsole.WithExportHTMLClear(false))
 	writeFile(file2, html)
 	fmt.Printf("Exported console output as html to %s\n", file2)
 
 	// Export text output to table_export_plaintext2.txt
 	file3 := "table_export_plaintext2.txt"
-	if err := console.SaveText(file3, rich.WithExportTextClear(false)); err != nil {
+	if err := console.SaveText(file3, richconsole.WithExportTextClear(false)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

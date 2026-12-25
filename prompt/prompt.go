@@ -43,11 +43,15 @@ func (e *InvalidResponse) Error() string {
 	return promptMessageString(e.Message)
 }
 
-// Render implements [Renderable], mirroring InvalidResponse.__rich__. Strings
-// are parsed as markup (console.print(error, markup=True) in Python).
-func (e *InvalidResponse) Render(console *consolepkg.Console, options geometry.ConsoleOptions) []core.Segment {
+// Render implements [core.Renderable], mirroring InvalidResponse.__rich__.
+// Strings are parsed as markup (console.print(error, markup=True) in Python).
+func (e *InvalidResponse) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
 	if console == nil {
 		console = consolepkg.GetConsole()
+	}
+	highlight := consolepkg.GetConsole().Highlight
+	if concrete := consolepkg.ConsoleFrom(console); concrete != nil {
+		highlight = concrete.Highlight
 	}
 	message := e.Message
 	if value, ok := message.(core.Text); ok {
@@ -59,7 +63,7 @@ func (e *InvalidResponse) Render(console *consolepkg.Console, options geometry.C
 			promptMessageString(message),
 			core.WithRenderStrMarkup(true),
 			core.WithRenderStrEmoji(true),
-			core.WithRenderStrHighlight(console.Highlight),
+			core.WithRenderStrHighlight(highlight),
 		)
 	}
 	return text.Render(console, options)
@@ -725,11 +729,11 @@ func (p *PromptBase) run(defaultVal any, stream io.Reader) (any, error) {
 	}
 }
 
-// Render implements [Renderable] by rendering the prompt text (without a
+// Render implements [core.Renderable] by rendering the prompt text (without a
 // default). It is a Go convenience; Python's PromptBase is not itself a
 // renderable.
-func (p *PromptBase) Render(console *consolepkg.Console, options geometry.ConsoleOptions) []core.Segment {
-	if console == nil {
+func (p *PromptBase) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
+	if console == nil && p.Console != nil {
 		console = p.Console
 	}
 	if console == nil {
@@ -749,12 +753,8 @@ func promptContains(values []string, target string) bool {
 }
 
 var (
-	_ interface {
-		Render(*consolepkg.Console, geometry.ConsoleOptions) []core.Segment
-	} = (*InvalidResponse)(nil)
-	_ interface {
-		Render(*consolepkg.Console, geometry.ConsoleOptions) []core.Segment
-	} = (*PromptBase)(nil)
-	_ error = (*PromptError)(nil)
-	_ error = (*InvalidResponse)(nil)
+	_ core.Renderable = (*InvalidResponse)(nil)
+	_ core.Renderable = (*PromptBase)(nil)
+	_ error           = (*PromptError)(nil)
+	_ error           = (*InvalidResponse)(nil)
 )

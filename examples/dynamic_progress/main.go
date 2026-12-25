@@ -14,7 +14,10 @@ import (
 	"os/signal"
 	"time"
 
-	"github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richlive "github.com/chhongzh/go-rich/live"
+	richpanel "github.com/chhongzh/go-rich/panel"
+	richprogress "github.com/chhongzh/go-rich/progress"
 )
 
 // stepActions specifies the action performed by each step.
@@ -66,79 +69,79 @@ func main() {
 func run(ctx context.Context) {
 	// progress bar for current app showing only elapsed time,
 	// which will stay visible when app is installed
-	currentAppProgress := rich.NewProgress(rich.AsProgressColumns(
-		rich.NewTimeElapsedColumn(),
-		rich.NewTextColumn("{task.description}"),
+	currentAppProgress := richprogress.NewProgress(richprogress.AsProgressColumns(
+		richprogress.NewTimeElapsedColumn(),
+		richprogress.NewTextColumn("{task.description}"),
 	))
 
 	// progress bars for single app steps (will be hidden when step is done)
-	stepProgress := rich.NewProgress(rich.AsProgressColumns(
-		rich.NewTextColumn("  "),
-		rich.NewTimeElapsedColumn(),
-		rich.NewTextColumn("[bold purple]{task.fields[action]}"),
-		rich.NewSpinnerColumn(rich.WithSpinnerColumnName("simpleDots")),
+	stepProgress := richprogress.NewProgress(richprogress.AsProgressColumns(
+		richprogress.NewTextColumn("  "),
+		richprogress.NewTimeElapsedColumn(),
+		richprogress.NewTextColumn("[bold purple]{task.fields[action]}"),
+		richprogress.NewSpinnerColumn(richprogress.WithSpinnerColumnName("simpleDots")),
 	))
 
 	// progress bar for current app (progress in steps)
-	appStepsProgress := rich.NewProgress(rich.AsProgressColumns(
-		rich.NewTextColumn("[bold blue]Progress for app {task.fields[name]}: {task.percentage:.0f}%"),
-		rich.NewBarColumn(),
-		rich.NewTextColumn("({task.completed} of {task.total} steps done)"),
+	appStepsProgress := richprogress.NewProgress(richprogress.AsProgressColumns(
+		richprogress.NewTextColumn("[bold blue]Progress for app {task.fields[name]}: {task.percentage:.0f}%"),
+		richprogress.NewBarColumn(),
+		richprogress.NewTextColumn("({task.completed} of {task.total} steps done)"),
 	))
 
 	// overall progress bar
-	overallProgress := rich.NewProgress(rich.AsProgressColumns(
-		rich.NewTimeElapsedColumn(),
-		rich.NewBarColumn(),
-		rich.NewTextColumn("{task.description}"),
+	overallProgress := richprogress.NewProgress(richprogress.AsProgressColumns(
+		richprogress.NewTimeElapsedColumn(),
+		richprogress.NewBarColumn(),
+		richprogress.NewTextColumn("{task.description}"),
 	))
 
 	// group of progress bars; some are always visible, others will disappear
 	// when progress is complete
-	progressGroup := rich.NewGroup(
-		rich.NewPanel(rich.NewGroup(currentAppProgress, stepProgress, appStepsProgress)),
+	progressGroup := richcore.NewGroup(
+		richpanel.NewPanel(richcore.NewGroup(currentAppProgress, stepProgress, appStepsProgress)),
 		overallProgress,
 	)
 
 	// create overall progress bar
-	overallTaskID := overallProgress.AddTask("", rich.WithAddTaskTotalValue(float64(len(apps))))
+	overallTaskID := overallProgress.AddTask("", richprogress.WithAddTaskTotalValue(float64(len(apps))))
 
-	live := rich.NewLive(progressGroup)
+	live := richlive.NewLive(progressGroup)
 	live.Enter()
 	defer live.Exit()
 
 	for idx, app := range apps {
 		// update message on overall progress bar
 		topDescr := fmt.Sprintf("[bold #AAAAAA](%d out of %d apps installed)", idx, len(apps))
-		overallProgress.Update(overallTaskID, rich.WithUpdateDescription(topDescr))
+		overallProgress.Update(overallTaskID, richprogress.WithUpdateDescription(topDescr))
 
 		// add progress bar for steps of this app, and run the steps
 		currentTaskID := currentAppProgress.AddTask(fmt.Sprintf("Installing app %s", app.name))
 		appStepsTaskID := appStepsProgress.AddTaskOf(
 			"",
 			appFields{Name: app.name},
-			rich.WithAddTaskTotalValue(float64(len(app.stepTimes))),
+			richprogress.WithAddTaskTotalValue(float64(len(app.stepTimes))),
 		)
 		if !runSteps(ctx, app.name, app.stepTimes, appStepsTaskID, stepProgress, appStepsProgress) {
 			return
 		}
 
 		// stop and hide steps progress bar for this specific app
-		appStepsProgress.Update(appStepsTaskID, rich.WithUpdateVisible(false))
+		appStepsProgress.Update(appStepsTaskID, richprogress.WithUpdateVisible(false))
 		currentAppProgress.StopTask(currentTaskID)
 		currentAppProgress.Update(
 			currentTaskID,
-			rich.WithUpdateDescription(fmt.Sprintf("[bold green]App %s installed!", app.name)),
+			richprogress.WithUpdateDescription(fmt.Sprintf("[bold green]App %s installed!", app.name)),
 		)
 
 		// increase overall progress now this task is done
-		overallProgress.Update(overallTaskID, rich.WithUpdateAdvance(1))
+		overallProgress.Update(overallTaskID, richprogress.WithUpdateAdvance(1))
 	}
 
 	// final update for message on overall progress bar
 	overallProgress.Update(
 		overallTaskID,
-		rich.WithUpdateDescription(fmt.Sprintf("[bold green]%d apps installed, done!", len(apps))),
+		richprogress.WithUpdateDescription(fmt.Sprintf("[bold green]%d apps installed, done!", len(apps))),
 	)
 }
 
@@ -149,8 +152,8 @@ func runSteps(
 	ctx context.Context,
 	name string,
 	stepTimes []int,
-	appStepsTaskID rich.TaskID,
-	stepProgress, appStepsProgress *rich.Progress,
+	appStepsTaskID richprogress.TaskID,
+	stepProgress, appStepsProgress *richprogress.Progress,
 ) bool {
 	for idx, stepTime := range stepTimes {
 		// add progress bar for this step (time elapsed + spinner)
@@ -165,15 +168,15 @@ func runSteps(
 			if !sleepOrDone(ctx, 500*time.Millisecond) {
 				return false
 			}
-			stepProgress.Update(stepTaskID, rich.WithUpdateAdvance(1))
+			stepProgress.Update(stepTaskID, richprogress.WithUpdateAdvance(1))
 		}
 
 		// stop and hide progress bar for this step when done
 		stepProgress.StopTask(stepTaskID)
-		stepProgress.Update(stepTaskID, rich.WithUpdateVisible(false))
+		stepProgress.Update(stepTaskID, richprogress.WithUpdateVisible(false))
 
 		// also update progress bar for current app when step is done
-		appStepsProgress.Update(appStepsTaskID, rich.WithUpdateAdvance(1))
+		appStepsProgress.Update(appStepsTaskID, richprogress.WithUpdateAdvance(1))
 	}
 	return true
 }

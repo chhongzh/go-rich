@@ -3,15 +3,20 @@
 // This example demonstrates the justify argument to print.
 package main
 
-import rich "github.com/chhongzh/go-rich"
+import (
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richpanel "github.com/chhongzh/go-rich/panel"
+)
 
 func main() {
-	console := rich.NewConsole(rich.WithWidth(20))
+	console := richconsole.NewConsole(richconsole.WithWidth(20))
 
 	style := "bold white on blue"
-	panel := rich.NewPanel("Rich", rich.WithPanelStyle("on red"), rich.WithPanelExpand(false))
-	console.PrintWith([]any{panel}, rich.WithPrintStyle(style))
-	console.PrintWith([]any{panel}, rich.WithPrintStyle(style), rich.WithPrintJustify(rich.JustifyLeft))
-	console.PrintWith([]any{panel}, rich.WithPrintStyle(style), rich.WithPrintJustify(rich.JustifyCenter))
-	console.PrintWith([]any{panel}, rich.WithPrintStyle(style), rich.WithPrintJustify(rich.JustifyRight))
+	panel := richpanel.NewPanel("Rich", richpanel.WithPanelStyle("on red"), richpanel.WithPanelExpand(false))
+	console.PrintWith([]any{panel}, richcore.WithPrintStyle(style))
+	console.PrintWith([]any{panel}, richcore.WithPrintStyle(style), richcore.WithPrintJustify(richgeometry.JustifyLeft))
+	console.PrintWith([]any{panel}, richcore.WithPrintStyle(style), richcore.WithPrintJustify(richgeometry.JustifyCenter))
+	console.PrintWith([]any{panel}, richcore.WithPrintStyle(style), richcore.WithPrintJustify(richgeometry.JustifyRight))
 }

@@ -12,21 +12,23 @@ import (
 	"strconv"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richtraceback "github.com/chhongzh/go-rich/traceback"
 )
 
-var console = rich.NewConsole()
+var console = richconsole.NewConsole()
 
 // ZeroDivisionError mirrors Python's ZeroDivisionError.
 type ZeroDivisionError struct {
-	frames []rich.Frame
+	frames []richtraceback.Frame
 }
 
 // Error implements the error interface.
 func (e *ZeroDivisionError) Error() string { return "division by zero" }
 
 // TracebackFrames returns the frames captured when the error was created.
-func (e *ZeroDivisionError) TracebackFrames() []rich.Frame { return e.frames }
+func (e *ZeroDivisionError) TracebackFrames() []richtraceback.Frame { return e.frames }
 
 // toFloat converts one of the number literals in DIVIDES to a float64.
 func toFloat(value any) float64 {
@@ -68,7 +70,7 @@ func pythonFloatString(value float64) string {
 }
 
 // divideByLocals holds the locals shown for the divide_by frame. Struct fields
-// map to local variable names via rich.FieldsOf.
+// map to local variable names via fields.FieldsOf.
 type divideByLocals struct {
 	Number  any
 	Divisor any
@@ -78,7 +80,7 @@ type divideByLocals struct {
 // omitted until the first successful division has assigned it, matching
 // Python's unbound local.
 type divideAllLocals struct {
-	Divides []rich.Tuple
+	Divides []richcore.Tuple
 	Number  any
 	Divisor any
 	Result  any `rich:"result,omitempty"`
@@ -88,16 +90,16 @@ type divideAllLocals struct {
 // the local variables Python's traceback would display.
 //
 //go:noinline
-func newZeroDivisionError(number, divisor any, divides []rich.Tuple, result any) *ZeroDivisionError {
+func newZeroDivisionError(number, divisor any, divides []richcore.Tuple, result any) *ZeroDivisionError {
 	pcs := make([]uintptr, 32)
 	count := runtime.Callers(2, pcs)
-	captured := make(map[string]rich.Frame, 2)
+	captured := make(map[string]richtraceback.Frame, 2)
 	iter := runtime.CallersFrames(pcs[:count])
 	for {
 		frame, more := iter.Next()
 		switch frame.Function {
 		case "main.divideBy", "main.divideAll":
-			captured[frame.Function] = rich.Frame{
+			captured[frame.Function] = richtraceback.Frame{
 				Filename: frame.File,
 				Lineno:   frame.Line,
 				Name:     frame.Function,
@@ -125,13 +127,13 @@ func newZeroDivisionError(number, divisor any, divides []rich.Tuple, result any)
 	})
 
 	// Outermost frame first, as in a Python traceback.
-	return &ZeroDivisionError{frames: []rich.Frame{divideAllFrame, divideByFrame}}
+	return &ZeroDivisionError{frames: []richtraceback.Frame{divideAllFrame, divideByFrame}}
 }
 
 // divideBy mirrors divide_by: it returns a ZeroDivisionError when divisor is 0.
 //
 //go:noinline
-func divideBy(number, divisor any, divides []rich.Tuple, result any) (float64, error) {
+func divideBy(number, divisor any, divides []richcore.Tuple, result any) (float64, error) {
 	// Will throw a ZeroDivisionError if divisor is 0
 	divisorValue := toFloat(divisor)
 	if divisorValue == 0 {
@@ -144,7 +146,7 @@ func divideBy(number, divisor any, divides []rich.Tuple, result any) (float64, e
 // divideAll mirrors divide_all: it does something impossible every day.
 //
 //go:noinline
-func divideAll(divides []rich.Tuple) {
+func divideAll(divides []richcore.Tuple) {
 	var result any
 	for _, pair := range divides {
 		number, divisor := pair[0], pair[1]
@@ -153,8 +155,8 @@ func divideAll(divides []rich.Tuple) {
 		if err != nil {
 			console.PrintException(
 				err,
-				rich.WithPrintExceptionExtraLines(8),
-				rich.WithPrintExceptionShowLocals(true),
+				richconsole.WithPrintExceptionExtraLines(8),
+				richconsole.WithPrintExceptionShowLocals(true),
 			)
 		} else {
 			result = value
@@ -163,7 +165,7 @@ func divideAll(divides []rich.Tuple) {
 	}
 }
 
-var divides = []rich.Tuple{
+var divides = []richcore.Tuple{
 	{1000, 200},
 	{10000, 500},
 	{1, 0},

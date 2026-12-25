@@ -15,7 +15,7 @@ import (
 	"os/signal"
 	"time"
 
-	"github.com/chhongzh/go-rich"
+	richprogress "github.com/chhongzh/go-rich/progress"
 )
 
 const url = "https://www.textualize.io"
@@ -74,7 +74,7 @@ func run() int {
 	}
 
 	// Wrap the response so that it updates progress.
-	readContext, err := rich.WrapFile(response.Body, size)
+	readContext, err := richprogress.WrapFile(response.Body, size)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1

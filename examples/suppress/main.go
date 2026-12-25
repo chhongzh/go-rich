@@ -15,7 +15,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 
-	rich "github.com/chhongzh/go-rich"
+	richtraceback "github.com/chhongzh/go-rich/traceback"
 )
 
 // name would be the value echoed by the greeting loop; like the Python
@@ -46,11 +46,11 @@ func main() {
 
 	// install(suppress=[click]): suppress the Go runtime library sources.
 	goroot := build.Default.GOROOT
-	installOptions := make([]rich.TracebackInstallOption, 0, 1)
+	installOptions := make([]richtraceback.TracebackInstallOption, 0, 1)
 	if goroot != "" {
-		installOptions = append(installOptions, rich.WithInstallSuppress(goroot))
+		installOptions = append(installOptions, richtraceback.WithInstallSuppress(goroot))
 	}
-	handler := rich.InstallTraceback(installOptions...)
+	handler := richtraceback.InstallTraceback(installOptions...)
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			stack := debug.Stack()

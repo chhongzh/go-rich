@@ -13,7 +13,13 @@ import (
 	"strconv"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richalign "github.com/chhongzh/go-rich/align"
+	richbox "github.com/chhongzh/go-rich/box"
+	richcolumns "github.com/chhongzh/go-rich/columns"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richtable "github.com/chhongzh/go-rich/table"
 )
 
 var monthNames = []string{
@@ -57,31 +63,31 @@ func printCalendar(year int) {
 	today := time.Now()
 	todayTuple := [3]int{today.Day(), int(today.Month()), today.Year()}
 
-	tables := make([]rich.RenderableType, 0, 12)
+	tables := make([]richgeometry.RenderableType, 0, 12)
 	for month := 1; month <= 12; month++ {
-		table := rich.NewTable(
-			rich.WithTableTitle(fmt.Sprintf("%s %d", monthNames[month-1], year)),
-			rich.WithTableStyle("green"),
-			rich.WithTableBox(rich.SIMPLE_HEAVY),
-			rich.WithTablePadding(0),
+		table := richtable.NewTable(
+			richtable.WithTableTitle(fmt.Sprintf("%s %d", monthNames[month-1], year)),
+			richtable.WithTableStyle("green"),
+			richtable.WithTableBox(richbox.SIMPLE_HEAVY),
+			richtable.WithTablePadding(0),
 		)
 
 		for _, weekDay := range dayNames {
 			table.AddColumn(
 				weekDay[:3],
-				rich.WithColumnJustify(rich.JustifyRight),
+				richtable.WithColumnJustify(richgeometry.JustifyRight),
 			)
 		}
 
 		monthDays := monthDaysCalendar(year, month)
 		for _, weekdays := range monthDays {
-			days := make([]rich.RenderableType, 0, 7)
+			days := make([]richgeometry.RenderableType, 0, 7)
 			for index, day := range weekdays {
 				label := ""
 				if day != 0 {
 					label = strconv.Itoa(day)
 				}
-				dayLabel := rich.NewText(label, rich.WithTextStyle("magenta"))
+				dayLabel := richcore.NewText(label, richcore.WithTextStyle("magenta"))
 				if index == 5 || index == 6 {
 					dayLabel.Stylize("blue")
 				}
@@ -93,14 +99,14 @@ func printCalendar(year int) {
 			table.AddRow(days...)
 		}
 
-		tables = append(tables, rich.NewAlignCenter(table))
+		tables = append(tables, richalign.NewAlignCenter(table))
 	}
 
-	console := rich.NewConsole()
-	columns := rich.NewColumns(
+	console := richconsole.NewConsole()
+	columns := richcolumns.NewColumns(
 		tables,
-		rich.WithColumnsPadding(1),
-		rich.WithColumnsExpand(true),
+		richcolumns.WithColumnsPadding(1),
+		richcolumns.WithColumnsExpand(true),
 	)
 	console.Rule(strconv.Itoa(year))
 	console.Print()

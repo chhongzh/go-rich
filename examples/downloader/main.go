@@ -16,23 +16,24 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chhongzh/go-rich"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richprogress "github.com/chhongzh/go-rich/progress"
 )
 
-var progress = rich.NewProgress(rich.AsProgressColumns(
-	rich.NewTextColumn("[bold blue]{task.fields[filename]}", rich.WithTextColumnJustify(rich.JustifyRight)),
-	rich.NewBarColumn(rich.WithBarColumnWidth(nil)),
+var progress = richprogress.NewProgress(richprogress.AsProgressColumns(
+	richprogress.NewTextColumn("[bold blue]{task.fields[filename]}", richprogress.WithTextColumnJustify(richgeometry.JustifyRight)),
+	richprogress.NewBarColumn(richprogress.WithBarColumnWidth(nil)),
 	"[progress.percentage]{task.percentage:>3.1f}%",
 	"•",
-	rich.NewDownloadColumn(),
+	richprogress.NewDownloadColumn(),
 	"•",
-	rich.NewTransferSpeedColumn(),
+	richprogress.NewTransferSpeedColumn(),
 	"•",
-	rich.NewTimeRemainingColumn(),
+	richprogress.NewTimeRemainingColumn(),
 ))
 
 // copyURL copies data from a url to a local file, updating the progress task.
-func copyURL(ctx context.Context, client *http.Client, taskID rich.TaskID, url, path string) {
+func copyURL(ctx context.Context, client *http.Client, taskID richprogress.TaskID, url, path string) {
 	console := progress.Console()
 	console.Log("Requesting " + url)
 
@@ -54,7 +55,7 @@ func copyURL(ctx context.Context, client *http.Client, taskID rich.TaskID, url, 
 
 	// This will break if the response doesn't contain content length.
 	if response.ContentLength >= 0 {
-		progress.Update(taskID, rich.WithUpdateTotal(float64(response.ContentLength)))
+		progress.Update(taskID, richprogress.WithUpdateTotal(float64(response.ContentLength)))
 	}
 
 	destFile, err := os.Create(path)
@@ -75,7 +76,7 @@ func copyURL(ctx context.Context, client *http.Client, taskID rich.TaskID, url, 
 				}
 				return
 			}
-			progress.Update(taskID, rich.WithUpdateAdvance(float64(n)))
+			progress.Update(taskID, richprogress.WithUpdateAdvance(float64(n)))
 			if ctx.Err() != nil {
 				return
 			}
@@ -114,10 +115,10 @@ func download(ctx context.Context, urls []string, destDir string) {
 		taskID := progress.AddTaskOf(
 			"download",
 			downloadFields{Filename: filename},
-			rich.WithAddTaskStart(false),
+			richprogress.WithAddTaskStart(false),
 		)
 		wg.Add(1)
-		go func(taskID rich.TaskID, url, destPath string) {
+		go func(taskID richprogress.TaskID, url, destPath string) {
 			defer wg.Done()
 			semaphore <- struct{}{}
 			defer func() { <-semaphore }()

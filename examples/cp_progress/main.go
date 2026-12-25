@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/chhongzh/go-rich"
+	richprogress "github.com/chhongzh/go-rich/progress"
 )
 
 func main() {
@@ -25,12 +25,12 @@ func main() {
 }
 
 func copyFile(srcPath, dstPath string) error {
-	progress := rich.NewProgress(nil)
+	progress := richprogress.NewProgress(nil)
 	progress.Enter()
 	defer progress.Exit()
 
 	desc := filepath.Base(srcPath)
-	src, err := progress.Open(srcPath, rich.WithReadMode("rb"), rich.WithReadDescription(desc))
+	src, err := progress.Open(srcPath, richprogress.WithReadMode("rb"), richprogress.WithReadDescription(desc))
 	if err != nil {
 		return err
 	}

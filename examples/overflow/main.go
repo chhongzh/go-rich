@@ -3,23 +3,27 @@
 // Demonstrates the overflow methods of Console.print.
 package main
 
-import rich "github.com/chhongzh/go-rich"
+import (
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+)
 
 func main() {
-	console := rich.NewConsole(rich.WithWidth(14))
+	console := richconsole.NewConsole(richconsole.WithWidth(14))
 	supercali := "supercalifragilisticexpialidocious"
 
-	overflowMethods := []rich.OverflowMethod{
-		rich.OverflowFold,
-		rich.OverflowCrop,
-		rich.OverflowEllipsis,
+	overflowMethods := []richgeometry.OverflowMethod{
+		richgeometry.OverflowFold,
+		richgeometry.OverflowCrop,
+		richgeometry.OverflowEllipsis,
 	}
 	for _, overflow := range overflowMethods {
 		console.Rule(string(overflow))
 		console.PrintWith(
 			[]any{supercali},
-			rich.WithPrintOverflow(overflow),
-			rich.WithPrintStyle("bold blue"),
+			richcore.WithPrintOverflow(overflow),
+			richcore.WithPrintStyle("bold blue"),
 		)
 		console.Print()
 	}

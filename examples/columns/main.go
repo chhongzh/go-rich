@@ -14,7 +14,11 @@ import (
 	"strings"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolumns "github.com/chhongzh/go-rich/columns"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richpanel "github.com/chhongzh/go-rich/panel"
 )
 
 // getContent extracts text from a user dict.
@@ -94,14 +98,14 @@ func run() int {
 	normalizeJSON(payload)
 	users, _ := payload["results"].([]any)
 
-	console := rich.NewConsole()
+	console := richconsole.NewConsole()
 
-	console.PrintWith([]any{users}, rich.WithPrintOverflow(rich.OverflowIgnore), rich.WithPrintCrop(false))
-	userRenderables := make([]rich.RenderableType, 0, len(users))
+	console.PrintWith([]any{users}, richcore.WithPrintOverflow(richgeometry.OverflowIgnore), richcore.WithPrintCrop(false))
+	userRenderables := make([]richgeometry.RenderableType, 0, len(users))
 	for _, item := range users {
 		user, _ := item.(map[string]any)
-		userRenderables = append(userRenderables, rich.NewPanel(getContent(user)))
+		userRenderables = append(userRenderables, richpanel.NewPanel(getContent(user)))
 	}
-	console.Print(rich.NewColumns(userRenderables))
+	console.Print(richcolumns.NewColumns(userRenderables))
 	return 0
 }

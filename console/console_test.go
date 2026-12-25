@@ -81,20 +81,20 @@ func consoleTestPanic(fn func()) (recovered any) {
 type consoleTestRenderable struct {
 	renderCalls int
 	measureCall int
-	console     *Console
+	console     core.Console
 	options     geometry.ConsoleOptions
 	segments    []core.Segment
 	measurement core.Measurement
 }
 
-func (r *consoleTestRenderable) Render(console *Console, options geometry.ConsoleOptions) []core.Segment {
+func (r *consoleTestRenderable) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
 	r.renderCalls++
 	r.console = console
 	r.options = options
 	return r.segments
 }
 
-func (r *consoleTestRenderable) Measure(console *Console, options geometry.ConsoleOptions) core.Measurement {
+func (r *consoleTestRenderable) Measure(console core.Console, options geometry.ConsoleOptions) core.Measurement {
 	r.measureCall++
 	return r.measurement
 }
@@ -102,7 +102,7 @@ func (r *consoleTestRenderable) Measure(console *Console, options geometry.Conso
 // consoleTestMeasurable implements Measurable but not Renderable.
 type consoleTestMeasurable struct{}
 
-func (consoleTestMeasurable) Measure(console *Console, options geometry.ConsoleOptions) core.Measurement {
+func (consoleTestMeasurable) Measure(console core.Console, options geometry.ConsoleOptions) core.Measurement {
 	return core.Measurement{Minimum: 1, Maximum: 2}
 }
 
@@ -1923,12 +1923,8 @@ func TestPickBool(t *testing.T) {
 func TestConsoleImplementsInterfaces(t *testing.T) {
 	var _ core.Renderable = consoleNewLine{}
 	console := consoleTestConsole(&bytes.Buffer{})
-	var _ interface {
-		Render(*Console, geometry.ConsoleOptions) []core.Segment
-	} = (*consoleTestRenderable)(nil)
-	var _ interface {
-		Measure(*Console, geometry.ConsoleOptions) core.Measurement
-	} = (*consoleTestRenderable)(nil)
+	var _ core.Renderable = (*consoleTestRenderable)(nil)
+	var _ core.Measurable = (*consoleTestRenderable)(nil)
 	if console == nil {
 		t.Fatal("console is nil")
 	}

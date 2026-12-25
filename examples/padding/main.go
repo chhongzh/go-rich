@@ -3,14 +3,17 @@
 // Demonstrates the Padding renderable.
 package main
 
-import rich "github.com/chhongzh/go-rich"
+import (
+	richconsole "github.com/chhongzh/go-rich/console"
+	richpadding "github.com/chhongzh/go-rich/padding"
+)
 
 func main() {
-	test := rich.NewPadding(
+	test := richpadding.NewPadding(
 		"Hello",
 		[]int{2, 4},
-		rich.WithPaddingStyle("on blue"),
-		rich.WithPaddingExpand(false),
+		richpadding.WithPaddingStyle("on blue"),
+		richpadding.WithPaddingExpand(false),
 	)
-	rich.Print(test)
+	richconsole.Print(test)
 }

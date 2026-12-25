@@ -5,7 +5,12 @@
 // printer and repr render them like attrs instances.
 package main
 
-import rich "github.com/chhongzh/go-rich"
+import (
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richpretty "github.com/chhongzh/go-rich/pretty"
+	richtable "github.com/chhongzh/go-rich/table"
+)
 
 // Point3D mirrors the attrs Point3D class. Fields are `any` so integer and
 // float values keep the same representation as the Python literals (20 rather
@@ -41,17 +46,17 @@ func main() {
 		},
 	}
 
-	console := rich.NewConsole()
+	console := richconsole.NewConsole()
 
-	withoutRich, err := rich.TextFromMarkup("attrs *without* Rich")
+	withoutRich, err := richcore.TextFromMarkup("attrs *without* Rich")
 	if err != nil {
 		panic(err)
 	}
-	table := rich.NewTable(
+	table := richtable.NewTable(
 		"attrs *with* Rich",
-		rich.NewColumn(withoutRich),
+		richtable.NewColumn(withoutRich),
 	)
 
-	table.AddRow(rich.NewPretty(model), rich.Repr(model))
+	table.AddRow(richpretty.NewPretty(model), richpretty.Repr(model))
 	console.Print(table)
 }

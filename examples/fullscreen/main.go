@@ -11,7 +11,17 @@ import (
 	"strings"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richalign "github.com/chhongzh/go-rich/align"
+	richbox "github.com/chhongzh/go-rich/box"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richlayout "github.com/chhongzh/go-rich/layout"
+	richlive "github.com/chhongzh/go-rich/live"
+	richpanel "github.com/chhongzh/go-rich/panel"
+	richprogress "github.com/chhongzh/go-rich/progress"
+	richsyntax "github.com/chhongzh/go-rich/syntax"
+	richtable "github.com/chhongzh/go-rich/table"
 )
 
 // pythonCtime formats t like Python's datetime.ctime().
@@ -20,30 +30,30 @@ func pythonCtime(t time.Time) string {
 }
 
 // makeLayout defines the layout.
-func makeLayout() *rich.Layout {
-	layout := rich.NewLayout(nil, rich.WithLayoutName("root"))
+func makeLayout() *richlayout.Layout {
+	layout := richlayout.NewLayout(nil, richlayout.WithLayoutName("root"))
 
 	layout.Split([]any{
-		rich.NewLayout(nil, rich.WithLayoutName("header"), rich.WithLayoutSize(3)),
-		rich.NewLayout(nil, rich.WithLayoutName("main"), rich.WithLayoutRatio(1)),
-		rich.NewLayout(nil, rich.WithLayoutName("footer"), rich.WithLayoutSize(7)),
+		richlayout.NewLayout(nil, richlayout.WithLayoutName("header"), richlayout.WithLayoutSize(3)),
+		richlayout.NewLayout(nil, richlayout.WithLayoutName("main"), richlayout.WithLayoutRatio(1)),
+		richlayout.NewLayout(nil, richlayout.WithLayoutName("footer"), richlayout.WithLayoutSize(7)),
 	})
 	layout.GetItem("main").SplitRow(
-		rich.NewLayout(nil, rich.WithLayoutName("side")),
-		rich.NewLayout(nil, rich.WithLayoutName("body"), rich.WithLayoutRatio(2), rich.WithLayoutMinimumSize(60)),
+		richlayout.NewLayout(nil, richlayout.WithLayoutName("side")),
+		richlayout.NewLayout(nil, richlayout.WithLayoutName("body"), richlayout.WithLayoutRatio(2), richlayout.WithLayoutMinimumSize(60)),
 	)
 	layout.GetItem("side").Split([]any{
-		rich.NewLayout(nil, rich.WithLayoutName("box1")),
-		rich.NewLayout(nil, rich.WithLayoutName("box2")),
+		richlayout.NewLayout(nil, richlayout.WithLayoutName("box1")),
+		richlayout.NewLayout(nil, richlayout.WithLayoutName("box2")),
 	})
 	return layout
 }
 
 // makeSponsorMessage returns some example content.
-func makeSponsorMessage() *rich.Panel {
-	sponsorMessage := rich.NewTableGrid(rich.WithTablePadding(1))
-	sponsorMessage.AddColumn("", rich.WithColumnStyle("green"), rich.WithColumnJustify(rich.JustifyRight))
-	sponsorMessage.AddColumn("", rich.WithColumnNoWrap(true))
+func makeSponsorMessage() *richpanel.Panel {
+	sponsorMessage := richtable.NewTableGrid(richtable.WithTablePadding(1))
+	sponsorMessage.AddColumn("", richtable.WithColumnStyle("green"), richtable.WithColumnJustify(richgeometry.JustifyRight))
+	sponsorMessage.AddColumn("", richtable.WithColumnNoWrap(true))
 	sponsorMessage.AddRow(
 		"Twitter",
 		"[u blue link=https://twitter.com/textualize]https://twitter.com/textualize",
@@ -56,20 +66,20 @@ func makeSponsorMessage() *rich.Panel {
 		"Textualize", "[u blue link=https://www.textualize.io]https://www.textualize.io",
 	)
 
-	message := rich.NewTableGrid(rich.WithTablePadding(1))
+	message := richtable.NewTableGrid(richtable.WithTablePadding(1))
 	message.AddColumn("")
-	message.AddColumn("", rich.WithColumnNoWrap(true))
+	message.AddColumn("", richtable.WithColumnNoWrap(true))
 	message.AddRow(sponsorMessage)
 
-	messagePanel := rich.NewPanel(
-		rich.NewAlignCenter(
-			rich.NewGroup("\n", rich.NewAlignCenter(sponsorMessage)),
-			rich.WithAlignVertical(rich.VerticalAlignMiddle),
+	messagePanel := richpanel.NewPanel(
+		richalign.NewAlignCenter(
+			richcore.NewGroup("\n", richalign.NewAlignCenter(sponsorMessage)),
+			richalign.WithAlignVertical(richgeometry.VerticalAlignMiddle),
 		),
-		rich.WithPanelBox(rich.ROUNDED),
-		rich.WithPanelPadding([2]int{1, 2}),
-		rich.WithPanelTitle("[b red]Thanks for trying out Rich!"),
-		rich.WithPanelBorderStyle("bright_blue"),
+		richpanel.WithPanelBox(richbox.ROUNDED),
+		richpanel.WithPanelPadding([2]int{1, 2}),
+		richpanel.WithPanelTitle("[b red]Thanks for trying out Rich!"),
+		richpanel.WithPanelBorderStyle("bright_blue"),
 	)
 	return messagePanel
 }
@@ -77,19 +87,19 @@ func makeSponsorMessage() *rich.Panel {
 // header displays a header with a clock.
 type header struct{}
 
-func (header) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
-	grid := rich.NewTableGrid(rich.WithTableExpand(true))
-	grid.AddColumn("", rich.WithColumnJustify(rich.JustifyCenter), rich.WithColumnRatio(1))
-	grid.AddColumn("", rich.WithColumnJustify(rich.JustifyRight))
+func (header) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
+	grid := richtable.NewTableGrid(richtable.WithTableExpand(true))
+	grid.AddColumn("", richtable.WithColumnJustify(richgeometry.JustifyCenter), richtable.WithColumnRatio(1))
+	grid.AddColumn("", richtable.WithColumnJustify(richgeometry.JustifyRight))
 	grid.AddRow(
 		"[b]Rich[/b] Layout application",
 		strings.ReplaceAll(pythonCtime(time.Now()), ":", "[blink]:[/]"),
 	)
-	panel := rich.NewPanel(grid, rich.WithPanelStyle("white on blue"))
+	panel := richpanel.NewPanel(grid, richpanel.WithPanelStyle("white on blue"))
 	return panel.Render(console, options)
 }
 
-func makeSyntax() *rich.Syntax {
+func makeSyntax() *richsyntax.Syntax {
 	code := `def ratio_resolve(total: int, edges: List[Edge]) -> List[int]:
     sizes = [(edge.size or None) for edge in edges]
 
@@ -128,7 +138,7 @@ func makeSyntax() *rich.Syntax {
     # Sizes now contains integers only
     return cast(List[int], sizes)
     `
-	syntax := rich.NewSyntax(code, "python", rich.WithSyntaxLineNumbers(true))
+	syntax := richsyntax.NewSyntax(code, "python", richsyntax.WithSyntaxLineNumbers(true))
 	return syntax
 }
 
@@ -136,17 +146,17 @@ func main() {
 	duration := flag.Duration("duration", 0, "how long to run (0 = until all jobs finish; defaults to 3s when stdout is not a terminal)")
 	flag.Parse()
 
-	console := rich.NewConsole()
+	console := richconsole.NewConsole()
 
-	jobProgress := rich.NewProgress(rich.AsProgressColumns(
+	jobProgress := richprogress.NewProgress(richprogress.AsProgressColumns(
 		"{task.description}",
-		rich.NewSpinnerColumn(),
-		rich.NewBarColumn(),
-		rich.NewTextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
+		richprogress.NewSpinnerColumn(),
+		richprogress.NewBarColumn(),
+		richprogress.NewTextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
 	))
 	jobProgress.AddTask("[green]Cooking")
-	jobProgress.AddTask("[magenta]Baking", rich.WithAddTaskTotalValue(200))
-	jobProgress.AddTask("[cyan]Mixing", rich.WithAddTaskTotalValue(400))
+	jobProgress.AddTask("[magenta]Baking", richprogress.WithAddTaskTotalValue(200))
+	jobProgress.AddTask("[cyan]Mixing", richprogress.WithAddTaskTotalValue(400))
 
 	total := 0.0
 	for _, task := range jobProgress.Tasks() {
@@ -154,30 +164,30 @@ func main() {
 			total += *task.Total
 		}
 	}
-	overallProgress := rich.NewProgress(nil)
-	overallTask := overallProgress.AddTask("All Jobs", rich.WithAddTaskTotalValue(float64(int(total))))
+	overallProgress := richprogress.NewProgress(nil)
+	overallTask := overallProgress.AddTask("All Jobs", richprogress.WithAddTaskTotalValue(float64(int(total))))
 
-	progressTable := rich.NewTableGrid(rich.WithTableExpand(true))
+	progressTable := richtable.NewTableGrid(richtable.WithTableExpand(true))
 	progressTable.AddRow(
-		rich.NewPanel(
+		richpanel.NewPanel(
 			overallProgress,
-			rich.WithPanelTitle("Overall Progress"),
-			rich.WithPanelBorderStyle("green"),
-			rich.WithPanelPadding([2]int{2, 2}),
+			richpanel.WithPanelTitle("Overall Progress"),
+			richpanel.WithPanelBorderStyle("green"),
+			richpanel.WithPanelPadding([2]int{2, 2}),
 		),
-		rich.NewPanel(
+		richpanel.NewPanel(
 			jobProgress,
-			rich.WithPanelTitle("[b]Jobs"),
-			rich.WithPanelBorderStyle("red"),
-			rich.WithPanelPadding([2]int{1, 2}),
+			richpanel.WithPanelTitle("[b]Jobs"),
+			richpanel.WithPanelBorderStyle("red"),
+			richpanel.WithPanelPadding([2]int{1, 2}),
 		),
 	)
 
 	layout := makeLayout()
 	layout.GetItem("header").Update(header{})
 	layout.GetItem("body").Update(makeSponsorMessage())
-	layout.GetItem("box2").Update(rich.NewPanel(makeSyntax(), rich.WithPanelBorderStyle("green")))
-	layout.GetItem("box1").Update(rich.NewPanel(layout.Tree(), rich.WithPanelBorderStyle("red")))
+	layout.GetItem("box2").Update(richpanel.NewPanel(makeSyntax(), richpanel.WithPanelBorderStyle("green")))
+	layout.GetItem("box1").Update(richpanel.NewPanel(layout.Tree(), richpanel.WithPanelBorderStyle("red")))
 	layout.GetItem("footer").Update(progressTable)
 
 	runFor := *duration
@@ -188,11 +198,11 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	live := rich.NewLive(
+	live := richlive.NewLive(
 		layout,
-		rich.WithLiveConsole(console),
-		rich.WithLiveRefreshPerSecond(10),
-		rich.WithLiveScreen(true),
+		richlive.WithLiveConsole(console),
+		richlive.WithLiveRefreshPerSecond(10),
+		richlive.WithLiveScreen(true),
 	)
 	live.Enter()
 	defer live.Exit()
@@ -216,6 +226,6 @@ func main() {
 		for _, task := range jobProgress.Tasks() {
 			completed += task.Completed
 		}
-		overallProgress.Update(overallTask, rich.WithUpdateCompleted(completed))
+		overallProgress.Update(overallTask, richprogress.WithUpdateCompleted(completed))
 	}
 }

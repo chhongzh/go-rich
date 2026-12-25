@@ -7,14 +7,17 @@ import (
 	"flag"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richalign "github.com/chhongzh/go-rich/align"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richpanel "github.com/chhongzh/go-rich/panel"
 )
 
 func main() {
 	duration := flag.Duration("duration", 0, "how long to display the screen (0 = 5s, or 2s when stdout is not a terminal)")
 	flag.Parse()
 
-	console := rich.NewConsole()
+	console := richconsole.NewConsole()
 
 	runFor := *duration
 	if runFor == 0 {
@@ -28,7 +31,7 @@ func main() {
 	screen.Enter()
 	defer screen.Exit()
 
-	text := rich.NewAlignCenter("[blink]Don't Panic![/blink]", rich.WithAlignVertical(rich.VerticalAlignMiddle))
-	screen.Update([]rich.RenderableType{rich.NewPanel(text)})
+	text := richalign.NewAlignCenter("[blink]Don't Panic![/blink]", richalign.WithAlignVertical(richgeometry.VerticalAlignMiddle))
+	screen.Update([]richgeometry.RenderableType{richpanel.NewPanel(text)})
 	time.Sleep(runFor)
 }

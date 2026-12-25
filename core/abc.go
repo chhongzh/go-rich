@@ -37,7 +37,7 @@ func IsRenderable(checkObject any) bool {
 	case RichCast:
 		return true
 	}
-	return checkLegacyRenderable(checkObject)
+	return false
 }
 
 // IsRichRenderable reports whether an object supports the rich render
@@ -53,7 +53,7 @@ func IsRichRenderable(obj any) bool {
 	case RichCast:
 		return true
 	}
-	return checkLegacyRenderable(obj)
+	return false
 }
 
 // RichCastValue casts an object to a renderable by repeatedly calling Rich()

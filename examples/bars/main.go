@@ -6,7 +6,10 @@ package main
 import (
 	"math"
 
-	"github.com/chhongzh/go-rich"
+	richalign "github.com/chhongzh/go-rich/align"
+	richbar "github.com/chhongzh/go-rich/bar"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richconsole "github.com/chhongzh/go-rich/console"
 )
 
 const size = 40
@@ -15,8 +18,8 @@ func main() {
 	for row := 0; row < size; row++ {
 		y := (float64(row)/float64(size-1))*2 - 1
 		x := math.Sqrt(1 - y*y)
-		color := rich.ColorFromRGB((1+y)*127.5, 0, 0)
-		bar := rich.NewBar(2, 1-x, 1+x, rich.WithBarWidth(size*2), rich.WithBarColor(color))
-		rich.Print(rich.NewAlignCenter(bar))
+		color := richcolor.ColorFromRGB((1+y)*127.5, 0, 0)
+		bar := richbar.NewBar(2, 1-x, 1+x, richbar.WithBarWidth(size*2), richbar.WithBarColor(color))
+		richconsole.Print(richalign.NewAlignCenter(bar))
 	}
 }

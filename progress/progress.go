@@ -3307,8 +3307,11 @@ func (p *Progress) MakeTasksTable(tasks []*Task) *tablepkg.Table {
 	return table
 }
 
-// Render implements [Renderable], mirroring Progress.__rich__.
-func (p *Progress) Render(console *consolepkg.Console, options geometry.ConsoleOptions) []core.Segment {
+// Render implements [core.Renderable], mirroring Progress.__rich__.
+func (p *Progress) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
+	if console == nil {
+		console = consolepkg.GetConsole()
+	}
 	renderable := p.GetRenderable()
 	return console.Render(renderable, &options)
 }
@@ -3439,20 +3442,18 @@ func (p *Progress) RemoveTask(taskID TaskID) {
 
 // Compile-time interface checks.
 var (
-	_ interface {
-		Render(*consolepkg.Console, geometry.ConsoleOptions) []core.Segment
-	} = (*Progress)(nil)
-	_ ProgressColumn = (*RenderableColumn)(nil)
-	_ ProgressColumn = (*SpinnerColumn)(nil)
-	_ ProgressColumn = (*TextColumn)(nil)
-	_ ProgressColumn = (*BarColumn)(nil)
-	_ ProgressColumn = (*TimeElapsedColumn)(nil)
-	_ ProgressColumn = (*TaskProgressColumn)(nil)
-	_ ProgressColumn = (*TimeRemainingColumn)(nil)
-	_ ProgressColumn = (*FileSizeColumn)(nil)
-	_ ProgressColumn = (*TotalFileSizeColumn)(nil)
-	_ ProgressColumn = (*MofNCompleteColumn)(nil)
-	_ ProgressColumn = (*DownloadColumn)(nil)
-	_ ProgressColumn = (*TransferSpeedColumn)(nil)
-	_ ProgressColumn = ProgressColumnFunc(nil)
+	_ core.Renderable = (*Progress)(nil)
+	_ ProgressColumn  = (*RenderableColumn)(nil)
+	_ ProgressColumn  = (*SpinnerColumn)(nil)
+	_ ProgressColumn  = (*TextColumn)(nil)
+	_ ProgressColumn  = (*BarColumn)(nil)
+	_ ProgressColumn  = (*TimeElapsedColumn)(nil)
+	_ ProgressColumn  = (*TaskProgressColumn)(nil)
+	_ ProgressColumn  = (*TimeRemainingColumn)(nil)
+	_ ProgressColumn  = (*FileSizeColumn)(nil)
+	_ ProgressColumn  = (*TotalFileSizeColumn)(nil)
+	_ ProgressColumn  = (*MofNCompleteColumn)(nil)
+	_ ProgressColumn  = (*DownloadColumn)(nil)
+	_ ProgressColumn  = (*TransferSpeedColumn)(nil)
+	_ ProgressColumn  = ProgressColumnFunc(nil)
 )

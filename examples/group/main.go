@@ -3,12 +3,16 @@
 // Demonstrates rendering a group of renderables inside a panel.
 package main
 
-import rich "github.com/chhongzh/go-rich"
+import (
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richpanel "github.com/chhongzh/go-rich/panel"
+)
 
 func main() {
-	panelGroup := rich.NewGroup(
-		rich.NewPanel("Hello", rich.WithPanelStyle("on blue")),
-		rich.NewPanel("World", rich.WithPanelStyle("on red")),
+	panelGroup := richcore.NewGroup(
+		richpanel.NewPanel("Hello", richpanel.WithPanelStyle("on blue")),
+		richpanel.NewPanel("World", richpanel.WithPanelStyle("on red")),
 	)
-	rich.Print(rich.NewPanel(panelGroup))
+	richconsole.Print(richpanel.NewPanel(panelGroup))
 }

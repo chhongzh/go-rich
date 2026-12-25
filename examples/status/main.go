@@ -9,14 +9,14 @@ import (
 	"fmt"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
 )
 
 func main() {
 	duration := flag.Duration("duration", 0, "how long to run (0 = until all tasks complete; non-terminal runs default to 2s)")
 	flag.Parse()
 
-	console := rich.NewConsole()
+	console := richconsole.NewConsole()
 	console.Print()
 
 	tasks := make([]string, 0, 10)

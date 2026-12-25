@@ -9,7 +9,8 @@ import (
 	"runtime"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richtraceback "github.com/chhongzh/go-rich/traceback"
 )
 
 // recursionLimit is chosen so the captured traceback has 1000 frames, like
@@ -19,14 +20,14 @@ const recursionLimit = 998
 // RecursionError mirrors Python's RecursionError. Go cannot recover from a
 // stack overflow, so recursion stops at recursionLimit and returns this error.
 type RecursionError struct {
-	frames []rich.Frame
+	frames []richtraceback.Frame
 }
 
 // Error implements the error interface.
 func (e *RecursionError) Error() string { return "maximum recursion depth exceeded" }
 
 // TracebackFrames returns the frames captured at the recursion limit.
-func (e *RecursionError) TracebackFrames() []rich.Frame { return e.frames }
+func (e *RecursionError) TracebackFrames() []richtraceback.Frame { return e.frames }
 
 // frameName converts a Go function name ("main.foo") to the Python-like name
 // used in the traceback ("foo", or "<module>" for main).
@@ -45,15 +46,15 @@ func frameName(function string) string {
 // first (like a Python traceback), with runtime frames removed.
 //
 //go:noinline
-func captureFrames() []rich.Frame {
+func captureFrames() []richtraceback.Frame {
 	pcs := make([]uintptr, 4096)
 	count := runtime.Callers(2, pcs)
-	frames := make([]rich.Frame, 0, count)
+	frames := make([]richtraceback.Frame, 0, count)
 	iter := runtime.CallersFrames(pcs[:count])
 	for {
 		frame, more := iter.Next()
 		if frame.Function != "" && !strings.HasPrefix(frame.Function, "runtime.") {
-			frames = append(frames, rich.Frame{
+			frames = append(frames, richtraceback.Frame{
 				Filename: frame.File,
 				Lineno:   frame.Line,
 				Name:     frameName(frame.Function),
@@ -86,8 +87,8 @@ func bar(n int) error {
 }
 
 func main() {
-	console := rich.NewConsole()
+	console := richconsole.NewConsole()
 	if err := foo(0); err != nil {
-		console.PrintException(err, rich.WithPrintExceptionMaxFrames(20))
+		console.PrintException(err, richconsole.WithPrintExceptionMaxFrames(20))
 	}
 }

@@ -10,7 +10,13 @@ import (
 	"os/signal"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richalign "github.com/chhongzh/go-rich/align"
+	richbox "github.com/chhongzh/go-rich/box"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richlive "github.com/chhongzh/go-rich/live"
+	richtable "github.com/chhongzh/go-rich/table"
 )
 
 var tableData = [][]string{
@@ -67,26 +73,26 @@ func main() {
 	duration := flag.Duration("duration", 0, "how long to run (0 = full animation; defaults to 3s when stdout is not a terminal)")
 	flag.Parse()
 
-	console := rich.NewConsole()
+	console := richconsole.NewConsole()
 
 	runFor := *duration
 	if runFor == 0 && !console.IsTerminal() {
 		runFor = 3 * time.Second
 	}
 
-	table := rich.NewTable(rich.WithTableShowFooter(false))
-	tableCentered := rich.NewAlignCenter(table)
+	table := richtable.NewTable(richtable.WithTableShowFooter(false))
+	tableCentered := richalign.NewAlignCenter(table)
 
 	console.Clear()
 
 	ctx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stopSignals()
 
-	live := rich.NewLive(
+	live := richlive.NewLive(
 		tableCentered,
-		rich.WithLiveConsole(console),
-		rich.WithLiveScreen(false),
-		rich.WithLiveRefreshPerSecond(20),
+		richlive.WithLiveConsole(console),
+		richlive.WithLiveScreen(false),
+		richlive.WithLiveRefreshPerSecond(20),
 	)
 	live.Enter()
 	defer live.Exit()
@@ -117,23 +123,23 @@ func main() {
 			}
 		}()
 
-		table.AddColumn("Release Date", rich.WithColumnNoWrap(true))
+		table.AddColumn("Release Date", richtable.WithColumnNoWrap(true))
 		beat(10)
 
-		titleFooter, err := rich.TextFromMarkup("[b]Total", rich.WithTextJustify(rich.JustifyRight))
+		titleFooter, err := richcore.TextFromMarkup("[b]Total", richcore.WithTextJustify(richgeometry.JustifyRight))
 		if err != nil {
 			panic(err)
 		}
-		table.AddColumn("Title", rich.WithColumnFooter(titleFooter))
+		table.AddColumn("Title", richtable.WithColumnFooter(titleFooter))
 		beat(10)
 
-		table.AddColumn("Budget", rich.WithColumnFooter("[u]$412,000,000"), rich.WithColumnNoWrap(true))
+		table.AddColumn("Budget", richtable.WithColumnFooter("[u]$412,000,000"), richtable.WithColumnNoWrap(true))
 		beat(10)
 
-		table.AddColumn("Opening Weekend", rich.WithColumnFooter("[u]$577,703,455"), rich.WithColumnNoWrap(true))
+		table.AddColumn("Opening Weekend", richtable.WithColumnFooter("[u]$577,703,455"), richtable.WithColumnNoWrap(true))
 		beat(10)
 
-		table.AddColumn("Box Office", rich.WithColumnFooter("[u]$4,331,212,357"), rich.WithColumnNoWrap(true))
+		table.AddColumn("Box Office", richtable.WithColumnFooter("[u]$4,331,212,357"), richtable.WithColumnNoWrap(true))
 		beat(10)
 
 		table.Title = "Star Wars Box Office"
@@ -161,13 +167,13 @@ func main() {
 
 		_ = console.Measure(table, nil).Maximum
 
-		table.Columns[2].Justify = rich.JustifyRight
+		table.Columns[2].Justify = richgeometry.JustifyRight
 		beat(10)
 
-		table.Columns[3].Justify = rich.JustifyRight
+		table.Columns[3].Justify = richgeometry.JustifyRight
 		beat(10)
 
-		table.Columns[4].Justify = rich.JustifyRight
+		table.Columns[4].Justify = richgeometry.JustifyRight
 		beat(10)
 
 		table.Columns[2].HeaderStyle = "bold red"
@@ -205,13 +211,13 @@ func main() {
 		table.Columns[4].FooterStyle = "bright_blue"
 		beat(10)
 
-		table.RowStyles = []rich.StyleType{"none", "dim"}
+		table.RowStyles = []richgeometry.StyleType{"none", "dim"}
 		beat(10)
 
 		table.BorderStyle = "bright_yellow"
 		beat(10)
 
-		for _, boxStyle := range []rich.Box{rich.SQUARE, rich.MINIMAL, rich.SIMPLE, rich.SIMPLE_HEAD} {
+		for _, boxStyle := range []richbox.Box{richbox.SQUARE, richbox.MINIMAL, richbox.SIMPLE, richbox.SIMPLE_HEAD} {
 			value := boxStyle
 			table.Box = &value
 			beat(10)

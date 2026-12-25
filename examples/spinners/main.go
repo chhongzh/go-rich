@@ -12,7 +12,12 @@ import (
 	"sort"
 	"time"
 
-	"github.com/chhongzh/go-rich"
+	richcolumns "github.com/chhongzh/go-rich/columns"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richlive "github.com/chhongzh/go-rich/live"
+	richpanel "github.com/chhongzh/go-rich/panel"
+	richspinner "github.com/chhongzh/go-rich/spinner"
 )
 
 func main() {
@@ -31,26 +36,26 @@ func main() {
 		defer cancel()
 	}
 
-	spinnerNames := make([]string, 0, len(rich.SPINNERS))
-	for spinnerName := range rich.SPINNERS {
+	spinnerNames := make([]string, 0, len(richspinner.SPINNERS))
+	for spinnerName := range richspinner.SPINNERS {
 		spinnerNames = append(spinnerNames, spinnerName)
 	}
 	sort.Strings(spinnerNames)
 
-	renderables := make([]rich.RenderableType, 0, len(spinnerNames))
+	renderables := make([]richgeometry.RenderableType, 0, len(spinnerNames))
 	for _, spinnerName := range spinnerNames {
-		text := rich.NewText("'"+spinnerName+"'", rich.WithTextStyle("green"))
-		renderables = append(renderables, rich.NewSpinner(spinnerName, rich.WithSpinnerText(text)))
+		text := richcore.NewText("'"+spinnerName+"'", richcore.WithTextStyle("green"))
+		renderables = append(renderables, richspinner.NewSpinner(spinnerName, richspinner.WithSpinnerText(text)))
 	}
-	allSpinners := rich.NewColumns(
+	allSpinners := richcolumns.NewColumns(
 		renderables,
-		rich.WithColumnsColumnFirst(true),
-		rich.WithColumnsExpand(true),
+		richcolumns.WithColumnsColumnFirst(true),
+		richcolumns.WithColumnsExpand(true),
 	)
 
-	live := rich.NewLive(
-		rich.NewPanel(allSpinners, rich.WithPanelTitle("Spinners"), rich.WithPanelBorderStyle("blue")),
-		rich.WithLiveRefreshPerSecond(20),
+	live := richlive.NewLive(
+		richpanel.NewPanel(allSpinners, richpanel.WithPanelTitle("Spinners"), richpanel.WithPanelBorderStyle("blue")),
+		richlive.WithLiveRefreshPerSecond(20),
 	)
 	live.Enter()
 	defer live.Exit()

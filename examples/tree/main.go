@@ -10,11 +10,14 @@ import (
 	"sort"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richfilesize "github.com/chhongzh/go-rich/filesize"
+	richtree "github.com/chhongzh/go-rich/tree"
 )
 
 // walkDirectory recursively builds a Tree with directory contents.
-func walkDirectory(directory string, tree *rich.Tree) {
+func walkDirectory(directory string, tree *richtree.Tree) {
 	entries, err := os.ReadDir(directory)
 	if err != nil {
 		panic(err)
@@ -52,25 +55,25 @@ func walkDirectory(directory string, tree *rich.Tree) {
 				style = "dim"
 			}
 			branch := tree.Add(
-				fmt.Sprintf("[bold magenta]:open_file_folder: [link file://%s]%s", path.path, rich.EscapeMarkup(path.name)),
-				rich.WithTreeStyle(style),
-				rich.WithTreeGuideStyle(style),
+				fmt.Sprintf("[bold magenta]:open_file_folder: [link file://%s]%s", path.path, richcore.EscapeMarkup(path.name)),
+				richtree.WithTreeStyle(style),
+				richtree.WithTreeGuideStyle(style),
 			)
 			walkDirectory(path.path, branch)
 		} else {
-			textFilename := rich.NewText(path.name, rich.WithTextStyle("green"))
+			textFilename := richcore.NewText(path.name, richcore.WithTextStyle("green"))
 			textFilename.HighlightRegex(`\..*$`, "bold red")
 			textFilename.Stylize("link file://" + path.path)
 			var fileSize int64
 			if info, err := os.Stat(path.path); err == nil {
 				fileSize = info.Size()
 			}
-			textFilename.Append(fmt.Sprintf(" (%s)", rich.Decimal(fileSize)), "blue")
+			textFilename.Append(fmt.Sprintf(" (%s)", richfilesize.Decimal(fileSize)), "blue")
 			icon := "📄 "
 			if filepath.Ext(path.name) == ".py" {
 				icon = "🐍 "
 			}
-			label, err := rich.NewText(icon).Add(textFilename)
+			label, err := richcore.NewText(icon).Add(textFilename)
 			if err != nil {
 				panic(err)
 			}
@@ -81,17 +84,17 @@ func walkDirectory(directory string, tree *rich.Tree) {
 
 func main() {
 	if len(os.Args) < 2 {
-		rich.Print("[b]Usage:[/] python tree.py <DIRECTORY>")
+		richconsole.Print("[b]Usage:[/] python tree.py <DIRECTORY>")
 		return
 	}
 	directory, err := filepath.Abs(os.Args[1])
 	if err != nil {
 		panic(err)
 	}
-	tree := rich.NewTree(
+	tree := richtree.NewTree(
 		fmt.Sprintf(":open_file_folder: [link file://%s]%s", directory, directory),
-		rich.WithTreeGuideStyle("bold bright_blue"),
+		richtree.WithTreeGuideStyle("bold bright_blue"),
 	)
 	walkDirectory(directory, tree)
-	rich.Print(tree)
+	richconsole.Print(tree)
 }

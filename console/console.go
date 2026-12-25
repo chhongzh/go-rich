@@ -1166,10 +1166,6 @@ func (c *Console) Render(renderable geometry.RenderableType, options *geometry.C
 		return []core.Segment{*value}
 	case core.Renderable:
 		return value.Render(c, renderOptions)
-	case interface {
-		Render(*Console, geometry.ConsoleOptions) []core.Segment
-	}:
-		return value.Render(c, renderOptions)
 	default:
 		panic(&core.NotRenderableError{Message: fmt.Sprintf(
 			"Unable to render %v; A str, Segment or object with __rich_console__ method is required",
@@ -1482,11 +1478,6 @@ func (c *Console) collectRenderables(objects []any, options core.PrintOptions) [
 				appendRenderable(*value)
 			}
 		case core.Renderable:
-			flushText()
-			appendRenderable(value)
-		case interface {
-			Render(*Console, geometry.ConsoleOptions) []core.Segment
-		}:
 			flushText()
 			appendRenderable(value)
 		default:
