@@ -70,7 +70,7 @@ func run(ctx context.Context) {
 		for i := range sequence {
 			sequence[i] = i
 		}
-		for range richprogress.ProgressTrack[int](progress, sequence, richprogress.WithTrackTaskID(jobsTask)) {
+		for range progress.Track(sequence, richprogress.WithTrackTaskID(jobsTask)) {
 			if !sleepOrDone(ctx, 10*time.Millisecond) {
 				return
 			}

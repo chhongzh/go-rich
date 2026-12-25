@@ -2386,8 +2386,8 @@ finish:
 	t.progress.Update(t.taskID, WithUpdateCompleted(float64(t.Completed())), WithUpdateRefresh(true))
 }
 
-// progressTrackSequence tracks iteration over a typed sequence.
-func progressTrackSequence[T any](p *Progress, sequence []T, options TrackOptions) iter.Seq[T] {
+// trackSequence tracks iteration over a typed sequence.
+func (p *Progress) trackSequence[T any](sequence []T, options TrackOptions) iter.Seq[T] {
 	return func(yield func(T) bool) {
 		total := options.total
 		if total == nil {
@@ -2433,18 +2433,9 @@ func progressTrackSequence[T any](p *Progress, sequence []T, options TrackOption
 // Track tracks progress by iterating over a sequence. It mirrors
 // Progress.track: the returned iterator yields each value, advancing the task
 // after each iteration.
-func (p *Progress) Track(sequence []any, opts ...TrackOption) iter.Seq[any] {
+func (p *Progress) Track[T any](sequence []T, opts ...TrackOption) iter.Seq[T] {
 	options := resolveTrackOptions(opts)
-	return progressTrackSequence(p, sequence, options)
-}
-
-// ProgressTrack tracks a typed sequence with a Progress. It is the generic
-// counterpart of Progress.Track.
-//
-//nolint:revive // Exported name is part of the public API.
-func ProgressTrack[T any](p *Progress, sequence []T, opts ...TrackOption) iter.Seq[T] {
-	options := resolveTrackOptions(opts)
-	return progressTrackSequence(p, sequence, options)
+	return p.trackSequence(sequence, options)
 }
 
 // Track tracks progress by iterating over a sequence, creating a temporary
@@ -2482,7 +2473,7 @@ func Track[T any](sequence []T, opts ...TrackOption) iter.Seq[T] {
 		progress.Enter()
 		defer progress.Exit()
 		options.descriptionSet = true
-		progressTrackSequence(progress, sequence, options)(yield)
+		progress.trackSequence(sequence, options)(yield)
 	}
 }
 

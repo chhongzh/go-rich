@@ -1573,7 +1573,7 @@ func TestProgressTrackMethod(t *testing.T) {
 	taskID := existing.AddTask("custom", WithAddTaskTotalValue(5))
 	existing.Enter()
 	count := 0
-	for range ProgressTrack(existing, []int{1, 2, 3}, WithTrackTaskID(taskID), WithTrackDescription("ignored")) {
+	for range existing.Track([]int{1, 2, 3}, WithTrackTaskID(taskID), WithTrackDescription("ignored")) {
 		count++
 	}
 	existing.Exit()
@@ -1592,7 +1592,7 @@ func TestProgressTrackMethod(t *testing.T) {
 	threadTask := threadProgress.AddTask("threaded", WithAddTaskTotalValue(3))
 	threadProgress.Enter()
 	seen := 0
-	for range ProgressTrack(threadProgress, []int{1, 2, 3}, WithTrackTaskID(threadTask), WithTrackUpdatePeriod(0.005)) {
+	for range threadProgress.Track([]int{1, 2, 3}, WithTrackTaskID(threadTask), WithTrackUpdatePeriod(0.005)) {
 		seen++
 		time.Sleep(20 * time.Millisecond)
 	}
