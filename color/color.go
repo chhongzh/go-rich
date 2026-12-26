@@ -521,25 +521,10 @@ func (c Color) Downgrade(system ColorSystem) Color {
 			return Color{Name: c.Name, Type: ColorTypeEightBit, Number: colorNumber}
 		}
 
-		red := float64(c.Triplet.Red)
-		green := float64(c.Triplet.Green)
-		blue := float64(c.Triplet.Blue)
-		sixRed := red / 95
-		if red >= 95 {
-			sixRed = 1 + (red-95)/40
-		}
-		sixGreen := green / 95
-		if green >= 95 {
-			sixGreen = 1 + (green-95)/40
-		}
-		sixBlue := blue / 95
-		if blue >= 95 {
-			sixBlue = 1 + (blue-95)/40
-		}
 		colorNumber := 16 +
-			36*int(math.RoundToEven(sixRed)) +
-			6*int(math.RoundToEven(sixGreen)) +
-			int(math.RoundToEven(sixBlue))
+			36*int(math.RoundToEven(colorSixLevel(float64(c.Triplet.Red)))) +
+			6*int(math.RoundToEven(colorSixLevel(float64(c.Triplet.Green)))) +
+			int(math.RoundToEven(colorSixLevel(float64(c.Triplet.Blue))))
 		return Color{Name: c.Name, Type: ColorTypeEightBit, Number: colorNumber}
 	}
 
@@ -602,6 +587,15 @@ func colorByteFromInt(value int) uint8 {
 	default:
 		return uint8(value) //nolint:gosec // value is explicitly clamped to 0..255 above
 	}
+}
+
+// colorSixLevel maps a 0 to 255 color component to its 6-level cube position
+// in the 8-bit palette downgrade.
+func colorSixLevel(component float64) float64 {
+	if component >= 95 {
+		return 1 + (component-95)/40
+	}
+	return component / 95
 }
 
 // ColorFromAnsi creates a Color from its 8-bit ANSI number.

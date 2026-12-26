@@ -44,8 +44,6 @@ func copyFile(srcPath, dstPath string) error {
 
 	// shutil.copyfileobj uses a 64 KiB buffer by default.
 	buffer := make([]byte, 64*1024)
-	if _, err := io.CopyBuffer(dst, src, buffer); err != nil {
-		return err
-	}
-	return nil
+	_, err = io.CopyBuffer(dst, src, buffer)
+	return err
 }

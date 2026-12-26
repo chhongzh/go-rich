@@ -148,23 +148,11 @@ func (l *LiveRender) Render(console core.Console, options geometry.ConsoleOption
 	if height > availableHeight {
 		switch l.VerticalOverflow {
 		case VerticalOverflowCrop:
-			keep := availableHeight
-			if keep < 0 {
-				keep = 0
-			}
-			if keep > len(lines) {
-				keep = len(lines)
-			}
+			keep := min(max(availableHeight, 0), len(lines))
 			lines = lines[:keep]
 			shape = core.GetShape(lines)
 		case VerticalOverflowEllipsis:
-			keep := availableHeight - 1
-			if keep < 0 {
-				keep = 0
-			}
-			if keep > len(lines) {
-				keep = len(lines)
-			}
+			keep := min(max(availableHeight-1, 0), len(lines))
 			lines = append([][]core.Segment(nil), lines[:keep]...)
 			overflowText := core.NewText(
 				"...",
@@ -179,8 +167,7 @@ func (l *LiveRender) Render(console core.Console, options geometry.ConsoleOption
 			// Visible overflow keeps all lines.
 		}
 	}
-	recorded := shape
-	l.shape = &recorded
+	l.shape = &shape
 
 	newLine := core.Line()
 	segments := make([]core.Segment, 0)

@@ -1,7 +1,7 @@
 package console
 
 import (
-	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -148,10 +148,7 @@ func WithLogRenderCallLineNo(lineNo int) LogRenderCallOption {
 // WithLogRenderCallLinkPath sets the path used for file links (Python's
 // link_path argument).
 func WithLogRenderCallLinkPath(linkPath string) LogRenderCallOption {
-	return func(options *LogRenderCallOptions) {
-		value := linkPath
-		options.linkPath = &value
-	}
+	return func(options *LogRenderCallOptions) { options.linkPath = &linkPath }
 }
 
 // Render builds the table for a log record. It mirrors LogRender.__call__.
@@ -229,11 +226,12 @@ func (l *LogRender) Render(console *Console, renderables []geometry.RenderableTy
 			pathText.Append(options.path)
 		}
 		if options.lineNo != 0 {
+			lineNo := strconv.Itoa(options.lineNo)
 			pathText.Append(":")
 			if options.linkPath != nil {
-				pathText.Append(fmt.Sprintf("%d", options.lineNo), fmt.Sprintf("link file://%s#%d", *options.linkPath, options.lineNo))
+				pathText.Append(lineNo, "link file://"+*options.linkPath+"#"+lineNo)
 			} else {
-				pathText.Append(fmt.Sprintf("%d", options.lineNo))
+				pathText.Append(lineNo)
 			}
 		}
 		row = append(row, pathText)

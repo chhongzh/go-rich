@@ -36,19 +36,20 @@ var progress = richprogress.NewProgress(richprogress.AsProgressColumns(
 func copyURL(ctx context.Context, client *http.Client, taskID richprogress.TaskID, url, path string) {
 	console := progress.Console()
 	console.Log("Requesting " + url)
+	logUnlessCanceled := func(message string) {
+		if ctx.Err() == nil {
+			console.Log(message)
+		}
+	}
 
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		if ctx.Err() == nil {
-			console.Log("Error requesting " + url + ": " + err.Error())
-		}
+		logUnlessCanceled("Error requesting " + url + ": " + err.Error())
 		return
 	}
 	response, err := client.Do(request)
 	if err != nil {
-		if ctx.Err() == nil {
-			console.Log("Error requesting " + url + ": " + err.Error())
-		}
+		logUnlessCanceled("Error requesting " + url + ": " + err.Error())
 		return
 	}
 	defer response.Body.Close()
@@ -71,9 +72,7 @@ func copyURL(ctx context.Context, client *http.Client, taskID richprogress.TaskI
 		n, readErr := response.Body.Read(buffer)
 		if n > 0 {
 			if _, writeErr := destFile.Write(buffer[:n]); writeErr != nil {
-				if ctx.Err() == nil {
-					console.Log("Error writing " + path + ": " + writeErr.Error())
-				}
+				logUnlessCanceled("Error writing " + path + ": " + writeErr.Error())
 				return
 			}
 			progress.Update(taskID, richprogress.WithUpdateAdvance(float64(n)))
@@ -85,9 +84,7 @@ func copyURL(ctx context.Context, client *http.Client, taskID richprogress.TaskI
 			break
 		}
 		if readErr != nil {
-			if ctx.Err() == nil {
-				console.Log("Error reading " + url + ": " + readErr.Error())
-			}
+			logUnlessCanceled("Error reading " + url + ": " + readErr.Error())
 			return
 		}
 	}
@@ -176,20 +173,20 @@ func main() {
 	flag.Parse()
 
 	urls := flag.Args()
-	if len(urls) > 0 {
-		duration := *durationFlag
-		if duration == 0 && !flagWasSet("duration") && !isTerminal() {
-			duration = 3 * time.Second
-		}
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-		defer stop()
-		if duration > 0 {
-			var cancel context.CancelFunc
-			ctx, cancel = context.WithTimeout(ctx, duration)
-			defer cancel()
-		}
-		download(ctx, urls, "./")
-	} else {
+	if len(urls) == 0 {
 		fmt.Println("Usage:\n\tpython downloader.py URL1 URL2 URL3 (etc)")
+		return
 	}
+	duration := *durationFlag
+	if duration == 0 && !flagWasSet("duration") && !isTerminal() {
+		duration = 3 * time.Second
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	if duration > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, duration)
+		defer cancel()
+	}
+	download(ctx, urls, "./")
 }

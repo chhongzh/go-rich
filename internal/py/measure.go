@@ -4,20 +4,10 @@ import (
 	"strings"
 )
 
-// stripTextControlCodes removes the control codes that rich strips when it
+// StripTextControlCodes removes the control codes that rich strips when it
 // constructs a Text from a string (STRIP_CONTROL_CODES in rich/control.py).
 func StripTextControlCodes(text string) string {
-	needsStrip := false
-	for _, character := range text {
-		switch character {
-		case 7, 8, 11, 12, 13:
-			needsStrip = true
-		}
-		if needsStrip {
-			break
-		}
-	}
-	if !needsStrip {
+	if !strings.ContainsAny(text, "\a\b\v\f\r") {
 		return text
 	}
 	var builder strings.Builder
@@ -32,7 +22,7 @@ func StripTextControlCodes(text string) string {
 	return builder.String()
 }
 
-// splitPyWords mirrors Python's str.split() with no arguments.
+// SplitWords mirrors Python's str.split() with no arguments.
 func SplitWords(text string) []string {
 	runes := []rune(text)
 	words := make([]string, 0)
@@ -52,7 +42,7 @@ func SplitWords(text string) []string {
 	return words
 }
 
-// pySplitLines mirrors Python's str.splitlines().
+// SplitLines mirrors Python's str.splitlines().
 func SplitLines(text string) []string {
 	if text == "" {
 		return []string{}
@@ -80,7 +70,7 @@ func SplitLines(text string) []string {
 	return lines
 }
 
-// isPyLineBreak reports whether r is a line boundary for Python's splitlines().
+// IsLineBreak reports whether r is a line boundary for Python's splitlines().
 func IsLineBreak(r rune) bool {
 	switch r {
 	case '\n', '\r', '\v', '\f', 0x1c, 0x1d, 0x1e, 0x85, 0x2028, 0x2029:

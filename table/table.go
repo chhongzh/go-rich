@@ -3,6 +3,7 @@ package table
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 
 	boxpkg "github.com/chhongzh/go-rich/box"
@@ -626,10 +627,8 @@ func (t *Table) AddRowWith(cells []geometry.RenderableType, opts ...RowOption) {
 		}
 	}
 	cellRenderables := append([]geometry.RenderableType(nil), cells...)
-	if len(cellRenderables) < len(t.Columns) {
-		for len(cellRenderables) < len(t.Columns) {
-			cellRenderables = append(cellRenderables, nil)
-		}
+	for len(cellRenderables) < len(t.Columns) {
+		cellRenderables = append(cellRenderables, nil)
 	}
 	for index, renderable := range cellRenderables {
 		if index == len(t.Columns) {
@@ -821,11 +820,7 @@ func (t *Table) expandColumnWidths(widths []int, widthRanges []core.Measurement,
 	ratios := make([]int, 0, len(columns))
 	for _, column := range columns {
 		if column.Flexible() {
-			ratio := 0
-			if column.Ratio != nil {
-				ratio = *column.Ratio
-			}
-			ratios = append(ratios, ratio)
+			ratios = append(ratios, *column.Ratio)
 		}
 	}
 	if !tableAnyNonZero(ratios) {
@@ -884,13 +879,7 @@ func tableCollapseWidths(widths []int, wrapable []bool, maxWidth int) []int {
 	widths = append([]int(nil), widths...)
 	totalWidth := sumInts(widths)
 	excessWidth := totalWidth - maxWidth
-	anyWrapable := false
-	for _, allowWrap := range wrapable {
-		if allowWrap {
-			anyWrapable = true
-			break
-		}
-	}
+	anyWrapable := slices.Contains(wrapable, true)
 	if anyWrapable {
 		for totalWidth != 0 && excessWidth > 0 {
 			maxColumn := 0
@@ -1085,7 +1074,7 @@ func (t *Table) getCells(console core.Console, columnIndex int, column *Column) 
 			first := index == 0
 			last := index == len(rawCells)-1
 			pad := getPadding(first, last)
-			padded := paddingpkg.NewPadding(raw.renderable, [4]int{pad[0], pad[1], pad[2], pad[3]})
+			padded := paddingpkg.NewPadding(raw.renderable, pad)
 			vertical := tableCellVertical(raw.renderable)
 			if vertical == "" {
 				vertical = columnVertical(column)

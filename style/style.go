@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"maps"
 	"math"
 	"os"
 	"reflect"
@@ -86,7 +87,7 @@ var StyleAttributes = map[string]string{
 	"o":                "overline",
 }
 
-// styleAttributeNames lists style attributes in bit order (bold is bit 0,
+// StyleAttributeNames lists style attributes in bit order (bold is bit 0,
 // overline is bit 12).
 var StyleAttributeNames = [13]string{
 	styleAttrBold,
@@ -179,7 +180,7 @@ type Style struct {
 // StyleOption configures a [Style] constructed with [NewStyle].
 type StyleOption func(*Style) //nolint:revive // exported name is part of the established public API
 
-// styleCoerceOptionalColor converts a Go-side color value (nil, Color, *Color
+// StyleCoerceOptionalColor converts a Go-side color value (nil, Color, *Color
 // or a color definition string) into an optional *Color. Invalid strings panic
 // with a *ColorParseError, mirroring the exception raised by rich.style.Style.
 func StyleCoerceOptionalColor(value any) *colorpkg.Color { //nolint:revive // exported name is part of the established public API
@@ -352,9 +353,7 @@ func StyleFromMeta(meta map[string]any) Style { //nolint:revive // exported name
 // Unlike Python, the caller's meta map is not modified; a new map is built.
 func StyleOn(meta map[string]any, handlers map[string]any) Style { //nolint:revive // exported name is part of the established public API
 	merged := make(map[string]any, len(meta)+len(handlers))
-	for key, value := range meta {
-		merged[key] = value
-	}
+	maps.Copy(merged, meta)
 	for key, value := range handlers {
 		merged["@"+key] = value
 	}
@@ -375,14 +374,7 @@ func MustParseStyle(styleDefinition string) Style {
 // styleCloneMeta returns a shallow copy of meta, preserving the distinction
 // between a nil map and an empty map.
 func styleCloneMeta(meta map[string]any) map[string]any {
-	if meta == nil {
-		return nil
-	}
-	cloned := make(map[string]any, len(meta))
-	for key, value := range meta {
-		cloned[key] = value
-	}
-	return cloned
+	return maps.Clone(meta)
 }
 
 func StyleBoolTrue(value *bool) bool { //nolint:revive // exported name is part of the established public API
@@ -801,7 +793,7 @@ func styleWriteMetaValue(b *strings.Builder, value any) {
 	}
 }
 
-// stylePyValueRepr produces a Python-like repr for common meta data values.
+// StylePyValueRepr produces a Python-like repr for common meta data values.
 func StylePyValueRepr(value any) string { //nolint:revive // exported name is part of the established public API
 	if value == nil {
 		return "None"
@@ -1167,11 +1159,7 @@ func (s Style) ClearMetaAndLinks() Style {
 // removes the link).
 func (s Style) UpdateLink(link *string) Style {
 	result := s.styleClone()
-	if link == nil {
-		result.Link = nil
-	} else {
-		result.Link = styleCloneString(link)
-	}
+	result.Link = styleCloneString(link)
 	return result
 }
 
@@ -1225,12 +1213,8 @@ func (s Style) Add(other *Style) Style {
 	switch {
 	case s.Meta != nil && other.Meta != nil:
 		merged := make(map[string]any, len(s.Meta)+len(other.Meta))
-		for key, value := range s.Meta {
-			merged[key] = value
-		}
-		for key, value := range other.Meta {
-			merged[key] = value
-		}
+		maps.Copy(merged, s.Meta)
+		maps.Copy(merged, other.Meta)
 		result.Meta = merged
 	case s.Meta != nil:
 		result.Meta = styleCloneMeta(s.Meta)
@@ -1246,15 +1230,7 @@ func (s Style) Add(other *Style) Style {
 // As in Python (which raises StopIteration), Combine panics when called with no
 // styles.
 func Combine(styles ...Style) Style {
-	if len(styles) == 0 {
-		panic("rich: Combine requires at least one style")
-	}
-	result := styles[0]
-	for index := 1; index < len(styles); index++ {
-		next := styles[index]
-		result = result.Add(&next)
-	}
-	return result
+	return combineStyles("Combine", styles)
 }
 
 // Chain combines styles from its arguments into a single style. It mirrors
@@ -1263,8 +1239,12 @@ func Combine(styles ...Style) Style {
 // As in Python (which raises StopIteration), Chain panics when called with no
 // styles.
 func Chain(styles ...Style) Style {
+	return combineStyles("Chain", styles)
+}
+
+func combineStyles(name string, styles []Style) Style {
 	if len(styles) == 0 {
-		panic("rich: Chain requires at least one style")
+		panic("rich: " + name + " requires at least one style")
 	}
 	result := styles[0]
 	for index := 1; index < len(styles); index++ {

@@ -18,9 +18,9 @@ import (
 // 1-cell wide character. This is non-exhaustive, but covers most common
 // Western characters (mirrors _SINGLE_CELL_UNICODE_RANGES).
 var singleCellUnicodeRanges = [][2]rune{
-	{0x20, 0x7E},       // Latin (excluding non-printable)
-	{0xA0, 0xAC},       //
-	{0xAE, 0x002FF},    //
+	{0x20, 0x7E}, // Latin (excluding non-printable)
+	{0xA0, 0xAC},
+	{0xAE, 0x002FF},
 	{0x00370, 0x00482}, // Greek / Cyrillic
 	{0x02500, 0x025FC}, // Box drawing, box elements, geometric shapes
 	{0x02800, 0x028FF}, // Braille
@@ -35,7 +35,7 @@ func isSingleCellRune(r rune) bool {
 	return false
 }
 
-// isSingleCellWidths reports whether every character in text is in the
+// IsSingleCellWidths reports whether every character in text is in the
 // single-cell set (the Go equivalent of _is_single_cell_widths).
 func IsSingleCellWidths(text string) bool {
 	for _, r := range text {
@@ -150,8 +150,7 @@ func ResolveUnicodeVersion(unicodeVersion string) string {
 }
 
 func resolveUnicodeVersionUncached(unicodeVersion string) string {
-	switch unicodeVersion {
-	case "auto":
+	if unicodeVersion == "auto" {
 		envVersion, ok := os.LookupEnv("UNICODE_VERSION")
 		if !ok {
 			envVersion = "latest"
@@ -161,8 +160,6 @@ func resolveUnicodeVersionUncached(unicodeVersion string) string {
 			envVersion = "latest"
 		}
 		unicodeVersion = envVersion
-	case "latest":
-		return unicodedata.UnicodeVersionsLatest
 	}
 	if unicodeVersion == "latest" {
 		return unicodedata.UnicodeVersionsLatest
@@ -387,7 +384,6 @@ func SplitGraphemes(text string, unicodeVersion ...string) ([]unicodedata.CellSp
 			scanner.index++
 			scanner.totalWidth += characterWidth
 		} else {
-			// Character has zero width.
 			scanner.handleZeroWidthCharacter()
 		}
 	}
@@ -448,17 +444,15 @@ func (g *graphemeScanner) handleVariationSelector() {
 // span, or starts a new zero width span when there is no previous character.
 func (g *graphemeScanner) handleZeroWidthCharacter() {
 	if len(g.spans) > 0 {
-		// Zero width characters are associated with the previous character.
 		g.index++
 		g.spans[len(g.spans)-1].End = g.index
 		return
 	}
-	// A zero width character with no prior spans.
 	g.spans = append(g.spans, unicodedata.CellSpan{Start: g.index, End: g.index + 1, Width: 0})
 	g.index++
 }
 
-// pySliceStop normalises the stop/start index of Python's text[:k] / text[k:]
+// PySliceStop normalises the stop/start index of Python's text[:k] / text[k:]
 // slicing, including its negative index semantics.
 func PySliceStop(length, position int) int {
 	if position < 0 {

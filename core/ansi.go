@@ -22,7 +22,7 @@ type AnsiToken struct {
 	OSC   *string
 }
 
-// ansiTokenString returns a pointer to a copy of s.
+// AnsiTokenString returns a pointer to a copy of s.
 func AnsiTokenString(s string) *string {
 	return &s
 }
@@ -148,28 +148,11 @@ func (d *AnsiDecoder) SetStyle(style stylepkg.Style) {
 	d.style = style
 }
 
-// ansiSplitLinesAfterNewline mirrors Python's re.split(r"(?<=\n)", text):
-// it splits after each newline, keeping the newline on the preceding chunk.
-func ansiSplitLinesAfterNewline(text string) []string {
-	if text == "" {
-		return []string{""}
-	}
-	var parts []string
-	start := 0
-	for index := 0; index < len(text); index++ {
-		if text[index] == '\n' {
-			parts = append(parts, text[start:index+1])
-			start = index + 1
-		}
-	}
-	parts = append(parts, text[start:])
-	return parts
-}
-
 // Decode decodes ANSI codes in to an iterable of lines of Text. Each yielded
 // line has its trailing newline removed. It mirrors AnsiDecoder.decode.
 func (d *AnsiDecoder) Decode(terminalText string) []*Text {
-	parts := ansiSplitLinesAfterNewline(terminalText)
+	// Python: re.split(r"(?<=\n)", terminalText) — split after each newline.
+	parts := strings.SplitAfter(terminalText, "\n")
 	result := make([]*Text, 0, len(parts))
 	for _, line := range parts {
 		result = append(result, d.DecodeLine(strings.TrimRight(line, "\n")))
@@ -191,13 +174,9 @@ func (d *AnsiDecoder) DecodeLine(line string) *Text {
 		case token.Plain != "":
 			text.Append(token.Plain, d.style)
 		case token.OSC != nil:
-			osc := *token.OSC
-			if strings.HasPrefix(osc, "8;") {
-				// _params, semicolon, link = osc[2:].partition(";")
-				rest := osc[2:]
-				semicolon := strings.Index(rest, ";")
-				if semicolon >= 0 {
-					link := rest[semicolon+1:]
+			// _params, semicolon, link = osc[2:].partition(";")
+			if rest, ok := strings.CutPrefix(*token.OSC, "8;"); ok {
+				if _, link, found := strings.Cut(rest, ";"); found {
 					var linkPtr *string
 					if link != "" {
 						linkPtr = &link

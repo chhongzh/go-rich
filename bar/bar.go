@@ -50,8 +50,7 @@ type BarOption func(*Bar) //nolint:revive // exported name is part of the establ
 // WithBarWidth sets the width of the bar (Python's width keyword argument).
 func WithBarWidth(width int) BarOption {
 	return func(bar *Bar) {
-		value := width
-		bar.Width = &value
+		bar.Width = &width
 	}
 }
 
@@ -157,8 +156,8 @@ func (b *Bar) Render(_ core.Console, options geometry.ConsoleOptions) []core.Seg
 	}
 	suffix := strings.Repeat(" ", suffixCount)
 
-	// prefix and body consist of single-cell characters, so byte offsets and
-	// character offsets are identical.
+	// Slice body by rune offset to match Python's character indexing; prefix
+	// and body contain only single-cell characters.
 	prefixRunes := []rune(prefix)
 	bodyRunes := []rune(body)
 	start := len(prefixRunes)

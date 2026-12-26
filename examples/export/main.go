@@ -37,10 +37,8 @@ func writeFile(path, contents string) {
 func main() {
 	console := richconsole.NewConsole(richconsole.WithRecord(true))
 
-	// Prints table
 	printTable(console)
 
-	// Get console output as text
 	file1 := "table_export_plaintext.txt"
 	text := console.ExportText()
 	writeFile(file1, text)
@@ -50,14 +48,12 @@ func main() {
 	// is flushed once export function is called
 	printTable(console)
 
-	// Get console output as html
 	// use clear=False so output is not flushed after export
 	file2 := "table_export_html.html"
 	html := console.ExportHTML(richconsole.WithExportHTMLClear(false))
 	writeFile(file2, html)
 	fmt.Printf("Exported console output as html to %s\n", file2)
 
-	// Export text output to table_export_plaintext2.txt
 	file3 := "table_export_plaintext2.txt"
 	if err := console.SaveText(file3, richconsole.WithExportTextClear(false)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -65,7 +61,6 @@ func main() {
 	}
 	fmt.Printf("Exported console output as plain text to %s\n", file3)
 
-	// Export html output to table_export_html2.html
 	file4 := "table_export_html2.html"
 	if err := console.SaveHTML(file4); err != nil {
 		fmt.Fprintln(os.Stderr, err)

@@ -51,7 +51,7 @@ var ErrBoxInvalidRowLevel = errors.New("level must be 'head', 'row' or 'foot'")
 //	└─┴┘ bottom
 //
 // Each exported field corresponds to the Python attribute of the same name
-// (converted to PascalCase). The fourth character of the head, mid and foot
+// (converted to PascalCase). The second character of the head, mid and foot
 // lines (which Python ignores) is not stored.
 type Box struct {
 	// Top edge.
@@ -388,27 +388,23 @@ func BoxSplitLines(text string) []string { //nolint:revive // exported name is p
 	runes := []rune(text)
 	var lines []string
 	buffer := make([]rune, 0, len(runes))
-	hasContent := false
 	for index := 0; index < len(runes); index++ {
 		r := runes[index]
 		switch r {
 		case '\n', '\v', '\f', '\x1c', '\x1d', '\x1e', '\u0085', '\u2028', '\u2029':
 			lines = append(lines, string(buffer))
 			buffer = buffer[:0]
-			hasContent = false
 		case '\r':
 			lines = append(lines, string(buffer))
 			buffer = buffer[:0]
-			hasContent = false
 			if index+1 < len(runes) && runes[index+1] == '\n' {
 				index++
 			}
 		default:
 			buffer = append(buffer, r)
-			hasContent = true
 		}
 	}
-	if hasContent {
+	if len(buffer) > 0 {
 		lines = append(lines, string(buffer))
 	}
 	return lines

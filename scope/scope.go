@@ -68,10 +68,7 @@ func WithScopeMaxDepth(maxDepth int) ScopeOption {
 // WithScopeOverflow sets how overflowing values are handled (Python's
 // overflow argument).
 func WithScopeOverflow(overflow geometry.OverflowMethod) ScopeOption {
-	return func(config *ScopeConfig) {
-		value := overflow
-		config.overflow = &value
-	}
+	return func(config *ScopeConfig) { config.overflow = &overflow }
 }
 
 // scopeLimit converts an option value into an optional limit; negative values

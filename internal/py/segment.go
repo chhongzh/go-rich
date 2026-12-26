@@ -1,6 +1,6 @@
 package py
 
-// pyFloorDivInt returns Python's floor division (//) for integers.
+// FloorDivInt returns Python's floor division (//) for integers.
 func FloorDivInt(a, b int) int {
 	quotient := a / b
 	remainder := a % b

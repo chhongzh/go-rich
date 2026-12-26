@@ -34,12 +34,6 @@ func divideAll(divides [][2]int) {
 	}
 }
 
-// recoverPanic converts a recovered panic value and its stack into a
-// *traceback.PanicError so it can be passed to console.PrintError.
-func recoverPanic(recovered any, stack []byte) error {
-	return richtraceback.NewPanicErrorWithStack(recovered, stack)
-}
-
 func demoPanic() {
 	defer func() {
 		if recovered := recover(); recovered != nil {
@@ -68,7 +62,7 @@ func main() {
 	func() {
 		defer func() {
 			if recovered := recover(); recovered != nil {
-				err := recoverPanic(recovered, debug.Stack())
+				err := richtraceback.NewPanicErrorWithStack(recovered, debug.Stack())
 				console.PrintError(
 					err,
 					richconsole.WithPrintTracebackExtraLines(4),

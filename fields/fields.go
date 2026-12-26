@@ -2,6 +2,7 @@ package fields
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -42,11 +43,10 @@ import (
 // from value, pass a type argument for an untyped nil: FieldsOf[any](nil).
 func FieldsOf[T any](value T) map[string]any { //nolint:revive // exported name is part of the established public API
 	fields := make(map[string]any)
-	var converted any = value
-	if converted == nil {
+	rv := reflect.ValueOf(value)
+	if !rv.IsValid() {
 		return fields
 	}
-	rv := reflect.ValueOf(converted)
 	for depth := 0; rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface; depth++ {
 		if depth >= fieldsOfMaxIndirection || rv.IsNil() {
 			return fields
@@ -159,10 +159,8 @@ func fieldTag(structField reflect.StructField) (key string, omitEmpty, skip, exp
 		if name == "-" {
 			return "", false, true, false
 		}
-		for _, option := range strings.Split(options, ",") {
-			if option == "omitempty" {
-				omitEmpty = true
-			}
+		if slices.Contains(strings.Split(options, ","), "omitempty") {
+			omitEmpty = true
 		}
 		if name != "" {
 			return name, omitEmpty, false, true

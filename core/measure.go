@@ -78,17 +78,23 @@ func (m Measurement) Get(console Console, options geometry.ConsoleOptions, rende
 		return Measurement{0, 0}
 	}
 
+	// fit normalizes a measurement and clamps it to maxWidth, collapsing to
+	// (0, 0) when no width remains.
+	fit := func(measurement Measurement) Measurement {
+		renderWidth := measurement.Normalize().WithMaximum(maxWidth)
+		if renderWidth.Maximum < 1 {
+			return Measurement{0, 0}
+		}
+		return renderWidth.Normalize()
+	}
+
 	if text, ok := renderable.(string); ok {
 		if console != nil {
 			// Python converts strings with console.render_str(markup=options.markup,
 			// highlight=False) before measuring, so markup and emoji are stripped.
 			return console.MeasureText(text, options)
 		}
-		renderWidth := measurePlainText(text).Normalize().WithMaximum(maxWidth)
-		if renderWidth.Maximum < 1 {
-			return Measurement{0, 0}
-		}
-		return renderWidth.Normalize()
+		return fit(measurePlainText(text))
 	}
 
 	switch renderable.(type) {
@@ -104,11 +110,7 @@ func (m Measurement) Get(console Console, options geometry.ConsoleOptions, rende
 		))
 	}
 	if measurable, ok := renderable.(Measurable); ok {
-		renderWidth := measurable.Measure(console, options).Normalize().WithMaximum(maxWidth)
-		if renderWidth.Maximum < 1 {
-			return Measurement{0, 0}
-		}
-		return renderWidth.Normalize()
+		return fit(measurable.Measure(console, options))
 	}
 	return Measurement{0, maxWidth}
 }

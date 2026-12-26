@@ -36,10 +36,7 @@ func (c Constrain) Render(console core.Console, options geometry.ConsoleOptions)
 	if c.Width == nil {
 		return console.Render(c.Renderable, &options)
 	}
-	width := *c.Width
-	if options.MaxWidth < width {
-		width = options.MaxWidth
-	}
+	width := min(*c.Width, options.MaxWidth)
 	childOptions := options.UpdateWidth(width)
 	return console.Render(c.Renderable, &childOptions)
 }

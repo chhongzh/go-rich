@@ -96,10 +96,7 @@ func (RowSplitter) Divide(children []*Layout, region geometry.Region) []LayoutSp
 	result := make([]LayoutSplit, 0, len(children))
 	offset := 0
 	for index, child := range children {
-		width := 0
-		if index < len(renderWidths) {
-			width = renderWidths[index]
-		}
+		width := renderWidths[index]
 		result = append(result, LayoutSplit{
 			Layout: child,
 			Region: geometry.Region{X: region.X + offset, Y: region.Y, Width: width, Height: region.Height},
@@ -125,10 +122,7 @@ func (ColumnSplitter) Divide(children []*Layout, region geometry.Region) []Layou
 	result := make([]LayoutSplit, 0, len(children))
 	offset := 0
 	for index, child := range children {
-		height := 0
-		if index < len(renderHeights) {
-			height = renderHeights[index]
-		}
+		height := renderHeights[index]
 		result = append(result, LayoutSplit{
 			Layout: child,
 			Region: geometry.Region{X: region.X, Y: region.Y + offset, Width: region.Width, Height: height},
@@ -364,18 +358,8 @@ func (s layoutSummary) Render(console core.Console, options geometry.ConsoleOpti
 	iconLines := console.RenderLines(s.icon, &options, core.WithRenderLinesPad(false))
 	textLines := console.RenderLines(s.text, &options, core.WithRenderLinesPad(false))
 
-	iconWidth := 0
-	for _, line := range iconLines {
-		if width := core.GetLineLength(line); width > iconWidth {
-			iconWidth = width
-		}
-	}
-	textWidth := 0
-	for _, line := range textLines {
-		if width := core.GetLineLength(line); width > textWidth {
-			textWidth = width
-		}
-	}
+	iconWidth := maxLineWidth(iconLines)
+	textWidth := maxLineWidth(textLines)
 	height := max(len(iconLines), len(textLines))
 	if height == 0 {
 		height = 1
@@ -396,6 +380,17 @@ func (s layoutSummary) Render(console core.Console, options geometry.ConsoleOpti
 		}
 	}
 	return segments
+}
+
+// maxLineWidth returns the width of the widest line in lines.
+func maxLineWidth(lines [][]core.Segment) int {
+	width := 0
+	for _, line := range lines {
+		if lineWidth := core.GetLineLength(line); lineWidth > width {
+			width = lineWidth
+		}
+	}
+	return width
 }
 
 // Measure implements [Measurable].
@@ -629,15 +624,19 @@ func (l *Layout) renderEntries(console core.Console, options geometry.ConsoleOpt
 	return entries
 }
 
-// RenderMap renders the sub-layouts. It mirrors Layout.render and returns a
-// map that maps Layout on to a LayoutRender (region and lines).
-func (l *Layout) RenderMap(console core.Console, options geometry.ConsoleOptions) RenderMap {
-	entries := l.renderEntries(console, options)
+// renderMapFromEntries indexes rendered entries by layout.
+func renderMapFromEntries(entries []layoutRenderEntry) RenderMap {
 	renderMap := make(RenderMap, len(entries))
 	for _, entry := range entries {
 		renderMap[entry.layout] = entry.render
 	}
 	return renderMap
+}
+
+// RenderMap renders the sub-layouts. It mirrors Layout.render and returns a
+// map that maps Layout on to a LayoutRender (region and lines).
+func (l *Layout) RenderMap(console core.Console, options geometry.ConsoleOptions) RenderMap {
+	return renderMapFromEntries(l.renderEntries(console, options))
 }
 
 // Render implements [Renderable]. It mirrors Layout.__rich_console__.
@@ -655,12 +654,8 @@ func (l *Layout) Render(console core.Console, options geometry.ConsoleOptions) [
 	}
 	renderOptions := options.UpdateDimensions(width, height)
 	entries := l.renderEntries(console, renderOptions)
-	renderMap := make(RenderMap, len(entries))
-	for _, entry := range entries {
-		renderMap[entry.layout] = entry.render
-	}
 	l.mu.Lock()
-	l.renderMap = renderMap
+	l.renderMap = renderMapFromEntries(entries)
 	l.mu.Unlock()
 
 	layoutLines := make([][]core.Segment, height)
@@ -685,7 +680,7 @@ func (l *Layout) Render(console core.Console, options geometry.ConsoleOptions) [
 	return segments
 }
 
-// layoutPlaceholder is an internal renderable used as a Layout placeholder. It
+// LayoutPlaceholder is an internal renderable used as a Layout placeholder. It
 // mirrors rich.layout._Placeholder.
 type LayoutPlaceholder struct { //nolint:revive // established public API name
 	layout *Layout

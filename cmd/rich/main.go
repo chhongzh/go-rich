@@ -53,11 +53,9 @@ func hlsToRGB(h, l, s float64) (float64, float64, float64) {
 	if s == 0.0 {
 		return l, l, l
 	}
-	var m2 float64
+	m2 := l + s - l*s
 	if l <= 0.5 {
 		m2 = l * (1.0 + s)
-	} else {
-		m2 = l + s - (l * s)
 	}
 	m1 := 2.0*l - m2
 	return hlsV(m1, m2, h+1.0/3.0), hlsV(m1, m2, h), hlsV(m1, m2, h-1.0/3.0)

@@ -23,7 +23,7 @@ type Screen struct {
 	ApplicationMode bool
 }
 
-// screenGroup renders a sequence of renderables, mirroring the Group that
+// ScreenGroup renders a sequence of renderables, mirroring the Group that
 // Python's Screen stores. Group itself is expected to be provided by the
 // containers module; Screen only needs the sequential rendering behaviour.
 type ScreenGroup struct { //nolint:revive // established public API name
@@ -90,7 +90,7 @@ func NewScreenWith(opts ...ScreenOption) *Screen {
 	return screen
 }
 
-// screenRenderables returns the renderables currently held by a Screen.
+// ScreenRenderables returns the renderables currently held by a Screen.
 func ScreenRenderables(screen *Screen) []geometry.RenderableType { //nolint:revive // established public API name
 	switch value := screen.Renderable.(type) {
 	case nil:
@@ -153,10 +153,7 @@ func (s *Screen) Render(console core.Console, options geometry.ConsoleOptions) [
 // the default measurement (maximum width) is returned for compatibility with
 // the Console.Measure protocol.
 func (s *Screen) Measure(_ core.Console, options geometry.ConsoleOptions) core.Measurement {
-	if options.MaxWidth < 1 {
-		return core.Measurement{Minimum: 0, Maximum: 0}
-	}
-	return core.Measurement{Minimum: 0, Maximum: options.MaxWidth}
+	return core.Measurement{Maximum: max(options.MaxWidth, 0)}
 }
 
 // ScreenContext enables and disables alternate screen mode around a Screen.

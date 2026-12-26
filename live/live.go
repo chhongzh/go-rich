@@ -19,7 +19,6 @@ type liveRefreshThread struct {
 	wg               sync.WaitGroup
 }
 
-// newLiveRefreshThread creates a refresh thread for live.
 func newLiveRefreshThread(live *Live, refreshPerSecond float64) *liveRefreshThread {
 	return &liveRefreshThread{
 		live:             live,
@@ -28,7 +27,6 @@ func newLiveRefreshThread(live *Live, refreshPerSecond float64) *liveRefreshThre
 	}
 }
 
-// start launches the refresh goroutine.
 func (t *liveRefreshThread) start() {
 	t.wg.Add(1)
 	go func() {
@@ -228,14 +226,14 @@ func (l *Live) IsStarted() bool {
 	return l.started
 }
 
-// isNested reports whether this live display was nested inside another.
+// IsNested reports whether this live display was nested inside another.
 func (l *Live) IsNested() bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.nested
 }
 
-// isAltScreen reports whether alternate screen mode is active.
+// IsAltScreen reports whether alternate screen mode is active.
 func (l *Live) IsAltScreen() bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -286,7 +284,7 @@ func liveRenderableOrEmpty(renderable geometry.RenderableType) geometry.Renderab
 	return renderable
 }
 
-// consoleLiveStack returns a copy of the console's live stack.
+// ConsoleLiveStack returns a copy of the console's live stack.
 func (l *Live) ConsoleLiveStack() []any {
 	return l.Console.LiveStack()
 }
@@ -303,7 +301,7 @@ func (l *Live) Renderable() geometry.RenderableType {
 func (l *Live) renderableValueLocked() geometry.RenderableType {
 	liveStack := l.ConsoleLiveStack()
 	var renderable geometry.RenderableType
-	if len(liveStack) > 0 && liveStack[0] == any(l) {
+	if len(liveStack) > 0 && liveStack[0] == l {
 		// The first Live instance will render everything in the Live stack
 		renderables := make([]geometry.RenderableType, 0, len(liveStack))
 		for _, item := range liveStack {

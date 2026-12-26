@@ -151,12 +151,7 @@ func (t *Task) GetTime() float64 {
 func (t *Task) Started() bool {
 	t.lockTask()
 	defer t.unlockTask()
-	return t.startTimeLocked() != nil
-}
-
-// startTimeLocked returns the start time; the task lock must be held.
-func (t *Task) startTimeLocked() *float64 {
-	return t.StartTime
+	return t.StartTime != nil
 }
 
 // Remaining returns the number of steps remaining, or nil if no total was
@@ -450,12 +445,9 @@ func resolveTaskField(name string, task *Task) taskFieldValue {
 	}
 	base := name[:index]
 	if base != "task" {
-		if base == "" {
-			return taskFieldNil()
-		}
 		return taskFieldNil()
 	}
-	value := taskFieldValue{kind: 0}
+	var value taskFieldValue
 	haveValue := false
 	for index < len(name) {
 		switch name[index] {
@@ -483,7 +475,6 @@ func resolveTaskField(name string, task *Task) taskFieldValue {
 				}
 				value = taskFieldFromAny(raw)
 			case 1:
-				// String index.
 				number, err := strconv.Atoi(key)
 				if err != nil {
 					panic(fmt.Errorf("progress: unknown task field %s", color.ColorPyRepr(key)))
@@ -585,8 +576,6 @@ func taskFieldRepr(value taskFieldValue) string {
 		return "None"
 	case 1:
 		return color.ColorPyRepr(value.s)
-	case 2, 3, 4:
-		return taskFieldString(value)
 	}
 	return taskFieldString(value)
 }
@@ -1034,11 +1023,8 @@ type SpinnerColumnOption func(*SpinnerColumnOptions)
 
 type SpinnerColumnOptions struct {
 	spinnerName    string
-	spinnerNameSet bool
 	style          geometry.StyleType
-	styleSet       bool
 	speed          float64
-	speedSet       bool
 	finishedText   geometry.RenderableType
 	tableColumn    *tablepkg.Column
 	tableColumnSet bool
@@ -1047,27 +1033,18 @@ type SpinnerColumnOptions struct {
 // WithSpinnerColumnName sets the name of the spinner animation (default
 // "dots").
 func WithSpinnerColumnName(spinnerName string) SpinnerColumnOption {
-	return func(options *SpinnerColumnOptions) {
-		options.spinnerName = spinnerName
-		options.spinnerNameSet = true
-	}
+	return func(options *SpinnerColumnOptions) { options.spinnerName = spinnerName }
 }
 
 // WithSpinnerColumnStyle sets the style of the spinner (default
 // "progress.spinner"). Pass nil for no style.
 func WithSpinnerColumnStyle(style geometry.StyleType) SpinnerColumnOption {
-	return func(options *SpinnerColumnOptions) {
-		options.style = style
-		options.styleSet = true
-	}
+	return func(options *SpinnerColumnOptions) { options.style = style }
 }
 
 // WithSpinnerColumnSpeed sets the speed factor of the spinner (default 1.0).
 func WithSpinnerColumnSpeed(speed float64) SpinnerColumnOption {
-	return func(options *SpinnerColumnOptions) {
-		options.speed = speed
-		options.speedSet = true
-	}
+	return func(options *SpinnerColumnOptions) { options.speed = speed }
 }
 
 // WithSpinnerColumnFinishedText sets the text used when the task is finished
@@ -1133,15 +1110,7 @@ func (c *SpinnerColumn) SetSpinner(spinnerName string, opts ...SpinnerColumnOpti
 			option(&options)
 		}
 	}
-	style := options.style
-	if !options.styleSet {
-		style = "progress.spinner"
-	}
-	speed := options.speed
-	if !options.speedSet {
-		speed = 1.0
-	}
-	c.Spinner = spinner.NewSpinner(spinnerName, spinner.WithSpinnerStyle(style), spinner.WithSpinnerSpeed(speed))
+	c.Spinner = spinner.NewSpinner(spinnerName, spinner.WithSpinnerStyle(options.style), spinner.WithSpinnerSpeed(options.speed))
 }
 
 // Render returns the spinner renderable, or the finished text when the task
@@ -2069,7 +2038,7 @@ func NewProgress(columns []ProgressColumn, opts ...ProgressOption) *Progress {
 		live.WithLiveTransient(options.transient),
 		live.WithLiveRedirectStdout(options.redirectStdout),
 		live.WithLiveRedirectStderr(options.redirectStderr),
-		live.WithLiveGetRenderable(progress.getRenderable),
+		live.WithLiveGetRenderable(progress.GetRenderable),
 	)
 	switch {
 	case options.getTime != nil:
@@ -2655,7 +2624,7 @@ func (r *ProgressReader) Read(p []byte) (int, error) {
 	return n, err //nolint:wrapcheck // Preserves io.EOF for io.ReadAll and other callers.
 }
 
-// readString advances the task and returns the string read.
+// bufferReader returns the buffered reader, creating it on first use.
 func (r *ProgressReader) bufferReader() *bufio.Reader {
 	if r.buffer == nil {
 		r.buffer = bufio.NewReader(r.Reader)
@@ -2802,20 +2771,11 @@ func (p *Progress) Open(path string, opts ...WrapFileOption) (*ProgressReader, e
 	if !ok {
 		return nil, fmt.Errorf("invalid mode %s", color.ColorPyRepr(mode))
 	}
-	buffering := options.buffering
-	if normalized == "br" && buffering == 1 {
-		// Python warns that line buffering isn't supported in binary mode and
-		// uses the default buffer size.
-		buffering = -1
-	} else if normalized == "rt" || normalized == "r" {
-		if buffering == 0 {
-			return nil, fmt.Errorf("can't have unbuffered text I/O")
-		}
-		if buffering == 1 {
-			buffering = -1
-		}
+	// Python rejects unbuffered text I/O; line buffering (1) is accepted and
+	// falls back to the default buffer size in both text and binary modes.
+	if (normalized == "rt" || normalized == "r") && options.buffering == 0 {
+		return nil, fmt.Errorf("can't have unbuffered text I/O")
 	}
-	_ = buffering
 
 	var totalBytes float64
 	if options.totalSet && options.total != nil {
@@ -3222,7 +3182,6 @@ func (p *Progress) Reset(taskID TaskID, opts ...ProgressResetOption) {
 	if options.description != nil {
 		task.Description = *options.description
 	}
-	task.FinishedTime = nil
 	p.mu.Unlock()
 	p.Refresh()
 }
@@ -3263,11 +3222,6 @@ func (p *Progress) Refresh() {
 // Progress.get_renderable.
 func (p *Progress) GetRenderable() geometry.RenderableType {
 	return core.NewGroup(p.GetRenderables()...)
-}
-
-// getRenderable is the callback passed to Live.
-func (p *Progress) getRenderable() geometry.RenderableType {
-	return p.GetRenderable()
 }
 
 // GetRenderables returns a list of renderables for the progress display. It
@@ -3379,13 +3333,9 @@ func (p *Progress) AddTask(description string, opts ...AddTaskOption) TaskID {
 		}
 	}
 	p.mu.Lock()
-	fields := options.fields
-	if fields == nil {
-		fields = map[string]any{}
-	}
 	task := NewTask(p.taskIndex, description, options.total, float64(options.completed), p.GetTime,
 		WithTaskVisible(options.visible),
-		WithTaskFields(fields),
+		WithTaskFields(options.fields),
 	)
 	task.mu = &p.mu
 	p.tasks[p.taskIndex] = task

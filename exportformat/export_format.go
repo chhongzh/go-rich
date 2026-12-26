@@ -103,11 +103,6 @@ const ConsoleSVGFormat = `<svg class="rich-terminal" viewBox="0 0 {width} {heigh
 // "True"/"False"). It panics with a descriptive error on malformed templates
 // or missing fields.
 func FormatExportTemplate(template string, args map[string]any) string {
-	return formatExportTemplate(template, args)
-}
-
-// formatExportTemplate implements FormatExportTemplate.
-func formatExportTemplate(template string, args map[string]any) string {
 	var builder strings.Builder
 	builder.Grow(len(template))
 	for index := 0; index < len(template); index++ {
@@ -185,9 +180,7 @@ func formatExportField(field string, args map[string]any) string {
 	switch conversion {
 	case 0, 's':
 		// str() conversion (the default for format fields).
-	case 'r':
-		text = exportTemplateRepr(value)
-	case 'a':
+	case 'r', 'a':
 		text = exportTemplateRepr(value)
 	default:
 		panic(&ExportTemplateError{message: fmt.Sprintf("Unknown conversion specifier %c", conversion)})
@@ -240,9 +233,6 @@ func applyExportFormatSpec(text string, value any, spec string) string {
 	if !isString {
 		// Numeric and other format specs are not used by the export
 		// templates; keep the default conversion instead of guessing.
-		if spec == "" {
-			return text
-		}
 		return text
 	}
 	fill := byte(' ')
@@ -279,11 +269,10 @@ func applyExportFormatSpec(text string, value any, spec string) string {
 	if rest != "" && rest != "s" {
 		panic(&ExportTemplateError{message: "unsupported format specifier: " + spec})
 	}
-	if width > len([]rune(text)) {
-		padding := width - len([]rune(text))
+	textWidth := len([]rune(text))
+	if width > textWidth {
+		padding := width - textWidth
 		switch align {
-		case '<':
-			text += strings.Repeat(string(fill), padding)
 		case '>':
 			text = strings.Repeat(string(fill), padding) + text
 		case '^':
@@ -291,9 +280,8 @@ func applyExportFormatSpec(text string, value any, spec string) string {
 			right := padding - left
 			text = strings.Repeat(string(fill), left) + text + strings.Repeat(string(fill), right)
 		default:
-			if isString {
-				text += strings.Repeat(string(fill), padding)
-			}
+			// Strings left-align when no alignment is specified.
+			text += strings.Repeat(string(fill), padding)
 		}
 	}
 	return text

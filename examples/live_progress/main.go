@@ -43,12 +43,9 @@ func run(ctx context.Context) {
 		richprogress.NewBarColumn(),
 		richprogress.NewTextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
 	))
-	job1 := jobProgress.AddTask("[green]Cooking")
-	job2 := jobProgress.AddTask("[magenta]Baking", richprogress.WithAddTaskTotalValue(200))
-	job3 := jobProgress.AddTask("[cyan]Mixing", richprogress.WithAddTaskTotalValue(400))
-	_ = job1
-	_ = job2
-	_ = job3
+	jobProgress.AddTask("[green]Cooking")
+	jobProgress.AddTask("[magenta]Baking", richprogress.WithAddTaskTotalValue(200))
+	jobProgress.AddTask("[cyan]Mixing", richprogress.WithAddTaskTotalValue(400))
 
 	total := 0.0
 	for _, task := range jobProgress.Tasks() {
@@ -57,7 +54,7 @@ func run(ctx context.Context) {
 		}
 	}
 	overallProgress := richprogress.NewProgress(nil)
-	overallTask := overallProgress.AddTask("All Jobs", richprogress.WithAddTaskTotalValue(float64(int(total))))
+	overallTask := overallProgress.AddTask("All Jobs", richprogress.WithAddTaskTotalValue(total))
 
 	progressTable := richtable.NewTableGrid()
 	progressTable.AddRow(

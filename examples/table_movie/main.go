@@ -101,15 +101,18 @@ func main() {
 	if runFor > 0 {
 		deadline = time.Now().Add(runFor)
 	}
+	expired := func() bool {
+		return ctx.Err() != nil || (!deadline.IsZero() && !time.Now().Before(deadline))
+	}
 	// beat mirrors the Python beat context manager: the body has already run
 	// when beat is called, so it sleeps for length beats. It panics with
 	// stopAnimation when the duration or an interrupt is reached.
 	beat := func(length int) {
-		if ctx.Err() != nil || (!deadline.IsZero() && !time.Now().Before(deadline)) {
+		if expired() {
 			panic(stopAnimation{})
 		}
 		time.Sleep(time.Duration(length) * beatTime)
-		if ctx.Err() != nil || (!deadline.IsZero() && !time.Now().Before(deadline)) {
+		if expired() {
 			panic(stopAnimation{})
 		}
 	}
@@ -218,8 +221,7 @@ func main() {
 		beat(10)
 
 		for _, boxStyle := range []richbox.Box{richbox.SQUARE, richbox.MINIMAL, richbox.SIMPLE, richbox.SIMPLE_HEAD} {
-			value := boxStyle
-			table.Box = &value
+			table.Box = &boxStyle
 			beat(10)
 		}
 
@@ -229,26 +231,22 @@ func main() {
 		originalWidth := console.Measure(table, nil).Maximum
 
 		for width := originalWidth; width < console.Width(); width += 2 {
-			value := width
-			table.Width = &value
+			table.Width = &width
 			beat(1)
 		}
 
 		for width := console.Width(); width > originalWidth; width -= 2 {
-			value := width
-			table.Width = &value
+			table.Width = &width
 			beat(1)
 		}
 
 		for width := originalWidth; width > 90; width -= 2 {
-			value := width
-			table.Width = &value
+			table.Width = &width
 			beat(1)
 		}
 
 		for width := 90; width < originalWidth+1; width += 2 {
-			value := width
-			table.Width = &value
+			table.Width = &width
 			beat(1)
 		}
 

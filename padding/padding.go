@@ -9,6 +9,7 @@ import (
 	"github.com/chhongzh/go-rich/core"
 	"github.com/chhongzh/go-rich/geometry"
 	"github.com/chhongzh/go-rich/jupyter"
+	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
 // PaddingDimensions describes padding around content, in CSS order (top,
@@ -138,10 +139,8 @@ func (p Padding) Repr() string {
 // Render implements [Renderable] and mirrors Padding.__rich_console__.
 func (p Padding) Render(console core.Console, options geometry.ConsoleOptions) []core.Segment {
 	style := console.GetStyle(p.Style)
-	var width int
-	if p.Expand {
-		width = options.MaxWidth
-	} else {
+	width := options.MaxWidth
+	if !p.Expand {
 		maximum := core.Measurement{}.Get(console, options, p.Renderable).Maximum
 		width = min(maximum+p.Left+p.Right, options.MaxWidth)
 	}
@@ -160,12 +159,7 @@ func (p Padding) Render(console core.Console, options geometry.ConsoleOptions) [
 	leftText := core.TextPyRepeat(" ", p.Left)
 	rightText := core.TextPyRepeat(" ", p.Right)
 	segments := make([]core.Segment, 0)
-	if p.Top != 0 {
-		blank := core.Segment{Text: core.TextPyRepeat(" ", width) + "\n", Style: &style}
-		for index := 0; index < p.Top; index++ {
-			segments = append(segments, blank)
-		}
-	}
+	segments = appendBlankLines(segments, p.Top, width, &style)
 	rightSegments := make([]core.Segment, 0, 2)
 	if p.Right != 0 {
 		rightSegments = append(rightSegments, core.Segment{Text: rightText, Style: &style})
@@ -178,11 +172,18 @@ func (p Padding) Render(console core.Console, options geometry.ConsoleOptions) [
 		segments = append(segments, line...)
 		segments = append(segments, rightSegments...)
 	}
-	if p.Bottom != 0 {
-		blank := core.Segment{Text: core.TextPyRepeat(" ", width) + "\n", Style: &style}
-		for index := 0; index < p.Bottom; index++ {
-			segments = append(segments, blank)
-		}
+	segments = appendBlankLines(segments, p.Bottom, width, &style)
+	return segments
+}
+
+// appendBlankLines appends count blank lines of width cells to segments.
+func appendBlankLines(segments []core.Segment, count, width int, style *stylepkg.Style) []core.Segment {
+	if count == 0 {
+		return segments
+	}
+	blank := core.Segment{Text: core.TextPyRepeat(" ", width) + "\n", Style: style}
+	for range count {
+		segments = append(segments, blank)
 	}
 	return segments
 }

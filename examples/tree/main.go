@@ -27,6 +27,7 @@ func walkDirectory(directory string, tree *richtree.Tree) {
 		name  string
 		isDir bool
 		isReg bool
+		size  int64
 	}
 	paths := make([]pathInfo, 0, len(entries))
 	for _, entry := range entries {
@@ -35,7 +36,11 @@ func walkDirectory(directory string, tree *richtree.Tree) {
 		info, statErr := os.Stat(path) //nolint:gosec // path is derived from walking the user-supplied directory
 		isDir := statErr == nil && info.IsDir()
 		isFile := statErr == nil && info.Mode().IsRegular()
-		paths = append(paths, pathInfo{path: path, name: entry.Name(), isDir: isDir, isReg: isFile})
+		var size int64
+		if statErr == nil {
+			size = info.Size()
+		}
+		paths = append(paths, pathInfo{path: path, name: entry.Name(), isDir: isDir, isReg: isFile, size: size})
 	}
 	// Sort dirs first then by filename (case-insensitive).
 	sort.SliceStable(paths, func(i, j int) bool {
@@ -64,11 +69,7 @@ func walkDirectory(directory string, tree *richtree.Tree) {
 			textFilename := richcore.NewText(path.name, richcore.WithTextStyle("green"))
 			textFilename.HighlightRegex(`\..*$`, "bold red")
 			textFilename.Stylize("link file://" + path.path)
-			var fileSize int64
-			if info, err := os.Stat(path.path); err == nil {
-				fileSize = info.Size()
-			}
-			textFilename.Append(fmt.Sprintf(" (%s)", richfilesize.Decimal(fileSize)), "blue")
+			textFilename.Append(fmt.Sprintf(" (%s)", richfilesize.Decimal(path.size)), "blue")
 			icon := "📄 "
 			if filepath.Ext(path.name) == ".py" {
 				icon = "🐍 "

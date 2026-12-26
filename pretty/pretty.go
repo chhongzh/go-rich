@@ -322,11 +322,9 @@ func (p *Pretty) Measure(_ core.Console, options geometry.ConsoleOptions) core.M
 		p.ExpandAll,
 	)
 	textWidth := 0
-	if prettyStr != "" {
-		for _, line := range py.SplitLines(prettyStr) {
-			if width := cells.CellLen(line); width > textWidth {
-				textWidth = width
-			}
+	for _, line := range py.SplitLines(prettyStr) {
+		if width := cells.CellLen(line); width > textWidth {
+			textWidth = width
 		}
 	}
 	return core.Measurement{Minimum: textWidth, Maximum: textWidth}
@@ -599,6 +597,29 @@ func (t *prettyTraverser) reachedMaxDepth(depth int) bool {
 	return t.maxDepth != nil && depth >= *t.maxDepth
 }
 
+// limitLength caps length at maxLength, treating a negative limit as zero.
+func (t *prettyTraverser) limitLength(length int) int {
+	if t.maxLength == nil || *t.maxLength >= length {
+		return length
+	}
+	if *t.maxLength < 0 {
+		return 0
+	}
+	return *t.maxLength
+}
+
+// appendMaxLengthMarker appends the "... +N" node when maxLength truncated
+// items from a container of the given length.
+func (t *prettyTraverser) appendMaxLengthMarker(children []*PrettyNode, length int) []*PrettyNode {
+	if t.maxLength != nil && length > *t.maxLength {
+		children = append(children, newPrettyNodeWith(PrettyNode{
+			ValueRepr: fmt.Sprintf("... +%d", length-*t.maxLength),
+			Last:      true,
+		}))
+	}
+	return children
+}
+
 // prettyUnwrapInterface unwraps interface values, returning nil when the
 // interface or any wrapped interface is nil.
 func prettyUnwrapInterface(value any) any {
@@ -660,9 +681,6 @@ func prettyToRepr(value any, maxString *int) string {
 		return typed.Repr()
 	}
 	rv := reflect.ValueOf(value)
-	if !rv.IsValid() {
-		return prettyNone
-	}
 	switch rv.Kind() {
 	case reflect.Pointer, reflect.Interface, reflect.Func, reflect.Chan:
 		if rv.IsNil() {
@@ -1020,13 +1038,7 @@ func (t *prettyTraverser) traverseSequence(rv reflect.Value, depth int, root boo
 			IsTuple:  isTuple,
 		})
 	}
-	limit := length
-	if t.maxLength != nil && *t.maxLength < limit {
-		limit = *t.maxLength
-		if limit < 0 {
-			limit = 0
-		}
-	}
+	limit := t.limitLength(length)
 	lastItemIndex := length - 1
 	children := make([]*PrettyNode, 0, limit+1)
 	if isSet {
@@ -1051,12 +1063,7 @@ func (t *prettyTraverser) traverseSequence(rv reflect.Value, depth int, root boo
 			children = append(children, child)
 		}
 	}
-	if t.maxLength != nil && length > *t.maxLength {
-		children = append(children, newPrettyNodeWith(PrettyNode{
-			ValueRepr: fmt.Sprintf("... +%d", length-*t.maxLength),
-			Last:      true,
-		}))
-	}
+	children = t.appendMaxLengthMarker(children, length)
 	return newPrettyNodeWith(PrettyNode{
 		OpenBrace:  openBrace,
 		CloseBrace: closeBrace,
@@ -1090,13 +1097,7 @@ func (t *prettyTraverser) traverseMap(rv reflect.Value, depth int, root bool) *P
 	}
 	sort.SliceStable(entries, func(i, j int) bool { return entries[i].keyRepr < entries[j].keyRepr })
 	length := len(entries)
-	limit := length
-	if t.maxLength != nil && *t.maxLength < limit {
-		limit = *t.maxLength
-		if limit < 0 {
-			limit = 0
-		}
-	}
+	limit := t.limitLength(length)
 	lastItemIndex := length - 1
 	children := make([]*PrettyNode, 0, limit+1)
 	for index := 0; index < limit; index++ {
@@ -1105,12 +1106,7 @@ func (t *prettyTraverser) traverseMap(rv reflect.Value, depth int, root bool) *P
 		child.Last = index == lastItemIndex
 		children = append(children, child)
 	}
-	if t.maxLength != nil && length > *t.maxLength {
-		children = append(children, newPrettyNodeWith(PrettyNode{
-			ValueRepr: fmt.Sprintf("... +%d", length-*t.maxLength),
-			Last:      true,
-		}))
-	}
+	children = t.appendMaxLengthMarker(children, length)
 	return newPrettyNodeWith(PrettyNode{
 		OpenBrace:  "{",
 		CloseBrace: "}",
@@ -1123,10 +1119,7 @@ func (t *prettyTraverser) traverseMap(rv reflect.Value, depth int, root bool) *P
 // as a single-line pretty repr.
 func (t *prettyTraverser) keyRepr(key any) string {
 	switch key.(type) {
-	case nil, bool, string, core.Bytes, core.EllipsisType:
-		return prettyToRepr(key, t.maxString)
-	}
-	if _, ok := key.(reflect.Type); ok {
+	case nil, bool, string, core.Bytes, core.EllipsisType, reflect.Type:
 		return prettyToRepr(key, t.maxString)
 	}
 	rv := reflect.ValueOf(key)
@@ -1167,9 +1160,6 @@ func (t *prettyTraverser) traverse(value any, depth int, root bool) *PrettyNode 
 	// Track reference identity for cycle detection.
 	switch rv.Kind() {
 	case reflect.Pointer:
-		if rv.IsNil() {
-			return newPrettyNodeWith(PrettyNode{ValueRepr: prettyNone, Last: root})
-		}
 		key := prettyVisitKey{ptr: rv.Pointer(), kind: rv.Kind()}
 		if t.visited[key] {
 			return newPrettyNodeWith(PrettyNode{ValueRepr: "..."})
@@ -1274,18 +1264,21 @@ func Traverse(obj any, opts ...PrettyOption) *PrettyNode {
 	return prettyTraverseWithOptions(obj, resolvePrettyOptions(opts))
 }
 
-// prettyRender renders obj (or a node) with the given settings.
-func prettyRender(obj any, maxWidth, indentSize int, maxLength, maxString, maxDepth *int, expandAll bool) string {
-	var node *PrettyNode
+// prettyNodeArg returns obj as a *PrettyNode when it is already a node, and
+// nil otherwise.
+func prettyNodeArg(obj any) *PrettyNode {
 	switch value := obj.(type) {
 	case *PrettyNode:
-		if value != nil {
-			node = value
-		}
+		return value
 	case PrettyNode:
-		copied := value
-		node = &copied
+		return &value
 	}
+	return nil
+}
+
+// prettyRender renders obj (or a node) with the given settings.
+func prettyRender(obj any, maxWidth, indentSize int, maxLength, maxString, maxDepth *int, expandAll bool) string {
+	node := prettyNodeArg(obj)
 	if node == nil {
 		node = prettyTraverseWithOptions(obj, PrettyOptions{
 			maxLength: maxLength,
@@ -1305,16 +1298,7 @@ func prettyRender(obj any, maxWidth, indentSize int, maxLength, maxString, maxDe
 // PrettyNode), in which case it is rendered directly.
 func PrettyRepr(obj any, opts ...PrettyOption) string { //nolint:revive // established public API name
 	options := resolvePrettyOptions(opts)
-	var node *PrettyNode
-	switch value := obj.(type) {
-	case *PrettyNode:
-		if value != nil {
-			node = value
-		}
-	case PrettyNode:
-		copied := value
-		node = &copied
-	}
+	node := prettyNodeArg(obj)
 	if node == nil {
 		node = prettyTraverseWithOptions(obj, options)
 	}
@@ -1623,13 +1607,7 @@ func (t *prettyTraverser) traverseOrderedMap(ordered OrderedMapLike, depth int, 
 		return newPrettyNodeWith(PrettyNode{Empty: "{}", Children: []*PrettyNode{}, Last: root})
 	}
 	length := len(entries)
-	limit := length
-	if t.maxLength != nil && *t.maxLength < limit {
-		limit = *t.maxLength
-		if limit < 0 {
-			limit = 0
-		}
-	}
+	limit := t.limitLength(length)
 	lastItemIndex := length - 1
 	children := make([]*PrettyNode, 0, limit+1)
 	for index := 0; index < limit; index++ {
@@ -1639,12 +1617,7 @@ func (t *prettyTraverser) traverseOrderedMap(ordered OrderedMapLike, depth int, 
 		child.Last = index == lastItemIndex
 		children = append(children, child)
 	}
-	if t.maxLength != nil && length > *t.maxLength {
-		children = append(children, newPrettyNodeWith(PrettyNode{
-			ValueRepr: fmt.Sprintf("... +%d", length-*t.maxLength),
-			Last:      true,
-		}))
-	}
+	children = t.appendMaxLengthMarker(children, length)
 	return newPrettyNodeWith(PrettyNode{
 		OpenBrace:  "{",
 		CloseBrace: "}",

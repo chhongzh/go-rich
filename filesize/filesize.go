@@ -197,7 +197,7 @@ func filesizeToStr(size filesizeNumber, suffixes []string, base int, precision i
 		panic(fmt.Errorf("Format specifier missing precision")) //nolint:staticcheck // mirrors Python's ValueError message
 	}
 
-	unit := new(big.Int).SetInt64(1)
+	unit := big.NewInt(1)
 	baseBig := big.NewInt(int64(base))
 	unit.Mul(unit, baseBig)
 	unit.Mul(unit, baseBig) // base ** 2
@@ -260,7 +260,7 @@ func PickUnitAndSuffix(size int, suffixes []string, base int) (int, string) {
 	unit := big.NewInt(1)
 	baseBig := big.NewInt(int64(base))
 	sizeBig := big.NewInt(int64(size))
-	suffix := suffixes[0]
+	var suffix string
 	for index, candidate := range suffixes {
 		suffix = candidate
 		if index > 0 {

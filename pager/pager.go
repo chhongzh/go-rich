@@ -46,7 +46,7 @@ func NewSystemPager() *SystemPager {
 	return &SystemPager{}
 }
 
-// pagerCommand returns the pager command name and arguments.
+// PagerCommand returns the pager command name and arguments.
 func (p *SystemPager) PagerCommand() []string {
 	command := p.Command
 	if command == "" {
@@ -145,8 +145,7 @@ func (p *PagerContext) Enter() *PagerContext {
 // path of PagerContext.__exit__.
 func (p *PagerContext) Exit() {
 	console := p.Console
-	buffer := console.TakeBuffer()
-	segments := buffer
+	segments := console.TakeBuffer()
 	if !p.Styles {
 		segments = core.StripStyles(segments)
 	} else if !p.Links {

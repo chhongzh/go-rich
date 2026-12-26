@@ -3,6 +3,7 @@ package json
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf16"
@@ -41,7 +42,7 @@ func consoleJSONKeyString(key reflect.Value) (string, bool) {
 			return "true", true
 		}
 		return "false", true
-	case reflect.Interface, reflect.Pointer:
+	case reflect.Pointer:
 		if key.IsNil() {
 			return "null", true
 		}
@@ -51,11 +52,7 @@ func consoleJSONKeyString(key reflect.Value) (string, bool) {
 
 // sortStrings sorts a slice of strings in place.
 func sortStrings(values []string) {
-	for i := 1; i < len(values); i++ {
-		for j := i; j > 0 && values[j] < values[j-1]; j-- {
-			values[j], values[j-1] = values[j-1], values[j]
-		}
-	}
+	slices.Sort(values)
 }
 
 // consoleJSONEncodeString encodes a JSON string, mirroring Python's json

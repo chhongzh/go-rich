@@ -151,27 +151,15 @@ func tracebackAnsiStyles(light bool) map[string]stylepkg.Style {
 	return styles
 }
 
-func tracebackAnsiDarkStyles() map[string]stylepkg.Style {
-	return tracebackAnsiStyles(false)
-}
-
-func tracebackAnsiLightStyles() map[string]stylepkg.Style {
-	return tracebackAnsiStyles(true)
-}
-
 // GetTracebackTheme returns the syntax theme for a traceback. An empty name
 // selects "ansi_dark" (Python's default when theme is None). The ANSI themes
 // mirror rich.syntax.ANSI_DARK and ANSI_LIGHT; other Pygments theme names are
 // not available in the Go port and fall back to ansi_dark.
 func GetTracebackTheme(name string) *TracebackTheme {
-	switch name {
-	case "ansi_light":
-		return &TracebackTheme{Name: "ansi_light", Styles: tracebackAnsiLightStyles()}
-	case "", "ansi_dark":
-		return &TracebackTheme{Name: "ansi_dark", Styles: tracebackAnsiDarkStyles()}
-	default:
-		return &TracebackTheme{Name: "ansi_dark", Styles: tracebackAnsiDarkStyles()}
+	if name == "ansi_light" {
+		return &TracebackTheme{Name: "ansi_light", Styles: tracebackAnsiStyles(true)}
 	}
+	return &TracebackTheme{Name: "ansi_dark", Styles: tracebackAnsiStyles(false)}
 }
 
 // GetStyleForToken looks up the style for a Pygments-style token name. Styles
@@ -1311,12 +1299,6 @@ func TracebackReadLines(filename string) ([]string, bool) {
 	return lines, true
 }
 
-// ensure unicode and utf8 imports are used by the tokenizers below.
-var (
-	_ = unicode.IsSpace
-	_ = utf8.RuneLen
-)
-
 // tracebackLineRange is the inclusive line range rendered by tracebackSyntax.
 // A zero Start or End means open in that direction.
 //
@@ -1448,15 +1430,14 @@ func (s *TracebackSyntax) Render(console core.Console, options geometry.ConsoleO
 	if options.LegacyWindows {
 		linePointer = "> "
 	}
-	backgroundStyle := baseStyle
 	numberStyle, highlightNumberStyle := tracebackNumberStyles(console, baseStyle, transparent)
 
 	out := make([]core.Segment, 0, len(lines)*8)
 	lineNo := s.StartLine + lineOffset
 	for _, line := range lines {
-		wrappedLines := s.wrapLine(console, line, renderOptions, options.NoWrap, backgroundStyle, transparent)
+		wrappedLines := s.wrapLine(console, line, renderOptions, options.NoWrap, baseStyle, transparent)
 		if s.LineNumbers {
-			out = appendNumberedLines(out, wrappedLines, lineNo, numbersColumnWidth, s.HighlightLines[lineNo], linePointer, newLine, backgroundStyle, numberStyle, highlightNumberStyle)
+			out = appendNumberedLines(out, wrappedLines, lineNo, numbersColumnWidth, s.HighlightLines[lineNo], linePointer, newLine, baseStyle, numberStyle, highlightNumberStyle)
 		} else {
 			out = appendPlainLines(out, wrappedLines, newLine)
 		}
@@ -1573,18 +1554,16 @@ func numberedLinePrefix(lineNo, numbersColumnWidth int, highlighted bool, linePo
 		numberText = strings.Repeat(" ", padding) + numberText
 	}
 	lineColumn := numberText + " "
-	highlightStyle := highlightNumberStyle
 	if highlighted {
 		pointerStyle := stylepkg.NewStyle(stylepkg.WithColor("red"))
 		return []core.Segment{
 			{Text: linePointer, Style: &pointerStyle},
-			{Text: lineColumn, Style: &highlightStyle},
+			{Text: lineColumn, Style: &highlightNumberStyle},
 		}
 	}
-	plainNumberStyle := numberStyle
 	return []core.Segment{
-		{Text: "  ", Style: &highlightStyle},
-		{Text: lineColumn, Style: &plainNumberStyle},
+		{Text: "  ", Style: &highlightNumberStyle},
+		{Text: lineColumn, Style: &numberStyle},
 	}
 }
 

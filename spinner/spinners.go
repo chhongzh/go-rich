@@ -533,7 +533,7 @@ var SPINNERS = map[string]SpinnerDefinition{
 	},
 }
 
-// spinnerNames lists spinner names in definition order.
+// SpinnerNames lists spinner names in definition order.
 var SpinnerNames = []string{
 	"dots", "dots2", "dots3", "dots4", "dots5", "dots6",
 	"dots7", "dots8", "dots9", "dots10", "dots11", "dots12",

@@ -115,8 +115,7 @@ func (r Rule) Render(console core.Console, options geometry.ConsoleOptions) []co
 	case *core.Text:
 		titleText = value
 	case core.Text:
-		copied := value
-		titleText = &copied
+		titleText = &value
 	default:
 		titleText = console.RenderStr(core.ToString(r.Title), core.WithRenderStrStyle("rule.text"))
 	}

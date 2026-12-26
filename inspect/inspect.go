@@ -5,6 +5,7 @@ import (
 	"math"
 	"reflect"
 	"runtime"
+	"slices"
 	sortpkg "sort"
 	"strings"
 
@@ -149,12 +150,17 @@ func NewInspector(obj any, opts ...InspectOption) *Inspector {
 		all:   true,
 		value: true,
 	}
+	applyInspectOptions(&config, opts)
+	return buildInspector(obj, &config)
+}
+
+// applyInspectOptions applies each non-nil option to config.
+func applyInspectOptions(config *InspectConfig, opts []InspectOption) {
 	for _, option := range opts {
 		if option != nil {
-			option(&config)
+			option(config)
 		}
 	}
-	return buildInspector(obj, &config)
 }
 
 // inspectTitleTruthy reports whether a title value is truthy in Python's
@@ -219,11 +225,7 @@ func Inspect(obj any, opts ...InspectOption) {
 		sort:  true,
 		value: true,
 	}
-	for _, option := range opts {
-		if option != nil {
-			option(&config)
-		}
-	}
+	applyInspectOptions(&config, opts)
 	// Special case for inspect(inspect), mirroring rich.inspect.
 	if InspectIsInspectFunction(obj) {
 		config.help = true
@@ -628,10 +630,8 @@ func InspectCollectTypeAttributes(t reflect.Type, receiver reflect.Value, add fu
 				ptr := reflect.New(t)
 				if t.Kind() == reflect.Pointer {
 					ptr = reflect.New(t.Elem())
-					ptr.Elem().Set(receiver)
-				} else {
-					ptr.Elem().Set(receiver)
 				}
+				ptr.Elem().Set(receiver)
 				return ptr.Method(index).Interface(), nil
 			})
 		} else {
@@ -949,10 +949,8 @@ func GetObjectTypesMROAsStrings(obj any) []string {
 // given fully qualified type names, mirroring is_object_one_of_types.
 func IsObjectOneOfTypes(obj any, fullyQualifiedTypeNames []string) bool {
 	for _, typeName := range GetObjectTypesMROAsStrings(obj) {
-		for _, candidate := range fullyQualifiedTypeNames {
-			if typeName == candidate {
-				return true
-			}
+		if slices.Contains(fullyQualifiedTypeNames, typeName) {
+			return true
 		}
 	}
 	return false

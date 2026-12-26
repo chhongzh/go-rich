@@ -3,8 +3,9 @@ package style
 import (
 	"fmt"
 	"io"
+	"maps"
 	"os"
-	"sort"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -39,9 +40,7 @@ func NewTheme(styles any, inherit ...bool) *Theme {
 	}
 	theme := &Theme{Styles: make(map[string]Style)}
 	if useInherit {
-		for name, style := range DefaultStyles {
-			theme.Styles[name] = style
-		}
+		maps.Copy(theme.Styles, DefaultStyles)
 	}
 	if styles != nil {
 		theme.mergeStyles(styles)
@@ -86,9 +85,7 @@ func (t *Theme) mergeStyles(styles any) {
 }
 
 func (t *Theme) applyStyleMap(styles map[string]Style) {
-	for name, style := range styles {
-		t.Styles[name] = style
-	}
+	maps.Copy(t.Styles, styles)
 }
 
 func styleFromThemeValue(value any) Style {
@@ -112,12 +109,7 @@ func styleFromThemeValue(value any) Style {
 }
 
 func styleSortedKeys[M ~map[string]V, V any](m M) []string {
-	keys := make([]string, 0, len(m))
-	for key := range m {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
+	return slices.Sorted(maps.Keys(m))
 }
 
 // Config returns the contents of a config file for this theme, in the format
@@ -283,19 +275,11 @@ func themeParseConfig(data string, source string) (map[string]string, error) {
 
 		delimiter := strings.IndexAny(stripped, "=:")
 		if delimiter < 0 {
-			return nil, &ThemeConfigError{
-				Kind: "ParsingError",
-				Message: fmt.Sprintf("Source contains parsing errors: %s\n\t[line %2d]: %s",
-					color.ColorPyRepr(sourceName), lineNo, color.ColorPyRepr(line)),
-			}
+			return nil, themeParsingError(sourceName, lineNo, line)
 		}
 		option := strings.ToLower(strings.TrimSpace(stripped[:delimiter]))
 		if option == "" {
-			return nil, &ThemeConfigError{
-				Kind: "ParsingError",
-				Message: fmt.Sprintf("Source contains parsing errors: %s\n\t[line %2d]: %s",
-					color.ColorPyRepr(sourceName), lineNo, color.ColorPyRepr(line)),
-			}
+			return nil, themeParsingError(sourceName, lineNo, line)
 		}
 		if _, exists := currentSection[option]; exists {
 			return nil, &ThemeConfigError{
@@ -336,6 +320,16 @@ func themeParseConfig(data string, source string) (map[string]string, error) {
 		result[name] = resolved
 	}
 	return result, nil
+}
+
+// themeParsingError builds the ParsingError configparser raises for a line it
+// cannot parse.
+func themeParsingError(sourceName string, lineNo int, line string) *ThemeConfigError {
+	return &ThemeConfigError{
+		Kind: "ParsingError",
+		Message: fmt.Sprintf("Source contains parsing errors: %s\n\t[line %2d]: %s",
+			color.ColorPyRepr(sourceName), lineNo, color.ColorPyRepr(line)),
+	}
 }
 
 // themeMaxInterpolationDepth matches configparser.BasicInterpolation.
@@ -444,13 +438,9 @@ func (s *ThemeStack) PushTheme(theme *Theme, inherit ...bool) {
 	}
 	styles := make(map[string]Style, len(themeStyles))
 	if useInherit && len(s.entries) > 0 {
-		for name, style := range s.entries[len(s.entries)-1] {
-			styles[name] = style
-		}
+		maps.Copy(styles, s.entries[len(s.entries)-1])
 	}
-	for name, style := range themeStyles {
-		styles[name] = style
-	}
+	maps.Copy(styles, themeStyles)
 	s.entries = append(s.entries, styles)
 }
 

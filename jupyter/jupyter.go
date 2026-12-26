@@ -2,6 +2,7 @@ package jupyter
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/chhongzh/go-rich/color"
@@ -34,11 +35,7 @@ func NewJupyterRenderable(html, text string) *JupyterRenderable {
 // JupyterRenderable._repr_mimebundle_. include and exclude filter the MIME
 // types (e.g. "text/plain", "text/html") as in Python.
 func (r JupyterRenderable) ReprMimeBundle(include, exclude []string) map[string]string {
-	data := map[string]string{
-		"text/plain": r.Text,
-		"text/html":  r.HTML,
-	}
-	return jupyterFilterMimeBundle(data, include, exclude)
+	return jupyterMimeBundle(r.Text, r.HTML, include, exclude)
 }
 
 // JupyterMixin adds Jupyter notebook support to a Rich renderable. It mirrors
@@ -70,33 +67,26 @@ func RenderMimeBundle(console core.Console, renderable geometry.RenderableType, 
 	segments := console.Render(renderable, &options)
 	html := RenderSegmentsHTML(segments)
 	text := console.RenderBuffer(segments)
+	return jupyterMimeBundle(text, html, include, exclude)
+}
+
+// jupyterMimeBundle builds the Jupyter MIME bundle for text and html and
+// applies the include and exclude filters used by Python's _repr_mimebundle_
+// implementations.
+func jupyterMimeBundle(text, html string, include, exclude []string) map[string]string {
 	data := map[string]string{
 		"text/plain": text,
 		"text/html":  html,
 	}
-	return jupyterFilterMimeBundle(data, include, exclude)
-}
-
-// jupyterFilterMimeBundle applies the include and exclude filters used by
-// Python's _repr_mimebundle_ implementations.
-func jupyterFilterMimeBundle(data map[string]string, include, exclude []string) map[string]string {
 	if len(include) == 0 && len(exclude) == 0 {
 		return data
 	}
-	included := make(map[string]bool, len(include))
-	for _, mimeType := range include {
-		included[mimeType] = true
-	}
-	excluded := make(map[string]bool, len(exclude))
-	for _, mimeType := range exclude {
-		excluded[mimeType] = true
-	}
 	filtered := make(map[string]string, len(data))
 	for mimeType, value := range data {
-		if len(include) > 0 && !included[mimeType] {
+		if len(include) > 0 && !slices.Contains(include, mimeType) {
 			continue
 		}
-		if len(exclude) > 0 && excluded[mimeType] {
+		if len(exclude) > 0 && slices.Contains(exclude, mimeType) {
 			continue
 		}
 		filtered[mimeType] = value
@@ -166,7 +156,7 @@ func JupyterPrintWith(args []any, opts ...core.PrintOption) { //nolint:revive //
 	core.GetConsole().PrintWith(args, opts...)
 }
 
-// jupyterString describes a JupyterRenderable for debugging.
+// String returns a debugging representation of the JupyterRenderable.
 func (r JupyterRenderable) String() string {
 	return fmt.Sprintf("JupyterRenderable(html=%q, text=%q)", r.HTML, r.Text)
 }

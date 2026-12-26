@@ -93,13 +93,12 @@ func main() {
 		defer timer.Stop()
 		deadline = timer.C
 	}
-loop:
 	for {
 		select {
 		case <-ctx.Done():
-			break loop
+			return
 		case <-deadline:
-			break loop
+			return
 		case <-ticker.C:
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -52,7 +53,7 @@ func (s Span) Split(offset int) (Span, *Span) {
 	if offset >= s.End {
 		return s, nil
 	}
-	span1 := Span{Start: s.Start, End: min(s.End, offset), Style: s.Style}
+	span1 := Span{Start: s.Start, End: offset, Style: s.Style}
 	span2 := Span{Start: span1.End, End: s.End, Style: s.Style}
 	return span1, &span2
 }
@@ -68,7 +69,7 @@ func (s Span) RightCrop(offset int) Span {
 	if offset >= s.End {
 		return s
 	}
-	return Span{Start: s.Start, End: min(offset, s.End), Style: s.Style}
+	return Span{Start: s.Start, End: offset, Style: s.Style}
 }
 
 // Extend extends the span by the given number of characters. It mirrors
@@ -758,8 +759,6 @@ func (t *Text) HighlightRegex(reHighlight any, style any, stylePrefix ...string)
 	var styleValue geometry.StyleType
 	hasStyle := false
 	switch value := style.(type) {
-	case nil:
-		hasStyle = false
 	case func(string) geometry.StyleType:
 		if value != nil {
 			styleFunc = value
@@ -987,17 +986,11 @@ func (t *Text) RenderSegments(console Console, end ...string) []Segment {
 		current := events[index]
 		next := events[index+1]
 		if current.leaving {
-			found := false
-			for position, id := range stack {
-				if id == current.styleID {
-					stack = append(stack[:position], stack[position+1:]...)
-					found = true
-					break
-				}
-			}
-			if !found {
+			position := slices.Index(stack, current.styleID)
+			if position < 0 {
 				panic("rich: RenderSegments: style stack underflow")
 			}
+			stack = append(stack[:position], stack[position+1:]...)
 		} else {
 			stack = append(stack, current.styleID)
 		}
@@ -1170,19 +1163,20 @@ func (t *Text) Truncate(maxWidth int, options ...TruncateOptions) {
 // TrimSpans removes or modifies any spans that are over the end of the text.
 // It mirrors Text._trim_spans.
 func (t *Text) TrimSpans() {
-	maxOffset := utf8.RuneCountInString(t.Plain())
-	spans := make([]Span, 0, len(t.spans))
-	for _, span := range t.spans {
+	t.spans = textTrimSpans(t.spans, utf8.RuneCountInString(t.Plain()))
+}
+
+// textTrimSpans clips spans to maxOffset and drops spans that start at or past
+// it.
+func textTrimSpans(spans []Span, maxOffset int) []Span {
+	trimmed := make([]Span, 0, len(spans))
+	for _, span := range spans {
 		if span.Start >= maxOffset {
 			continue
 		}
-		if span.End < maxOffset {
-			spans = append(spans, span)
-		} else {
-			spans = append(spans, Span{Start: span.Start, End: min(maxOffset, span.End), Style: span.Style})
-		}
+		trimmed = append(trimmed, Span{Start: span.Start, End: min(span.End, maxOffset), Style: span.Style})
 	}
-	t.spans = spans
+	return trimmed
 }
 
 // Pad pads left and right with a given number of characters. The optional
@@ -1194,11 +1188,7 @@ func (t *Text) Pad(count int, character ...string) {
 		padCharacters := TextPyRepeat(ch, count)
 		t.SetPlain(padCharacters + t.Plain() + padCharacters)
 		for index := range t.spans {
-			t.spans[index] = Span{
-				Start: t.spans[index].Start + count,
-				End:   t.spans[index].End + count,
-				Style: t.spans[index].Style,
-			}
+			t.spans[index] = t.spans[index].Move(count)
 		}
 	}
 }
@@ -1210,11 +1200,7 @@ func (t *Text) PadLeft(count int, character ...string) {
 	if count != 0 {
 		t.SetPlain(TextPyRepeat(ch, count) + t.Plain())
 		for index := range t.spans {
-			t.spans[index] = Span{
-				Start: t.spans[index].Start + count,
-				End:   t.spans[index].End + count,
-				Style: t.spans[index].Style,
-			}
+			t.spans[index] = t.spans[index].Move(count)
 		}
 	}
 }
@@ -1501,18 +1487,7 @@ func (t *Text) RightCrop(amount ...int) {
 	}
 	plain := t.Plain()
 	maxOffset := utf8.RuneCountInString(plain) - crop
-	spans := make([]Span, 0, len(t.spans))
-	for _, span := range t.spans {
-		if span.Start >= maxOffset {
-			continue
-		}
-		if span.End < maxOffset {
-			spans = append(spans, span)
-		} else {
-			spans = append(spans, Span{Start: span.Start, End: min(maxOffset, span.End), Style: span.Style})
-		}
-	}
-	t.spans = spans
+	t.spans = textTrimSpans(t.spans, maxOffset)
 	t.text = []string{textSliceRunes(plain, 0, -crop)}
 	t.length -= crop
 }

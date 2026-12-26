@@ -158,19 +158,16 @@ func (a Align) Render(console core.Console, options geometry.ConsoleOptions) []c
 		blankLine = core.Segment{Text: "\n"}
 	}
 
-	var verticalHeight *int
+	verticalHeight := options.Height
 	if a.Height != nil && *a.Height != 0 {
 		verticalHeight = a.Height
-	} else {
-		verticalHeight = options.Height
 	}
 	if a.Vertical != "" && verticalHeight != nil {
 		segments = applyVerticalAlignment(segments, a.Vertical, *verticalHeight, height, blankLine)
 	}
 
 	if core.TextStyleTruthy(a.Style) {
-		resolved := console.GetStyle(a.Style)
-		segments = core.ApplyStyle(segments, &resolved, nil)
+		segments = core.ApplyStyle(segments, style, nil)
 	}
 	return segments
 }
@@ -189,34 +186,26 @@ func (a Align) renderHorizontal(segments []core.Segment, lines [][]core.Segment,
 	switch a.Align {
 	case geometry.AlignLeft:
 		// Pad on the right.
-		var pad *core.Segment
-		if a.Pad {
-			value := core.Segment{Text: strings.Repeat(" ", excessSpace), Style: style}
-			pad = &value
-		}
+		pad := core.Segment{Text: strings.Repeat(" ", excessSpace), Style: style}
 		for _, line := range lines {
 			segments = append(segments, line...)
-			if pad != nil {
-				segments = append(segments, *pad)
+			if a.Pad {
+				segments = append(segments, pad)
 			}
 			segments = append(segments, newLine)
 		}
 	case geometry.AlignCenter:
 		// Pad left and right.
 		left := py.FloorDivInt(excessSpace, 2)
-		pad := core.Segment{Text: strings.Repeat(" ", left), Style: style}
-		var padRight *core.Segment
-		if a.Pad {
-			value := core.Segment{Text: strings.Repeat(" ", excessSpace-left), Style: style}
-			padRight = &value
-		}
+		padLeft := core.Segment{Text: strings.Repeat(" ", left), Style: style}
+		padRight := core.Segment{Text: strings.Repeat(" ", excessSpace-left), Style: style}
 		for _, line := range lines {
 			if left > 0 {
-				segments = append(segments, pad)
+				segments = append(segments, padLeft)
 			}
 			segments = append(segments, line...)
-			if padRight != nil && padRight.Text != "" {
-				segments = append(segments, *padRight)
+			if a.Pad {
+				segments = append(segments, padRight)
 			}
 			segments = append(segments, newLine)
 		}
@@ -343,7 +332,7 @@ func (v VerticalCenter) ReprMimeBundle(include, exclude []string) map[string]str
 	return jupyter.RenderMimeBundle(core.GetConsole(), v, include, exclude)
 }
 
-// layoutRenderableRepr formats a renderable the way Python's repr would for
+// LayoutRenderableRepr formats a renderable the way Python's repr would for
 // the common renderable values used by the layout renderables (strings, Text
 // and nil).
 func LayoutRenderableRepr(value geometry.RenderableType) string {

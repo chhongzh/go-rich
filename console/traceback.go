@@ -13,9 +13,7 @@ type PrintTracebackOption func(*PrintTracebackOptions)
 // PrintTracebackOptions holds the parsed options for rendering a panic or
 // error traceback.
 type PrintTracebackOptions struct {
-	panicValue   any
 	stack        []byte
-	hasStack     bool
 	width        int
 	codeWidth    int
 	extraLines   int
@@ -90,7 +88,6 @@ func WithPrintTracebackMaxFrames(maxFrames int) PrintTracebackOption {
 func WithPrintTracebackStack(stack []byte) PrintTracebackOption {
 	return func(options *PrintTracebackOptions) {
 		options.stack = stack
-		options.hasStack = stack != nil
 	}
 }
 
@@ -116,24 +113,22 @@ func (c *Console) PrintPanic(recovered any, opts ...PrintTracebackOption) {
 // TryPrintPanic is the error-returning form of [Console.PrintPanic].
 func (c *Console) TryPrintPanic(recovered any, opts ...PrintTracebackOption) error {
 	options := defaultPrintTracebackOptions()
-	options.panicValue = recovered
 	for _, option := range opts {
 		if option != nil {
 			option(&options)
 		}
 	}
-	if !options.hasStack {
+	if options.stack == nil {
 		options.stack = debug.Stack()
-		options.hasStack = true
 	}
 	hooks := core.GetTracebackHooks()
 	if hooks.PrintPanic == nil {
 		return tracebackNotRegisteredError()
 	}
 	return hooks.PrintPanic(c, core.PrintTracebackOptions{
-		PanicValue:   options.panicValue,
+		PanicValue:   recovered,
 		Stack:        options.stack,
-		HasStack:     options.hasStack,
+		HasStack:     options.stack != nil,
 		Width:        options.width,
 		CodeWidth:    options.codeWidth,
 		ExtraLines:   options.extraLines,
@@ -176,7 +171,7 @@ func (c *Console) TryPrintError(err error, opts ...PrintTracebackOption) error {
 	return hooks.PrintError(c, core.PrintTracebackOptions{
 		Err:          err,
 		Stack:        options.stack,
-		HasStack:     options.hasStack,
+		HasStack:     options.stack != nil,
 		Width:        options.width,
 		CodeWidth:    options.codeWidth,
 		ExtraLines:   options.extraLines,

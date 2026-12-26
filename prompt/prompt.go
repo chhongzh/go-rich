@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -53,14 +54,15 @@ func (e *InvalidResponse) Render(console core.Console, options geometry.ConsoleO
 	if concrete := consolepkg.ConsoleFrom(console); concrete != nil {
 		highlight = concrete.Highlight
 	}
-	message := e.Message
-	if value, ok := message.(core.Text); ok {
-		message = &value
-	}
-	text, ok := message.(*core.Text)
-	if !ok {
+	var text *core.Text
+	switch value := e.Message.(type) {
+	case *core.Text:
+		text = value
+	case core.Text:
+		text = &value
+	default:
 		text = console.RenderStr(
-			promptMessageString(message),
+			promptMessageString(e.Message),
 			core.WithRenderStrMarkup(true),
 			core.WithRenderStrEmoji(true),
 			core.WithRenderStrHighlight(highlight),
@@ -88,13 +90,15 @@ func promptMessageString(message any) string {
 	}
 }
 
-// promptNoDefault is the Go equivalent of Python's Ellipsis sentinel for a
-// missing default value.
+// promptNoDefaultType is the type of PromptNoDefault, the Go equivalent of
+// Python's Ellipsis sentinel for a missing default value.
 type promptNoDefaultType struct{}
 
+// PromptNoDefault is the sentinel for a missing default value (Python's
+// Ellipsis).
 var PromptNoDefault = promptNoDefaultType{}
 
-// promptDefaultString formats a default value the way Python's str() would
+// PromptDefaultString formats a default value the way Python's str() would
 // for the scalar types accepted by prompts.
 func PromptDefaultString(value any) string { //nolint:revive // exported name is part of the established public API
 	switch typed := value.(type) {
@@ -300,7 +304,7 @@ func newPromptBase(prompt any, responseType func(string) (any, error), validateE
 	return base
 }
 
-// promptText converts the prompt argument to a *Text, mirroring
+// PromptText converts the prompt argument to a *Text, mirroring
 // PromptBase.__init__: strings are parsed as markup with the "prompt" style.
 func PromptText(prompt any) *core.Text { //nolint:revive // exported name is part of the established public API
 	switch value := prompt.(type) {
@@ -343,15 +347,7 @@ func NewPrompt(prompt any, opts ...PromptOption) *Prompt {
 
 // Ask runs the prompt loop and returns the response as a string.
 func (p *Prompt) Ask(opts ...AskOption) (string, error) {
-	value, err := p.PromptBase.Ask(opts...)
-	if err != nil || value == nil {
-		return "", err
-	}
-	result, ok := value.(string)
-	if !ok {
-		return "", fmt.Errorf("rich: unexpected prompt response type %T", value)
-	}
-	return result, nil
+	return promptResponseAs[string](p.PromptBase.Ask(opts...))
 }
 
 // IntPrompt is a prompt that returns an integer. It mirrors
@@ -375,15 +371,7 @@ func NewIntPrompt(prompt any, opts ...PromptOption) *IntPrompt {
 
 // Ask runs the prompt loop and returns the response as an int.
 func (p *IntPrompt) Ask(opts ...AskOption) (int, error) {
-	value, err := p.PromptBase.Ask(opts...)
-	if err != nil || value == nil {
-		return 0, err
-	}
-	result, ok := value.(int)
-	if !ok {
-		return 0, fmt.Errorf("rich: unexpected prompt response type %T", value)
-	}
-	return result, nil
+	return promptResponseAs[int](p.PromptBase.Ask(opts...))
 }
 
 // FloatPrompt is a prompt that returns a float. It mirrors
@@ -407,15 +395,7 @@ func NewFloatPrompt(prompt any, opts ...PromptOption) *FloatPrompt {
 
 // Ask runs the prompt loop and returns the response as a float64.
 func (p *FloatPrompt) Ask(opts ...AskOption) (float64, error) {
-	value, err := p.PromptBase.Ask(opts...)
-	if err != nil || value == nil {
-		return 0, err
-	}
-	result, ok := value.(float64)
-	if !ok {
-		return 0, fmt.Errorf("rich: unexpected prompt response type %T", value)
-	}
-	return result, nil
+	return promptResponseAs[float64](p.PromptBase.Ask(opts...))
 }
 
 // Confirm is a yes / no confirmation prompt. It mirrors rich.prompt.Confirm.
@@ -448,11 +428,8 @@ func NewConfirm(prompt any, opts ...PromptOption) *Confirm {
 	}
 	base.ProcessResponseFunc = func(value string) (any, error) {
 		value = strings.ToLower(strings.TrimSpace(value))
-		if !promptContains(base.Choices, value) {
+		if !slices.Contains(base.Choices, value) {
 			return nil, &InvalidResponse{Message: base.ValidateErrorMessage}
-		}
-		if len(base.Choices) == 0 {
-			return false, nil
 		}
 		return value == base.Choices[0], nil
 	}
@@ -461,19 +438,25 @@ func NewConfirm(prompt any, opts ...PromptOption) *Confirm {
 
 // Ask runs the prompt loop and returns the answer as a bool.
 func (p *Confirm) Ask(opts ...AskOption) (bool, error) {
-	value, err := p.PromptBase.Ask(opts...)
+	return promptResponseAs[bool](p.PromptBase.Ask(opts...))
+}
+
+// promptResponseAs asserts that a prompt response has type T.
+func promptResponseAs[T any](value any, err error) (T, error) {
+	var zero T
 	if err != nil || value == nil {
-		return false, err
+		return zero, err
 	}
-	result, ok := value.(bool)
+	result, ok := value.(T)
 	if !ok {
-		return false, fmt.Errorf("rich: unexpected prompt response type %T", value)
+		return zero, fmt.Errorf("rich: unexpected prompt response type %T", value)
 	}
 	return result, nil
 }
 
-// promptBoolResponse is unused as a response_type for Confirm (which overrides
-// ProcessResponse) but kept for completeness.
+// PromptBoolResponse converts a response to a bool, accepting "true"/"1" and
+// "false"/"0". Confirm passes it as the response type but overrides
+// ProcessResponse, so it is not called at runtime.
 func PromptBoolResponse(value string) (any, error) { //nolint:revive // exported name is part of the established public API
 	switch strings.ToLower(value) {
 	case "true", "1":
@@ -535,7 +518,7 @@ func promptNormalizeNumber(value string, allowFloat bool) (string, bool) {
 			builder.WriteRune(r)
 			continue
 		}
-		if allowFloat && (r == 'i' || r == 'I' || r == 'n' || r == 'N' || r == 'f' || r == 'F' || r == 'a' || r == 'A' || r == 't' || r == 'T' || r == 'y' || r == 'Y') {
+		if allowFloat && strings.ContainsRune("iInNfFaAtTyY", r) {
 			builder.WriteRune(r)
 			continue
 		}
@@ -570,7 +553,7 @@ func (p *PromptBase) promptMatchesDefault(defaultVal any) bool {
 // MakePrompt makes the prompt text, including choices, default and suffix. It
 // mirrors PromptBase.make_prompt.
 //
-// Pass promptNoDefault (or nil) when there is no default value. The
+// Pass PromptNoDefault (or nil) when there is no default value. The
 // [PromptBase.Ask] method handles the sentinel for you.
 func (p *PromptBase) MakePrompt(defaultVal any) *core.Text {
 	prompt := p.Prompt.Copy()
@@ -615,15 +598,9 @@ func (p *PromptBase) CheckChoice(value string) bool {
 	}
 	trimmed := strings.TrimSpace(value)
 	if p.CaseSensitive {
-		return promptContains(p.Choices, trimmed)
+		return slices.Contains(p.Choices, trimmed)
 	}
-	lowered := strings.ToLower(trimmed)
-	for _, choice := range p.Choices {
-		if strings.ToLower(choice) == lowered {
-			return true
-		}
-	}
-	return false
+	return promptIndexFold(p.Choices, trimmed) >= 0
 }
 
 // ProcessResponse processes the response from the user, converting it to the
@@ -638,19 +615,16 @@ func (p *PromptBase) ProcessResponse(value string) (any, error) {
 	if err != nil {
 		return nil, &InvalidResponse{Message: p.ValidateErrorMessage}
 	}
-	if p.Choices != nil {
-		if !p.CheckChoice(value) {
-			return nil, &InvalidResponse{Message: p.IllegalChoiceMessage}
-		}
-		if !p.CaseSensitive {
-			// Return the original choice, not the lower case version.
-			lowered := strings.ToLower(value)
-			for _, choice := range p.Choices {
-				if strings.ToLower(choice) == lowered {
-					returnValue, _ = p.ResponseType(choice)
-					break
-				}
-			}
+	if p.Choices == nil {
+		return returnValue, nil
+	}
+	if !p.CheckChoice(value) {
+		return nil, &InvalidResponse{Message: p.IllegalChoiceMessage}
+	}
+	if !p.CaseSensitive {
+		// Return the original choice, not the lower case version.
+		if index := promptIndexFold(p.Choices, value); index >= 0 {
+			returnValue, _ = p.ResponseType(p.Choices[index])
 		}
 	}
 	return returnValue, nil
@@ -742,14 +716,16 @@ func (p *PromptBase) Render(console core.Console, options geometry.ConsoleOption
 	return p.MakePrompt(PromptNoDefault).Render(console, options)
 }
 
-// promptContains reports whether values contains target.
-func promptContains(values []string, target string) bool {
-	for _, value := range values {
-		if value == target {
-			return true
+// promptIndexFold returns the index of the first choice that matches value
+// case-insensitively, or -1.
+func promptIndexFold(choices []string, value string) int {
+	lowered := strings.ToLower(value)
+	for index, choice := range choices {
+		if strings.ToLower(choice) == lowered {
+			return index
 		}
 	}
-	return false
+	return -1
 }
 
 var (

@@ -28,8 +28,7 @@ func GetWindowsConsoleFeatures() WindowsConsoleFeatures {
 	}
 	handle := GetStdHandle()
 	consoleMode, err := GetConsoleMode(handle)
-	success := err == nil
-	vt := success && consoleMode&ENABLE_VIRTUAL_TERMINAL_PROCESSING != 0
+	vt := err == nil && consoleMode&ENABLE_VIRTUAL_TERMINAL_PROCESSING != 0
 	truecolor := false
 	if vt {
 		major, build := WindowsVersionInfo()

@@ -12,21 +12,21 @@ import (
 	stylepkg "github.com/chhongzh/go-rich/style"
 )
 
-// consoleProcessStart is the reference point used by the default [Console.GetTime]
+// ConsoleProcessStart is the reference point used by the default [Console.GetTime]
 // implementation, which mirrors Python's time.monotonic.
 var ConsoleProcessStart = time.Now()
 
-// consoleBoolPtr returns a pointer to a copy of value.
+// ConsoleBoolPtr returns a pointer to a copy of value.
 func ConsoleBoolPtr(value bool) *bool {
 	return &value
 }
 
-// consoleIntPtr returns a pointer to a copy of value.
+// ConsoleIntPtr returns a pointer to a copy of value.
 func ConsoleIntPtr(value int) *int {
 	return &value
 }
 
-// consoleIsConsoleFile reports whether w is an *os.File attached to a
+// ConsoleIsConsoleFile reports whether w is an *os.File attached to a
 // character device (a console or terminal).
 func ConsoleIsConsoleFile(w io.Writer) bool {
 	file, ok := w.(*os.File)
@@ -43,7 +43,7 @@ func ConsoleIsConsoleFile(w io.Writer) bool {
 // RenderStrOption configures [Console.RenderStr].
 type RenderStrOption func(*RenderStrOptions)
 
-// renderStrOptions carries the arguments of Console.render_str. The boolean
+// RenderStrOptions carries the arguments of Console.render_str. The boolean
 // and pointer fields are tri-state: nil means "use the console default".
 type RenderStrOptions struct {
 	Style       geometry.StyleType
@@ -65,16 +65,14 @@ func WithRenderStrStyle(style geometry.StyleType) RenderStrOption {
 // WithRenderStrJustify sets the justify method of the rendered text.
 func WithRenderStrJustify(justify geometry.JustifyMethod) RenderStrOption {
 	return func(options *RenderStrOptions) {
-		value := justify
-		options.Justify = &value
+		options.Justify = &justify
 	}
 }
 
 // WithRenderStrOverflow sets the overflow method of the rendered text.
 func WithRenderStrOverflow(overflow geometry.OverflowMethod) RenderStrOption {
 	return func(options *RenderStrOptions) {
-		value := overflow
-		options.Overflow = &value
+		options.Overflow = &overflow
 	}
 }
 
@@ -111,7 +109,7 @@ func WithRenderStrHighlighter(highlighter Highlighter) RenderStrOption {
 // [Console.RenderLines].
 type RenderLinesOption func(*RenderLinesOptions)
 
-// renderLinesOptions carries the arguments of Console.render_lines.
+// RenderLinesOptions carries the arguments of Console.render_lines.
 type RenderLinesOptions struct {
 	Style    geometry.StyleType
 	Pad      bool
@@ -144,7 +142,7 @@ func WithRenderLinesNewLines(newLines bool) RenderLinesOption {
 	}
 }
 
-// printOptions carries the keyword arguments of Console.print.
+// PrintOptions carries the keyword arguments of Console.print.
 type PrintOptions struct {
 	Sep          string
 	End          string
@@ -275,7 +273,7 @@ func WithPrintNewLineStart(newLineStart bool) PrintOption {
 	}
 }
 
-// consoleString converts a value to a string the way Python's str() would for
+// ToString converts a value to a string the way Python's str() would for
 // the common Go value types: nil becomes "None", bool becomes "True"/"False"
 // and floats keep a decimal point.
 func ToString(value any) string {
@@ -391,7 +389,7 @@ func (f RenderHookFunc) ProcessRenderables(renderables []geometry.RenderableType
 	return f(renderables)
 }
 
-// consoleTruthy reports whether a prompt value is truthy in the Python sense.
+// Truthy reports whether a prompt value is truthy in the Python sense.
 func Truthy(value any) bool {
 	switch typed := value.(type) {
 	case nil:
@@ -427,7 +425,7 @@ func Truthy(value any) bool {
 	return true
 }
 
-// consoleIsASCII reports whether every rune in text is ASCII.
+// ConsoleIsASCII reports whether every rune in text is ASCII.
 func ConsoleIsASCII(text string) bool {
 	for _, character := range text {
 		if character > 127 {

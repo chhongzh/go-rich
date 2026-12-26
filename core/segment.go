@@ -351,10 +351,6 @@ func splitCellsSlow(segment Segment, cut int) (Segment, Segment) {
 	}
 
 	runes := []rune(text)
-	characterCellSize := func(index int) int {
-		return cells.GetCharacterCellSize(runes[index])
-	}
-
 	pos := int((float64(cut) / float64(cellLength)) * float64(len(runes)))
 	for {
 		before := string(runes[:pos])
@@ -364,11 +360,11 @@ func splitCellsSlow(segment Segment, cut int) (Segment, Segment) {
 			return Segment{Text: before, Style: style, Control: control},
 				Segment{Text: string(runes[pos:]), Style: style, Control: control}
 		}
-		if outBy == -1 && pos < len(runes) && characterCellSize(pos) == 2 {
+		if outBy == -1 && pos < len(runes) && cells.GetCharacterCellSize(runes[pos]) == 2 {
 			return Segment{Text: string(runes[:pos]) + " ", Style: style, Control: control},
 				Segment{Text: " " + string(runes[pos+1:]), Style: style, Control: control}
 		}
-		if outBy == 1 && pos > 0 && characterCellSize(pos-1) == 2 {
+		if outBy == 1 && pos > 0 && cells.GetCharacterCellSize(runes[pos-1]) == 2 {
 			return Segment{Text: string(runes[:pos-1]) + " ", Style: style, Control: control},
 				Segment{Text: " " + string(runes[pos:]), Style: style, Control: control}
 		}
@@ -717,13 +713,9 @@ func SetShape(lines [][]Segment, width int, opts ...SegmentOption) [][]Segment {
 		height = len(lines)
 	}
 
-	blankText := strings.Repeat(" ", width)
-	if options.newLines {
-		blankText += "\n"
-	}
-	blank := []Segment{{Text: blankText, Style: options.style}}
+	blank := segmentAlignBlank(width, options.style, options.newLines)
 
-	shapedLines := make([][]Segment, 0, segmentMaxInt(height, len(lines)))
+	shapedLines := make([][]Segment, 0, max(height, len(lines)))
 	for _, line := range lines {
 		shapedLines = append(shapedLines, AdjustLineLength(line, width, WithSegmentStyle(options.style)))
 	}
@@ -731,14 +723,6 @@ func SetShape(lines [][]Segment, width int, opts ...SegmentOption) [][]Segment {
 		shapedLines = append(shapedLines, segmentCloneSegments(blank))
 	}
 	return shapedLines
-}
-
-// segmentMaxInt returns the larger of two ints.
-func segmentMaxInt(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
 }
 
 // segmentBoolArg returns the first value of an optional boolean argument, or
@@ -792,7 +776,7 @@ func AlignBottom(lines [][]Segment, width, height int, style *stylepkg.Style, ne
 	}
 	base := segmentCloneLines(lines[:cells.PySliceStop(len(lines), height)])
 	blank := segmentAlignBlank(width, style, segmentBoolArg(newLines))
-	result := make([][]Segment, 0, len(base)+segmentMaxInt(extraLines, 0))
+	result := make([][]Segment, 0, len(base)+max(extraLines, 0))
 	for index := 0; index < extraLines; index++ {
 		result = append(result, segmentCloneSegments(blank))
 	}
@@ -811,7 +795,7 @@ func AlignMiddle(lines [][]Segment, width, height int, style *stylepkg.Style, ne
 	blank := segmentAlignBlank(width, style, segmentBoolArg(newLines))
 	topLines := py.FloorDivInt(extraLines, 2)
 	bottomLines := extraLines - topLines
-	result := make([][]Segment, 0, len(base)+segmentMaxInt(extraLines, 0))
+	result := make([][]Segment, 0, len(base)+max(extraLines, 0))
 	for index := 0; index < topLines; index++ {
 		result = append(result, segmentCloneSegments(blank))
 	}

@@ -279,11 +279,9 @@ func (l *Lines) Justify(console Console, width int, options ...JustifyOptions) {
 					nextWord := words[wordIndex+1]
 					style := word.GetStyleAtOffset(console, -1)
 					nextStyle := nextWord.GetStyleAtOffset(console, 0)
-					var spaceStyle geometry.StyleType
+					spaceStyle := line.Style()
 					if style.Equal(nextStyle) {
 						spaceStyle = style
-					} else {
-						spaceStyle = line.Style()
 					}
 					tokens = append(tokens, NewText(TextPyRepeat(" ", spaces[wordIndex]), WithTextStyle(spaceStyle)))
 				}

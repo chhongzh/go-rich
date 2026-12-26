@@ -82,7 +82,7 @@ func LegacyWindowsRender(buffer []core.Segment, term WindowsTerminal) {
 	}
 }
 
-// legacyWindowsIntParam returns the nth parameter of a control code as an
+// LegacyWindowsIntParam returns the nth parameter of a control code as an
 // int, or 0 when it is missing or not numeric.
 func LegacyWindowsIntParam(code core.ControlCode, index int) int {
 	if index < 0 || index >= len(code.Params) {
@@ -120,7 +120,7 @@ func LegacyWindowsIntParam(code core.ControlCode, index int) int {
 	return 0
 }
 
-// legacyWindowsStringParam returns the nth parameter of a control code as a
+// LegacyWindowsStringParam returns the nth parameter of a control code as a
 // string, or "" when it is missing or not a string.
 func LegacyWindowsStringParam(code core.ControlCode, index int) string {
 	if index < 0 || index >= len(code.Params) {

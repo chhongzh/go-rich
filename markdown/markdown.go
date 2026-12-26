@@ -444,15 +444,18 @@ func mdReplaceEntityAt(value string, index int) (int, string, bool) {
 	return index + 1 + len(name) + 1, decoded, true
 }
 
+var (
+	mdBadLinkRe  = regexp.MustCompile(`^(vbscript|javascript|file|data):`)
+	mdGoodLinkRe = regexp.MustCompile(`^data:image/(gif|png|jpeg|webp);`)
+)
+
 // mdValidateLink mirrors markdown-it's validateLink.
 func mdValidateLink(url string) bool {
 	lower := strings.ToLower(strings.TrimSpace(url))
-	bad := regexp.MustCompile(`^(vbscript|javascript|file|data):`)
-	if !bad.MatchString(lower) {
+	if !mdBadLinkRe.MatchString(lower) {
 		return true
 	}
-	good := regexp.MustCompile(`^data:image/(gif|png|jpeg|webp);`)
-	return good.MatchString(lower)
+	return mdGoodLinkRe.MatchString(lower)
 }
 
 // mdNormalizeLink mirrors markdown-it's normalizeLink (mdurl encoding).
@@ -1042,12 +1045,13 @@ func mdBlockquoteMarker(state *mdBlockState, line, pos int) (int, int, int, bool
 	}
 	adjustTab := false
 	spaceAfterMarker := false
-	if hasNext && nextChar == ' ' {
+	switch nextChar {
+	case ' ':
 		pos++
 		initial++
 		offset++
 		spaceAfterMarker = true
-	} else if hasNext && nextChar == '\t' {
+	case '\t':
 		spaceAfterMarker = true
 		if (state.bsCount[line]+offset)%4 == 3 {
 			pos++
@@ -1286,14 +1290,7 @@ func mdRuleParagraph(state *mdBlockState, startLine, _ int, _ bool) bool {
 			nextLine++
 			continue
 		}
-		terminate := false
-		for _, rule := range terminatorRules {
-			if rule(state, nextLine, endLine, true) {
-				terminate = true
-				break
-			}
-		}
-		if terminate {
+		if mdBlockTerminated(state, terminatorRules, nextLine, endLine) {
 			break
 		}
 		nextLine++
@@ -1432,11 +1429,8 @@ func mdSkipBulletListMarker(state *mdBlockState, startLine int) int {
 	if marker != '*' && marker != '-' && marker != '+' {
 		return -1
 	}
-	if pos < maximum {
-		ch := state.src[pos]
-		if !mdIsStrSpace(ch) {
-			return -1
-		}
+	if pos < maximum && !mdIsStrSpace(state.src[pos]) {
+		return -1
 	}
 	return pos
 }
@@ -1470,11 +1464,8 @@ func mdSkipOrderedListMarker(state *mdBlockState, startLine int) int {
 		}
 		return -1
 	}
-	if pos < maximum {
-		ch = state.src[pos]
-		if !mdIsStrSpace(ch) {
-			return -1
-		}
+	if pos < maximum && !mdIsStrSpace(state.src[pos]) {
+		return -1
 	}
 	return pos
 }
@@ -1677,13 +1668,7 @@ func mdGetNextLine(state *mdBlockState, nextLine int) (string, bool) {
 		terminatorRules := mdBlockGetRules(mdReferenceName)
 		oldParentType := state.parentType
 		state.parentType = mdReferenceName
-		terminate := false
-		for _, rule := range terminatorRules {
-			if rule(state, nextLine, endLine, true) {
-				terminate = true
-				break
-			}
-		}
+		terminate := mdBlockTerminated(state, terminatorRules, nextLine, endLine)
 		state.parentType = oldParentType
 		if terminate {
 			return "", false
@@ -2626,7 +2611,6 @@ func mdInlineRuleEmphasis(state *mdInlineState, silent bool) bool {
 func mdParseLinkLabel(state *mdInlineState, start int, disableNested bool) int {
 	labelEnd := -1
 	oldPos := state.pos
-	found := false
 	state.pos = start + 1
 	level := 1
 	for state.pos < state.posMax {
@@ -2634,7 +2618,7 @@ func mdParseLinkLabel(state *mdInlineState, start int, disableNested bool) int {
 		if marker == ']' {
 			level--
 			if level == 0 {
-				found = true
+				labelEnd = state.pos
 				break
 			}
 		}
@@ -2648,9 +2632,6 @@ func mdParseLinkLabel(state *mdInlineState, start int, disableNested bool) int {
 				return -1
 			}
 		}
-	}
-	if found {
-		labelEnd = state.pos
 	}
 	state.pos = oldPos
 	return labelEnd
@@ -2908,45 +2889,31 @@ func mdInlineRuleAutolink(state *mdInlineState, silent bool) bool {
 	}
 	url := string(state.src[start+1 : pos])
 	runeLength := pos - start - 1
-	if mdAutolinkRe.MatchString(url) {
-		fullURL := mdNormalizeLink(url)
-		if !mdValidateLink(fullURL) {
-			return false
-		}
-		if !silent {
-			token := state.push("link_open", "a", 1)
-			token.Attrs = map[string]any{"href": fullURL}
-			token.Markup = "autolink"
-			token.Info = "auto"
-			text := state.push(mdText, "", 0)
-			text.Content = mdNormalizeLinkText(url)
-			closeToken := state.push("link_close", "a", -1)
-			closeToken.Markup = "autolink"
-			closeToken.Info = "auto"
-		}
-		state.pos += runeLength + 2
-		return true
+	var fullURL string
+	switch {
+	case mdAutolinkRe.MatchString(url):
+		fullURL = mdNormalizeLink(url)
+	case mdEmailRe.MatchString(url):
+		fullURL = mdNormalizeLink("mailto:" + url)
+	default:
+		return false
 	}
-	if mdEmailRe.MatchString(url) {
-		fullURL := mdNormalizeLink("mailto:" + url)
-		if !mdValidateLink(fullURL) {
-			return false
-		}
-		if !silent {
-			token := state.push("link_open", "a", 1)
-			token.Attrs = map[string]any{"href": fullURL}
-			token.Markup = "autolink"
-			token.Info = "auto"
-			text := state.push(mdText, "", 0)
-			text.Content = mdNormalizeLinkText(url)
-			closeToken := state.push("link_close", "a", -1)
-			closeToken.Markup = "autolink"
-			closeToken.Info = "auto"
-		}
-		state.pos += runeLength + 2
-		return true
+	if !mdValidateLink(fullURL) {
+		return false
 	}
-	return false
+	if !silent {
+		token := state.push("link_open", "a", 1)
+		token.Attrs = map[string]any{"href": fullURL}
+		token.Markup = "autolink"
+		token.Info = "auto"
+		text := state.push(mdText, "", 0)
+		text.Content = mdNormalizeLinkText(url)
+		closeToken := state.push("link_close", "a", -1)
+		closeToken.Markup = "autolink"
+		closeToken.Info = "auto"
+	}
+	state.pos += runeLength + 2
+	return true
 }
 
 var (
@@ -2990,11 +2957,7 @@ func mdInlineRuleHTMLInline(state *mdInlineState, silent bool) bool {
 }
 
 func utf8RuneCount(value string) int {
-	count := 0
-	for range value {
-		count++
-	}
-	return count
+	return utf8.RuneCountInString(value)
 }
 
 var (
@@ -3130,11 +3093,6 @@ func mdProcessDelimiters(_ *mdInlineState, delimiters []*mdDelimiter) {
 			openerIdx -= jumps[openerIdx] + 1
 		}
 		if newMinOpenerIdx != -1 {
-			index = closer.Length % 3
-			if closer.Open {
-				index += 3
-			}
-			bounds = openersBottom[closer.Marker]
 			bounds[index] = newMinOpenerIdx
 			openersBottom[closer.Marker] = bounds
 		}
@@ -3165,8 +3123,8 @@ func mdStrikethroughPostProcessDelimiters(state *mdInlineState, delimiters []*md
 			continue
 		}
 		endDelim := delimiters[startDelim.End]
-		markup := state.tokens[startDelim.Token].Content
 		token := state.tokens[startDelim.Token]
+		markup := token.Content
 		token.Type = "s_open"
 		token.Tag = "s"
 		token.Nesting = 1
@@ -3884,7 +3842,6 @@ func (i *ImageItem) OnEnter(context *MarkdownContext) {
 	} else {
 		i.Link = nil
 	}
-	i.Text = core.NewText("", core.WithTextJustify(geometry.JustifyLeft))
 	i.TextElement.OnEnter(context)
 }
 
@@ -4013,6 +3970,16 @@ func (c *MarkdownContext) LeaveStyle() stylepkg.Style {
 	return stylepkg.NullStyle()
 }
 
+// mdCodeBlockElement builds the CodeBlock element for fence and code_block
+// tokens, taking the lexer name from the token info string.
+func mdCodeBlockElement(markdown *Markdown, token *MarkdownToken) MarkdownElement {
+	lexerName, _, _ := strings.Cut(token.Info, " ")
+	if lexerName == "" {
+		lexerName = mdText
+	}
+	return NewCodeBlock(lexerName, markdown.CodeTheme)
+}
+
 // MarkdownElements maps markdown-it token types to element factories. It
 // mirrors Markdown.elements.
 var MarkdownElements = map[string]MarkdownElementFactory{
@@ -4026,28 +3993,8 @@ var MarkdownElements = map[string]MarkdownElementFactory{
 	"heading_open": func(_ *Markdown, token *MarkdownToken) MarkdownElement {
 		return NewHeading(token.Tag)
 	},
-	mdFence: func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
-		info := token.Info
-		lexerName := info
-		if index := strings.Index(info, " "); index >= 0 {
-			lexerName = info[:index]
-		}
-		if lexerName == "" {
-			lexerName = mdText
-		}
-		return NewCodeBlock(lexerName, markdown.CodeTheme)
-	},
-	"code_block": func(markdown *Markdown, token *MarkdownToken) MarkdownElement {
-		info := token.Info
-		lexerName := info
-		if index := strings.Index(info, " "); index >= 0 {
-			lexerName = info[:index]
-		}
-		if lexerName == "" {
-			lexerName = mdText
-		}
-		return NewCodeBlock(lexerName, markdown.CodeTheme)
-	},
+	mdFence:      mdCodeBlockElement,
+	"code_block": mdCodeBlockElement,
 	"blockquote_open": func(_ *Markdown, _ *MarkdownToken) MarkdownElement {
 		return NewBlockQuote()
 	},
@@ -4227,8 +4174,7 @@ func NewMarkdown(markup string, opts ...MarkdownOption) *Markdown {
 // ParseMarkdown parses markup into markdown-it compatible tokens without
 // wrapping them in a Markdown renderable.
 func ParseMarkdown(markup string) []*MarkdownToken {
-	tokens := mdParseSource(markup)
-	return tokens
+	return mdParseSource(markup)
 }
 
 func mdFlattenTokens(tokens []*MarkdownToken) []*MarkdownToken {

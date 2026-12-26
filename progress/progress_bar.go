@@ -327,15 +327,12 @@ func (b *ProgressBar) renderPulse(console *consolepkg.Console, width int, ascii 
 	switch {
 	case b.AnimationTime != nil:
 		currentTime = *b.AnimationTime
-	case console != nil && console.GetTime != nil:
+	case console.GetTime != nil:
 		// Python uses time.monotonic(); the console clock defaults to
 		// monotonic seconds since the process started.
 		currentTime = console.GetTime()
 	default:
 		currentTime = time.Since(core.ConsoleProcessStart).Seconds()
-	}
-	if segmentCount == 0 {
-		return nil
 	}
 	repeat := width/segmentCount + 2
 	segments := make([]core.Segment, 0, repeat*segmentCount)
@@ -344,12 +341,6 @@ func (b *ProgressBar) renderPulse(console *consolepkg.Console, width int, ascii 
 	}
 	offset := (int(-currentTime*15)%segmentCount + segmentCount) % segmentCount
 	end := offset + width
-	if offset > len(segments) {
-		offset = len(segments)
-	}
-	if end > len(segments) {
-		end = len(segments)
-	}
 	return append([]core.Segment(nil), segments[offset:end]...)
 }
 

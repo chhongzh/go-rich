@@ -69,10 +69,7 @@ func (p *FileProxy) WriteString(text string) (int, error) {
 		text = rest
 	}
 	if len(lines) > 0 {
-		console := p.console
-		if console == nil {
-			console = core.GetConsole()
-		}
+		console := p.targetConsole()
 		// Python: with console: ... console.print(output)
 		console.BeginBuffer()
 		func() {
@@ -96,14 +93,19 @@ func (p *FileProxy) WriteString(text string) (int, error) {
 func (p *FileProxy) Flush() error {
 	output := strings.Join(p.buffer, "")
 	if output != "" {
-		console := p.console
-		if console == nil {
-			console = core.GetConsole()
-		}
-		console.Print(output)
+		p.targetConsole().Print(output)
 	}
 	p.buffer = p.buffer[:0]
 	return nil
+}
+
+// targetConsole returns the console writes are redirected to, falling back to
+// the global console when none was given.
+func (p *FileProxy) targetConsole() core.Console {
+	if p.console != nil {
+		return p.console
+	}
+	return core.GetConsole()
 }
 
 // Fileno returns the file descriptor of the proxied file, or -1 when the
@@ -114,9 +116,6 @@ func (p *FileProxy) Fileno() int {
 	}
 	if fileno, ok := p.file.(interface{ Fileno() int }); ok {
 		return fileno.Fileno()
-	}
-	if file, ok := p.file.(*os.File); ok {
-		return int(file.Fd())
 	}
 	return -1
 }

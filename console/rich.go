@@ -73,8 +73,8 @@ func PrintJSONData(data any, opts ...json.PrintJSONOption) {
 	GetConsole().PrintJSON(nil, consoleOptions...)
 }
 
-// globalConsole is the global console used by [Print] and friends. It is
-// lazily created by [GetConsole] and protected by globalConsoleMu.
+// GlobalConsole is the global console used by [Print] and friends. It is
+// lazily created by [GetConsole] and protected by GlobalConsoleMu.
 var (
 	GlobalConsoleMu sync.Mutex
 	GlobalConsole   *Console

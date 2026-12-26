@@ -1150,8 +1150,7 @@ func (c *Console) Render(renderable geometry.RenderableType, options *geometry.C
 		})
 		return text.Render(c, renderOptions)
 	case core.Text:
-		copied := value
-		return copied.Render(c, renderOptions)
+		return value.Render(c, renderOptions)
 	case *core.Text:
 		if value == nil {
 			return nil
@@ -2196,7 +2195,7 @@ func (c *Console) Input(prompt geometry.RenderableType, opts ...InputOption) (st
 	if core.Truthy(prompt) {
 		c.PrintWith([]any{prompt}, core.WithPrintMarkup(options.markup), core.WithPrintEmoji(options.emoji), core.WithPrintEnd(""))
 	}
-	var reader = options.stream
+	reader := options.stream
 	fromStream := reader != nil
 	if reader == nil {
 		reader = os.Stdin
@@ -2931,11 +2930,10 @@ func (r *svgRenderer) segmentBackground(style *stylepkg.Style) (string, bool) {
 		return style.Color.GetTruecolor(theme).Hex(), true
 	}
 	bgcolor := style.Bgcolor
-	hasBackground := bgcolor != nil && !bgcolor.IsDefault()
-	if style.Bgcolor == nil {
-		return theme.BackgroundColor.Hex(), hasBackground
+	if bgcolor == nil {
+		return theme.BackgroundColor.Hex(), false
 	}
-	return style.Bgcolor.GetTruecolor(theme).Hex(), hasBackground
+	return bgcolor.GetTruecolor(theme).Hex(), !bgcolor.IsDefault()
 }
 
 // appendText adds the <text> element for a non-blank segment.

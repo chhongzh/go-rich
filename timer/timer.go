@@ -84,14 +84,18 @@ func (t *Timer) String() string {
 	return fmt.Sprintf("%s elapsed %.1fms", subject, t.ElapsedMs())
 }
 
+// outputWriter returns Output, or os.Stdout when it is nil.
+func (t *Timer) outputWriter() io.Writer {
+	if t.Output != nil {
+		return t.Output
+	}
+	return os.Stdout
+}
+
 // PrintElapsed prints the elapsed time to [Timer.Output] (or os.Stdout) in
 // the format "{subject} elapsed {ms:.1f}ms" without stopping the timer.
 func (t *Timer) PrintElapsed() {
-	output := t.Output
-	if output == nil {
-		output = os.Stdout
-	}
-	fmt.Fprintln(output, t.String())
+	fmt.Fprintln(t.outputWriter(), t.String())
 }
 
 // StopAndPrint stops the timer, prints the elapsed time in the format
@@ -99,15 +103,7 @@ func (t *Timer) PrintElapsed() {
 // Go equivalent of leaving Python's timer() context manager.
 func (t *Timer) StopAndPrint() time.Duration {
 	elapsed := t.Stop()
-	subject := t.Subject
-	if subject == "" {
-		subject = "time"
-	}
-	output := t.Output
-	if output == nil {
-		output = os.Stdout
-	}
-	fmt.Fprintf(output, "%s elapsed %.1fms\n", subject, float64(elapsed)/float64(time.Millisecond))
+	fmt.Fprintln(t.outputWriter(), t.String())
 	return elapsed
 }
 

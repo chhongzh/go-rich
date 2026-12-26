@@ -3,6 +3,7 @@ package ratio
 import (
 	"math"
 	"math/big"
+	"slices"
 )
 
 // RatioEdge is the Go equivalent of the Edge protocol in _ratio.py: any object
@@ -53,7 +54,7 @@ func RatioResolve(total int, edges []RatioEdge) []int { //nolint:revive // estab
 	}
 
 	// While any edges haven't been calculated.
-	for hasUnresolvedEdge(sizes) {
+	for slices.Contains(sizes, nil) {
 		// Get flexible edges and index to map these back on to sizes list.
 		flexibleEdges := make([]int, 0, len(edges))
 		for index, size := range sizes {
@@ -128,15 +129,6 @@ func RatioResolve(total int, edges []RatioEdge) []int { //nolint:revive // estab
 	return result
 }
 
-func hasUnresolvedEdge(sizes []*int) bool {
-	for _, size := range sizes {
-		if size == nil {
-			return true
-		}
-	}
-	return false
-}
-
 // floorDivMod computes the Python-style divmod(num, den) for positive den:
 // quotient = floor(num/den), mod = num - quotient*den (0 <= mod < den).
 func floorDivMod(num, den *big.Int) (quotient, mod *big.Int) {
@@ -156,16 +148,7 @@ func floorDivMod(num, den *big.Int) (quotient, mod *big.Int) {
 // each slot and values a list of values. Every element of result is
 // value - distributed, where distributed is the share of total.
 func RatioReduce(total int, ratios []int, maximums []int, values []int) []int { //nolint:revive // established public API name
-	count := len(ratios)
-	if len(maximums) < count {
-		count = len(maximums)
-	}
-	effectiveRatios := make([]int, count)
-	for index := 0; index < count; index++ {
-		if maximums[index] != 0 {
-			effectiveRatios[index] = ratios[index]
-		}
-	}
+	effectiveRatios := maskRatios(ratios, maximums)
 	totalRatio := 0
 	for _, ratio := range effectiveRatios {
 		totalRatio += ratio
@@ -173,6 +156,7 @@ func RatioReduce(total int, ratios []int, maximums []int, values []int) []int { 
 	if totalRatio == 0 {
 		return append(make([]int, 0, len(values)), values...)
 	}
+	count := len(effectiveRatios)
 	if len(values) < count {
 		count = len(values)
 	}
@@ -199,30 +183,37 @@ func RatioReduce(total int, ratios []int, maximums []int, values []int) []int { 
 	return result
 }
 
+// maskRatios returns ratios limited to the length of mask, with ratios set to
+// zero where the mask is zero.
+func maskRatios(ratios, mask []int) []int {
+	count := len(ratios)
+	if len(mask) < count {
+		count = len(mask)
+	}
+	masked := make([]int, count)
+	for index := 0; index < count; index++ {
+		if mask[index] != 0 {
+			masked[index] = ratios[index]
+		}
+	}
+	return masked
+}
+
 // RatioDistribute distributes an integer total in to parts based on ratios.
 //
 // ratios is a list of integer ratios and minimums an optional list of minimum
 // values for each slot (either omitted, nil, or passed as a slice). The result
 // is guaranteed to sum to total.
 func RatioDistribute(total int, ratios []int, minimums ...[]int) []int { //nolint:revive // established public API name
-	hasMinimums := len(minimums) > 0 && minimums[0] != nil
 	var mins []int
-	if hasMinimums {
+	if len(minimums) > 0 {
 		mins = minimums[0]
 	}
+	hasMinimums := mins != nil
 
 	effectiveRatios := ratios
 	if hasMinimums && len(mins) > 0 {
-		count := len(ratios)
-		if len(mins) < count {
-			count = len(mins)
-		}
-		effectiveRatios = make([]int, count)
-		for index := 0; index < count; index++ {
-			if mins[index] != 0 {
-				effectiveRatios[index] = ratios[index]
-			}
-		}
+		effectiveRatios = maskRatios(ratios, mins)
 	}
 	totalRatio := 0
 	for _, ratio := range effectiveRatios {
@@ -234,10 +225,8 @@ func RatioDistribute(total int, ratios []int, minimums ...[]int) []int { //nolin
 
 	totalRemaining := total
 	distributedTotal := make([]int, 0, len(effectiveRatios))
-	var slotMinimums []int
-	if hasMinimums {
-		slotMinimums = mins
-	} else {
+	slotMinimums := mins
+	if !hasMinimums {
 		slotMinimums = make([]int, len(effectiveRatios))
 	}
 	count := len(effectiveRatios)

@@ -64,7 +64,7 @@ func (c WindowsCoordinates) FromParam() COORD {
 	return COORD{X: clampInt16(c.Col), Y: clampInt16(c.Row)}
 }
 
-// coordPacked returns the COORD structure packed into a uintptr for passing to
+// CoordPacked returns the COORD structure packed into a uintptr for passing to
 // Win32 functions by value (X in the low 16 bits, Y in the high 16 bits).
 func (c WindowsCoordinates) CoordPacked() uintptr {
 	return uintptr(clampUint16(c.Col)) | uintptr(clampUint16(c.Row))<<16
@@ -307,7 +307,7 @@ func (t *LegacyWindowsTerm) WriteStyled(text string, style *stylepkg.Style) {
 	SetConsoleTextAttribute(t.Handle, t.DefaultText)
 }
 
-// legacyWindowsANSIToWindows looks up an ANSI color number in
+// LegacyWindowsANSIToWindows looks up an ANSI color number in
 // LegacyWindowsAnsiToWindows, falling back to white (7) for out-of-range
 // values.
 func LegacyWindowsANSIToWindows(ansi int) int {

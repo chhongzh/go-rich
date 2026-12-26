@@ -9,9 +9,7 @@ type ConsoleOptionsOption func(*ConsoleOptions)
 // (Python's update(width=...)).
 func WithOptionsWidth(width int) ConsoleOptionsOption {
 	return func(options *ConsoleOptions) {
-		if width < 0 {
-			width = 0
-		}
+		width = max(width, 0)
 		options.MinWidth = width
 		options.MaxWidth = width
 	}
@@ -72,16 +70,13 @@ func WithOptionsMarkup(markup *bool) ConsoleOptionsOption {
 // like Python.
 func WithOptionsHeight(height *int) ConsoleOptionsOption {
 	return func(options *ConsoleOptions) {
-		if height != nil {
-			options.MaxHeight = *height
-			clamped := *height
-			if clamped < 0 {
-				clamped = 0
-			}
-			options.Height = &clamped
-		} else {
+		if height == nil {
 			options.Height = nil
+			return
 		}
+		options.MaxHeight = *height
+		clamped := max(*height, 0)
+		options.Height = &clamped
 	}
 }
 
@@ -125,9 +120,7 @@ func (o ConsoleOptions) ResetHeight() ConsoleOptions {
 // ConsoleOptions.update_dimensions.
 func (o ConsoleOptions) UpdateDimensions(width, height int) ConsoleOptions {
 	updated := o.Copy()
-	if width < 0 {
-		width = 0
-	}
+	width = max(width, 0)
 	updated.MinWidth = width
 	updated.MaxWidth = width
 	h := height

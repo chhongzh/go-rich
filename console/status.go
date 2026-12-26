@@ -136,10 +136,7 @@ type StatusUpdateOptions struct {
 
 // WithStatusUpdateSpinner replaces the spinner animation.
 func WithStatusUpdateSpinner(spinner string) StatusUpdateOption {
-	return func(options *StatusUpdateOptions) {
-		value := spinner
-		options.spinner = &value
-	}
+	return func(options *StatusUpdateOptions) { options.spinner = &spinner }
 }
 
 // WithStatusUpdateSpinnerStyle replaces the spinner style.
@@ -149,10 +146,7 @@ func WithStatusUpdateSpinnerStyle(style geometry.StyleType) StatusUpdateOption {
 
 // WithStatusUpdateSpeed replaces the spinner speed.
 func WithStatusUpdateSpeed(speed float64) StatusUpdateOption {
-	return func(options *StatusUpdateOptions) {
-		value := speed
-		options.speed = &value
-	}
+	return func(options *StatusUpdateOptions) { options.speed = &speed }
 }
 
 // Update changes the status text and optionally the spinner, mirroring

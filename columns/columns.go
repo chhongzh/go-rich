@@ -174,10 +174,9 @@ func (c Columns) Render(console core.Console, options geometry.ConsoleOptions) [
 	renderables := make([]geometry.RenderableType, 0, len(c.Renderables))
 	for _, renderable := range c.Renderables {
 		if text, ok := renderable.(string); ok {
-			renderables = append(renderables, console.RenderStr(text))
-		} else {
-			renderables = append(renderables, renderable)
+			renderable = console.RenderStr(text)
 		}
+		renderables = append(renderables, renderable)
 	}
 	if len(renderables) == 0 {
 		return nil
@@ -217,7 +216,7 @@ func (c Columns) Render(console core.Console, options geometry.ConsoleOptions) [
 	rowRenderables = c.wrapRowRenderables(rowRenderables, renderableWidths)
 	for start := 0; start < len(rowRenderables); start += columnCount {
 		end := min(start+columnCount, len(rowRenderables))
-		row := append([]geometry.RenderableType{}, rowRenderables[start:end]...)
+		row := slices.Clone(rowRenderables[start:end])
 		if c.RightToLeft {
 			slices.Reverse(row)
 		}
@@ -237,12 +236,7 @@ func columnsMeasureRenderables(console core.Console, options geometry.ConsoleOpt
 
 // columnsEqualizeWidths replaces every width with the largest one.
 func columnsEqualizeWidths(widths []int) []int {
-	largest := 0
-	for index, width := range widths {
-		if index == 0 || width > largest {
-			largest = width
-		}
-	}
+	largest := slices.Max(widths)
 	for index := range widths {
 		widths[index] = largest
 	}

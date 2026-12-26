@@ -271,8 +271,7 @@ func treeGuideSegment(index int, style stylepkg.Style, options geometry.ConsoleO
 		}
 		line = TreeGuides[guide][index]
 	}
-	styleCopy := style
-	return core.Segment{Text: line, Style: &styleCopy}
+	return core.Segment{Text: line, Style: &style}
 }
 
 // treeRenderPrefix returns a copy of levels from start and its total width.
@@ -330,7 +329,7 @@ func (t *Tree) Render(console core.Console, options geometry.ConsoleOptions) []c
 	newLine := core.Line()
 
 	nullStyle := stylepkg.NullStyle()
-	guideStyle := console.GetStyle(t.GuideStyle, stylepkg.NullStyle())
+	guideStyle := console.GetStyle(t.GuideStyle, nullStyle)
 	if guideStyle.IsNull() {
 		guideStyle = nullStyle
 	}
@@ -397,8 +396,8 @@ func (t *Tree) Render(console core.Console, options geometry.ConsoleOptions) []c
 				childGuide = treeEnd
 			}
 			levels = append(levels, treeGuideSegment(childGuide, guideStyle, options))
-			styleStack.Push(console.GetStyle(node.Style))
-			guideStyleStack.Push(console.GetStyle(node.GuideStyle))
+			styleStack.Push(nodeStyle)
+			guideStyleStack.Push(nodeGuideStyle)
 			push(&treeIterator{nodes: node.Children})
 			depth++
 		}

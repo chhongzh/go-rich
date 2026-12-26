@@ -52,7 +52,7 @@ func Highlight(highlighter Highlighter, text any) (*Text, error) {
 	return highlightText, nil
 }
 
-// highlighterValueRepr formats an invalid input value for the error message
+// HighlighterValueRepr formats an invalid input value for the error message
 // raised by [Highlight], approximating Python's repr.
 func HighlighterValueRepr(value any) string {
 	switch value.(type) {
@@ -215,7 +215,6 @@ func pyWordBoundaryAt(s string, index int) bool {
 }
 
 type highlightBranch struct {
-	pattern   string
 	re        *regexp.Regexp
 	check     lookbehindCheck
 	checkEnd  endCheck
@@ -244,7 +243,6 @@ func newLookaroundPattern(specs []branchSpec) *lookaroundPattern {
 	for index, spec := range specs {
 		parts[index] = spec.pattern
 		branch := highlightBranch{
-			pattern:   spec.pattern,
 			check:     spec.check,
 			checkEnd:  spec.checkEnd,
 			custom:    spec.custom,
@@ -395,11 +393,10 @@ func (p *lookaroundPattern) highlight(text *Text, prefix string) {
 		if matchEnd > position {
 			cursor = matchEnd
 		} else {
-			if position >= len(plain) {
+			cursor = advanceRune(plain, position)
+			if cursor < 0 {
 				break
 			}
-			_, size := utf8.DecodeRuneInString(plain[position:])
-			cursor = position + size
 		}
 	}
 }
@@ -420,11 +417,10 @@ func (p *lookaroundPattern) findAllRanges(plain string) [][2]int {
 		if matchEnd > position {
 			cursor = matchEnd
 		} else {
-			if position >= len(plain) {
+			cursor = advanceRune(plain, position)
+			if cursor < 0 {
 				break
 			}
-			_, size := utf8.DecodeRuneInString(plain[position:])
-			cursor = position + size
 		}
 	}
 	return ranges
@@ -664,10 +660,10 @@ func highlightJSONKeys(text *Text) {
 			if char == ':' {
 				text.spans = append(text.spans, Span{Start: start, End: end, Style: "json.key"})
 				break
-			} else if JSONWhitespace[char] {
-				continue
 			}
-			break
+			if !JSONWhitespace[char] {
+				break
+			}
 		}
 	}
 }

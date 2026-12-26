@@ -427,10 +427,7 @@ func getPygmentsStyle(name string) *pygmentsStyle {
 	}
 	entry, ok := pygmentsStyleData[name]
 	if !ok {
-		entry, ok = pygmentsStyleData["default"]
-		if !ok {
-			entry = pygmentsStyleDataEntry{Background: synColorWhite}
-		}
+		entry = pygmentsStyleData["default"]
 	}
 	style := &pygmentsStyle{
 		name:       name,
@@ -885,7 +882,7 @@ func (o SyntaxLexerOptions) preprocess(text string) string {
 	return text
 }
 
-// syntaxExpandTabs mirrors Python's str.expandtabs.
+// SyntaxExpandTabs mirrors Python's str.expandtabs.
 func SyntaxExpandTabs(s string, tabSize int) string { //nolint:revive // exported name mirrors rich.syntax.
 	if !strings.Contains(s, "\t") {
 		return s
@@ -1439,9 +1436,6 @@ func synMatchBashHeredoc(text string, cur int) (int, bool) {
 	}
 	_, firstSize := utf8.DecodeRuneInString(text[pos:])
 	search := pos + firstSize
-	if search > length {
-		return 0, false
-	}
 	index := strings.Index(text[search:], delimiter)
 	if index < 0 {
 		return 0, false
@@ -1670,9 +1664,6 @@ func (l *synCompiledLexer) tokenize(text string, initialStack []string) []Syntax
 			continue
 		}
 		_, size := utf8.DecodeRuneInString(text[pos:])
-		if size == 0 {
-			break
-		}
 		out = append(out, SyntaxToken{Type: TokenError, Text: text[pos : pos+size]})
 		pos += size
 	}
@@ -2542,7 +2533,7 @@ func SyntaxFromPath(path string, opts ...SyntaxOption) (*Syntax, error) { //noli
 	return SyntaxFromBytes(path, data, options)
 }
 
-// syntaxFromBytes decodes raw file contents and constructs a Syntax object,
+// SyntaxFromBytes decodes raw file contents and constructs a Syntax object,
 // auto-detecting the lexer from path and code when needed. It is shared by
 // [SyntaxFromPath] and [SyntaxFromFS].
 func SyntaxFromBytes(path string, data []byte, options SyntaxOptions) (*Syntax, error) { //nolint:revive // exported name mirrors rich.syntax.
@@ -3263,23 +3254,23 @@ func (s *Syntax) getTokenColor(tokenType TokenType) *colorpkg.Color {
 	return style.Color
 }
 
-// getLineNumbersColor computes the color of line numbers by blending the
+// GetLineNumbersColor computes the color of line numbers by blending the
 // background and text colors. It mirrors Syntax._get_line_numbers_color.
 func (s *Syntax) GetLineNumbersColor(blend ...float64) colorpkg.Color {
 	fade := 0.3
 	if len(blend) > 0 {
 		fade = blend[0]
 	}
-	backgroundStyle := s.theme.GetBackgroundStyle().Add(&s.BackgroundStyle)
+	backgroundStyle := s.getBaseStyle()
 	backgroundColor := backgroundStyle.Bgcolor
 	if backgroundColor == nil || backgroundColor.IsSystemDefined() {
 		return colorpkg.DefaultColor()
 	}
 	foregroundColor := s.getTokenColor(TokenText)
-	if foregroundColor == nil || foregroundColor.IsSystemDefined() {
-		if foregroundColor == nil {
-			return colorpkg.DefaultColor()
-		}
+	if foregroundColor == nil {
+		return colorpkg.DefaultColor()
+	}
+	if foregroundColor.IsSystemDefined() {
 		return *foregroundColor
 	}
 	newColor := colorpkg.BlendRGB(backgroundColor.GetTruecolor(nil), foregroundColor.GetTruecolor(nil), fade)
@@ -3296,7 +3287,7 @@ func (s *Syntax) numbersColumnWidth() int {
 	return columnWidth
 }
 
-// getNumberStyles returns background, number, and highlight styles for line
+// GetNumberStyles returns background, number, and highlight styles for line
 // numbers.
 func (s *Syntax) GetNumberStyles(console core.Console) (stylepkg.Style, stylepkg.Style, stylepkg.Style) {
 	backgroundStyle := s.getBaseStyle()
@@ -3337,7 +3328,7 @@ func (s *Syntax) processCode(code string) (bool, string) {
 	return endsOnNL, processedCode
 }
 
-// syntaxDedent mirrors Python's textwrap.dedent.
+// SyntaxDedent mirrors Python's textwrap.dedent.
 func SyntaxDedent(text string) string { //nolint:revive // exported name mirrors rich.syntax.
 	whitespaceOnly := regexp.MustCompile(`(?m)^[ \t]+$`)
 	text = whitespaceOnly.ReplaceAllString(text, "")
@@ -3398,22 +3389,18 @@ func (s *Syntax) Highlight(code string, lineRange ...SyntaxLineRange) *core.Text
 	if lexer == nil {
 		lexer = s.DefaultLexer()
 	}
-	if lexer == nil {
-		text.Append(code)
+	if lineRangeValue != nil {
+		text.AppendTokens(s.highlightLineRangeTokens(lexer.GetTokens(code), lineRangeValue)...)
 	} else {
-		if lineRangeValue != nil {
-			text.AppendTokens(s.highlightLineRangeTokens(lexer.GetTokens(code), lineRangeValue)...)
-		} else {
-			tokens := lexer.GetTokens(code)
-			converted := make([]core.TextToken, 0, len(tokens))
-			for _, token := range tokens {
-				converted = append(converted, core.TextToken{Text: token.Text, Style: s.theme.GetStyleForToken(token.Type)})
-			}
-			text.AppendTokens(converted...)
+		tokens := lexer.GetTokens(code)
+		converted := make([]core.TextToken, 0, len(tokens))
+		for _, token := range tokens {
+			converted = append(converted, core.TextToken{Text: token.Text, Style: s.theme.GetStyleForToken(token.Type)})
 		}
-		if s.BackgroundColor != nil {
-			text.Stylize("on " + *s.BackgroundColor)
-		}
+		text.AppendTokens(converted...)
+	}
+	if s.BackgroundColor != nil {
+		text.Stylize("on " + *s.BackgroundColor)
 	}
 	if len(s.stylizedRanges) > 0 {
 		s.applyStylizedRanges(text)
@@ -3488,7 +3475,7 @@ func (s *Syntax) StylizeRange(style geometry.StyleType, start, end SyntaxPositio
 	})
 }
 
-// syntaxCodeIndexForPosition returns the index of the code string for the
+// SyntaxCodeIndexForPosition returns the index of the code string for the
 // given position, or false if the line number is out of range.
 func SyntaxCodeIndexForPosition(newlinesOffsets []int, position SyntaxPosition) (int, bool) { //nolint:revive // exported name mirrors rich.syntax.
 	linesCount := len(newlinesOffsets)
@@ -3544,16 +3531,11 @@ func (s *Syntax) Measure(_ core.Console, _ geometry.ConsoleOptions) core.Measure
 		width := *s.CodeWidth + s.numbersColumnWidth() + padding + 1
 		return core.Measurement{Minimum: s.numbersColumnWidth(), Maximum: width}
 	}
-	lines := py.SplitLines(s.Code)
 	width := 0
-	if len(lines) > 0 {
-		maxWidth := 0
-		for _, line := range lines {
-			if lineWidth := cells.CellLen(line); lineWidth > maxWidth {
-				maxWidth = lineWidth
-			}
+	for _, line := range py.SplitLines(s.Code) {
+		if lineWidth := cells.CellLen(line); lineWidth > width {
+			width = lineWidth
 		}
-		width = maxWidth
 	}
 	width += s.numbersColumnWidth() + padding
 	if s.LineNumbers {

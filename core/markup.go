@@ -6,6 +6,7 @@ import (
 	"math"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -297,9 +298,7 @@ func RenderMarkup(markup string, style geometry.StyleType, emoji bool, emojiVari
 
 	// Python: sorted(spans[::-1], key=attrgetter("start")). The reverse means
 	// spans with the same start offset end up in reverse creation order.
-	for i, j := 0, len(spans)-1; i < j; i, j = i+1, j-1 {
-		spans[i], spans[j] = spans[j], spans[i]
-	}
+	slices.Reverse(spans)
 	sort.SliceStable(spans, func(i, j int) bool {
 		return spans[i].Start < spans[j].Start
 	})
@@ -611,8 +610,6 @@ func (n *literalNode) astDescAt(depth int) string {
 			spec = n.formatSpec.astDescAt(child)
 		}
 		return "FormattedValue(value=" + n.valueNode.astDescAt(child) + ", conversion=" + strconv.Itoa(n.conversion) + ", format_spec=" + spec + ")"
-	case "Lambda":
-		return n.rawDesc
 	}
 	return n.rawDesc
 }
@@ -1012,7 +1009,7 @@ func (p *markupLiteralParser) startsExpression() bool {
 		return false
 	}
 	c := p.peek()
-	if c >= '0' && c <= '9' {
+	if isASCIIDigit(c) {
 		return true
 	}
 	switch c {
@@ -1093,42 +1090,28 @@ func (p *markupLiteralParser) parseExpression() (literalNode, error) {
 }
 
 func (p *markupLiteralParser) parseOr() (literalNode, error) {
-	first, err := p.parseAnd()
-	if err != nil {
-		return literalNode{}, err
-	}
-	values := []literalNode{first}
-	for {
-		save := p.pos
-		if !p.matchKeyword("or") {
-			p.pos = save
-			break
-		}
-		value, err := p.parseAnd()
-		if err != nil {
-			return literalNode{}, err
-		}
-		values = append(values, value)
-	}
-	if len(values) == 1 {
-		return first, nil
-	}
-	return literalNode{nodeType: "BoolOp", op: "Or", elts: values}, nil
+	return p.parseBoolOp("or", "Or", p.parseAnd)
 }
 
 func (p *markupLiteralParser) parseAnd() (literalNode, error) {
-	first, err := p.parseNot()
+	return p.parseBoolOp("and", "And", p.parseNot)
+}
+
+// parseBoolOp parses a chain of keyword-separated operands and folds two or
+// more operands in to a BoolOp node.
+func (p *markupLiteralParser) parseBoolOp(keyword, op string, operand func() (literalNode, error)) (literalNode, error) {
+	first, err := operand()
 	if err != nil {
 		return literalNode{}, err
 	}
 	values := []literalNode{first}
 	for {
 		save := p.pos
-		if !p.matchKeyword("and") {
+		if !p.matchKeyword(keyword) {
 			p.pos = save
 			break
 		}
-		value, err := p.parseNot()
+		value, err := operand()
 		if err != nil {
 			return literalNode{}, err
 		}
@@ -1137,7 +1120,7 @@ func (p *markupLiteralParser) parseAnd() (literalNode, error) {
 	if len(values) == 1 {
 		return first, nil
 	}
-	return literalNode{nodeType: "BoolOp", op: "And", elts: values}, nil
+	return literalNode{nodeType: "BoolOp", op: op, elts: values}, nil
 }
 
 func (p *markupLiteralParser) parseNot() (literalNode, error) {
@@ -1352,24 +1335,22 @@ func (p *markupLiteralParser) parsePostfix() (literalNode, error) {
 		switch p.peek() {
 		case '(':
 			p.pos++
-			args, keywords, err := p.parseCallArgs()
-			if err != nil {
-				return literalNode{}, err
+			args, keywords, callErr := p.parseCallArgs()
+			if callErr != nil {
+				return literalNode{}, callErr
 			}
 			funcNode := node
 			node = literalNode{nodeType: "Call", funcNode: &funcNode, elts: args, keywords: keywords}
 		case '[':
-			sub, err := p.parseSubscript(node)
+			node, err = p.parseSubscript(node)
 			if err != nil {
 				return literalNode{}, err
 			}
-			node = sub
 		case '.':
-			attr, err := p.parseAttribute(node)
+			node, err = p.parseAttribute(node)
 			if err != nil {
 				return literalNode{}, err
 			}
-			node = attr
 		default:
 			p.pos = save
 			return node, nil
@@ -1547,7 +1528,7 @@ func (p *markupLiteralParser) parseAtom() (literalNode, error) {
 			return p.parseNumber()
 		}
 		return literalNode{}, &markupLiteralError{syntax: true, msg: markupErrInvalidSyntax}
-	case c >= '0' && c <= '9':
+	case isASCIIDigit(c):
 		return p.parseNumber()
 	case c == '\'' || c == '"':
 		return p.parseString()
@@ -2018,7 +1999,7 @@ func markupLambdaArguments(params string) (argsDesc, defaultsDesc string) {
 			}
 		}
 		nameEnd := len(param)
-		if colonIndex >= 0 && colonIndex < nameEnd {
+		if colonIndex >= 0 {
 			nameEnd = colonIndex
 		}
 		if equalIndex >= 0 && equalIndex < nameEnd {
@@ -2040,15 +2021,10 @@ func markupLambdaArguments(params string) (argsDesc, defaultsDesc string) {
 	return strings.Join(args, ", "), strings.Join(defaults, ", ")
 }
 
-// parseString scans a string literal whose optional prefix has already been
-// classified.
+// parseString parses a string literal with no prefix, starting at its opening
+// quote.
 func (p *markupLiteralParser) parseString() (literalNode, error) {
-	prefix, ok := p.stringPrefixAt(p.pos)
-	if !ok {
-		return literalNode{}, &markupLiteralError{syntax: true, msg: markupErrInvalidSyntax}
-	}
-	p.pos += len(prefix)
-	return p.parseStringWithPrefix(prefix)
+	return p.parseStringWithPrefix("")
 }
 
 // parseStringWithPrefix parses one or more adjacent string literals (Python
@@ -2509,7 +2485,7 @@ func (p *markupLiteralParser) parseHexNumber() (literalNode, error) {
 	}
 	raw := src[digitsStart:p.pos]
 	clean := strings.ReplaceAll(raw, "_", "")
-	if !validDigitRun(raw, true) || len(clean) == 0 {
+	if !validDigitRun(raw, true) {
 		return literalNode{}, &markupLiteralError{syntax: true, msg: "invalid hexadecimal literal"}
 	}
 	value, err := strconv.ParseInt(clean, 16, 64)
@@ -2532,7 +2508,7 @@ func (p *markupLiteralParser) parseOctalNumber() (literalNode, error) {
 	}
 	raw := src[digitsStart:p.pos]
 	clean := strings.ReplaceAll(raw, "_", "")
-	if !validDigitRun(raw, true) || len(clean) == 0 {
+	if !validDigitRun(raw, true) {
 		return literalNode{}, &markupLiteralError{syntax: true, msg: "invalid octal literal"}
 	}
 	value, err := strconv.ParseInt(clean, 8, 64)
@@ -2562,7 +2538,7 @@ func (p *markupLiteralParser) parseBinaryNumber() (literalNode, error) {
 	}
 	raw := src[digitsStart:p.pos]
 	clean := strings.ReplaceAll(raw, "_", "")
-	if !validDigitRun(raw, true) || len(clean) == 0 {
+	if !validDigitRun(raw, true) {
 		return literalNode{}, &markupLiteralError{syntax: true, msg: "invalid binary literal"}
 	}
 	value, err := strconv.ParseInt(clean, 2, 64)

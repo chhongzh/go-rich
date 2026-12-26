@@ -259,24 +259,22 @@ func jsonWriteString(builder *strings.Builder, text string, ensureASCII bool) {
 // jsonFloatString formats a float for JSON, mirroring Python's json encoder
 // (which uses float.__repr__, with NaN and Infinity special cases).
 func jsonFloatString(value float64, allowNaN bool) string {
+	var special string
 	switch {
 	case math.IsNaN(value):
-		if !allowNaN {
-			panic(&JSONEncodeError{Message: "Out of range float values are not JSON compliant"})
-		}
-		return "NaN"
+		special = "NaN"
 	case math.IsInf(value, 1):
-		if !allowNaN {
-			panic(&JSONEncodeError{Message: "Out of range float values are not JSON compliant"})
-		}
-		return "Infinity"
+		special = "Infinity"
 	case math.IsInf(value, -1):
-		if !allowNaN {
-			panic(&JSONEncodeError{Message: "Out of range float values are not JSON compliant"})
-		}
-		return "-Infinity"
+		special = "-Infinity"
 	}
-	return pretty.PrettyPyFloatRepr(value)
+	if special == "" {
+		return pretty.PrettyPyFloatRepr(value)
+	}
+	if !allowNaN {
+		panic(&JSONEncodeError{Message: "Out of range float values are not JSON compliant"})
+	}
+	return special
 }
 
 // write writes the JSON encoding of value to builder at the given nesting
@@ -367,10 +365,6 @@ func (s *jsonEncodeState) enterObject(pointer uintptr) func() {
 // writeReflect handles pointers, maps, slices, arrays and structs.
 func (s *jsonEncodeState) writeReflect(builder *strings.Builder, value any, level int) {
 	rv := reflect.ValueOf(value)
-	if !rv.IsValid() {
-		builder.WriteString("null")
-		return
-	}
 	switch rv.Kind() {
 	case reflect.Pointer, reflect.Interface:
 		if rv.IsNil() {

@@ -79,7 +79,7 @@ func NewEmoji(name string, style geometry.StyleType, variant ...EmojiVariant) (*
 	if style == nil {
 		style = "none"
 	}
-	emojiVariant := EmojiVariant("")
+	emojiVariant := ""
 	if len(variant) > 0 {
 		emojiVariant = variant[0]
 	}
